@@ -1,0 +1,43 @@
+on mouseUp
+  -- une rosace de losanges transparents, sur un fond noir
+  put 256 into cx    -- le centre : à régler sur ta carte
+  put 171 into cy
+  put 16 into n      -- pétales par anneau
+  put 170 into op    -- l'opacité : 0 invisible, 255 plein
+  set filled to true
+  set the pattern to 2          -- la forme prend la foreColor
+  set the backColor to black    -- et le cadre, le noir
+  set the lineSize to 1
+
+  -- le fond : un rectangle noir plein, de tout le carton
+  put the width of this card into w
+  put the height of this card into h
+  choose rectangle tool
+  set the foreColor to black
+  drag from 0,0 to w,h
+
+  choose polygon tool
+  repeat with anneau = 4 down to 1
+    put anneau * 40 into r
+    put 1.7 * pi / n into d     -- plus large que l'écart : les pétales se croisent
+    repeat with i = 0 to n - 1
+      put 2 * pi * i / n + anneau * pi / n into a
+      set the foreColor to teinte(a + anneau, op)
+      click at cx, cy
+      click at round(cx + 0.55 * r * cos(a - d)), round(cy + 0.55 * r * sin(a - d))
+      click at round(cx + r * cos(a)), round(cy + r * sin(a))
+      click twice at round(cx + 0.55 * r * cos(a + d)), round(cy + 0.55 * r * sin(a + d))
+    end repeat
+  end repeat
+  set the foreColor to black
+  set the backColor to white
+  choose browse tool
+end mouseUp
+
+function teinte a, op
+  -- un arc-en-ciel : trois sinus décalés d'un tiers de tour, et l'opacité
+  put round(127 + 127 * sin(a)) into rr
+  put round(127 + 127 * sin(a + 2 * pi / 3)) into vv
+  put round(127 + 127 * sin(a + 4 * pi / 3)) into bb
+  return rr & "," & vv & "," & bb & "," & op
+end teinte

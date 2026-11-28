@@ -34,6 +34,11 @@ DerivedData/
 # Sorties de la suite de tests
 tests/.travail/
 
+# L'aperçu des scripts de dessin : son noyau compilé, ses images
+outils/apercu/.travail/
+outils/apercu/exemples/*.svg
+outils/apercu/exemples/*.png
+
 # Sauvegardes et brouillons
 *~
 *.orig
