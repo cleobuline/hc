@@ -1,0 +1,302 @@
+on mouseUp
+  -- une forêt dense : des troncs à perte de vue, un feuillage qui ferme
+  -- le ciel, un ruisseau qui serpente vers nous, et sur sa rive une fée.
+  -- Peinte du plus loin au plus proche, sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- la lumière verte du fond, qui pâlit vers le haut
+  repeat with i = 0 to 9
+    couleur (150 - 8 * i) & "," & (190 - 8 * i) & "," & (140 - 7 * i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- les troncs lointains, minces et bleutés
+  repeat 28
+    put random(512) into x
+    put 4 + random(5) into l
+    couleur "70,90,80"
+    pave x, 30, x + l, 205
+  end repeat
+
+  -- le sol, mousse et herbe
+  couleur "70,115,45"
+  pave 0, 195, 512, 342
+  couleur "85,135,55"
+  repeat 40
+    put random(512) into x
+    put 200 + random(140) into y
+    ovale x, y, x + 20 + random(30), y + 4 + random(5)
+  end repeat
+
+  -- le ruisseau, du lointain jusqu'à nous, et son reflet
+  couleur "60,120,180"
+  poly ruisseau(1)
+  couleur "60,120,180"
+  set the foreColor to "160,210,245,110"
+  poly ruisseau(0.45)
+  set the foreColor to "235,245,255"
+  set the lineSize to 1
+  choose line tool
+  drag from 232, 262 to 246, 262
+  drag from 258, 288 to 276, 289
+  drag from 236, 312 to 260, 313
+  drag from 212, 334 to 240, 335
+
+  -- les pierres des rives
+  pierre 205, 236, 12
+  pierre 262, 270, 14
+  pierre 200, 290, 16
+  pierre 300, 300, 18
+  pierre 175, 325, 20
+  pierre 290, 335, 22
+
+  -- les arbres du milieu, et leurs racines
+  tronc 80, 250, 18, "80,60,40"
+  tronc 128, 240, 14, "85,64,44"
+  tronc 165, 232, 12, "88,66,46"
+  tronc 372, 238, 15, "85,64,44"
+  tronc 418, 252, 20, "78,58,38"
+
+  -- le feuillage, dense, qui ferme le ciel
+  repeat 45
+    put random(512) - 40 into x
+    put random(110) - 40 into y
+    put 50 + random(50) into l
+    couleur feuille(), 170
+    set the backColor to "35,75,35"
+    ovale x, y, x + l, y + l * 2 div 3
+  end repeat
+
+  -- les fougères et les champignons
+  fougere 110, 270
+  fougere 395, 280
+  fougere 150, 320
+  champignon 362, 276, 1
+  champignon 378, 282, 0.7
+  champignon 95, 300, 1.2
+
+  -- la fée, sur la rive droite, et la traînée de sa baguette
+  fee 318, 262, 1.4
+  couleur "255,245,150"
+  repeat with i = 1 to 12
+    put 346 + i * 3 - round(i * i / 4) into x
+    put 180 - i * 2 + round(i * i / 3) into y
+    ovale x, y, x + 3, y + 3
+  end repeat
+  repeat 25
+    put 290 + random(80) into x
+    put 170 + random(90) into y
+    ovale x, y, x + 2, y + 2
+  end repeat
+
+  -- les grands troncs du premier plan, qui encadrent la scène
+  tronc 18, 342, 40, "55,40,28"
+  tronc 494, 342, 44, "55,40,28"
+  repeat 8
+    put random(70) - 50 into x
+    if random(2) = 1 then put x + 460 into x
+    couleur "30,65,30", 220
+    set the backColor to "25,55,25"
+    ovale x, random(60) - 40, x + 110, random(40) + 50
+  end repeat
+
+  -- les rayons de lumière qui percent le feuillage
+  -- (leur cadre prend un vert moyen, pour se fondre dans le feuillage)
+  set the foreColor to "255,250,200,40"
+  set the backColor to "110,150,85"
+  poly "300,0|330,0|262,215|232,215"
+  poly "350,0|362,0|300,230|286,230"
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- le ruisseau : sa ligne médiane et sa largeur, du lointain (en haut) à
+-- nous (en bas). k réduit la largeur, pour le reflet.
+function ruisseau k
+  put "250,197,8|240,215,14|225,240,24|240,265,36|270,290,50|255,315,66|230,342,90" into m
+  set the itemDelimiter to "|"
+  put the number of items of m into n
+  put "" into g
+  put "" into d
+  repeat with i = 1 to n
+    set the itemDelimiter to "|"
+    put item i of m into p
+    set the itemDelimiter to ","
+    put round((item 3 of p) * k / 2) into w
+    put (item 1 of p - w) & "," & item 2 of p & "|" after g
+    put (item 1 of p + w) & "," & item 2 of p into q
+    if d is empty then put q into d
+    else put q & "|" & d into d
+  end repeat
+  return g & d
+end ruisseau
+
+-- un vert de feuille, au hasard
+function feuille
+  return (30 + random(40)) & "," & (90 + random(60)) & "," & (30 + random(30))
+end feuille
+
+-- une pierre de la rive : grise, et son reflet
+on pierre x, y, l
+  couleur "120,120,115"
+  ovale x - l, y - l div 2, x + l, y + l div 2
+  couleur "160,160,150"
+  ovale x - l div 2, y - l div 2, x + l div 3, y
+end pierre
+
+-- un tronc : (x, base) au pied, l sa largeur ; il monte jusqu'au ciel
+on tronc x, base, l, c
+  couleur c
+  pave x - l div 2, 0, x + l div 2, base
+  poly (x - l div 2) & "," & (base - 12) & "|" & (x - l) & "," & base & "|" & (x + l) & "," & base & "|" & (x + l div 2) & "," & (base - 12)
+  set the foreColor to "40,28,18,120"
+  set the lineSize to 1
+  choose line tool
+  drag from x - l div 4, 0 to x - l div 4, base - 6
+  drag from x + l div 5, 20 to x + l div 5, base - 10
+end tronc
+
+-- une fougère : des frondes en éventail
+on fougere x, y
+  set the foreColor to "60,150,60"
+  set the lineSize to 2
+  choose line tool
+  repeat with i = -3 to 3
+    drag from x, y to x + i * 9, y - 26 + abs(i) * 4
+  end repeat
+  set the lineSize to 1
+end fougere
+
+-- un champignon : le pied, le chapeau rouge, ses points blancs
+on champignon x, y, t
+  repere x, y, t
+  couleur "240,235,215"
+  tpave -3, -10, 3, 0
+  couleur "210,40,40"
+  tpoly "-11,-9|-10,-14|-6,-18|0,-19|6,-18|10,-14|11,-9"
+  couleur "255,255,255"
+  tovale -6, -16, -3, -13
+  tovale 2, -17, 5, -14
+  tovale 5, -12, 8, -10
+end champignon
+
+-- la fée : (x, y) sous ses pieds, t sa taille
+on fee x, y, t
+  repere x, y, t
+  set the foreColor to "210,240,255,120"          -- les ailes, transparentes
+  set the backColor to "235,250,255"
+  tpoly "-2,-38|-24,-60|-31,-46|-7,-33"
+  tpoly "-2,-32|-20,-26|-14,-17|-4,-27"
+  tpoly "2,-38|24,-60|31,-46|7,-33"
+  tpoly "2,-32|20,-26|14,-17|4,-27"
+  couleur "250,215,90"                            -- les cheveux, derrière
+  tovale -8, -52, 8, -37
+  tpoly "-8,-45|-10,-28|-4,-38"
+  tpoly "8,-45|10,-28|4,-38"
+  couleur "255,222,195"                           -- les jambes, les bras
+  tligne -3, -12, -4, 0
+  tligne 3, -12, 4, 0
+  tligne -4, -32, -12, -22
+  tligne 4, -32, 12, -42
+  couleur "230,90,170"                            -- la robe
+  tpoly "-4,-36|4,-36|13,-12|7,-14|0,-11|-7,-14|-13,-12"
+  couleur "255,222,195"                           -- la tête
+  tovale -5, -48, 5, -37
+  couleur "250,215,90"                            -- la frange
+  tpoly "-6,-45|-5,-50|0,-51|5,-50|6,-45|2,-47|-2,-47"
+  couleur "60,40,90"                              -- les yeux
+  tovale -3, -44, -1, -42
+  tovale 1, -44, 3, -42
+  set the foreColor to "230,190,60"               -- la baguette
+  tligne 12, -42, 20, -58
+  couleur "255,245,140"                           -- son étoile
+  tpoly "21,-66|23,-61|28,-60|24,-57|25,-52|21,-55|17,-52|18,-57|14,-60|19,-61"
+end fee
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpave, tpoly,
+-- tovale et tligne prennent des points donnés pour la taille 1.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tpave a, b, c, d
+  pave th(a), tv(b), th(c), tv(d)
+end tpave
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+end tligne
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly

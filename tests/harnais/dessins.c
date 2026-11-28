@@ -1,8 +1,8 @@
 /* LES DESSINS PAR SCRIPT, PEINTS GESTE PAR GESTE.
  *
- * Les quatre exemples d'outils/apercu/exemples — la rosace, le paysage au
- * troupeau, le dragon, la rue en briques — écrits le 28 novembre avec
- * l'utilisatrice et vus DANS HC (l'application). Mine de rien, dit-elle, ce sont de bons bancs
+ * Les cinq exemples d'outils/apercu/exemples — la rosace, le paysage au
+ * troupeau, le dragon, la rue en briques, la forêt à la fée — écrits le
+ * 28 novembre avec l'utilisatrice et vus DANS HC (l'application). Mine de rien, dit-elle, ce sont de bons bancs
  * d'essai : des handlers à paramètres facultatifs, une récursion (les
  * arbres morts), des globales, l'itemDelimiter changé dans une boucle, des
  * morceaux écrits (« put 1 into item i of rangee »), sin, cos, round,
