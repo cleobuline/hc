@@ -312,6 +312,16 @@ static NSMenu *gRecentMenu = nil;
      * quand il transplante les icônes d'une carte collée. */
     hc_set_icon_builtin_check(hcicon_builtin_has);
 
+    /* UNE GRAINE NEUVE POUR LE HASARD, à chaque lancement.
+     *
+     * Le noyau tire par rand(), et personne n'appelait srand : la graine
+     * restait 1, et random rejouait — en principe — la même suite à chaque
+     * ouverture de HC. Relevé à la lecture du code le 28 novembre, en
+     * écrivant le harnais des dessins ; NON MESURÉ dans l'application.
+     * arc4random tire la graine, bornée au domaine de « the randomSeed », qui
+     * la relira. Avant qu'un script puisse tourner. */
+    hc_graine_hasard((int)(arc4random() & 0x7FFFFFFF));
+
     /* Pile vide au démarrage : une carte sur un fond, rien de plus.
      * La pile de démonstration qui vivait ici — deux cartes, trois boutons et
      * leurs scripts — a fait son temps : « Nouvelle pile » et « Ouvrir » sont

@@ -116,6 +116,13 @@ couleur dans HC, c'est un plus ! »). HyperCard ne sait pas le faire, mesuré
 par elle le même jour. Tout est dans docs/mesures/polygone.txt. Elle
 s'annonce dans les notes de version.
 
+LE 28 NOVEMBRE, « the randomSeed », décidé par elle (« s'il n'y a pas
+randomSeed dans HC, il faut qu'on le fasse ») : la graine du hasard, mot de
+LiveCode et de SuperCard. HyperCard ne connaît ni « the randomSeed » ni
+« the randSeed », MESURÉ par elle DANS HYPERCARD (Basilisk II) le même soir :
+c'est donc une SIXIÈME PIÈCE, qui s'annonce dans les notes de version. Le même jour, l'application a reçu une graine neuve à
+chaque lancement : personne n'appelait srand.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit

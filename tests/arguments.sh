@@ -39,6 +39,8 @@ arguments() {
     # Les deux bancs attendaient « draw.txt » depuis toujours, et il n'était
     # nulle part dans le dépôt : ils ne tournaient pas du tout.
     banc|banc_rom)      echo "donnees/draw.txt" ;;
+    # Les dessins par script du 28 novembre, rangés avec l'outil d'aperçu.
+    dessins)            echo "../outils/apercu/exemples/rosace.ht ../outils/apercu/exemples/paysage.ht ../outils/apercu/exemples/dragon.ht" ;;
     *)                  echo "" ;;
   esac
 }

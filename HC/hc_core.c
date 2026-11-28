@@ -7667,6 +7667,23 @@ static struct {
     { "scripteditor",     "scriptEditor",     REG_TEXTE, 0, 0, 0, "ScriptEditor" },
     { "messagewatcher",   "messageWatcher",   REG_TEXTE, 0, 0, 0, "MessageWatcher" },
     { "variablewatcher",  "variableWatcher",  REG_TEXTE, 0, 0, 0, "VariableWatcher" },
+
+    /* LA GRAINE DU HASARD, décidée par l'utilisatrice le 28 novembre (« s'il
+     * n'y a pas randomSeed dans HC, il faut qu'on le fasse »). Le mot est
+     * celui de LiveCode et de SuperCard. HyperCard ne connaît ni « the
+     * randomSeed » ni « the randSeed » : MESURÉ par l'utilisatrice DANS
+     * HYPERCARD (Basilisk II) le même soir. C'est donc une extension de HC,
+     * la sixième, décidée par elle, et annoncée.
+     *
+     * « set the randomSeed to n » relance le hasard du noyau — random, any,
+     * tout ce qui passe par rand() — sur la suite n : la même graine redonne
+     * les mêmes tirages. La relire rend la dernière graine posée.
+     *
+     * 1 au départ : c'est la graine qu'a rand() tant que personne n'appelle
+     * srand, et le noyau ne l'appelait nulle part. Dans l'application,
+     * l'hôte en pose une neuve au lancement (hc_graine_hasard) ; ailleurs —
+     * les harnais, le fuzzing — le hasard reste reproductible, comme avant. */
+    { "randomseed",       "randomSeed",       REG_ENTIER, 1, 0, 2147483647, "" },
 };
 #define HC_NREGLAGES ((int)(sizeof G_REGLAGES / sizeof *G_REGLAGES))
 
@@ -7691,6 +7708,17 @@ void hc_trace_delai_pose(int ticks)
     if (ticks < G_REGLAGES[i].mini) ticks = G_REGLAGES[i].mini;
     if (ticks > G_REGLAGES[i].maxi) ticks = G_REGLAGES[i].maxi;
     G_REGLAGES[i].valeur = ticks;
+}
+
+/* Pour l'hôte, au lancement : une graine neuve, sans passer par un script.
+ * Bornée comme « set the randomSeed », et relue de même. */
+void hc_graine_hasard(int graine)
+{
+    int i = reglage_index("randomseed");
+    if (i < 0) return;
+    if (graine < G_REGLAGES[i].mini) graine = G_REGLAGES[i].mini;
+    G_REGLAGES[i].valeur = graine;
+    srand((unsigned)graine);
 }
 
 static int reglage_index(const char *nom)
@@ -7809,6 +7837,7 @@ static int reglage_pose(const char *prop, const char *val)
         v = (int)d;
     }
     G_REGLAGES[i].valeur = v;
+    if (ci_equal(prop, "randomseed")) srand((unsigned)v);
     emit(HC_INFO, "   → %s ← %d", G_REGLAGES[i].affiche, v);
     return 1;
 }

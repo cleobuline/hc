@@ -1,0 +1,54 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. non posée ==
+   put the randomSeed
+      1
+
+== 2. la même graine, les mêmes tirages ==
+   set the randomSeed to 1990
+put random(1000) && random(1000) && random(1000) into a
+put any item of "a,b,c,d,e,f,g" after a
+set the randomSeed to 1990
+put random(1000) && random(1000) && random(1000) into b
+put any item of "a,b,c,d,e,f,g" after b
+put (a = b) && a
+      true 897 373 445d
+   set the randomSeed to 7
+put random(1000) into a
+set the randomSeed to 8
+put random(1000) into b
+put a = b
+      false
+
+== 3. relue après des tirages ==
+   set the randomSeed to 42
+get random(10)
+get random(10)
+put the randomSeed
+      42
+
+== 4. refusée hors de son domaine ==
+   set the randomSeed to 42
+set the randomSeed to -1
+put the randomSeed
+      [ERR]    !! randomSeed va de 0 à 2147483647, reçu -1
+      42
+   set the randomSeed to 3000000000
+put the randomSeed
+      [ERR]    !! randomSeed va de 0 à 2147483647, reçu 3000000000
+      42
+   set the randomSeed to "zorglub"
+put the randomSeed
+      [ERR]    !! randomSeed attend un nombre, reçu « zorglub »
+      42
+   set the randomSeed to 0
+put the randomSeed
+      0
+
+== 5. posée par l'hôte ==
+   put the randomSeed && random(1000)
+      1990 897
+   set the randomSeed to 1990
+put random(1000)
+      897
+   put the randomSeed
+      0
