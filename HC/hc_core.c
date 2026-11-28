@@ -7670,8 +7670,10 @@ static struct {
 
     /* LA GRAINE DU HASARD, décidée par l'utilisatrice le 28 novembre (« s'il
      * n'y a pas randomSeed dans HC, il faut qu'on le fasse »). Le mot est
-     * celui de LiveCode et de SuperCard. NON MESURÉ : s'il existe dans
-     * HyperCard — s'il n'y existe pas, c'est une extension de HC, la sienne.
+     * celui de LiveCode et de SuperCard. HyperCard ne connaît ni « the
+     * randomSeed » ni « the randSeed » : MESURÉ par l'utilisatrice DANS
+     * HYPERCARD (Basilisk II) le même soir. C'est donc une extension de HC,
+     * la sixième, décidée par elle, et annoncée.
      *
      * « set the randomSeed to n » relance le hasard du noyau — random, any,
      * tout ce qui passe par rand() — sur la suite n : la même graine redonne

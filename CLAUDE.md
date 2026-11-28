@@ -118,9 +118,9 @@ s'annonce dans les notes de version.
 
 LE 28 NOVEMBRE, « the randomSeed », décidé par elle (« s'il n'y a pas
 randomSeed dans HC, il faut qu'on le fasse ») : la graine du hasard, mot de
-LiveCode et de SuperCard. NON MESURÉ : s'il existe dans HyperCard. S'il y
-existe, c'est de la fidélité ; sinon, une sixième pièce, qui s'annonce dans
-les notes de version. Le même jour, l'application a reçu une graine neuve à
+LiveCode et de SuperCard. HyperCard ne connaît ni « the randomSeed » ni
+« the randSeed », MESURÉ par elle DANS HYPERCARD (Basilisk II) le même soir :
+c'est donc une SIXIÈME PIÈCE, qui s'annonce dans les notes de version. Le même jour, l'application a reçu une graine neuve à
 chaque lancement : personne n'appelait srand.
 
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :

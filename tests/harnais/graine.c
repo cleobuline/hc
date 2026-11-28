@@ -1,6 +1,7 @@
 /* « the randomSeed » — la graine du hasard, décidée par l'utilisatrice le
- * 28 novembre. Le mot est celui de LiveCode et de SuperCard ; NON MESURÉ :
- * s'il existe dans HyperCard.
+ * 28 novembre. Le mot est celui de LiveCode et de SuperCard ; HyperCard ne
+ * connaît ni « the randomSeed » ni « the randSeed » (mesuré par elle DANS
+ * HYPERCARD, le même soir) : c'est une extension de HC, annoncée.
  *
  * Ce que le noyau doit faire, et que ce harnais tient :
  *   1. non posée, elle se lit 1 — la graine de rand() quand personne
