@@ -349,7 +349,16 @@ temporelle. »
 - l'export vidéo depuis MAC•CAM dans HC, qui demanderait un rappel nouveau de
   l'hôte, donc sa décision ;
 - la troisième autoroute de la fourmi, qui dira la taille du tore
-  (`docs/mesures/fourmi.txt`).
+  (`docs/mesures/fourmi.txt`) ;
+- l'import des palettes d'HyperCard 2 (les ressources PLTE : une image, des
+  rectangles, des messages), dit le 28 novembre : « on fera le chantier de
+  l'import des palettes, bien que ce ne soit pas très utilisé ». Avant : des
+  piles d'époque qui en ont, et la mesure DANS HYPERCARD de leur place, de
+  leur fermeture et des messages de leurs boutons ;
+- les cartes, fonds et piles absents, et l'objet écrit avec « of … », dans
+  les messages d'erreur : le banc de sept lignes est prêt, à jouer DANS
+  HYPERCARD — mais « si y a quelques messages en français, c'est pas
+  grave ».
 
 ## Pour le biographe
 
