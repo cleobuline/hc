@@ -1237,6 +1237,9 @@ int     hc_debug_variable_pose(const char *nom, int globale, const char *valeur)
  * posé (borné à 0..32767) sans passer par un script. */
 int     hc_trace_delai(void);
 void    hc_trace_delai_pose(int ticks);
+/* La graine du hasard, posée par l'hôte au lancement — comme « set the
+ * randomSeed to n », sans script. Négative, elle vaut 0. */
+void    hc_graine_hasard(int graine);
 /* Les mêmes, FIGÉES au moment de la dernière erreur d'exécution, pour le
  * bouton « Debug » du dialogue d'erreur, qui paraît quand le script est fini.
  * Rend le nom du gestionnaire arrêté ("" hors gestionnaire). */
