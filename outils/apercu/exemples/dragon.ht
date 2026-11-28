@@ -1,0 +1,224 @@
+on mouseUp
+  -- un pays de cendre : le ciel rougi, le volcan, la plaine, les arbres
+  -- morts, et le dragon devant, qui crache son feu vers le volcan.
+  -- Les coordonnées sont celles d'une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le ciel : de la nuit en haut au rouge de l'éruption à l'horizon
+  repeat with i = 0 to 12
+    couleur (30 + 15 * i) & "," & (20 + 5 * i) & "," & (50 - i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- le panache de cendre, qui monte et part vers la gauche
+  couleur "75,65,70", 170
+  ovale 300, 40, 360, 90
+  ovale 280, 5, 350, 55
+  ovale 250, -15, 330, 30
+  ovale 215, -25, 290, 15
+
+  -- le volcan, son flanc à l'ombre, son cratère et ses coulées
+  couleur "60,38,42"
+  poly "170,245|300,95|350,95|500,245"
+  couleur "42,26,30"
+  poly "330,95|350,95|500,245|430,245"
+  couleur "255,140,40"
+  ovale 298, 89, 352, 101
+  couleur "240,90,20"
+  poly "318,98|328,98|333,150|324,200|316,245|302,245|314,190|321,140"
+  couleur "215,60,20"
+  poly "338,99|345,99|380,160|402,245|391,245|370,170"
+
+  -- les étincelles, au hasard autour du cratère
+  couleur "255,210,80"
+  repeat 18
+    put 285 + random(80) into x
+    put 30 + random(65) into y
+    ovale x, y, x + 3, y + 3
+  end repeat
+
+  -- la plaine, puis le sol plus proche
+  colline 245, 6, 0.030, 1.0, "55,38,38"
+  colline 285, 10, 0.020, 4.0, "38,27,27"
+
+  -- les arbres morts, du plus loin au plus proche
+  couleur "30,22,22"
+  arbre 215, 250, 18, 5
+  arbre 395, 252, 20, 5
+  arbre 470, 330, 45, 7
+
+  -- le dragon, au premier plan, tourné vers le volcan
+  dragon 140, 265, 1
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- un arbre mort : un tronc, puis des branches qui se divisent
+on arbre x, y, l, n
+  branche x, y, l, pi / 2, n
+end arbre
+
+-- une branche : un trait, puis une ou deux branches plus courtes
+-- et plus fines, écartées au hasard
+on branche x, y, l, a, n
+  if n = 0 then exit branche
+  put x + round(l * cos(a)) into x2
+  put y - round(l * sin(a)) into y2
+  set the lineSize to max(1, n - 1)
+  choose line tool
+  drag from x, y to x2, y2
+  branche x2, y2, l * (0.62 + random(15) / 100), a + (12 + random(25)) * pi / 180, n - 1
+  if random(4) > 1 then
+    branche x2, y2, l * (0.62 + random(15) / 100), a - (12 + random(25)) * pi / 180, n - 1
+  end if
+end branche
+
+-- le dragon : (x, y) est sa poitrine, t sa taille
+on dragon x, y, t
+  repere x, y, t
+
+  couleur "105,35,35"                    -- l'aile, derrière le corps
+  tpoly "-10,-15|-30,-75|-40,-125|-110,-118|-98,-92|-138,-82|-108,-62|-128,-38|-88,-32|-45,-15"
+  couleur "70,20,25"                     -- les os de l'aile
+  tligne -10, -15, -30, -75
+  tligne -30, -75, -40, -125
+  tligne -40, -125, -110, -118
+  tligne -40, -125, -138, -82
+  tligne -40, -125, -128, -38
+  set the lineSize to 1
+
+  couleur "40,85,50"                     -- la queue, et son fer de lance
+  tpoly "-35,-5|-70,0|-100,8|-118,0|-126,-16|-134,-8|-128,12|-105,28|-70,25|-35,20"
+  tpoly "-126,-12|-144,-32|-118,-24"
+  tpoly "-40,10|-25,10|-20,40|-8,55|-38,55|-36,40"   -- la patte arrière
+  tovale -50, -22, 32, 30                -- le corps
+  couleur "150,140,75"
+  tovale -35, 2, 26, 28                  -- le ventre
+  couleur "40,85,50"
+  tpoly "10,15|24,15|26,48|38,58|10,58|12,40"       -- la patte avant
+  tpoly "5,-5|28,-45|45,-78|62,-74|45,-40|28,8"     -- le cou
+
+  couleur "200,180,120"                  -- les griffes
+  tpoly "-8,55|-2,60|-12,57"
+  tpoly "38,58|44,63|34,60"
+
+  couleur "25,60,35"                     -- les piques du dos et du cou
+  tpoly "-42,-16|-36,-30|-30,-19"
+  tpoly "-24,-21|-16,-36|-10,-22"
+  tpoly "-4,-21|4,-34|8,-19"
+  tpoly "14,-26|18,-42|24,-32"
+  tpoly "26,-48|28,-64|35,-54"
+  tpoly "36,-66|36,-82|44,-73"
+
+  couleur "225,210,170"                  -- les cornes
+  tpoly "45,-88|28,-108|52,-90"
+  tpoly "52,-90|40,-114|58,-91"
+  couleur "40,85,50"                     -- la tête, gueule ouverte
+  tpoly "40,-88|65,-93|90,-86|101,-78|98,-72|80,-71|72,-67|50,-62|40,-72"
+  tpoly "60,-66|94,-63|80,-57|58,-58"
+  couleur "255,220,0"                    -- l'œil
+  tovale 62, -86, 68, -80
+  couleur "0,0,0"
+  tovale 64, -85, 66, -81
+
+  couleur "255,120,20", 150              -- le feu, transparent
+  tpoly "99,-70|140,-95|150,-82|178,-110|174,-88|205,-92|182,-72|208,-56|178,-58|186,-38|150,-52|138,-44"
+  couleur "255,220,60", 180
+  tpoly "99,-69|135,-84|145,-76|165,-90|160,-72|180,-66|155,-60|158,-50|132,-58"
+end dragon
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- une ligne de crête en sinus, fermée par le bas de la carte
+on colline base, haut, freq, phase, c
+  couleur c
+  put "" into pts
+  repeat with i = 0 to 32
+    put i * 16 into x
+    put x & "," & round(base - haut * sin(x * freq + phase)) & "|" after pts
+  end repeat
+  put "512,342|0,342" after pts
+  poly pts
+end colline
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpoly, tovale et
+-- tligne prennent des points donnés pour la taille 1, et les placent.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(3 * rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+end tligne
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly

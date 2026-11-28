@@ -1,0 +1,201 @@
+on mouseUp
+  -- un paysage : le ciel, le soleil, les collines, le pré, le chemin,
+  -- la cabane et l'arbre — peints du plus loin au plus proche.
+  -- Les coordonnées sont celles d'une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le ciel : des bandes, plus pâles vers l'horizon
+  repeat with i = 0 to 9
+    couleur (90 + 12 * i) & "," & (150 + 9 * i) & "," & (230 + 2 * i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- le soleil
+  couleur "255,225,110"
+  ovale 395, 30, 445, 80
+
+  -- des nuages : des ovales blancs à demi transparents qui se chevauchent
+  set the foreColor to "255,255,255,150"
+  set the backColor to "255,255,255"
+  ovale 60, 40, 130, 70
+  ovale 95, 28, 160, 65
+  ovale 130, 42, 190, 72
+
+  -- les collines : les lointaines bleutées, les proches plus vertes
+  colline 150, 22, 0.020, 1.0, "140,165,200"
+  colline 180, 18, 0.030, 3.0, "110,160,120"
+  colline 220, 10, 0.025, 5.0, "95,175,75"
+
+  -- le chemin : large devant, étroit à la porte, en S
+  couleur "205,175,125"
+  poly "190,342|320,342|300,310|255,285|270,265|266,250|254,250|250,265|232,285|250,310"
+
+  -- la cabane : la cheminée, les murs, le toit, la porte, la fenêtre
+  couleur "110,70,55"
+  pave 279, 168, 291, 195
+  couleur "150,95,55"
+  pave 225, 200, 295, 250
+  couleur "125,45,35"
+  poly "215,203|260,163|305,203"
+  couleur "75,45,25"
+  pave 252, 222, 268, 250
+  couleur "255,225,140"
+  pave 232, 212, 246, 226
+
+  -- la fumée de la cheminée : trois ronds gris, de plus en plus pâles
+  set the backColor to "200,200,200"
+  set the foreColor to "200,200,200,170"
+  ovale 280, 150, 294, 164
+  set the foreColor to "210,210,210,120"
+  ovale 286, 130, 304, 148
+  set the foreColor to "220,220,220,70"
+  ovale 294, 105, 318, 129
+
+  -- le troupeau, du plus loin au plus proche
+  vache 395, 218, 0.4
+  vache 470, 228, 0.6, -1
+  vache 345, 245
+
+  -- l'arbre : son ombre, le tronc, puis le feuillage en boules
+  couleur "75,140,60"
+  ovale 60, 272, 140, 288
+  couleur "100,65,35"
+  pave 92, 195, 106, 282
+  couleur "45,115,45"
+  ovale 50, 140, 140, 215
+  couleur "40,105,40"
+  ovale 40, 165, 95, 210
+  couleur "55,135,50"
+  ovale 100, 160, 150, 208
+  couleur "70,150,60"
+  ovale 70, 115, 125, 170
+
+  set the foreColor to black
+  set the backColor to white
+  choose browse tool
+end mouseUp
+
+-- l'encre ET le cadre de la même couleur : le contour disparaît
+on couleur c
+  set the foreColor to c
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- une colline : une ligne de crête en sinus, fermée par le bas de la carte
+on colline base, haut, freq, phase, c
+  couleur c
+  put "" into pts
+  repeat with i = 0 to 32
+    put i * 16 into x
+    put x & "," & round(base - haut * sin(x * freq + phase)) & "|" after pts
+  end repeat
+  put "512,342|0,342" after pts
+  poly pts
+end colline
+
+-- une vache : (x, y) est le coin haut gauche de son corps, t sa taille
+-- (1 la grande, 0.5 la moitié), sens -1 la tourne vers la droite.
+-- Chaque morceau est donné pour la taille 1, tournée vers la gauche :
+-- vp, vo et vtri le mettent à l'échelle et le retournent.
+on vache x, y, t, sens
+  global vx, vy, vt, vs
+  if t is empty then put 1 into t
+  if sens is empty then put 1 into sens
+  put x into vx
+  put y into vy
+  put t into vt
+  put sens into vs
+
+  couleur "75,140,60"            -- son ombre dans l'herbe
+  vo -5, 45, 75, 53
+
+  couleur "240,240,235"          -- les quatre pattes
+  vp 7, 22, 13, 47
+  vp 17, 22, 23, 45
+  vp 49, 22, 55, 47
+  vp 59, 22, 65, 45
+  couleur "40,40,40"             -- les sabots
+  vp 7, 43, 13, 47
+  vp 17, 41, 23, 45
+  vp 49, 43, 55, 47
+  vp 59, 41, 65, 45
+
+  couleur "240,240,235"          -- la queue, et sa touffe
+  vp 69, 12, 72, 34
+  couleur "40,40,40"
+  vo 67, 32, 75, 40
+
+  couleur "240,175,180"          -- le pis, que le corps recouvre en haut
+  vo 35, 22, 49, 34
+  couleur "240,240,235"          -- le corps
+  vo 0, 0, 73, 30
+  couleur "30,30,30"             -- les taches
+  vo 15, 4, 33, 18
+  vo 40, 10, 60, 24
+  vo 55, 3, 68, 12
+
+  couleur "225,210,170"          -- les cornes, sous la tête
+  vtri -13, -1, -15, -10, -10, -2
+  vtri -3, -1, -1, -10, -6, -2
+  couleur "30,30,30"             -- l'oreille
+  vo 0, -1, 9, 5
+  couleur "240,240,235"          -- la tête
+  vo -20, -3, 5, 17
+  couleur "240,175,175"          -- le mufle
+  vo -25, 7, -7, 20
+  couleur "30,30,30"             -- les naseaux et l'œil
+  vo -21, 12, -18, 15
+  vo -15, 12, -12, 15
+  vo -13, 2, -9, 6
+end vache
+
+-- un point de la vache, mis à l'échelle et retourné
+function vh a
+  global vx, vt, vs
+  return vx + round(a * vt * vs)
+end vh
+
+function vv b
+  global vy, vt
+  return vy + round(b * vt)
+end vv
+
+on vp a, b, c, d
+  pave vh(a), vv(b), vh(c), vv(d)
+end vp
+
+on vo a, b, c, d
+  ovale vh(a), vv(b), vh(c), vv(d)
+end vo
+
+on vtri a, b, c, d, e, f
+  poly vh(a) & "," & vv(b) & "|" & vh(c) & "," & vv(d) & "|" & vh(e) & "," & vv(f)
+end vtri

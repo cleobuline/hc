@@ -163,6 +163,11 @@ minute de distance.
     ./tests/releve.sh       ce qui relit encore du TEXTE (« v3 relit »)
     make fuzz               des piles abîmées par milliers, AVANT une version
                             (son témoin d'abord : docs/mesures/fuzzing.txt)
+    outils/apercu/apercu.sh dessin.ht
+                            l'APERÇU d'un script de dessin, en SVG et PNG :
+                            le vrai noyau, un faux pinceau. À passer avant de
+                            lui donner un script qui peint — mais ce n'est
+                            pas HC, le rendu se juge DANS HC (l'application)
 
 `--asan` PASSE AVANT DE POUSSER, et l'on attend son résultat. Les témoins se
 réenregistrent après avoir LU le diff, jamais avant.
