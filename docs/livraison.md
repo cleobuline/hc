@@ -123,6 +123,12 @@ rejet, le journal dit précisément quoi :
 
 #### Sans notarytool : Catalina et Xcode 12
 
+Le Mac de l'utilisatrice n'est plus dans ce cas : il est passé à Monterey et
+à Xcode 14.2 (dit par elle le 29 novembre), qui ont `notarytool`. Elle garde
+pourtant ce chemin, celui de `outils/livrer.sh`, qui a livré la 1.1 : « ça
+marche bien livrer.sh ». Passer à `notarytool` attendra une livraison où
+l'essayer.
+
 `notarytool` n'existe que depuis Xcode 13, qui demande macOS 11.3. L'ancien
 outil, `altool`, n'est plus accepté par Apple depuis le 1ᵉʳ novembre 2023 — le
 bouton « Distribute App → Developer ID » d'Xcode 12 passe par lui. Sur un Mac
