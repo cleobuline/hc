@@ -4,8 +4,11 @@
 # DMG, le signer, le notariser, l'agrafer ; vérifier comme un utilisateur.
 #
 # Les étapes sont celles de docs/livraison.md (3 à 7), avec outils/notarise.py
-# à la place de notarytool — le Mac de l'utilisatrice est sous Catalina, avec
-# Xcode 12.4, où notarytool n'existe pas.
+# à la place de notarytool. Écrit quand le Mac de l'utilisatrice était sous
+# Catalina, avec Xcode 12.4, où notarytool n'existe pas. Depuis, elle est
+# passée à Monterey et à Xcode 14.2 (dit par elle le 29 novembre), qui ont
+# notarytool. Elle garde ce chemin, qui a livré la 1.1 : « ça marche bien
+# livrer.sh ». Passer à notarytool attendra une livraison où l'essayer.
 #
 #     outils/livrer.sh                     le dossier ~/Desktop/HC
 #     outils/livrer.sh ~/ailleurs/HC       un autre dossier

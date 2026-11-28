@@ -8,6 +8,10 @@ depuis le 1er novembre 2023. Sur un Mac resté sous Catalina avec Xcode 12.4 —
 celui de l'utilisatrice, le 12 octobre —, il ne reste que l'API web d'Apple,
 la « Notary API », que notarytool appelle lui-même. Ce script l'appelle aussi.
 
+Depuis, elle est passée à Monterey et à Xcode 14.2 (dit par elle le 29
+novembre), qui ont notarytool. Ce script reste le chemin de livrer.sh, par
+son choix : il marche. NON MESURÉ sous Monterey : quel Python 3 y répond.
+
 RIEN À INSTALLER : Python 3.8 (celui d'Xcode 12.4) et sa bibliothèque standard,
 plus `openssl` et `curl`, livrés avec macOS. `openssl` signe le jeton d'accès ;
 `curl` parle à Apple et à Amazon, avec les certificats du système — le Python
