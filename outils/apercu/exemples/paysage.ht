@@ -171,10 +171,11 @@ on vache x, y, t, sens
   vo -20, -3, 5, 17
   couleur "240,175,175"          -- le mufle
   vo -25, 7, -7, 20
-  couleur "30,30,30"             -- les naseaux et l'œil
+  couleur "30,30,30"             -- les naseaux et les deux yeux
   vo -21, 12, -18, 15
   vo -15, 12, -12, 15
-  vo -13, 2, -9, 6
+  vo -15, 2, -11, 6
+  vo -6, 2, -2, 6
 end vache
 
 -- un point de la vache, mis à l'échelle et retourné

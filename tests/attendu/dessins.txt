@@ -625,7 +625,9 @@
   choose oval
   drag 389,223 390,224
   choose oval
-  drag 390,219 391,220
+  drag 389,219 391,220
+  choose oval
+  drag 393,219 394,220
   set foreColor 75,140,60
   set backColor 75,140,60
   choose oval
@@ -703,7 +705,9 @@
   choose oval
   drag 479,235 477,237
   choose oval
-  drag 478,229 475,232
+  drag 479,229 477,232
+  choose oval
+  drag 474,229 471,232
   set foreColor 75,140,60
   set backColor 75,140,60
   choose oval
@@ -781,7 +785,9 @@
   choose oval
   drag 330,257 333,260
   choose oval
-  drag 332,247 336,251
+  drag 330,247 334,251
+  choose oval
+  drag 339,247 343,251
   set foreColor 75,140,60
   set backColor 75,140,60
   choose oval
@@ -809,7 +815,7 @@
   set foreColor black
   set backColor white
   choose browse
-  -- 475 gestes
+  -- 481 gestes
 
 == dragon.ht ==
   set filled true
