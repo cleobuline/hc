@@ -202,6 +202,10 @@ static const HctCommande TABLE[] = {
     { "set",        "e to *" },
     { "show",       "* [at *]" },
     { "sort",       "* [ascending|descending] [text|numeric|international|datetime] [by e] " },
+    /* « speak "hello" » : MESURÉ DANS HYPERCARD (Basilisk II) par
+     * l'utilisatrice le 29 novembre, il y parle. Les formes « with … voice »
+     * ne sont pas mesurées, et pas prises : elles restent refusées. */
+    { "speak",      "e" },
     { "start",      "using r" },
     { "stop",       "using r" },
     { "subtract",   "e from c" },

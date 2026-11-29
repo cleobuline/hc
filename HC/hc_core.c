@@ -16038,6 +16038,32 @@ static int v3_cmd_edit(HctContexte *ctx, const HctNoeud *n)
     return 1;
 }
 
+/* SPEAK <texte> : le dire à voix haute.
+ *
+ * MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 29 novembre :
+ * « speak "hello" » y parle. HC répondait « Can't understand "speak" ».
+ * Trouvé en relisant la grammaire de WyldCard ; c'est la seule pièce de la
+ * liste qu'elle a jugée utile.
+ *
+ * La voix est celle de l'hôte (HCview.m, la synthèse vocale du Mac). Le
+ * script n'attend pas la fin de la phrase. NON MESURÉ dans HyperCard : s'il
+ * attend, ce que fait un second « speak » pendant le premier, les formes
+ * « with female voice » et « with voice "Fred" », « the speech » et « the
+ * voices » — tant qu'elles ne le sont pas, HC ne les prend pas. */
+static int v3_cmd_speak(HctContexte *ctx, const HctNoeud *n)
+{
+    if (n->nfils < 1 || !n->fils[0]) return 0;
+    ARENA_MARK;
+    char *txt = arena_buf();
+    v3_val_texte(ctx, n->fils[0], txt, HC_VAL);
+    if (ctx->erreur) { ARENA_FREE; return 1; }
+    if (g_host && g_host->parle) g_host->parle(txt);
+    else emit(HC_ERR, "   !! speak : l'hôte ne sait pas parler");
+    ARENA_FREE;
+    set_result("");
+    return 1;
+}
+
 static int v3_cmd_type(HctContexte *ctx, const HctNoeud *n)
 {
     if (n->nfils < 1) return 0;
@@ -18033,6 +18059,7 @@ static const struct { const char *verbe; V3Verbe fn; } V3_VERBES[] = {
     { "set",    v3_cmd_set     },
     { "show",   v3_cmd_montre  },
     { "sort",   v3_cmd_sort    },
+    { "speak",  v3_cmd_speak   },
     { "start",  v3_cmd_using   },
     { "stop",   v3_cmd_using   },
     { "type",   v3_cmd_type    },

@@ -87,9 +87,20 @@ Pour chaque ligne : acceptée, ou le texte exact de l'erreur.
     put the windows
 
 
+LE TRI DE L'UTILISATRICE, le 29 novembre : « ya rien d'indispensable, mise
+à part peut-être talk » — speak. Le reste de la liste reste dehors tant
+qu'elle ne le redemande pas.
+
 FAIT
 ----
 
+    speak <texte>                  le 29 novembre. Mesuré DANS HYPERCARD par
+                                   l'utilisatrice : « speak "hello" » y parle.
+                                   Harnais parole. NON MESURÉS, et donc pas
+                                   pris : « with female voice », « with voice
+                                   "Fred" », the speech, the voices, et si le
+                                   script attend la fin de la phrase (dans
+                                   HC, il n'attend pas).
     edit [the] script of <objet>   le 29 novembre, PR #235. Mesuré dans
                                    HyperCard par l'utilisatrice ; harnais
                                    edition. NON MESURÉS : le texte pour un

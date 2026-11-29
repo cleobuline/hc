@@ -2742,6 +2742,34 @@ static void cocoa_edite_script(Object *o) {
     [gView editScriptOf:o];
 }
 
+/* « speak "hello" » : la voix du Mac. MESURÉ DANS HYPERCARD (Basilisk II)
+ * par l'utilisatrice le 29 novembre : la commande y parle. Voir v3_cmd_speak
+ * dans hc_core.c.
+ *
+ * AVSpeechSynthesizer à partir de 10.14 ; avant, NSSpeechSynthesizer, que
+ * les SDK récents déclarent dépréciée — l'avertissement est éteint pour ce
+ * seul appel, qui ne sert qu'à 10.13. Le synthétiseur est GARDÉ : relâché
+ * aussitôt, il se tairait au premier mot. Les phrases se suivent dans sa
+ * file, sans attendre ; NON MESURÉ : ce que fait HyperCard d'un second
+ * « speak » pendant le premier. Voix par défaut : celle du système. */
+static void cocoa_parle(const char *texte) {
+    if (!texte) return;
+    NSString *s = [NSString stringWithUTF8String:texte];
+    if (![s length]) return;
+    if (@available(macOS 10.14, *)) {
+        static AVSpeechSynthesizer *voix = nil;
+        if (!voix) voix = [[AVSpeechSynthesizer alloc] init];
+        [voix speakUtterance:[AVSpeechUtterance speechUtteranceWithString:s]];
+    } else {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+        static NSSpeechSynthesizer *voix = nil;
+        if (!voix) voix = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+        [voix startSpeakingString:s];
+#pragma clang diagnostic pop
+    }
+}
+
 /* ═══ Les articles de menu d'HyperCard ══════════════════════════════════
  *
  * Une pile d'époque écrit « doMenu "New Card" ». Jusqu'ici cet article
@@ -11256,6 +11284,7 @@ static void hcv_survol(HCView *v, Object *carte)
     host.click_at      = cocoa_click_at;
     host.click_twice_at = cocoa_click_twice_at;
     host.edite_script  = cocoa_edite_script;
+    host.parle         = cocoa_parle;
     host.debug_pause   = cocoa_debug_pause;
     host.message_vu    = cocoa_message_vu;
     host.debug_trace   = cocoa_debug_trace;
