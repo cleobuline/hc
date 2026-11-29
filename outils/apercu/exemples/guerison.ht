@@ -1,0 +1,284 @@
+on mouseUp
+  -- la fin heureuse : la chambre du roi au matin. Le lit est vide, le roi
+  -- guéri se tient debout et sourit, et la fée, réhabilitée, est à ses
+  -- côtés. Sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le mur de pierre, plus clair au matin, et ses joints
+  couleur "165,150,132"
+  pave 0, 0, 512, 262
+  set the foreColor to "135,120,105"
+  choose line tool
+  repeat with r = 1 to 13
+    put r * 20 into y
+    drag from 0, y to 512, y
+    repeat with k = 0 to 12
+      put (r mod 2) * 20 + k * 40 into x
+      drag from x, y - 20 to x, y
+    end repeat
+  end repeat
+
+  -- le rayon de soleil qui entre dans la chambre, peint avant la fenêtre :
+  -- son cadre a la couleur du mur, et la fenêtre recouvre son départ
+  set the foreColor to "255,240,170,60"
+  set the backColor to "165,150,132"
+  poly "40,150|116,150|250,262|120,262"
+
+  -- la fenêtre en arc : le ciel du matin et le soleil
+  couleur "95,80,68"
+  ovale 26, 36, 124, 116
+  pave 26, 76, 124, 200
+  couleur "150,205,250"
+  ovale 34, 44, 116, 108
+  pave 34, 78, 116, 192
+  couleur "255,225,90"
+  ovale 70, 60, 100, 90
+  couleur "95,80,68"
+  pave 73, 50, 77, 192
+  pave 34, 125, 116, 129
+  couleur "120,105,92"
+  pave 20, 192, 130, 202
+
+  -- la tapisserie, et sa couronne d'or
+  couleur "130,30,40"
+  pave 330, 30, 392, 165
+  poly "330,165|361,180|392,165"
+  couleur "220,180,60"
+  pave 330, 30, 392, 36
+  couronne 361, 70, 1.2
+
+  -- le sol, et le tapis
+  couleur "110,88,70"
+  pave 0, 262, 512, 342
+  couleur "200,160,60"
+  pave 300, 290, 500, 336
+  couleur "140,35,45"
+  pave 306, 294, 494, 332
+
+  -- le lit vide : les colonnes, le dais, les rideaux ouverts
+  couleur "100,60,35"
+  pave 148, 40, 156, 268
+  pave 300, 40, 308, 268
+  pave 156, 120, 166, 250
+  couleur "150,35,45"
+  pave 140, 34, 316, 60
+  couleur "220,180,60"
+  repeat with k = 0 to 16
+    put 142 + k * 10 into x
+    poly x & ",60|" & (x + 8) & ",60|" & (x + 4) & ",68"
+  end repeat
+  couleur "170,40,50"
+  poly "156,60|186,60|168,150|176,250|156,250"
+  poly "300,60|270,60|288,150|280,250|300,250"
+  couleur "220,180,60"
+  pave 166, 146, 178, 152
+  pave 278, 146, 290, 152
+  couleur "100,60,35"
+  pave 156, 232, 300, 262
+  couleur "240,235,225"
+  pave 164, 205, 296, 236
+  ovale 168, 180, 222, 212
+  -- la couverture, rejetée
+  couleur "40,60,130"
+  poly "240,214|296,206|296,236|236,236"
+  couleur "220,180,60"
+  pave 236, 214, 242, 236
+
+  -- le roi, guéri, debout
+  roi 360, 304, 1.1
+
+  -- la fée, réhabilitée, à ses côtés, et ses étincelles
+  fee 450, 300, 2.1
+  couleur "255,240,150"
+  repeat 30
+    put 400 + random(100) into x
+    put 150 + random(150) into y
+    ovale x, y, x + 3, y + 3
+  end repeat
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- le roi debout : (x, y) sous ses pieds, t sa taille. Son manteau rouge
+-- bordé d'hermine, sa barbe, son sourire, sa couronne et son sceptre.
+on roi x, y, t
+  repere x, y, t
+  couleur "150,25,35"                        -- le manteau
+  tpoly "-32,0|-22,-110|22,-110|32,0"
+  couleur "60,40,90"                         -- les chaussures
+  tovale -16, -5, -4, 2
+  tovale 4, -5, 16, 2
+  couleur "250,250,245"                      -- l'hermine : l'ourlet, le
+  tpave -33, -9, 33, 0                       -- devant, le col
+  tpave -6, -110, 6, 0
+  tovale -28, -124, 28, -102
+  couleur "20,20,20"                         -- ses mouchetures
+  repeat with k = 0 to 6
+    tovale -30 + k * 10, -6, -28 + k * 10, -3
+  end repeat
+  repeat with k = 0 to 6
+    tovale -2, -100 + k * 14, 1, -97 + k * 14
+  end repeat
+  tovale -18, -116, -15, -113
+  tovale 15, -116, 18, -113
+  couleur "150,25,35"                        -- les bras
+  tpoly "-22,-106|-34,-60|-26,-56|-14,-96"
+  tpoly "22,-106|34,-74|26,-70|16,-96"
+  couleur "240,210,185"                      -- les mains
+  tovale -34, -62, -24, -52
+  tovale 26, -78, 36, -68
+  set the foreColor to "220,180,60"          -- le sceptre
+  tligne 31, -60, 31, -120
+  couleur "220,180,60"
+  tovale 26, -130, 36, -120
+  couleur "240,210,185"                      -- la tête
+  tovale -14, -150, 14, -120
+  couleur "245,160,150", 160                 -- les joues
+  tovale -12, -136, -6, -130
+  tovale 6, -136, 12, -130
+  couleur "40,40,60"                         -- les yeux, ouverts
+  tovale -7, -142, -3, -138
+  tovale 3, -142, 7, -138
+  couleur "250,250,250"                      -- la barbe, la moustache
+  tpoly "-13,-132|-10,-120|0,-98|10,-120|13,-132|6,-127|0,-125|-6,-127"
+  set the foreColor to "120,60,60"           -- le sourire
+  set the lineSize to 1
+  choose line tool
+  drag from th(-5), tv(-131) to th(0), tv(-129)
+  drag from th(0), tv(-129) to th(5), tv(-131)
+  couronne th(0), tv(-148), 1.1 * t      -- après tout le reste : elle
+end roi                                  -- déplace le repère
+
+-- la fée : (x, y) sous ses pieds, t sa taille
+on fee x, y, t
+  repere x, y, t
+  set the foreColor to "210,240,255,120"          -- les ailes, transparentes
+  set the backColor to "235,250,255"
+  tpoly "-2,-38|-24,-60|-31,-46|-7,-33"
+  tpoly "-2,-32|-20,-26|-14,-17|-4,-27"
+  tpoly "2,-38|24,-60|31,-46|7,-33"
+  tpoly "2,-32|20,-26|14,-17|4,-27"
+  couleur "250,215,90"                            -- les cheveux, derrière
+  tovale -8, -52, 8, -37
+  tpoly "-8,-45|-10,-28|-4,-38"
+  tpoly "8,-45|10,-28|4,-38"
+  couleur "255,222,195"                           -- les jambes, les bras
+  tligne -3, -12, -4, 0
+  tligne 3, -12, 4, 0
+  tligne -4, -32, -12, -22
+  tligne 4, -32, 12, -42
+  couleur "230,90,170"                            -- la robe
+  tpoly "-4,-36|4,-36|13,-12|7,-14|0,-11|-7,-14|-13,-12"
+  couleur "255,222,195"                           -- la tête
+  tovale -5, -48, 5, -37
+  couleur "250,215,90"                            -- la frange
+  tpoly "-6,-45|-5,-50|0,-51|5,-50|6,-45|2,-47|-2,-47"
+  couleur "60,40,90"                              -- les yeux
+  tovale -3, -44, -1, -42
+  tovale 1, -44, 3, -42
+  set the foreColor to "230,190,60"               -- la baguette
+  tligne 12, -42, 20, -58
+  couleur "255,245,140"                           -- son étoile
+  tpoly "21,-66|23,-61|28,-60|24,-57|25,-52|21,-55|17,-52|18,-57|14,-60|19,-61"
+end fee
+
+-- une couronne d'or et ses trois pierres : (x, y) au milieu de sa base,
+-- t sa taille
+on couronne x, y, t
+  repere x, y, t
+  couleur "220,180,60"
+  tpoly "-14,0|-14,-10|-9,-5|-6,-16|0,-6|6,-16|9,-5|14,-10|14,0"
+  couleur "200,30,40"
+  tovale -2, -5, 2, -1
+  couleur "40,90,200"
+  tovale -10, -5, -6, -1
+  tovale 6, -5, 10, -1
+end couronne
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpave, tpoly,
+-- tovale et tligne prennent des points donnés pour la taille 1.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tpave a, b, c, d
+  pave th(a), tv(b), th(c), tv(d)
+end tpave
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+end tligne
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly

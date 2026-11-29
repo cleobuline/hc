@@ -1,0 +1,226 @@
+on mouseUp
+  -- la chambre du roi, la nuit : les murs de pierre, la fenêtre sur la
+  -- lune, la tapisserie, le lit à baldaquin où le vieux roi se meurt, et
+  -- la bougie qui veille. Sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le mur de pierre, et ses joints
+  couleur "140,125,110"
+  pave 0, 0, 512, 262
+  set the foreColor to "110,95,82"
+  choose line tool
+  repeat with r = 1 to 13
+    put r * 20 into y
+    drag from 0, y to 512, y
+    repeat with k = 0 to 12
+      put (r mod 2) * 20 + k * 40 into x
+      drag from x, y - 20 to x, y
+    end repeat
+  end repeat
+
+  -- la lueur de la bougie sur le mur, peinte avant le reste : son cadre a
+  -- la couleur du mur, et ce qui se peint ensuite la recouvre
+  set the foreColor to "255,220,120,45"
+  set the backColor to "140,125,110"
+  ovale 370, 130, 478, 246
+
+  -- la fenêtre en arc : la nuit, les étoiles, la lune, puis le cadre
+  couleur "95,80,68"
+  ovale 36, 36, 144, 120
+  pave 36, 78, 144, 200
+  couleur "20,25,60"
+  ovale 44, 44, 136, 116
+  pave 44, 80, 136, 192
+  couleur "255,255,230"
+  repeat 14
+    put 50 + random(80) into x
+    put 55 + random(130) into y
+    ovale x, y, x + 2, y + 2
+  end repeat
+  couleur "245,240,200"
+  ovale 95, 62, 120, 87
+  couleur "20,25,60"
+  ovale 102, 58, 127, 83
+  couleur "95,80,68"
+  pave 88, 50, 92, 192
+  pave 44, 125, 136, 129
+  couleur "120,105,92"
+  pave 30, 192, 150, 202
+
+  -- la tapisserie, et sa couronne d'or
+  couleur "130,30,40"
+  pave 405, 30, 475, 165
+  poly "405,165|440,180|475,165"
+  couleur "220,180,60"
+  pave 405, 30, 475, 36
+  couronne 440, 98, 1.3
+
+  -- le tapis
+  couleur "200,160,60"
+  pave 150, 282, 410, 332
+  couleur "140,35,45"
+  pave 156, 286, 404, 328
+
+  -- le sol, devant et derrière le tapis
+  couleur "95,75,60"
+  pave 0, 262, 512, 282
+  pave 0, 282, 150, 342
+  pave 410, 282, 512, 342
+  pave 150, 332, 410, 342
+
+  -- le lit à baldaquin : les colonnes, la tête de lit, le dais
+  couleur "100,60,35"
+  pave 178, 40, 188, 268
+  pave 382, 40, 392, 268
+  pave 188, 120, 200, 250
+  couleur "150,35,45"
+  pave 170, 34, 400, 62
+  couleur "220,180,60"
+  repeat with k = 0 to 22
+    put 172 + k * 10 into x
+    poly x & ",62|" & (x + 8) & ",62|" & (x + 4) & ",70"
+  end repeat
+
+  -- les rideaux, retenus de chaque côté
+  couleur "170,40,50"
+  poly "188,62|228,62|204,150|214,250|188,250"
+  poly "382,62|342,62|366,150|356,250|382,250"
+  couleur "220,180,60"
+  pave 200, 146, 214, 152
+  pave 356, 146, 370, 152
+
+  -- le lit : le cadre, le matelas, l'oreiller
+  couleur "100,60,35"
+  pave 188, 232, 382, 262
+  couleur "240,235,225"
+  pave 196, 205, 376, 236
+  ovale 200, 178, 260, 214
+
+  -- le roi : sa tête sur l'oreiller, ses yeux clos, sa couronne
+  couleur "240,210,185"
+  ovale 214, 168, 246, 202
+  couleur "120,90,80"
+  set the lineSize to 1
+  choose line tool
+  drag from 222, 182 to 228, 183
+  drag from 234, 183 to 240, 182
+  couronne 230, 168, 0.7
+
+  -- la couverture, et son bord d'or ; une main posée dessus
+  couleur "40,60,130"
+  poly "230,204|376,204|380,240|226,240"
+  couleur "220,180,60"
+  pave 230, 204, 236, 240
+  couleur "240,210,185"
+  ovale 258, 204, 272, 214
+
+  -- la barbe blanche, par-dessus la couverture
+  couleur "250,250,250"
+  poly "219,190|222,200|232,222|242,200|245,190|238,197|232,199|226,197"
+
+  -- la table de chevet, la bougie, et sa lueur
+  couleur "100,60,35"
+  pave 400, 222, 448, 230
+  pave 406, 230, 412, 280
+  pave 436, 230, 442, 280
+  couleur "200,180,150"
+  ovale 412, 214, 436, 224
+  couleur "245,240,225"
+  pave 420, 196, 428, 218
+  couleur "255,200,60"
+  ovale 419, 182, 429, 198
+  couleur "255,250,200"
+  ovale 422, 188, 426, 196
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- une couronne d'or et ses trois pierres : (x, y) au milieu de sa base,
+-- t sa taille
+on couronne x, y, t
+  repere x, y, t
+  couleur "220,180,60"
+  tpoly "-14,0|-14,-10|-9,-5|-6,-16|0,-6|6,-16|9,-5|14,-10|14,0"
+  couleur "200,30,40"
+  tovale -2, -5, 2, -1
+  couleur "40,90,200"
+  tovale -10, -5, -6, -1
+  tovale 6, -5, 10, -1
+end couronne
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpoly et tovale
+-- prennent des points donnés pour la taille 1, et les placent.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly
