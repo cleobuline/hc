@@ -6504,3 +6504,638 @@
   choose browse
   -- 689 gestes
 
+== attendri.ht ==
+  set filled true
+  set pattern 2
+  set lineSize 1
+  set foreColor 70,55,130
+  set backColor 70,55,130
+  choose rectangle
+  drag 0,0 512,21
+  set foreColor 84,64,128
+  set backColor 84,64,128
+  choose rectangle
+  drag 0,20 512,41
+  set foreColor 98,73,126
+  set backColor 98,73,126
+  choose rectangle
+  drag 0,40 512,61
+  set foreColor 112,82,124
+  set backColor 112,82,124
+  choose rectangle
+  drag 0,60 512,81
+  set foreColor 126,91,122
+  set backColor 126,91,122
+  choose rectangle
+  drag 0,80 512,101
+  set foreColor 140,100,120
+  set backColor 140,100,120
+  choose rectangle
+  drag 0,100 512,121
+  set foreColor 154,109,118
+  set backColor 154,109,118
+  choose rectangle
+  drag 0,120 512,141
+  set foreColor 168,118,116
+  set backColor 168,118,116
+  choose rectangle
+  drag 0,140 512,161
+  set foreColor 182,127,114
+  set backColor 182,127,114
+  choose rectangle
+  drag 0,160 512,181
+  set foreColor 196,136,112
+  set backColor 196,136,112
+  choose rectangle
+  drag 0,180 512,201
+  set foreColor 210,145,110
+  set backColor 210,145,110
+  choose rectangle
+  drag 0,200 512,221
+  set foreColor 224,154,108
+  set backColor 224,154,108
+  choose rectangle
+  drag 0,220 512,241
+  set foreColor 238,163,106
+  set backColor 238,163,106
+  choose rectangle
+  drag 0,240 512,261
+  set foreColor 255,200,90
+  set backColor 255,200,90
+  choose oval
+  drag 60,150 120,210
+  set foreColor 255,210,190,120
+  set backColor 255,210,190
+  set backColor 230,170,160
+  choose oval
+  drag 150,40 230,62
+  choose oval
+  drag 185,30 255,55
+  choose oval
+  drag 400,60 470,80
+  set foreColor 120,90,130
+  set backColor 120,90,130
+  choose polygon
+  click 0,192
+  click 16,195
+  click 32,198
+  click 48,202
+  click 64,207
+  click 80,211
+  click 96,215
+  click 112,217
+  click 128,219
+  click 144,219
+  click 160,217
+  click 176,215
+  click 192,211
+  click 208,207
+  click 224,202
+  click 240,198
+  click 256,195
+  click 272,192
+  click 288,191
+  click 304,191
+  click 320,193
+  click 336,196
+  click 352,200
+  click 368,204
+  click 384,209
+  click 400,213
+  click 416,216
+  click 432,218
+  click 448,219
+  click 464,218
+  click 480,217
+  click 496,213
+  click 512,209
+  click 512,342
+  twice 0,342
+  set foreColor 95,85,110
+  set backColor 95,85,110
+  choose polygon
+  click 0,225
+  click 16,222
+  click 32,220
+  click 48,220
+  click 64,222
+  click 80,226
+  click 96,230
+  click 112,235
+  click 128,238
+  click 144,240
+  click 160,240
+  click 176,238
+  click 192,234
+  click 208,230
+  click 224,225
+  click 240,222
+  click 256,220
+  click 272,220
+  click 288,222
+  click 304,226
+  click 320,230
+  click 336,235
+  click 352,238
+  click 368,240
+  click 384,240
+  click 400,238
+  click 416,234
+  click 432,230
+  click 448,225
+  click 464,222
+  click 480,220
+  click 496,220
+  click 512,222
+  click 512,342
+  twice 0,342
+  set foreColor 70,120,60
+  set backColor 70,120,60
+  choose polygon
+  click 170,380
+  click 182,341
+  click 194,305
+  click 206,273
+  click 218,245
+  click 230,220
+  click 242,199
+  click 254,181
+  click 266,167
+  click 278,157
+  click 290,150
+  click 302,147
+  click 314,147
+  click 326,147
+  click 338,147
+  click 350,147
+  click 362,147
+  click 374,147
+  click 386,147
+  click 398,147
+  click 410,147
+  click 422,147
+  click 434,151
+  click 446,158
+  click 458,169
+  click 470,184
+  click 482,202
+  click 494,224
+  click 506,249
+  click 518,278
+  click 530,311
+  click 530,342
+  twice 170,342
+  set foreColor 200,175,120
+  choose line
+  set lineSize 8
+  drag 455,330 470,300
+  set lineSize 7
+  drag 470,300 405,258
+  set lineSize 5
+  drag 405,258 440,215
+  set lineSize 4
+  drag 440,215 385,178
+  set lineSize 3
+  drag 385,178 362,146
+  set lineSize 1
+  set foreColor 70,50,30
+  set backColor 70,50,30
+  choose rectangle
+  drag 249,230 251,239
+  set foreColor 45,95,45
+  set backColor 45,95,45
+  choose oval
+  drag 241,221 259,234
+  set foreColor 70,50,30
+  set backColor 70,50,30
+  choose rectangle
+  drag 274,200 276,207
+  set foreColor 45,95,45
+  set backColor 45,95,45
+  choose oval
+  drag 268,193 282,203
+  set foreColor 70,50,30
+  set backColor 70,50,30
+  choose rectangle
+  drag 469,250 471,259
+  set foreColor 45,95,45
+  set backColor 45,95,45
+  choose oval
+  drag 461,241 479,254
+  set foreColor 70,50,30
+  set backColor 70,50,30
+  choose rectangle
+  drag 489,215 491,223
+  set foreColor 45,95,45
+  set backColor 45,95,45
+  choose oval
+  drag 482,207 498,219
+  set foreColor 70,50,30
+  set backColor 70,50,30
+  choose rectangle
+  drag 329,270 331,281
+  set foreColor 45,95,45
+  set backColor 45,95,45
+  choose oval
+  drag 319,259 341,275
+  set foreColor 180,172,160
+  set backColor 180,172,160
+  choose rectangle
+  drag 293,69 317,147
+  set foreColor 150,142,130
+  set backColor 150,142,130
+  choose rectangle
+  drag 312,69 317,147
+  set foreColor 255,220,110
+  set backColor 255,220,110
+  choose rectangle
+  drag 303,83 307,93
+  set foreColor 170,40,50
+  set backColor 170,40,50
+  choose polygon
+  click 290,69
+  click 305,39
+  twice 320,69
+  set foreColor 60,50,40
+  set lineSize 1
+  choose line
+  drag 305,39 305,27
+  set foreColor 230,200,60
+  set backColor 230,200,60
+  choose polygon
+  click 305,27
+  click 315,30
+  twice 305,33
+  set foreColor 180,172,160
+  set backColor 180,172,160
+  choose rectangle
+  drag 405,69 429,147
+  set foreColor 150,142,130
+  set backColor 150,142,130
+  choose rectangle
+  drag 424,69 429,147
+  set foreColor 255,220,110
+  set backColor 255,220,110
+  choose rectangle
+  drag 415,83 419,93
+  set foreColor 170,40,50
+  set backColor 170,40,50
+  choose polygon
+  click 402,69
+  click 417,39
+  twice 432,69
+  set foreColor 60,50,40
+  set lineSize 1
+  choose line
+  drag 417,39 417,27
+  set foreColor 230,200,60
+  set backColor 230,200,60
+  choose polygon
+  click 417,27
+  click 427,30
+  twice 417,33
+  set foreColor 180,172,160
+  set backColor 180,172,160
+  choose rectangle
+  drag 350,46 372,98
+  set foreColor 150,142,130
+  set backColor 150,142,130
+  choose rectangle
+  drag 367,46 372,98
+  set foreColor 255,220,110
+  set backColor 255,220,110
+  choose rectangle
+  drag 359,60 363,70
+  set foreColor 50,70,150
+  set backColor 50,70,150
+  choose polygon
+  click 347,46
+  click 361,16
+  twice 375,46
+  set foreColor 60,50,40
+  set lineSize 1
+  choose line
+  drag 361,16 361,4
+  set foreColor 230,200,60
+  set backColor 230,200,60
+  choose polygon
+  click 361,4
+  click 371,7
+  twice 361,10
+  set foreColor 180,172,160
+  set backColor 180,172,160
+  choose rectangle
+  drag 314,98 408,147
+  set foreColor 180,172,160
+  set backColor 180,172,160
+  choose rectangle
+  drag 314,92 321,98
+  choose rectangle
+  drag 326,92 333,98
+  choose rectangle
+  drag 338,92 345,98
+  choose rectangle
+  drag 350,92 357,98
+  choose rectangle
+  drag 362,92 369,98
+  choose rectangle
+  drag 374,92 381,98
+  choose rectangle
+  drag 386,92 393,98
+  choose rectangle
+  drag 398,92 405,98
+  set foreColor 150,142,130
+  set backColor 150,142,130
+  choose rectangle
+  drag 395,98 408,147
+  set foreColor 255,215,120
+  set backColor 255,215,120
+  choose oval
+  drag 349,118 373,140
+  choose rectangle
+  drag 349,129 373,147
+  set foreColor 90,60,40
+  set backColor 90,60,40
+  choose polygon
+  click 349,129
+  click 341,133
+  click 341,149
+  twice 349,147
+  choose polygon
+  click 373,129
+  click 381,133
+  click 381,149
+  twice 373,147
+  set foreColor 255,220,110
+  set backColor 255,220,110
+  choose rectangle
+  drag 330,108 337,117
+  choose rectangle
+  drag 385,108 392,117
+  set foreColor 40,70,35
+  set backColor 40,70,35
+  choose polygon
+  click 0,293
+  click 16,292
+  click 32,292
+  click 48,294
+  click 64,296
+  click 80,299
+  click 96,302
+  click 112,305
+  click 128,307
+  click 144,308
+  click 160,308
+  click 176,306
+  click 192,304
+  click 208,301
+  click 224,298
+  click 240,295
+  click 256,293
+  click 272,292
+  click 288,292
+  click 304,294
+  click 320,297
+  click 336,300
+  click 352,303
+  click 368,306
+  click 384,307
+  click 400,308
+  click 416,307
+  click 432,306
+  click 448,303
+  click 464,300
+  click 480,297
+  click 496,294
+  click 512,292
+  click 512,342
+  twice 0,342
+  set foreColor 105,35,35
+  set backColor 105,35,35
+  choose polygon
+  click 117,273
+  click 101,225
+  click 93,185
+  click 37,191
+  click 47,211
+  click 15,219
+  click 39,235
+  click 23,255
+  click 55,259
+  twice 89,273
+  set foreColor 70,20,25
+  set backColor 70,20,25
+  set lineSize 2
+  choose line
+  drag 117,273 101,225
+  set lineSize 2
+  choose line
+  drag 101,225 93,185
+  set lineSize 2
+  choose line
+  drag 93,185 37,191
+  set lineSize 2
+  choose line
+  drag 93,185 15,219
+  set lineSize 2
+  choose line
+  drag 93,185 23,255
+  set lineSize 1
+  set foreColor 40,85,50
+  set backColor 40,85,50
+  choose polygon
+  click 97,281
+  click 69,285
+  click 45,291
+  click 31,285
+  click 24,272
+  click 18,279
+  click 23,295
+  click 41,307
+  click 69,305
+  twice 97,301
+  choose polygon
+  click 24,275
+  click 10,259
+  twice 31,266
+  choose polygon
+  click 93,293
+  click 105,293
+  click 109,317
+  click 119,329
+  click 95,329
+  twice 96,317
+  choose oval
+  drag 85,267 151,309
+  set foreColor 150,140,75
+  set backColor 150,140,75
+  choose oval
+  drag 97,287 146,307
+  set foreColor 40,85,50
+  set backColor 40,85,50
+  choose polygon
+  click 133,297
+  click 144,297
+  click 146,323
+  click 155,331
+  click 133,331
+  twice 135,317
+  choose polygon
+  click 129,281
+  click 147,261
+  click 161,251
+  click 175,256
+  click 161,271
+  twice 147,291
+  set foreColor 200,180,120
+  set backColor 200,180,120
+  choose polygon
+  click 119,329
+  click 123,333
+  twice 115,331
+  choose polygon
+  click 155,331
+  click 160,335
+  twice 152,333
+  set foreColor 25,60,35
+  set backColor 25,60,35
+  choose polygon
+  click 91,272
+  click 96,261
+  twice 101,270
+  choose polygon
+  click 106,268
+  click 112,256
+  twice 117,267
+  choose polygon
+  click 122,268
+  click 128,258
+  twice 131,270
+  choose polygon
+  click 136,264
+  click 139,251
+  twice 144,259
+  choose polygon
+  click 143,261
+  click 146,250
+  twice 151,258
+  choose polygon
+  click 154,253
+  click 157,242
+  twice 162,251
+  set foreColor 225,210,170
+  set backColor 225,210,170
+  choose polygon
+  click 161,251
+  click 147,235
+  twice 167,249
+  choose polygon
+  click 167,249
+  click 157,230
+  twice 171,248
+  set foreColor 40,85,50
+  set backColor 40,85,50
+  choose polygon
+  click 157,251
+  click 177,247
+  click 197,252
+  click 206,259
+  click 204,264
+  click 189,267
+  click 175,270
+  twice 157,263
+  set foreColor 245,160,170,170
+  set backColor 245,160,170
+  choose oval
+  drag 181,258 189,263
+  set foreColor 20,40,20
+  set lineSize 1
+  choose line
+  drag 173,254 176,251
+  drag 176,251 180,254
+  drag 194,264 200,263
+  drag 200,263 203,261
+  set foreColor 120,200,180
+  set backColor 120,200,180
+  choose polygon
+  click 260,293
+  click 276,288
+  click 288,274
+  click 282,290
+  twice 262,300
+  set foreColor 230,170,200
+  set backColor 230,170,200
+  choose polygon
+  click 252,276
+  click 262,257
+  click 270,270
+  twice 260,280
+  set foreColor 120,200,180
+  set backColor 120,200,180
+  choose oval
+  drag 236,271 264,300
+  choose oval
+  drag 237,294 246,302
+  choose oval
+  drag 254,294 263,302
+  set foreColor 250,235,215
+  set backColor 250,235,215
+  choose oval
+  drag 242,280 257,299
+  set foreColor 250,230,200
+  set backColor 250,230,200
+  choose polygon
+  click 234,251
+  click 237,242
+  twice 240,251
+  choose polygon
+  click 244,251
+  click 248,244
+  twice 250,252
+  set foreColor 120,200,180
+  set backColor 120,200,180
+  choose oval
+  drag 224,248 255,277
+  choose oval
+  drag 218,260 236,274
+  set foreColor 245,160,170,180
+  set backColor 245,160,170
+  choose oval
+  drag 238,265 245,271
+  set foreColor 255,255,255
+  set backColor 255,255,255
+  choose oval
+  drag 230,254 240,266
+  set foreColor 30,30,40
+  set backColor 30,30,40
+  choose oval
+  drag 231,257 238,265
+  set foreColor 255,255,255
+  set backColor 255,255,255
+  choose oval
+  drag 232,258 234,260
+  set foreColor 30,30,40
+  set backColor 30,30,40
+  choose oval
+  drag 220,264 222,266
+  set foreColor 240,110,150
+  set backColor 240,110,150
+  choose polygon
+  click 222,212
+  click 216,206
+  click 214,200
+  click 217,195
+  click 222,196
+  click 226,200
+  click 230,196
+  click 235,195
+  click 238,200
+  click 236,206
+  click 230,212
+  twice 226,216
+  set foreColor black
+  set backColor white
+  set lineSize 1
+  choose browse
+  -- 632 gestes
+

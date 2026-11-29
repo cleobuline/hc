@@ -1,0 +1,317 @@
+on mouseUp
+  -- le château sur sa colline, au soleil couchant. En bas, le grand dragon
+  -- ne crache plus de feu : il a baissé la tête vers le dragonneau, son
+  -- petit, et la porte du château s'est ouverte.
+  -- Peint du plus loin au plus proche, sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le ciel du soir : violet en haut, orangé à l'horizon
+  repeat with i = 0 to 12
+    couleur (70 + 14 * i) & "," & (55 + 9 * i) & "," & (130 - 2 * i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- le soleil qui se couche, et deux nuages qui s'y teintent
+  couleur "255,200,90"
+  ovale 60, 150, 120, 210
+  couleur "255,210,190", 120
+  set the backColor to "230,170,160"
+  ovale 150, 40, 230, 62
+  ovale 185, 30, 255, 55
+  ovale 400, 60, 470, 80
+
+  -- les collines lointaines, mauves
+  colline 205, 14, 0.020, 2.0, "120,90,130"
+  colline 230, 10, 0.028, 0.5, "95,85,110"
+
+  -- la colline du château, au sommet aplani
+  couleur "70,120,60"
+  poly butte()
+
+  -- le chemin qui monte en lacets jusqu'à la porte
+  set the foreColor to "200,175,120"
+  choose line tool
+  set the lineSize to 8
+  drag from 455, 330 to 470, 300
+  set the lineSize to 7
+  drag from 470, 300 to 405, 258
+  set the lineSize to 5
+  drag from 405, 258 to 440, 215
+  set the lineSize to 4
+  drag from 440, 215 to 385, 178
+  set the lineSize to 3
+  drag from 385, 178 to 362, 146
+  set the lineSize to 1
+
+  -- quelques arbres ronds sur les pentes
+  arbuste 250, 230, 9
+  arbuste 275, 200, 7
+  arbuste 470, 250, 9
+  arbuste 490, 215, 8
+  arbuste 330, 270, 11
+
+  -- le château : les tours, le donjon, le mur, la porte
+  tour 305, 147, 24, 78, "170,40,50"
+  tour 417, 147, 24, 78, "170,40,50"
+  tour 361, 98, 22, 52, "50,70,150"
+  couleur "180,172,160"
+  pave 314, 98, 408, 147
+  creneaux 314, 98, 408
+  couleur "150,142,130"
+  pave 395, 98, 408, 147
+  -- la porte, ouverte : la lumière dedans, et les deux battants rabattus
+  couleur "255,215,120"
+  ovale 349, 118, 373, 140
+  pave 349, 129, 373, 147
+  couleur "90,60,40"
+  poly "349,129|341,133|341,149|349,147"
+  poly "373,129|381,133|381,149|373,147"
+  couleur "255,220,110"
+  pave 330, 108, 337, 117
+  pave 385, 108, 392, 117
+
+  -- le sol du premier plan, sombre, où se tient le dragon
+  colline 300, 8, 0.025, 1.0, "40,70,35"
+
+  -- le dragon, attendri, et son petit devant lui
+  dragon 125, 285, 0.8
+  dragonneau 250, 300, 1.2, "120,200,180", "230,170,200"
+
+  -- le cœur qui flotte entre eux
+  couleur "240,110,150"
+  poly "222,212|216,206|214,200|217,195|222,196|226,200|230,196|235,195|238,200|236,206|230,212|226,216"
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- la colline du château : un sommet plat pour l'asseoir, puis des pentes
+-- qui s'adoucissent en descendant
+function butte
+  put "" into pts
+  repeat with i = 0 to 30
+    put 170 + i * 12 into x
+    put max(0, abs(x - 361) - 55) into d
+    put x & "," & round(147 + d * d * 0.0126) & "|" after pts
+  end repeat
+  return pts & "530,342|170,342"
+end butte
+
+-- un arbuste rond, et son tronc
+on arbuste x, y, r
+  couleur "70,50,30"
+  pave x - 1, y, x + 1, y + r
+  couleur "45,95,45"
+  ovale x - r, y - r, x + r, y + r div 2
+end arbuste
+
+-- une tour : son corps, ses créneaux, sa fenêtre, son toit pointu et sa
+-- bannière. (x, base) au pied, l sa largeur, h sa hauteur
+on tour x, base, l, h, toit
+  put x - l div 2 into g
+  put x + l div 2 into d
+  couleur "180,172,160"
+  pave g, base - h, d, base
+  couleur "150,142,130"
+  pave d - 5, base - h, d, base
+  couleur "255,220,110"
+  pave x - 2, base - h + 14, x + 2, base - h + 24
+  couleur toit
+  poly (g - 3) & "," & (base - h) & "|" & x & "," & (base - h - 30) & "|" & (d + 3) & "," & (base - h)
+  set the foreColor to "60,50,40"
+  set the lineSize to 1
+  choose line tool
+  drag from x, base - h - 30 to x, base - h - 42
+  couleur "230,200,60"
+  poly x & "," & (base - h - 42) & "|" & (x + 10) & "," & (base - h - 39) & "|" & x & "," & (base - h - 36)
+end tour
+
+-- les créneaux d'un mur, de g à d, sur la hauteur haut
+on creneaux g, haut, d
+  couleur "180,172,160"
+  repeat with k = 0 to (d - g) div 12
+    put g + k * 12 into x
+    if x + 7 <= d then pave x, haut - 6, x + 7, haut
+  end repeat
+end creneaux
+
+-- le dragon attendri : (x, y) est sa poitrine, t sa taille. Celui du
+-- volcan, la tête baissée vers son petit, l'œil fermé de bonheur, sans feu
+on dragon x, y, t
+  repere x, y, t
+
+  couleur "105,35,35"                    -- l'aile, derrière le corps
+  tpoly "-10,-15|-30,-75|-40,-125|-110,-118|-98,-92|-138,-82|-108,-62|-128,-38|-88,-32|-45,-15"
+  couleur "70,20,25"                     -- les os de l'aile
+  tligne -10, -15, -30, -75
+  tligne -30, -75, -40, -125
+  tligne -40, -125, -110, -118
+  tligne -40, -125, -138, -82
+  tligne -40, -125, -128, -38
+  set the lineSize to 1
+
+  couleur "40,85,50"                     -- la queue, et son fer de lance
+  tpoly "-35,-5|-70,0|-100,8|-118,0|-126,-16|-134,-8|-128,12|-105,28|-70,25|-35,20"
+  tpoly "-126,-12|-144,-32|-118,-24"
+  tpoly "-40,10|-25,10|-20,40|-8,55|-38,55|-36,40"   -- la patte arrière
+  tovale -50, -22, 32, 30                -- le corps
+  couleur "150,140,75"
+  tovale -35, 2, 26, 28                  -- le ventre
+  couleur "40,85,50"
+  tpoly "10,15|24,15|26,48|38,58|10,58|12,40"       -- la patte avant
+  tpoly "5,-5|28,-30|45,-42|62,-36|45,-18|28,8"     -- le cou, baissé
+
+  couleur "200,180,120"                  -- les griffes
+  tpoly "-8,55|-2,60|-12,57"
+  tpoly "38,58|44,63|34,60"
+
+  couleur "25,60,35"                     -- les piques du dos et du cou
+  tpoly "-42,-16|-36,-30|-30,-19"
+  tpoly "-24,-21|-16,-36|-10,-22"
+  tpoly "-4,-21|4,-34|8,-19"
+  tpoly "14,-26|18,-42|24,-32"
+  tpoly "22,-30|26,-44|32,-34"
+  tpoly "36,-40|40,-54|46,-42"
+
+  couleur "225,210,170"                  -- les cornes
+  tpoly "45,-43|28,-63|52,-45"
+  tpoly "52,-45|40,-69|58,-46"
+  couleur "40,85,50"                     -- la tête, baissée, gueule fermée
+  tpoly "40,-43|65,-48|90,-41|101,-33|99,-26|80,-23|62,-19|40,-27"
+  couleur "245,160,170", 170             -- la joue rosie
+  tovale 70, -34, 80, -27
+  set the foreColor to "20,40,20"        -- l'œil fermé, le sourire
+  set the lineSize to 1
+  choose line tool
+  drag from th(60), tv(-39) to th(64), tv(-42)
+  drag from th(64), tv(-42) to th(69), tv(-39)
+  drag from th(86), tv(-26) to th(94), tv(-27)
+  drag from th(94), tv(-27) to th(98), tv(-30)
+end dragon
+
+-- un dragonneau : (x, y) sous ses pieds, t sa taille, c sa couleur et
+-- a celle de ses ailes. Il regarde vers la gauche, vers son parent.
+on dragonneau x, y, t, c, a
+  repere x, y, t
+  couleur c
+  tpoly "8,-6|22,-10|32,-22|27,-8|10,0"           -- la queue
+  couleur a
+  tpoly "2,-20|10,-36|17,-25|8,-17"               -- l'aile
+  couleur c
+  tovale -12, -24, 12, 0                          -- le corps
+  tovale -11, -5, -3, 2                           -- les pattes
+  tovale 3, -5, 11, 2
+  couleur "250,235,215"
+  tovale -7, -17, 6, -1                           -- le ventre
+  couleur "250,230,200"                           -- les petites cornes
+  tpoly "-13,-41|-11,-48|-8,-41"
+  tpoly "-5,-41|-2,-47|0,-40"
+  couleur c
+  tovale -22, -43, 4, -19                         -- la grosse tête
+  tovale -27, -33, -12, -22                       -- le museau
+  couleur "245,160,170", 180
+  tovale -10, -29, -4, -24                        -- la joue
+  couleur "255,255,255"                           -- le gros œil
+  tovale -17, -38, -8, -28
+  couleur "30,30,40"
+  tovale -16, -36, -10, -29
+  couleur "255,255,255"
+  tovale -15, -35, -13, -33
+  couleur "30,30,40"
+  tovale -25, -30, -23, -28                       -- la narine
+end dragonneau
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- une ligne de crête en sinus, fermée par le bas de la carte
+on colline base, haut, freq, phase, c
+  couleur c
+  put "" into pts
+  repeat with i = 0 to 32
+    put i * 16 into x
+    put x & "," & round(base - haut * sin(x * freq + phase)) & "|" after pts
+  end repeat
+  put "512,342|0,342" after pts
+  poly pts
+end colline
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpoly, tovale et
+-- tligne prennent des points donnés pour la taille 1, et les placent.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(3 * rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+end tligne
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly
