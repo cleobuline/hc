@@ -2746,28 +2746,28 @@ static void cocoa_edite_script(Object *o) {
  * par l'utilisatrice le 29 novembre : la commande y parle. Voir v3_cmd_speak
  * dans hc_core.c.
  *
- * AVSpeechSynthesizer à partir de 10.14 ; avant, NSSpeechSynthesizer, que
- * les SDK récents déclarent dépréciée — l'avertissement est éteint pour ce
- * seul appel, qui ne sert qu'à 10.13. Le synthétiseur est GARDÉ : relâché
- * aussitôt, il se tairait au premier mot. Les phrases se suivent dans sa
- * file, sans attendre ; NON MESURÉ : ce que fait HyperCard d'un second
- * « speak » pendant le premier. Voix par défaut : celle du système. */
+ * NSSPEECHSYNTHESIZER, À TOUTES LES VERSIONS. La première écriture prenait
+ * AVSpeechSynthesizer à partir de 10.14 : MESURÉ DANS HC (l'application) par
+ * l'utilisatrice le 29 novembre, sous Monterey, « speak "bonjour ici" » n'y
+ * disait rien, sans erreur. NSSpeechSynthesizer est celui du menu Edit ▸
+ * Speech de toute application Mac, bac à sable compris. Les SDK récents le
+ * déclarent déprécié : l'avertissement est éteint pour ce seul appel.
+ *
+ * Le synthétiseur est GARDÉ : relâché aussitôt, il se tairait au premier
+ * mot. Un nouveau « speak » pendant le premier l'interrompt — NON MESURÉ :
+ * ce que fait HyperCard. Voix par défaut : celle du système. S'il refuse de
+ * parler, la Console le dit. */
 static void cocoa_parle(const char *texte) {
     if (!texte) return;
     NSString *s = [NSString stringWithUTF8String:texte];
     if (![s length]) return;
-    if (@available(macOS 10.14, *)) {
-        static AVSpeechSynthesizer *voix = nil;
-        if (!voix) voix = [[AVSpeechSynthesizer alloc] init];
-        [voix speakUtterance:[AVSpeechUtterance speechUtteranceWithString:s]];
-    } else {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
-        static NSSpeechSynthesizer *voix = nil;
-        if (!voix) voix = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
-        [voix startSpeakingString:s];
+    static NSSpeechSynthesizer *voix = nil;
+    if (!voix) voix = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
+    if (!voix || ![voix startSpeakingString:s])
+        NSLog(@"speak : la synthèse vocale refuse de dire « %@ »", s);
 #pragma clang diagnostic pop
-    }
 }
 
 /* ═══ Les articles de menu d'HyperCard ══════════════════════════════════
