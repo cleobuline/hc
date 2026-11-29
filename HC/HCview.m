@@ -2743,32 +2743,81 @@ static void cocoa_edite_script(Object *o) {
 }
 
 /* « speak "hello" » : la voix du Mac. MESURÉ DANS HYPERCARD (Basilisk II)
- * par l'utilisatrice le 29 novembre : la commande y parle. Voir v3_cmd_speak
- * dans hc_core.c.
+ * par l'utilisatrice le 29 novembre : « speak "hello" », « … with female
+ * voice » et « … with voice "zarvox" » y parlent. Voir v3_cmd_speak dans
+ * hc_core.c.
  *
  * NSSPEECHSYNTHESIZER, À TOUTES LES VERSIONS. La première écriture prenait
  * AVSpeechSynthesizer à partir de 10.14 : MESURÉ DANS HC (l'application) par
  * l'utilisatrice le 29 novembre, sous Monterey, « speak "bonjour ici" » n'y
- * disait rien, sans erreur. NSSpeechSynthesizer est celui du menu Edit ▸
- * Speech de toute application Mac, bac à sable compris. Les SDK récents le
- * déclarent déprécié : l'avertissement est éteint pour ce seul appel.
+ * disait rien, sans erreur ; avec NSSpeechSynthesizer, il parle (mesuré
+ * le même jour). C'est celui du menu Edit ▸ Speech de toute application
+ * Mac. Les SDK récents le déclarent déprécié : l'avertissement est éteint
+ * pour ces seuls appels.
+ *
+ * LA VOIX. Un nom se cherche parmi les voix du Mac d'aujourd'hui, sans
+ * tenir compte des majuscules ni des accents : « Aurelie » trouve
+ * « Aurélie ». Un genre prend la première voix de ce genre dans la LANGUE de
+ * la voix du système — une Française demande « female voice », elle doit
+ * entendre une Française. Rien de demandé : la voix du système, à chaque
+ * fois. Une voix introuvable : la voix du système, et la Console le dit —
+ * NON MESURÉ : ce que fait HyperCard d'un nom qu'il ne connaît pas.
  *
  * Le synthétiseur est GARDÉ : relâché aussitôt, il se tairait au premier
  * mot. Un nouveau « speak » pendant le premier l'interrompt — NON MESURÉ :
- * ce que fait HyperCard. Voix par défaut : celle du système. S'il refuse de
- * parler, la Console le dit. */
-static void cocoa_parle(const char *texte) {
+ * ce que fait HyperCard. */
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static NSString *hcv_voix_cherche(const char *nom, const char *genre) {
+    NSString *voulu = nom ? [NSString stringWithUTF8String:nom] : nil;
+    NSString *g = nil;
+    if (genre && strcmp(genre, "female") == 0) g = NSVoiceGenderFemale;
+    if (genre && strcmp(genre, "male") == 0)   g = NSVoiceGenderMale;
+    if (![voulu length] && !g) return nil;
+
+    NSString *langue = nil;
+    NSDictionary *defaut =
+        [NSSpeechSynthesizer attributesForVoice:[NSSpeechSynthesizer defaultVoice]];
+    NSString *loc = defaut[NSVoiceLocaleIdentifier];
+    if ([loc length] >= 2) langue = [loc substringToIndex:2];
+
+    NSString *autreLangue = nil;
+    for (NSString *v in [NSSpeechSynthesizer availableVoices]) {
+        NSDictionary *a = [NSSpeechSynthesizer attributesForVoice:v];
+        if ([voulu length]) {
+            NSString *n = a[NSVoiceName];
+            if (n && [n compare:voulu options:NSCaseInsensitiveSearch |
+                                              NSDiacriticInsensitiveSearch]
+                         == NSOrderedSame)
+                return v;
+            continue;
+        }
+        if (![a[NSVoiceGender] isEqualToString:g]) continue;
+        NSString *l = a[NSVoiceLocaleIdentifier];
+        if (langue && [l hasPrefix:langue]) return v;
+        if (!autreLangue) autreLangue = v;
+    }
+    return [voulu length] ? nil : autreLangue;
+}
+
+static void cocoa_parle(const char *texte, const char *nom, const char *genre) {
     if (!texte) return;
     NSString *s = [NSString stringWithUTF8String:texte];
     if (![s length]) return;
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wdeprecated-declarations"
     static NSSpeechSynthesizer *voix = nil;
     if (!voix) voix = [[NSSpeechSynthesizer alloc] initWithVoice:nil];
-    if (!voix || ![voix startSpeakingString:s])
+    if (!voix) { NSLog(@"speak : pas de synthèse vocale"); return; }
+
+    NSString *v = hcv_voix_cherche(nom, genre);
+    if (!v && ((nom && *nom) || genre))
+        NSLog(@"speak : voix introuvable (%s%s), voix du système",
+              nom ? nom : "", genre ? genre : "");
+    if ([voix isSpeaking]) [voix stopSpeaking];
+    [voix setVoice:v ? v : [NSSpeechSynthesizer defaultVoice]];
+    if (![voix startSpeakingString:s])
         NSLog(@"speak : la synthèse vocale refuse de dire « %@ »", s);
-#pragma clang diagnostic pop
 }
+#pragma clang diagnostic pop
 
 /* ═══ Les articles de menu d'HyperCard ══════════════════════════════════
  *

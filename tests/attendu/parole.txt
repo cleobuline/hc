@@ -19,16 +19,29 @@ put "après"
       [HÔTE] parle « hello »
       après
 
-== 3. les formes non mesurées, refusées ==
+== 3. la voix, par son nom ou son genre ==
+   speak "hello" with voice "zarvox"
+      [HÔTE] parle « hello » voix « zarvox »
+   put "Aurelie" into fee
+speak "Bonjour" with voice fee
+      [HÔTE] parle « Bonjour » voix « Aurelie »
    speak "hello" with female voice
-      [ERR]    !! script, ligne 2 colonne 15 : texte inattendu en fin de ligne
-      [ERR]       speak "hello" with female voice
-      [ERR]    !! texte inattendu en fin de ligne (v3, ligne 2 de button "Fée".t)
-   speak "hello" with voice "Fred"
-      [ERR]    !! script, ligne 2 colonne 15 : texte inattendu en fin de ligne
-      [ERR]       speak "hello" with voice "Fred"
-      [ERR]    !! texte inattendu en fin de ligne (v3, ligne 2 de button "Fée".t)
+      [HÔTE] parle « hello » genre female
+   speak "hello" with male voice
+      [HÔTE] parle « hello » genre male
+   speak "hello" with female voice
+put "après"
+      [HÔTE] parle « hello » genre female
+      après
 
-== 4. un hôte qui ne parle pas ==
+== 4. les formes non mesurées, refusées ==
+   speak "hello" with neuter voice
+      [ERR]    !! speak : la voix « neuter » n'est pas prise (non mesurée dans HyperCard)
+   speak "hello" with robotic voice
+      [ERR]    !! speak : la voix « robotic » n'est pas prise (non mesurée dans HyperCard)
+   speak "hello" with voice
+      [ERR]    !! speak : « with voice » attend un nom de voix
+
+== 5. un hôte qui ne parle pas ==
    speak "hello"
       [ERR]    !! speak : l'hôte ne sait pas parler

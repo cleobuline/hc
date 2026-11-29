@@ -94,13 +94,21 @@ qu'elle ne le redemande pas.
 FAIT
 ----
 
-    speak <texte>                  le 29 novembre. Mesuré DANS HYPERCARD par
-                                   l'utilisatrice : « speak "hello" » y parle.
-                                   Harnais parole. NON MESURÉS, et donc pas
-                                   pris : « with female voice », « with voice
-                                   "Fred" », the speech, the voices, et si le
-                                   script attend la fin de la phrase (dans
-                                   HC, il n'attend pas).
+    speak <texte>                  le 29 novembre. Mesurés DANS HYPERCARD par
+      [with voice <nom>]           l'utilisatrice : « speak "hello" », « …
+      [with female|male voice]     with female voice » et « … with voice
+                                   "zarvox" » y parlent. Dans HC, la voix se
+                                   cherche parmi celles du Mac, sans accents
+                                   ni majuscules ; un genre prend une voix de
+                                   la langue du système. AVSpeechSynthesizer
+                                   restait muet dans HC sous Monterey (mesuré
+                                   par elle) : NSSpeechSynthesizer partout.
+                                   Harnais parole. NON MESURÉS : « with male
+                                   voice » (pris, jumeau de female) ; neuter
+                                   et robotic (refusés) ; une voix inconnue
+                                   (HC : la voix du système) ; the speech,
+                                   the voices ; si le script attend la fin
+                                   de la phrase (dans HC, il n'attend pas).
     edit [the] script of <objet>   le 29 novembre, PR #235. Mesuré dans
                                    HyperCard par l'utilisatrice ; harnais
                                    edition. NON MESURÉS : le texte pour un
