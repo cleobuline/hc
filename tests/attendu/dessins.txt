@@ -503,6 +503,10 @@
   click 512,229
   click 512,342
   twice 0,342
+  set foreColor 75,140,60
+  set backColor 75,140,60
+  choose oval
+  drag 198,242 300,258
   set foreColor 205,175,125
   set backColor 205,175,125
   choose polygon
@@ -815,7 +819,7 @@
   set foreColor black
   set backColor white
   choose browse
-  -- 481 gestes
+  -- 485 gestes
 
 == dragon.ht ==
   set filled true
