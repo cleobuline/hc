@@ -202,6 +202,11 @@ static const HctCommande TABLE[] = {
     { "set",        "e to *" },
     { "show",       "* [at *]" },
     { "sort",       "* [ascending|descending] [text|numeric|international|datetime] [by e] " },
+    /* « speak "hello" », « speak "hello" with female voice », « speak
+     * "hello" with voice "zarvox" » : MESURÉES DANS HYPERCARD (Basilisk II)
+     * par l'utilisatrice le 29 novembre, les trois y parlent. Le mot après
+     * « with » se garde comme mot-clé : v3_cmd_speak s'y repère. */
+    { "speak",      "e [with voice|female|male|neuter|robotic [voice] [e]]" },
     { "start",      "using r" },
     { "stop",       "using r" },
     { "subtract",   "e from c" },

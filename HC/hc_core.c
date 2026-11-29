@@ -16038,6 +16038,70 @@ static int v3_cmd_edit(HctContexte *ctx, const HctNoeud *n)
     return 1;
 }
 
+/* SPEAK <texte> [WITH VOICE <nom> | WITH FEMALE|MALE VOICE] : le dire à
+ * voix haute.
+ *
+ * MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 29 novembre :
+ * « speak "hello" », « speak "hello" with female voice » et « speak "hello"
+ * with voice "zarvox" » y parlent. HC répondait « Can't understand "speak" ».
+ * Trouvé en relisant la grammaire de WyldCard ; c'est la seule pièce de la
+ * liste qu'elle a jugée utile.
+ *
+ * La voix est celle de l'hôte (HCview.m, la synthèse vocale du Mac) : le nom
+ * y est cherché parmi les voix du Mac d'aujourd'hui. « male » est le jumeau
+ * de « female » : NON MESURÉ, mais de même forme. « neuter » et « robotic »,
+ * que la grammaire de WyldCard connaît aussi, ne sont pas mesurés et pas
+ * pris. Le script n'attend pas la fin de la phrase. NON MESURÉ dans
+ * HyperCard : s'il attend, ce que fait un second « speak » pendant le
+ * premier, une voix inconnue, « the speech » et « the voices ». */
+static int v3_cmd_speak(HctContexte *ctx, const HctNoeud *n)
+{
+    if (n->nfils < 1 || !n->fils[0]) return 0;
+
+    /* Après « with », le mot-clé suivant dit la forme : « voice » suivi du
+     * nom, ou un genre suivi de « voice ». */
+    const char *genre = NULL;
+    const HctNoeud *nom_n = NULL;
+    int iw = v3_indice_motcle(n, "with", 1);
+    if (iw >= 0) {
+        if (v3_est_motcle(n, iw + 1, "voice")) {
+            nom_n = (iw + 2 < n->nfils) ? n->fils[iw + 2] : NULL;
+        } else if (v3_est_motcle(n, iw + 1, "female")) {
+            genre = "female";
+        } else if (v3_est_motcle(n, iw + 1, "male")) {
+            genre = "male";
+        } else {
+            char mot[32] = "";
+            if (iw + 1 < n->nfils) v3_brut(n->fils[iw + 1], mot, sizeof mot);
+            emit(HC_ERR, "   !! speak : la voix « %s » n'est pas prise "
+                         "(non mesurée dans HyperCard)", mot);
+            set_result("Can't understand");
+            return 1;
+        }
+        if (!genre && (!nom_n || nom_n->genre == HCTN_MOTCLE)) {
+            emit(HC_ERR, "   !! speak : « with voice » attend un nom de voix");
+            set_result("Can't understand");
+            return 1;
+        }
+    }
+
+    ARENA_MARK;
+    char *txt = arena_buf();
+    v3_val_texte(ctx, n->fils[0], txt, HC_VAL);
+    if (ctx->erreur) { ARENA_FREE; return 1; }
+    char nom[256] = "";
+    if (nom_n) {
+        v3_val_texte(ctx, nom_n, nom, sizeof nom);
+        if (ctx->erreur) { ARENA_FREE; return 1; }
+    }
+    if (g_host && g_host->parle)
+        g_host->parle(txt, nom_n ? nom : NULL, genre);
+    else emit(HC_ERR, "   !! speak : l'hôte ne sait pas parler");
+    ARENA_FREE;
+    set_result("");
+    return 1;
+}
+
 static int v3_cmd_type(HctContexte *ctx, const HctNoeud *n)
 {
     if (n->nfils < 1) return 0;
@@ -18033,6 +18097,7 @@ static const struct { const char *verbe; V3Verbe fn; } V3_VERBES[] = {
     { "set",    v3_cmd_set     },
     { "show",   v3_cmd_montre  },
     { "sort",   v3_cmd_sort    },
+    { "speak",  v3_cmd_speak   },
     { "start",  v3_cmd_using   },
     { "stop",   v3_cmd_using   },
     { "type",   v3_cmd_type    },

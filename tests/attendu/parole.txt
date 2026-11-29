@@ -1,0 +1,47 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. le texte, évalué ==
+   speak "hello"
+      [HÔTE] parle « hello »
+   speak "You are the son of " & "the king."
+      [HÔTE] parle « You are the son of the king. »
+   put "Bring me a mushroom." into dire
+speak dire
+      [HÔTE] parle « Bring me a mushroom. »
+   put "Once upon a time" into card field "Texte"
+speak card field "Texte"
+      [HÔTE] parle « Once upon a time »
+   speak 2 + 3
+      [HÔTE] parle « 5 »
+
+== 2. le script continue ==
+   speak "hello"
+put "après"
+      [HÔTE] parle « hello »
+      après
+
+== 3. la voix, par son nom ou son genre ==
+   speak "hello" with voice "zarvox"
+      [HÔTE] parle « hello » voix « zarvox »
+   put "Aurelie" into fee
+speak "Bonjour" with voice fee
+      [HÔTE] parle « Bonjour » voix « Aurelie »
+   speak "hello" with female voice
+      [HÔTE] parle « hello » genre female
+   speak "hello" with male voice
+      [HÔTE] parle « hello » genre male
+   speak "hello" with female voice
+put "après"
+      [HÔTE] parle « hello » genre female
+      après
+
+== 4. les formes non mesurées, refusées ==
+   speak "hello" with neuter voice
+      [ERR]    !! speak : la voix « neuter » n'est pas prise (non mesurée dans HyperCard)
+   speak "hello" with robotic voice
+      [ERR]    !! speak : la voix « robotic » n'est pas prise (non mesurée dans HyperCard)
+   speak "hello" with voice
+      [ERR]    !! speak : « with voice » attend un nom de voix
+
+== 5. un hôte qui ne parle pas ==
+   speak "hello"
+      [ERR]    !! speak : l'hôte ne sait pas parler

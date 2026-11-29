@@ -1172,6 +1172,14 @@ typedef struct {
      * (Basilisk II) par l'utilisatrice le 29 novembre : la commande y ouvre
      * l'éditeur. Sans ce crochet, le noyau le dit et ne fait rien. */
     void (*edite_script)(Object *o);
+
+    /* « speak "hello" » : dire ce texte à voix haute, sans attendre la fin.
+     * `voix` est un nom de voix (« with voice "zarvox" »), `genre` « female »
+     * ou « male » (« with female voice ») ; NULL tous deux : la voix du
+     * système. MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 29
+     * novembre : les trois formes y parlent. Sans ce crochet, le noyau le
+     * dit et ne fait rien. */
+    void (*parle)(const char *texte, const char *voix, const char *genre);
 } HcHost;
 
 #define HC_PAS_DE_POINT (-32768)
