@@ -1,0 +1,97 @@
+LA GRAMMAIRE DE WYLDCARD, RELUE COMME UNE LISTE DE CONTRÔLE — 29 novembre
+========================================================================
+
+L'utilisatrice a apporté HyperTalk.g4, la grammaire ANTLR de WyldCard, le
+clone d'HyperCard en Java de Matt DeFano (licence MIT). Rien n'en est copié
+dans HC : l'analyseur de HC est écrit à la main (hct_lex.c, hct_expr.c,
+hct_bloc.c, hct_cmd.c). Elle sert de LISTE : ce que WyldCard connaît et que
+HC refuse.
+
+UNE ENTRÉE DE CETTE LISTE N'EST QU'UNE PISTE. C'est la grammaire de WyldCard,
+pas celle d'Apple : chaque mot se mesure DANS HYPERCARD (Basilisk II) avant
+d'entrer dans HC. Ce que HyperCard refuse reste dehors.
+
+
+LE RELEVÉ, DANS LE NOYAU DE HC (sans l'application)
+---------------------------------------------------
+
+Une ligne d'essai par commande (157) et par fonction ou expression (142),
+jouée par le vrai noyau. La grande majorité passe : fonctions mathématiques
+et financières, dates, « the number of … », « is within », « there is a »,
+ordinaux, fichiers, sort, mark, visual effect, wait, push/pop, convert…
+
+Pris par l'APPLICATION, que le noyau seul ne montre pas : choose, click at,
+drag, type, save ; the mouse, the clickLoc, the shiftKey…, the screenRect,
+the systemVersion, the diskSpace, the windows (HCview.m les nomme).
+
+Les touches appelées comme commandes (arrowKey, tabKey, enterKey, keyDown,
+controlKey) répondent « ne sait pas faire » quand personne ne les prend :
+connu et voulu, voir docs/mesures/clavier.txt.
+
+
+CE QUE HC REFUSE — À MESURER DANS HYPERCARD
+-------------------------------------------
+
+    ligne                                  HC, le 29 novembre       HyperCard
+    edit script of cd btn 1                ne sait pas faire         OUVRE L'ÉDITEUR
+    edit the script of button 1            Can't understand "edit"   (même commande)
+    find "x" international                 texte inattendu           non mesuré
+    ask password "pw"                      texte inattendu           non mesuré
+    import paint from file "x"             ne sait pas faire         non mesuré
+    export paint to file "x"               ne sait pas faire         non mesuré
+    show all cards / show 2 cards          ne sait pas faire         non mesuré
+    speak "hello" [with female voice]      Can't understand "speak"  non mesuré
+    dial "123"                             ne sait pas faire         non mesuré
+    show titlebar / hide titlebar          ne sait pas faire         non mesuré
+    close card window                      ne sait pas faire         non mesuré
+    execute "put 1"                        Can't understand          non mesuré
+    the selectedLoc                        fonction inconnue         non mesuré
+    the speech, the voices                 fonction inconnue         non mesuré
+    the english date                       fonction inconnue         non mesuré
+    the param of 1                         inconnue (param(1) passe) non mesuré
+    the recent card, en expression         erreur d'analyse          non mesuré
+    the message watcher, en expression     erreur d'analyse          non mesuré
+    the osName, the osVersion              fonction inconnue         non mesuré (WyldCard ?)
+    the number of windows                  rend le TEXTE « number    non mesuré
+                                           of windows », sans erreur
+                                           (dit aussi DANS HC par
+                                           l'utilisatrice)
+
+« the number of windows » est doublement faux dans HC : ni nombre, ni erreur.
+Si HyperCard le connaît, compter les lignes de « the windows », comme on
+compte déjà les menus.
+
+
+LE BANC — à jouer DANS HYPERCARD (Basilisk II), dans la boîte de message
+------------------------------------------------------------------------
+
+Pour chaque ligne : acceptée, ou le texte exact de l'erreur.
+
+    find "x" international
+    ask password "pw"
+    show all cards
+    show 2 cards
+    dial "123"
+    speak "hello"
+    show titlebar
+    close card window
+    execute "put 1"
+    put the selectedLoc
+    put the speech
+    put the voices
+    put the english date
+    put the param of 1
+    put the recent card
+    put the osName
+    put the number of windows
+    put the windows
+
+
+FAIT
+----
+
+    edit [the] script of <objet>   le 29 novembre, PR #235. Mesuré dans
+                                   HyperCard par l'utilisatrice ; harnais
+                                   edition. NON MESURÉS : le texte pour un
+                                   objet absent, et si le script continue
+                                   après l'ouverture (dans HC, il continue).
