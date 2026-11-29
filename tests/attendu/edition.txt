@@ -1,0 +1,32 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. les deux formes ==
+   edit script of cd btn 2
+      [HÔTE] edite_script bouton « Cible »
+   edit the script of card button "Cible"
+      [HÔTE] edite_script bouton « Cible »
+
+== 2. les sortes d'objets ==
+   edit script of card field "Notes"
+      [HÔTE] edite_script champ « Notes »
+   edit script of this card
+      [HÔTE] edite_script carte « Carte »
+   edit script of this background
+      [HÔTE] edite_script fond « Fond »
+   edit script of this stack
+      [HÔTE] edite_script pile « Pile »
+   edit script of me
+      [HÔTE] edite_script bouton « Lanceur »
+
+== 3. un objet absent ==
+   edit script of card button "Absent"
+      [ERR]    !! There is no card button "Absent". (v3, ligne 2 de button "Lanceur".t)
+
+== 4. le script continue ==
+   edit script of cd btn 2
+put "après"
+      [HÔTE] edite_script bouton « Cible »
+      après
+
+== 5. un hôte sans éditeur ==
+   edit script of cd btn 2
+      [ERR]    !! edit : l'hôte n'a pas d'éditeur de script

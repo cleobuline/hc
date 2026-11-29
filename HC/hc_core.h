@@ -1166,6 +1166,12 @@ typedef struct {
     int  (*contour)(const int *rects, int n, const int depart[2],
                     const int limite[4], const int marge[4], int axe,
                     int *dh, int *dv);
+
+    /* « edit script of cd btn 1 » : ouvrir l'éditeur de script de cet
+     * objet, comme le menu Objects ou ⌘⌥-clic. MESURÉ DANS HYPERCARD
+     * (Basilisk II) par l'utilisatrice le 29 novembre : la commande y ouvre
+     * l'éditeur. Sans ce crochet, le noyau le dit et ne fait rien. */
+    void (*edite_script)(Object *o);
 } HcHost;
 
 #define HC_PAS_DE_POINT (-32768)
