@@ -1,0 +1,245 @@
+on mouseUp
+  -- la dragonne et ses deux petits, dans leur nid au pied du volcan,
+  -- sous un ciel du soir. Elle ne crache pas de feu : elle veille.
+  -- Peinte du plus loin au plus proche, sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le ciel du soir, rose et doré
+  repeat with i = 0 to 12
+    couleur (120 + 10 * i) & "," & (110 + 7 * i) & "," & (170 - 3 * i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- le volcan, au loin, qui fume doucement
+  couleur "150,110,120"
+  poly "300,215|380,110|410,110|500,215"
+  couleur "255,170,90"
+  ovale 381, 106, 409, 114
+  couleur "230,210,220", 120
+  set the backColor to "210,180,200"
+  ovale 380, 70, 420, 100
+  ovale 395, 40, 445, 75
+
+  -- les collines, puis le sol rocheux et chaud
+  colline 215, 10, 0.022, 1.5, "140,120,130"
+  colline 250, 8, 0.030, 4.0, "125,100,90"
+  couleur "115,90,80"
+  repeat 25
+    put random(512) into x
+    put 255 + random(85) into y
+    ovale x, y, x + 10 + random(20), y + 4 + random(4)
+  end repeat
+
+  -- le nid : un cercle de pierres
+  repeat with i = 0 to 13
+    put 360 + round(95 * cos(i * pi / 7)) into x
+    put 300 + round(28 * sin(i * pi / 7)) into y
+    couleur "150,140,135"
+    ovale x - 11, y - 7, x + 11, y + 7
+    couleur "180,172,165"
+    ovale x - 6, y - 7, x + 4, y - 1
+  end repeat
+
+  -- la dragonne, qui veille sur le nid
+  dragonne 150, 262, 0.95
+
+  -- les coquilles des œufs éclos
+  couleur "245,240,225"
+  poly "320,312|326,300|330,306|335,298|340,306|344,300|348,312"
+  poly "420,316|424,306|428,311|432,303|437,310|440,316"
+
+  -- les deux petits, tournés vers leur mère
+  dragonneau 330, 305, 1.25, "120,200,180", "230,170,200"
+  dragonneau 400, 300, 1.05, "150,190,230", "250,210,150"
+
+  set the foreColor to black
+  set the backColor to white
+  set the lineSize to 1
+  choose browse tool
+end mouseUp
+
+-- la dragonne : (x, y) est sa poitrine, t sa taille. Le dragon du volcan,
+-- adouci : la gueule fermée et souriante, des cils, des joues roses, et
+-- pas de feu.
+on dragonne x, y, t
+  repere x, y, t
+
+  couleur "175,95,140"                   -- l'aile, derrière le corps
+  tpoly "-10,-15|-30,-75|-40,-125|-110,-118|-98,-92|-138,-82|-108,-62|-128,-38|-88,-32|-45,-15"
+  couleur "140,70,110"                   -- les os de l'aile
+  tligne -10, -15, -30, -75
+  tligne -30, -75, -40, -125
+  tligne -40, -125, -110, -118
+  tligne -40, -125, -138, -82
+  tligne -40, -125, -128, -38
+  set the lineSize to 1
+
+  couleur "60,150,150"                   -- la queue, et son bout en cœur
+  tpoly "-35,-5|-70,0|-100,8|-118,0|-126,-16|-134,-8|-128,12|-105,28|-70,25|-35,20"
+  tpoly "-126,-12|-140,-26|-132,-34|-124,-28|-118,-36|-110,-28|-118,-18"
+  tpoly "-40,10|-25,10|-20,40|-8,55|-38,55|-36,40"   -- la patte arrière
+  tovale -50, -22, 32, 30                -- le corps
+  couleur "245,205,180"
+  tovale -35, 2, 26, 28                  -- le ventre
+  couleur "60,150,150"
+  tpoly "10,15|24,15|26,48|38,58|10,58|12,40"       -- la patte avant
+  tpoly "5,-5|28,-45|45,-78|62,-74|45,-40|28,8"     -- le cou
+
+  couleur "250,235,215"                  -- les griffes, discrètes
+  tpoly "-8,55|-2,59|-12,57"
+  tpoly "38,58|43,61|34,60"
+
+  couleur "40,110,115"                   -- les piques, arrondies
+  tovale -42, -26, -32, -14
+  tovale -22, -30, -12, -18
+  tovale -2, -28, 8, -16
+  tovale 14, -38, 24, -26
+  tovale 26, -60, 35, -48
+  tovale 36, -80, 44, -68
+
+  couleur "250,230,200"                  -- les cornes, courtes
+  tpoly "45,-88|34,-102|52,-90"
+  tpoly "52,-90|46,-106|58,-91"
+  couleur "60,150,150"                   -- la tête, gueule fermée
+  tpoly "40,-88|65,-93|90,-86|101,-78|99,-71|82,-67|62,-63|40,-72"
+  couleur "245,160,170", 180             -- la joue rose
+  tovale 70, -78, 82, -70
+  couleur "255,255,240"                  -- l'œil, grand et doux
+  tovale 60, -89, 72, -79
+  couleur "40,110,60"
+  tovale 63, -87, 70, -80
+  couleur "255,255,255"
+  tovale 64, -86, 66, -84
+  set the foreColor to "20,40,40"        -- les cils, le sourire
+  set the lineSize to 1
+  choose line tool
+  drag from th(61), tv(-88) to th(58), tv(-92)
+  drag from th(65), tv(-90) to th(63), tv(-94)
+  drag from th(69), tv(-90) to th(69), tv(-94)
+  drag from th(84), tv(-70) to th(92), tv(-71)
+  drag from th(92), tv(-71) to th(96), tv(-74)
+end dragonne
+
+-- un dragonneau : (x, y) sous ses pieds, t sa taille, c sa couleur et
+-- a celle de ses ailes. Il regarde vers la gauche, vers sa mère.
+on dragonneau x, y, t, c, a
+  repere x, y, t
+  couleur c
+  tpoly "8,-6|22,-10|32,-22|27,-8|10,0"           -- la queue
+  couleur a
+  tpoly "2,-20|10,-36|17,-25|8,-17"               -- l'aile
+  couleur c
+  tovale -12, -24, 12, 0                          -- le corps
+  tovale -11, -5, -3, 2                           -- les pattes
+  tovale 3, -5, 11, 2
+  couleur "250,235,215"
+  tovale -7, -17, 6, -1                           -- le ventre
+  couleur "250,230,200"                           -- les petites cornes
+  tpoly "-13,-41|-11,-48|-8,-41"
+  tpoly "-5,-41|-2,-47|0,-40"
+  couleur c
+  tovale -22, -43, 4, -19                         -- la grosse tête
+  tovale -27, -33, -12, -22                       -- le museau
+  couleur "245,160,170", 180
+  tovale -10, -29, -4, -24                        -- la joue
+  couleur "255,255,255"                           -- le gros œil
+  tovale -17, -38, -8, -28
+  couleur "30,30,40"
+  tovale -16, -36, -10, -29
+  couleur "255,255,255"
+  tovale -15, -35, -13, -33
+  couleur "30,30,40"
+  tovale -25, -30, -23, -28                       -- la narine
+end dragonneau
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- une ligne de crête en sinus, fermée par le bas de la carte
+on colline base, haut, freq, phase, c
+  couleur c
+  put "" into pts
+  repeat with i = 0 to 32
+    put i * 16 into x
+    put x & "," & round(base - haut * sin(x * freq + phase)) & "|" after pts
+  end repeat
+  put "512,342|0,342" after pts
+  poly pts
+end colline
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpoly, tovale et
+-- tligne prennent des points donnés pour la taille 1, et les placent.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(3 * rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+end tligne
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly
