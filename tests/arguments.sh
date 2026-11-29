@@ -40,7 +40,7 @@ arguments() {
     # nulle part dans le dépôt : ils ne tournaient pas du tout.
     banc|banc_rom)      echo "donnees/draw.txt" ;;
     # Les dessins par script du 28 novembre, rangés avec l'outil d'aperçu.
-    dessins)            echo "../outils/apercu/exemples/rosace.ht ../outils/apercu/exemples/paysage.ht ../outils/apercu/exemples/dragon.ht ../outils/apercu/exemples/rue.ht ../outils/apercu/exemples/foret.ht ../outils/apercu/exemples/dragonne.ht ../outils/apercu/exemples/chambre.ht ../outils/apercu/exemples/guerison.ht" ;;
+    dessins)            echo "../outils/apercu/exemples/rosace.ht ../outils/apercu/exemples/paysage.ht ../outils/apercu/exemples/dragon.ht ../outils/apercu/exemples/rue.ht ../outils/apercu/exemples/foret.ht ../outils/apercu/exemples/dragonne.ht ../outils/apercu/exemples/chambre.ht ../outils/apercu/exemples/guerison.ht ../outils/apercu/exemples/attendri.ht" ;;
     *)                  echo "" ;;
   esac
 }
