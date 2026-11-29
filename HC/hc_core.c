@@ -16006,6 +16006,38 @@ static int v3_cmd_click(HctContexte *ctx, const HctNoeud *n)
     return 1;
 }
 
+/* EDIT [THE] SCRIPT OF <objet> : l'éditeur de script de cet objet.
+ *
+ * MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 29 novembre :
+ * « edit script of cd btn 1 » y ouvre l'éditeur du bouton. HC répondait
+ * « ne sait pas faire », et « edit the script of » tombait même en « Can't
+ * understand "edit" » — trouvé en relisant la grammaire de WyldCard.
+ *
+ * L'éditeur est celui de l'hôte (HCview.m, editScriptOf:) : le noyau ne
+ * fait que désigner l'objet. Un objet absent se dit comme partout ailleurs ;
+ * NON MESURÉ : le texte qu'HyperCard affiche alors.
+ *
+ * Ouvrir l'éditeur ne suspend pas le script : il continue, et l'éditeur
+ * reste ouvert. NON MESURÉ dans HyperCard. */
+static int v3_cmd_edit(HctContexte *ctx, const HctNoeud *n)
+{
+    const HctNoeud *r = NULL;
+    for (int i = n->nfils - 1; i >= 0; i--)
+        if (n->fils[i] && n->fils[i]->genre != HCTN_MOTCLE) { r = n->fils[i]; break; }
+    if (!r) return 0;
+
+    Object *o = hct_resout(ctx, r);
+    if (ctx->erreur) return 1;
+    if (!o) {
+        hct_ctx_faute_objet(ctx, r);
+        return 1;
+    }
+    if (g_host && g_host->edite_script) g_host->edite_script(o);
+    else emit(HC_ERR, "   !! edit : l'hôte n'a pas d'éditeur de script");
+    set_result("");
+    return 1;
+}
+
 static int v3_cmd_type(HctContexte *ctx, const HctNoeud *n)
 {
     if (n->nfils < 1) return 0;
@@ -17968,6 +18000,7 @@ static const struct { const char *verbe; V3Verbe fn; } V3_VERBES[] = {
     { "delete", v3_cmd_delete  },
     { "domenu", v3_cmd_domenu  },
     { "drag",   v3_cmd_drag    },
+    { "edit",   v3_cmd_edit    },
     { "find",   v3_cmd_find    },
     { "flash",  v3_cmd_flash   },
     /* Les dix du clavier, tous vers le même — voir v3_cmd_touche —, sauf

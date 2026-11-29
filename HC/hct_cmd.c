@@ -68,7 +68,9 @@ static const HctCommande TABLE[] = {
     { "do",         "..." },
     { "domenu",     "*" },
     { "drag",       "from * to * [with *]" },
-    { "edit",       "script of r" },
+    /* « edit [the] script of <objet> » : la forme d'Apple. « the » était
+     * refusé, et la ligne tombait en « Can't understand "edit" ». */
+    { "edit",       "[the] script of r" },
     { "enable",     "r" },
     { "enterinfield", "" },
     { "enterkey",   "" },

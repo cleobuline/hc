@@ -2733,6 +2733,15 @@ static void cocoa_click_twice_at(int x, int y, const char *mods) {
     cocoa_click_at(x, y, mods);
 }
 
+/* « edit script of cd btn 1 » : l'éditeur de script de cet objet, le même
+ * que celui du menu Objects. MESURÉ DANS HYPERCARD (Basilisk II) par
+ * l'utilisatrice le 29 novembre : la commande y ouvre l'éditeur. Voir
+ * v3_cmd_edit dans hc_core.c. */
+static void cocoa_edite_script(Object *o) {
+    if (!gView || !o) return;
+    [gView editScriptOf:o];
+}
+
 /* ═══ Les articles de menu d'HyperCard ══════════════════════════════════
  *
  * Une pile d'époque écrit « doMenu "New Card" ». Jusqu'ici cet article
@@ -11246,6 +11255,7 @@ static void hcv_survol(HCView *v, Object *carte)
     host.drag          = cocoa_drag;
     host.click_at      = cocoa_click_at;
     host.click_twice_at = cocoa_click_twice_at;
+    host.edite_script  = cocoa_edite_script;
     host.debug_pause   = cocoa_debug_pause;
     host.message_vu    = cocoa_message_vu;
     host.debug_trace   = cocoa_debug_trace;

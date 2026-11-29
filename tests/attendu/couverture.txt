@@ -14,7 +14,7 @@
   ok     put 1 into x                                 
   ok     next repeat                                  
   MANQUE dial "555"                                      !! ne sait pas faire : dial "555"
-  MANQUE edit script of me                               !! ne sait pas faire : edit script of me
+  MANQUE edit script of me                               !! edit : l'hôte n'a pas d'éditeur de script
   MANQUE help                                            !! ne sait pas faire : help
   MANQUE palette "z"                                     !! palette introuvable : z
   MANQUE picture "z"                                     !! ne sait pas faire : picture "z"

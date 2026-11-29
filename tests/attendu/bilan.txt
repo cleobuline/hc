@@ -48,7 +48,7 @@
    MANQ  dial "555"                                         !! ne sait pas faire : dial "555"
    MANQ  export paint to file "z"                           !! ne sait pas faire : export paint to file "z"
    MANQ  import paint from file "z"                         !! ne sait pas faire : import paint from file "z"
-   MANQ  edit script of me                                  !! ne sait pas faire : edit script of me
+   OK    edit script of me                             
    OK    palette "z"                                   
    MANQ  picture "z"                                        !! ne sait pas faire : picture "z"
    MANQ  request "z" from program "z"                       !! ne sait pas faire : request "z" from program "z"
