@@ -5496,6 +5496,7 @@ static char kHcvMenuGestionnaires;
 
 @interface HCLignesRegle : NSRulerView
 - (instancetype)initAvecVue:(NSTextView *)tv;
+- (void)texteBouge:(NSNotification *)n;
 @end
 
 @implementation HCLignesRegle
@@ -5508,8 +5509,41 @@ static char kHcvMenuGestionnaires;
         /* 38 pour les numéros, et 10 de plus à gauche pour la pastille des
          * points d'arrêt. */
         [self setRuleThickness:48];
+
+        /* TOUTE LA MARGE SE REDESSINE, À CHAQUE MOUVEMENT DU TEXTE.
+         *
+         * AppKit ne redessine d'une règle que la bande qui vient d'apparaître,
+         * et fait glisser le reste. Mais les numéros dépendent de la place
+         * des lignes, qui change sans que la règle le sache : un défilement
+         * demandé par le débogueur (scrollRangeToVisible), un texte qui se
+         * replie autrement, une fenêtre agrandie. MESURÉ DANS HC
+         * (l'application) par l'utilisatrice le 30 novembre : à un arrêt du
+         * débogueur, la marge s'arrêtait à 14 sur un script de 16 lignes,
+         * sans la flèche verte ; après un défilement, il n'y avait plus que
+         * 10, 11 et 12, des trous autour ; en faisant défiler encore, les
+         * numéros revenaient. Le calcul était juste, le dessin périmé.
+         *
+         * On écoute donc les trois mouvements — le défilement (les bornes de
+         * la vue qui défile), la taille du texte, son contenu — et chacun
+         * redemande la marge entière. Les observateurs « par sélecteur »
+         * sont retirés seuls à la mort de la règle (macOS 10.11 et plus). */
+        NSClipView *clip = [[tv enclosingScrollView] contentView];
+        [clip setPostsBoundsChangedNotifications:YES];
+        [tv setPostsFrameChangedNotifications:YES];
+        NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+        [nc addObserver:self selector:@selector(texteBouge:)
+                   name:NSViewBoundsDidChangeNotification object:clip];
+        [nc addObserver:self selector:@selector(texteBouge:)
+                   name:NSViewFrameDidChangeNotification object:tv];
+        [nc addObserver:self selector:@selector(texteBouge:)
+                   name:NSTextDidChangeNotification object:tv];
     }
     return self;
+}
+
+- (void)texteBouge:(NSNotification *)n {
+    (void)n;
+    [self setNeedsDisplay:YES];
 }
 
 /* L'objet dont cette règle numérote le script : celui de la fenêtre qui
@@ -6044,6 +6078,9 @@ static HCEditionScript *hcv_debug_montre_ligne(Object *o, int ligne, BOOL erreur
         sv.ligneCourante = ligne;
         NSRange r = hcv_plage_de_ligne([sv string], ligne);
         if (r.location != NSNotFound) [sv scrollRangeToVisible:r];
+        /* Après le défilement, et pas avant : la marge entière, avec la
+         * flèche — voir HCLignesRegle, initAvecVue:. */
+        [[[sv enclosingScrollView] verticalRulerView] setNeedsDisplay:YES];
     }
     [ed.panneau orderFront:nil];
     /* Tout de suite, et non au prochain tour de boucle : la boucle modale qui
