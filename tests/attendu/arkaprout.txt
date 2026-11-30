@@ -1,0 +1,78 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. à l'ouverture, le premier mur ==
+   score 0 · lives 3 · level 1 · left 60 · ball 190,301 speed 0,0 · paddle 190±25 · held true · capsule  · over false
+   cases 222222222211111111111111111111111111111111111111111111111111
+   contrôle : 0
+
+== 2. la raquette s'arrête aux murs, et la balle posée la suit ==
+   score 0 · lives 3 · level 1 · left 60 · ball 39,301 speed 0,0 · paddle 39±25 · held true · capsule  · over false
+   score 0 · lives 3 · level 1 · left 60 · ball 341,301 speed 0,0 · paddle 341±25 · held true · capsule  · over false
+
+== 3. lancée, la balle monte et touche une brique ==
+   63 images jusqu'au premier coup
+   score 10 · lives 3 · level 1 · left 59 · ball 255,123 speed 1,2.8 · paddle 190±25 · held false · capsule  · over false
+
+== 4. les murs et le plafond renvoient la balle ==
+   score 10 · lives 3 · level 1 · left 59 · ball 23,195 speed 3,-1 · paddle 190±25 · held false · capsule  · over false
+   score 10 · lives 3 · level 1 · left 59 · ball 357,205 speed -3,1 · paddle 190±25 · held false · capsule  · over false
+
+== 5. une brique dure pâlit à chaque coup, puis disparaît ==
+   B1  « 2 » visible, couleur 175,175,195
+   B1  « 1 » visible, couleur 255,60,60
+   B1  « 0 » cachée, couleur 255,60,60
+   score 65 · lives 3 · level 1 · left 59 · ball 190,301 speed -3,1 · paddle 190±25 · held true · capsule vie · over false
+
+== 6. une brique à trois coups ==
+   B5  « 3 » visible, couleur 240,240,250
+   B5  « 2 » visible, couleur 175,175,195
+   B5  « 1 » visible, couleur 255,60,60
+   B5  « 0 » cachée, couleur 255,60,60
+
+== 7. l'incassable ne bouge pas ==
+   B51 « 9 » visible, couleur 95,95,110
+   B51 « 9 » visible, couleur 95,95,110
+   score 135 · lives 3 · level 2 · left 30 · ball 190,301 speed -3,1 · paddle 190±25 · held true · capsule  · over false
+   contrôle : 0
+
+== 8. les capsules : attrapées, ou perdues ==
+   large  attrapée en 26 images · « Wide paddle! » ·    score 0 · lives 3 · level 1 · left 60 · ball 100,100 speed 0,-3 · paddle 190±40 · held false · capsule  · over false
+   lente  attrapée en 26 images · « Slow ball! » ·    score 0 · lives 3 · level 1 · left 60 · ball 100,100 speed 0,-2.5 · paddle 190±25 · held false · capsule  · over false
+   vie    attrapée en 26 images · « Extra life! » ·    score 0 · lives 4 · level 1 · left 60 · ball 100,100 speed 0,-3 · paddle 190±25 · held false · capsule  · over false
+   loin de la raquette : perdue en 41 images ·    score 0 · lives 3 · level 1 · left 60 · ball 190,301 speed 0,-3 · paddle 190±25 · held true · capsule  · over false
+
+== 9. la raquette large redevient petite à la balle perdue ==
+   score 0 · lives 3 · level 1 · left 60 · ball 190,301 speed 0,-3 · paddle 190±40 · held true · capsule  · over false
+   score 0 · lives 2 · level 1 · left 60 · ball 190,301 speed 0,3 · paddle 190±25 · held true · capsule  · over false
+
+== 10. une brique cassée lâche parfois une capsule ==
+   40 briques cassées, 9 capsules lâchées · contrôle 0
+
+== 11. les cinq murs, et le sixième recommence le premier ==
+   mur 1 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 3
+   mur 2 : 000033000000022220000011111100011111111011111111119000000009 · à casser 30 · vitesse 3.5
+   mur 3 : 202020202002020202021010101010010101010130303030300909009090 · à casser 25 · vitesse 4
+   mur 4 : 011000011012210012211222222221012222221000122221000001111000 · à casser 40 · vitesse 4.5
+   mur 5 : 909900990993333333399222222229911111111991111111199990000999 · à casser 32 · vitesse 5
+   mur 6 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 5.5
+
+== 12. un mur abattu mène au suivant ==
+   après la case 60 : champ Etat « Level 2! »
+   score 2150 · lives 3 · level 2 · left 30 · ball 190,301 speed 0,3 · paddle 190±25 · held true · capsule  · over false
+   contrôle 0
+
+== 13. trois balles perdues, et c'est fini ==
+   score 0 · lives 0 · level 1 · left 60 · ball 300,331 speed 0,3 · paddle 190±25 · held false · capsule  · over true
+   champ Etat : Game over! Score: 0
+
+== 14. le clavier : Q D Z, espace, ou les flèches ==
+   rien de tenu : raquette 190, posée true
+   q : à gauche : raquette 185, posée true
+   D majuscule : à droite : raquette 190, posée true
+   flèche gauche : raquette 185, posée true
+   espace : lance : raquette 185, posée false
+
+== 15. un robot joue, et l'écran suit l'état ==
+   3 parties, 31580 images, niveau atteint 2, 7 balle(s) perdue(s), 18 capsule(s) attrapée(s), aucun défaut
+
+== 16. Échap arrête la partie, dans la vraie boucle ==
+   arrêtée par Échap · Etat « Game stopped. » · fini true

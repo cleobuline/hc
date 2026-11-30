@@ -24,6 +24,7 @@ arguments() {
     tetris)             echo "donnees/tetris_pile.txt" ;;
     invaders)           echo "donnees/invaders_pile.txt" ;;
     briques)            echo "donnees/briques_pile.txt" ;;
+    arkaprout)          echo "donnees/arkaprout_pile.txt" ;;
     boulder)            echo "donnees/boulder_pile.txt donnees/boulder_icones.txt donnees/boulder_niveaux.txt" ;;
     glouton)            echo "donnees/glouton_pile.txt donnees/glouton_icones.txt donnees/glouton_labyrinthe.txt" ;;
     astro)              echo "donnees/astro_pile.txt" ;;
