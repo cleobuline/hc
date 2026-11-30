@@ -358,7 +358,18 @@ temporelle. »
 - les cartes, fonds et piles absents, et l'objet écrit avec « of … », dans
   les messages d'erreur : le banc de sept lignes est prêt, à jouer DANS
   HYPERCARD — mais « si y a quelques messages en français, c'est pas
-  grave ».
+  grave » ;
+- HC DANS LE NAVIGATEUR, « au printemps, à l'éclosion des jonquilles », dit
+  le 30 novembre. L'idée est venue de that-ben, sur Macintosh Repository,
+  qui proposait Tauri puis WebAssembly ; elle a dit « HC dans le navigateur,
+  ça serait incroyable », et aussi qu'un portage X11 la tente (« Linux,
+  c'est aussi une vaste communauté »), mais elle le « percole-distille »
+  encore. Le chemin noté ce jour-là : le cœur en C compilé en WebAssembly
+  par Emscripten, un hôte en JavaScript pour les 49 crochets de HcHost, un
+  canvas pour la carte ; d'abord une preuve sans dessin — une boîte de
+  message où « put 2 + 2 » répond 4, puis une pile glissée sur la page dont
+  HC liste les cartes. L'outil d'aperçu (outils/apercu) montre déjà la
+  peinture par script rendue dans un navigateur.
 
 ## Pour le biographe
 
