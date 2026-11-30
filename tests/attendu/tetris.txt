@@ -35,3 +35,7 @@
 
 == 7. Échap arrête la partie, dans la vraie boucle ==
    arrêtée par Échap · Etat « Partie arretee. » · fini true
+
+== le bouton « Nouvelle partie » arrête la partie en cours ==
+   partie arrêtée par le clic après 25 images · fini true
+   un clic ailleurs : ignoré, la partie a continué jusqu'à Échap (après 43 images)

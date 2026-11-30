@@ -1,0 +1,496 @@
+-- ════════════════════════════════════════════════════════════════════
+--  ARKA-PROUT — LE SCRIPT DE LA PILE (Objects > Stack Info... > Script)
+--
+--  Un casse-briques à nous, né de « Briques » le 30 novembre, à la
+--  demande de l'utilisatrice. Soixante cases, six rangées de dix. Une
+--  case est vide, ou tient 1, 2 ou 3 coups, ou est incassable.
+--
+--  Cinq murs dessinés, puis on recommence plus vite. Un mur s'écrit en
+--  six lignes de dix caractères : « . » vide, « 1 » « 2 » « 3 » les
+--  coups, « X » incassable — voir la fonction mur.
+--
+--  Une brique cassée lâche parfois une capsule. Attrapée avec la raquette :
+--  bleue, la raquette s'élargit (jusqu'à la balle perdue) ; verte, la
+--  balle ralentit ; rouge, une vie de plus.
+--
+--  Clavier : Q et D (ou flèches gauche et droite) pour bouger ; Z, espace
+--  ou flèche haut pour lancer la balle ; Echap pour arrêter.
+--  Les textes du jeu sont en anglais, comme tout ce que HC affiche.
+-- ════════════════════════════════════════════════════════════════════
+
+on openCard
+  global gBriques
+  if gBriques is empty then preparePartie
+  pass openCard
+end openCard
+
+-- Les flèches sont lues par « the keysDown » dans la boucle : on avale
+-- leur message, sinon HyperCard changerait de carte à chaque appui.
+on arrowKey
+end arrowKey
+
+-- Le terrain va de 10 à 370 ; la raquette vit entre les lignes 306 et 314.
+-- Les briques font 34 sur 12, tous les 36 points en largeur et 14 en
+-- hauteur, depuis le coin 11, 40.
+function hautRaquette
+  return 306
+end hautRaquette
+
+on nouvellePartie essai
+  preparePartie essai
+  if essai is empty then boucle
+end nouvellePartie
+
+on preparePartie essai
+  global gScore, gVies, gNiveau, gFini, gEssai, gSens, gColle, gDemi, gCapsule
+  global gPx
+  -- LA RAQUETTE OUBLIE OÙ ELLE ÉTAIT. « set the points » la remet en haut à
+  -- gauche de la carte, et raquetteEn ne la bouge que si sa place change :
+  -- une partie neuve à la même place que l'ancienne la laissait au plafond.
+  -- Rapporté le 30 novembre DANS HC (l'application) par l'utilisatrice.
+  put empty into gPx
+  put (essai is not empty) into gEssai
+  put false into gColle
+  put 0 into gScore
+  put 3 into gVies
+  put 1 into gNiveau
+  put 1 into gSens
+  put 25 into gDemi
+  put empty into gCapsule
+  put false into gFini
+  put empty into card field "Etat"
+  lock screen
+  dessineFormes
+  nouveauMur
+  unlock screen
+  montreScore
+end preparePartie
+
+on dessineFormes
+  set the backColor of button "Cadre" to "0,0,0"
+  formeRaquette
+  set the backColor of button "Raquette" to "200,200,220"
+  set the foreColor of button "Raquette" to "200,200,220"
+  set the points of button "Balle" to ¬
+    "2,0" & return & "6,0" & return & "8,2" & return & "8,6" & return & ¬
+    "6,8" & return & "2,8" & return & "0,6" & return & "0,2"
+  set the backColor of button "Balle" to "255,255,255"
+  set the foreColor of button "Balle" to "255,255,255"
+  set the points of button "Capsule" to ¬
+    "3,0" & return & "15,0" & return & "18,3" & return & "18,5" & return & ¬
+    "15,8" & return & "3,8" & return & "0,5" & return & "0,3"
+  hide button "Capsule"
+end dessineFormes
+
+-- La raquette, à sa largeur du moment : 2 * gDemi.
+on formeRaquette
+  global gDemi, gPx
+  put 2 * gDemi into w
+  set the points of button "Raquette" to ¬
+    "0,3" & return & "3,0" & return & (w - 3) & ",0" & return & w & ",3" & ¬
+    return & w & ",8" & return & "0,8"
+  -- « set the points » l'a remise en haut à gauche : on la repose.
+  if gPx is a number then ¬
+    set the loc of button "Raquette" to gPx, hautRaquette() + 4
+end formeRaquette
+
+-- ─── les murs ───────────────────────────────────────────────────────
+
+-- Le mur n, en six lignes de dix : « . » vide, « 1 » « 2 » « 3 » le
+-- nombre de coups, « X » incassable. Après le cinquième, on recommence.
+function mur n
+  put ((n - 1) mod 5) + 1 into m
+  if m = 1 then
+    return "2222222222" & return & "1111111111" & return & "1111111111" & ¬
+      return & "1111111111" & return & "1111111111" & return & "1111111111"
+  else if m = 2 then
+    return "....33...." & return & "...2222..." & return & "..111111.." & ¬
+      return & ".11111111." & return & "1111111111" & return & "X........X"
+  else if m = 3 then
+    return "2.2.2.2.2." & return & ".2.2.2.2.2" & return & "1.1.1.1.1." & ¬
+      return & ".1.1.1.1.1" & return & "3.3.3.3.3." & return & ".X.X..X.X."
+  else if m = 4 then
+    return ".11....11." & return & "1221..1221" & return & "1222222221" & ¬
+      return & ".12222221." & return & "..122221.." & return & "...1111..."
+  else
+    return "X.XX..XX.X" & return & "X33333333X" & return & "X22222222X" & ¬
+      return & "X11111111X" & return & "X11111111X" & return & "XXX....XXX"
+  end if
+end mur
+
+-- La couleur d'une case : sa rangée pour un coup, l'argent pour deux,
+-- le blanc pour trois, l'acier pour l'incassable.
+function couleurCase k, c
+  if c is "9" then return "95,95,110"
+  if c is "3" then return "240,240,250"
+  if c is "2" then return "175,175,195"
+  return line ((k - 1) div 10 + 1) of lesCouleurs()
+end couleurCase
+
+on peins k
+  global gBriques
+  put char k of gBriques into c
+  if c is "0" then
+    hide button ("B" & k)
+  else
+    put couleurCase(k, c) into couleur
+    set the backColor of button ("B" & k) to couleur
+    set the foreColor of button ("B" & k) to couleur
+    show button ("B" & k)
+  end if
+end peins
+
+-- Un mur neuf : les cases du niveau, la balle posée sur la raquette, et
+-- une vitesse un peu plus haute à chaque niveau.
+on nouveauMur
+  global gBriques, gReste, gVit, gNiveau, gCapsule
+  put mur(gNiveau) into m
+  put empty into gBriques
+  put 0 into gReste
+  repeat with r = 1 to 6
+    repeat with c = 1 to 10
+      put char c of line r of m into x
+      if x is "." then put "0" after gBriques
+      else if x is "X" then put "9" after gBriques
+      else
+        put x after gBriques
+        add 1 to gReste
+      end if
+    end repeat
+  end repeat
+  put 3 + (gNiveau - 1) / 2 into gVit
+  put empty into gCapsule
+  lock screen
+  repeat with k = 1 to 60
+    peins k
+  end repeat
+  hide button "Capsule"
+  raquetteEn 190
+  posee
+  unlock screen
+end nouveauMur
+
+-- ─── la boucle de jeu ───────────────────────────────────────────────
+
+on boucle
+  global gFini
+  repeat until gFini
+    -- Echap vaut 65307 dans « the keysDown », comme dans LiveCode : c'est le
+    -- code de la TOUCHE, et non charToNum de son caractère, qui vaut 27.
+    if tenue(65307) then
+      put true into gFini
+      put "Game stopped." into card field "Etat"
+      exit repeat
+    end if
+    -- UN CLIC SUR « New game » PENDANT LA PARTIE. Un clic donné pendant
+    -- qu'un script tourne n'est pas livré au bouton : il attend dans la file
+    -- que le script finisse, et la boucle ne finissait qu'à la partie
+    -- perdue. On le voit passer par « the mouseClick » ; sur le bouton, on
+    -- arrête la partie, et le clic resté dans la file arrive alors au
+    -- bouton, qui en lance une neuve. Rapporté le 30 novembre par EtherNet,
+    -- qui jouait à Arka-prout sur un Mac M5 Max.
+    if the mouseClick then
+      if the clickLoc is within the rect of button "New game" then
+        put true into gFini
+        exit repeat
+      end if
+    end if
+    tour
+    wait 1 tick
+  end repeat
+end boucle
+
+on tour
+  clavier
+  avanceBalle
+  avanceCapsule
+end tour
+
+function tenue lesCodes
+  -- Sans toucher à l'itemDelimiter : dans HyperCard il ne revient à la
+  -- virgule qu'à l'idle, et l'appelant lirait ses items de travers.
+  put "," & the keysDown & "," into tenues
+  repeat while lesCodes is not empty
+    put offset("/", lesCodes) into o
+    if o = 0 then put lesCodes into c
+    else put char 1 to o - 1 of lesCodes into c
+    if ("," & c & ",") is in tenues then return true
+    if o = 0 then exit repeat
+    delete char 1 to o of lesCodes
+  end repeat
+  return false
+end tenue
+
+on clavier
+  global gPx, gColle
+  if tenue("65361/113/81") then raquetteEn gPx - 5
+  if tenue("65363/100/68") then raquetteEn gPx + 5
+  if gColle and tenue("32/122/90/65362") then lance
+end clavier
+
+-- ─── la raquette ────────────────────────────────────────────────────
+
+on raquetteEn x
+  global gPx, gColle, gDemi
+  put max(14 + gDemi, min(366 - gDemi, x)) into x
+  if x is not gPx then
+    put x into gPx
+    set the loc of button "Raquette" to gPx, hautRaquette() + 4
+    if gColle is true then posee
+  end if
+end raquetteEn
+
+-- La balle attend sur la raquette, et la suit.
+on posee
+  global gBx, gBy, gPx, gColle
+  put true into gColle
+  put gPx into gBx
+  put hautRaquette() - 5 into gBy
+  set the loc of button "Balle" to gBx, gBy
+  show button "Balle"
+end posee
+
+-- Elle part de biais, une fois à droite, une fois à gauche.
+on lance
+  global gColle, gVx, gVy, gVit, gSens
+  put false into gColle
+  put gSens * pi / 9 into a
+  put -gSens into gSens
+  put gVit * sin(a) into gVx
+  put -gVit * cos(a) into gVy
+end lance
+
+-- Au centre de la raquette la balle repart droit ; au bord, jusqu'à
+-- soixante degrés. La vitesse ne change pas, seule la direction.
+on rebond
+  global gBx, gPx, gVx, gVy, gVit, gDemi
+  put max(-1, min(1, (gBx - gPx) / (gDemi + 3))) into o
+  put o * pi / 3 into a
+  put gVit * sin(a) into gVx
+  put -gVit * cos(a) into gVy
+  play "cling"
+end rebond
+
+-- ─── la balle ───────────────────────────────────────────────────────
+
+-- Un pas, coupé en deux quand la balle va vite : une brique fait douze
+-- points de haut, la raquette huit — aucun pas ne doit les sauter.
+on avanceBalle
+  global gBx, gBy, gVx, gVy, gVit, gColle, gPx, gDemi
+  if gColle then exit avanceBalle
+  put 1 into n
+  if gVit > 3 then put 2 into n
+  repeat n times
+    put gBx into ax
+    add gVx / n to gBx
+    add gVy / n to gBy
+    if gBx < 14 then
+      put 28 - gBx into gBx
+      put abs(gVx) into gVx
+    end if
+    if gBx > 366 then
+      put 732 - gBx into gBx
+      put -abs(gVx) into gVx
+    end if
+    if gBy < 14 then
+      put 28 - gBy into gBy
+      put abs(gVy) into gVy
+    end if
+    -- La case devant la balle, au bout de sa course ; par où elle est
+    -- entrée décide de quel côté elle rebondit.
+    if gVx < 0 then put -3 into sx
+    else put 3 into sx
+    if gVy < 0 then put -3 into sy
+    else put 3 into sy
+    put briqueEn(gBx + sx, gBy + sy) into k
+    if k > 0 then
+      if briqueEn(ax + sx, gBy + sy) = k then put -gVy into gVy
+      else put -gVx into gVx
+      casse k
+      exit repeat
+    end if
+    if gVy > 0 and gBy + 4 >= hautRaquette() and gBy - 4 <= hautRaquette() + 8 ¬
+        and abs(gBx - gPx) <= gDemi + 3 then
+      rebond
+      exit repeat
+    end if
+    if gBy > 330 then
+      perdBalle
+      exit avanceBalle
+    end if
+  end repeat
+  set the loc of button "Balle" to round(gBx), round(gBy)
+end avanceBalle
+
+-- Le numéro de la case pleine sous ce point — incassable comprise —, ou 0.
+function briqueEn x, y
+  global gBriques
+  if x < 11 or y < 40 then return 0
+  put trunc(x - 11) into dx
+  put trunc(y - 40) into dy
+  if dx >= 360 or dy >= 84 then return 0
+  if dx mod 36 >= 34 or dy mod 14 >= 12 then return 0
+  put (dy div 14) * 10 + dx div 36 + 1 into k
+  if char k of gBriques is not "0" then return k
+  return 0
+end briqueEn
+
+-- Un coup sur la case k. L'incassable sonne et ne bouge pas ; une brique
+-- dure perd un coup et pâlit d'un cran ; la dernière disparaît, rapporte
+-- les points de sa rangée, et lâche parfois une capsule.
+on casse k
+  global gBriques, gReste, gScore, gVit, gNiveau
+  put char k of gBriques into c
+  if c is "9" then
+    play "cling"
+    exit casse
+  end if
+  if c is "0" then exit casse
+  put c - 1 into c
+  put c into char k of gBriques
+  if c > 0 then
+    add 5 to gScore
+    peins k
+    play "tik"
+    montreScore
+    exit casse
+  end if
+  peins k
+  subtract 1 from gReste
+  add 10 * (7 - ((k - 1) div 10 + 1)) to gScore
+  put min(7, gVit + 0.03) into gVit
+  play "tik"
+  if random(6) = 1 then lache k
+  montreScore
+  if gReste = 0 then
+    add 1 to gNiveau
+    put "Level " & gNiveau & "!" into card field "Etat"
+    nouveauMur
+    montreScore
+  end if
+end casse
+
+-- ─── les capsules ───────────────────────────────────────────────────
+
+-- Une capsule tombe de la case k, s'il n'y en a pas déjà une : bleue,
+-- verte ou rouge, au hasard.
+on lache k
+  global gCapsule, gCx, gCy
+  if gCapsule is not empty then exit lache
+  put item random(3) of "large,lente,vie" into t
+  capsuleEn 11 + ((k - 1) mod 10) * 36 + 17, 40 + ((k - 1) div 10) * 14 + 6, t
+end lache
+
+on capsuleEn x, y, t
+  global gCapsule, gCx, gCy
+  put t into gCapsule
+  put x into gCx
+  put y into gCy
+  if t is "large" then put "60,140,255" into c
+  else if t is "lente" then put "70,210,90" into c
+  else put "240,60,60" into c
+  set the backColor of button "Capsule" to c
+  set the foreColor of button "Capsule" to c
+  set the loc of button "Capsule" to gCx, gCy
+  show button "Capsule"
+end capsuleEn
+
+-- Elle tombe de deux points par image ; la raquette l'attrape, ou elle
+-- se perd en bas.
+on avanceCapsule
+  global gCapsule, gCx, gCy, gPx, gDemi
+  if gCapsule is empty then exit avanceCapsule
+  add 2 to gCy
+  if gCy + 4 >= hautRaquette() and gCy - 4 <= hautRaquette() + 8 ¬
+      and abs(gCx - gPx) <= gDemi + 9 then
+    prends gCapsule
+    exit avanceCapsule
+  end if
+  if gCy > 330 then
+    put empty into gCapsule
+    hide button "Capsule"
+    exit avanceCapsule
+  end if
+  set the loc of button "Capsule" to gCx, gCy
+end avanceCapsule
+
+on prends t
+  global gCapsule, gDemi, gVit, gVx, gVy, gVies, gPx, gColle
+  put empty into gCapsule
+  hide button "Capsule"
+  if t is "large" then
+    put 40 into gDemi
+    formeRaquette
+    raquetteEn gPx
+    set the loc of button "Raquette" to gPx, hautRaquette() + 4
+    put "Wide paddle!" into card field "Etat"
+  else if t is "lente" then
+    put max(2.5, gVit * 0.7) into nv
+    if gColle is not true and gVit > 0 then
+      put gVx * nv / gVit into gVx
+      put gVy * nv / gVit into gVy
+    end if
+    put nv into gVit
+    put "Slow ball!" into card field "Etat"
+  else
+    put min(9, gVies + 1) into gVies
+    put "Extra life!" into card field "Etat"
+  end if
+  play "cling"
+  montreScore
+end prends
+
+on perdBalle
+  global gVies, gFini, gScore, gDemi, gPx, gCapsule
+  subtract 1 from gVies
+  play "Basso"
+  put 25 into gDemi
+  formeRaquette
+  raquetteEn gPx
+  set the loc of button "Raquette" to gPx, hautRaquette() + 4
+  put empty into gCapsule
+  hide button "Capsule"
+  montreScore
+  if gVies <= 0 then
+    put true into gFini
+    hide button "Balle"
+    put "Game over! Score: " & gScore into card field "Etat"
+  else
+    posee
+  end if
+end perdBalle
+
+-- ─── l'affichage ────────────────────────────────────────────────────
+
+on montreScore
+  global gScore, gVies, gNiveau
+  put gScore into card field "Score"
+  put gVies into card field "Vies"
+  put gNiveau into card field "Niveau"
+end montreScore
+
+function lesCouleurs
+  return "255,60,60" & return & "255,150,40" & return & "255,230,60" & ¬
+    return & "80,220,80" & return & "60,200,255" & return & "130,110,255"
+end lesCouleurs
+
+-- Pour les essais : l'état de la partie, et une balle posée à la main.
+on balleEn x, y, vx, vy
+  global gBx, gBy, gVx, gVy, gColle
+  put false into gColle
+  put x into gBx
+  put y into gBy
+  put vx into gVx
+  put vy into gVy
+  set the loc of button "Balle" to round(gBx), round(gBy)
+end balleEn
+
+on rapport
+  global gScore, gVies, gNiveau, gFini, gReste, gBx, gBy, gVx, gVy, gPx, gColle
+  global gDemi, gCapsule
+  put "score " & gScore & " · lives " & gVies & " · level " & gNiveau & ¬
+    " · left " & gReste & " · ball " & round(gBx) & "," & round(gBy) & ¬
+    " speed " & round(gVx * 10) / 10 & "," & round(gVy * 10) / 10 & ¬
+    " · paddle " & gPx & "±" & gDemi & " · held " & gColle & ¬
+    " · capsule " & gCapsule & " · over " & gFini
+end rapport

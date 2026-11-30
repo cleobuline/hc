@@ -158,6 +158,19 @@ on boucle
       put "Partie arretee." into card field "Etat"
       exit repeat
     end if
+    -- UN CLIC SUR « Nouvelle partie » PENDANT LA PARTIE. Un clic donné pendant
+    -- qu'un script tourne n'est pas livré au bouton : il attend dans la file
+    -- que le script finisse, et la boucle ne finissait qu'à la partie
+    -- perdue. On le voit passer par « the mouseClick » ; sur le bouton, on
+    -- arrête la partie, et le clic resté dans la file arrive alors au
+    -- bouton, qui en lance une neuve. Rapporté le 30 novembre par EtherNet,
+    -- qui jouait à Arka-prout sur un Mac M5 Max.
+    if the mouseClick then
+      if the clickLoc is within the rect of button "Nouvelle partie" then
+        put true into gFini
+        exit repeat
+      end if
+    end if
     tour t
     wait 1 tick
   end repeat
