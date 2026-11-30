@@ -43,6 +43,12 @@ end nouvellePartie
 
 on preparePartie essai
   global gScore, gVies, gNiveau, gFini, gEssai, gSens, gColle, gDemi, gCapsule
+  global gPx
+  -- LA RAQUETTE OUBLIE OÙ ELLE ÉTAIT. « set the points » la remet en haut à
+  -- gauche de la carte, et raquetteEn ne la bouge que si sa place change :
+  -- une partie neuve à la même place que l'ancienne la laissait au plafond.
+  -- Rapporté le 30 novembre DANS HC (l'application) par l'utilisatrice.
+  put empty into gPx
   put (essai is not empty) into gEssai
   put false into gColle
   put 0 into gScore
@@ -78,11 +84,14 @@ end dessineFormes
 
 -- La raquette, à sa largeur du moment : 2 * gDemi.
 on formeRaquette
-  global gDemi
+  global gDemi, gPx
   put 2 * gDemi into w
   set the points of button "Raquette" to ¬
     "0,3" & return & "3,0" & return & (w - 3) & ",0" & return & w & ",3" & ¬
     return & w & ",8" & return & "0,8"
+  -- « set the points » l'a remise en haut à gauche : on la repose.
+  if gPx is a number then ¬
+    set the loc of button "Raquette" to gPx, hautRaquette() + 4
 end formeRaquette
 
 -- ─── les murs ───────────────────────────────────────────────────────
@@ -172,6 +181,19 @@ on boucle
       put true into gFini
       put "Game stopped." into card field "Etat"
       exit repeat
+    end if
+    -- UN CLIC SUR « New game » PENDANT LA PARTIE. Un clic donné pendant
+    -- qu'un script tourne n'est pas livré au bouton : il attend dans la file
+    -- que le script finisse, et la boucle ne finissait qu'à la partie
+    -- perdue. On le voit passer par « the mouseClick » ; sur le bouton, on
+    -- arrête la partie, et le clic resté dans la file arrive alors au
+    -- bouton, qui en lance une neuve. Rapporté le 30 novembre par EtherNet,
+    -- qui jouait à Arka-prout sur un Mac M5 Max.
+    if the mouseClick then
+      if the clickLoc is within the rect of button "New game" then
+        put true into gFini
+        exit repeat
+      end if
     end if
     tour
     wait 1 tick

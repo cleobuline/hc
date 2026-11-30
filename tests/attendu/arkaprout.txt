@@ -4,6 +4,9 @@
    cases 222222222211111111111111111111111111111111111111111111111111
    contrôle : 0
 
+== 1b. une nouvelle partie quand la raquette était déjà à 190 ==
+   raquette : rect 165,306 50x8 (centre 190) · gPx 190
+
 == 2. la raquette s'arrête aux murs, et la balle posée la suit ==
    score 0 · lives 3 · level 1 · left 60 · ball 39,301 speed 0,0 · paddle 39±25 · held true · capsule  · over false
    score 0 · lives 3 · level 1 · left 60 · ball 341,301 speed 0,0 · paddle 341±25 · held true · capsule  · over false
@@ -76,3 +79,7 @@
 
 == 16. Échap arrête la partie, dans la vraie boucle ==
    arrêtée par Échap · Etat « Game stopped. » · fini true
+
+== le bouton « New game » arrête la partie en cours ==
+   partie arrêtée par le clic après 21 images · fini true
+   un clic ailleurs : ignoré, la partie a continué jusqu'à Échap (après 41 images)

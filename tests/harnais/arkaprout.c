@@ -44,9 +44,31 @@ static const char *glob_lit(const char *nom)
 static int g_lectures = 0;
 static const char *glob_echap(const char *nom)
 {
+    if (!strcmp(nom, "mouseClick")) return "false";
     if (strcmp(nom, "keysDown")) return NULL;
     if (++g_lectures == FILET) hc_interrompre();
     return g_lectures >= 20 ? "65307" : "";
+}
+
+/* UN CLIC SUR LE BOUTON DE NOUVELLE PARTIE, PENDANT LA PARTIE. Rapporté le 30
+ * novembre par EtherNet, sur Arka-prout : le bouton ne répondait pas. Un
+ * clic donné pendant qu'un script tourne attend dans la file ; la boucle le
+ * voit par « the mouseClick » et, s'il est tombé sur le bouton, arrête la
+ * partie pour que le clic lui parvienne. Ici, à la vingtième image, un clic
+ * au centre du bouton — une seule fois, comme « the mouseClick ». */
+static char g_clic_loc[32];
+static int g_clic_donne = 0;
+static int g_echap_apres = 0;     /* Échap tenu à partir de cette image, 0 : jamais */
+static const char *glob_clic(const char *nom)
+{
+    if (!strcmp(nom, "clickLoc")) return g_clic_loc;
+    if (!strcmp(nom, "mouseClick")) {
+        if (g_lectures >= 20 && !g_clic_donne) { g_clic_donne = 1; return "true"; }
+        return "false";
+    }
+    if (strcmp(nom, "keysDown")) return NULL;
+    if (++g_lectures == FILET) hc_interrompre();
+    return g_echap_apres && g_lectures >= g_echap_apres ? "65307" : "";
 }
 
 static char *lire(const char *chemin)
@@ -184,6 +206,9 @@ static int controle(void)
     }
     int capsule = global_txt("gCapsule")[0] != 0;
     if (bouton("Capsule")->visible != capsule) return 7;
+    /* La raquette est là où le jeu la croit : centrée sur gPx, en bas. */
+    Object *r = bouton("Raquette");
+    if (abs(r->x + r->w / 2 - atoi(global_txt("gPx"))) > 1 || r->y < 300) return 8;
     return 0;
 }
 
@@ -226,6 +251,15 @@ int main(int argc, char **argv)
     rapport();
     printf("   cases %s\n", global_txt("gBriques"));
     printf("   contrôle : %d\n", controle());
+
+    puts("\n== 1b. une nouvelle partie quand la raquette était déjà à 190 ==");
+    envoie("raquetteEn", "190");
+    envoie("nouvellePartie", "essai");
+    {
+        Object *r = bouton("Raquette");
+        printf("   raquette : rect %d,%d %dx%d (centre %d) · gPx %s\n", r->x, r->y, r->w, r->h,
+               r->x + r->w / 2, global_txt("gPx"));
+    }
 
     puts("\n== 2. la raquette s'arrête aux murs, et la balle posée la suit ==");
     envoie("nouvellePartie", "essai");
@@ -439,6 +473,28 @@ int main(int argc, char **argv)
                g_lectures < FILET ? "arrêtée par Échap"
                                   : "Échap SANS EFFET, arrêtée par le filet",
                etat, global_txt("gFini"));
+    }
+
+    puts("\n== le bouton « New game » arrête la partie en cours ==");
+    {
+        Object *nb = bouton("New game");
+        snprintf(g_clic_loc, sizeof g_clic_loc, "%d,%d", nb->x + nb->w / 2, nb->y + nb->h / 2);
+        h.global_get = glob_clic; hc_set_host(&h);
+        g_lectures = 0; g_clic_donne = 0;
+        hc_send(g_carte, "nouvellePartie");
+        printf("   %s après %d images · fini %s\n",
+               g_lectures < FILET ? "partie arrêtée par le clic"
+                                  : "clic SANS EFFET, arrêtée par le filet",
+               g_lectures, global_txt("gFini"));
+        /* Un clic ailleurs ne l'arrête pas : c'est Échap, vingt images
+         * plus tard, qui la finit. */
+        snprintf(g_clic_loc, sizeof g_clic_loc, "5,5");
+        g_lectures = 0; g_clic_donne = 0; g_echap_apres = 40;
+        hc_send(g_carte, "nouvellePartie");
+        g_echap_apres = 0;
+        printf("   un clic ailleurs : %s (après %d images)\n",
+               g_lectures >= 40 && g_lectures < FILET ? "ignoré, la partie a continué jusqu'à Échap"
+                                                      : "la partie s'est arrêtée À TORT", g_lectures);
     }
 
     hc_free(st); free(script);
