@@ -50,13 +50,18 @@
 == 10. une brique cassée lâche parfois une capsule ==
    40 briques cassées, 9 capsules lâchées · contrôle 0
 
-== 11. les cinq murs, et le sixième recommence le premier ==
-   mur 1 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 3
-   mur 2 : 000033000000022220000011111100011111111011111111119000000009 · à casser 30 · vitesse 3.5
-   mur 3 : 202020202002020202021010101010010101010130303030300909009090 · à casser 25 · vitesse 4
-   mur 4 : 011000011012210012211222222221012222221000122221000001111000 · à casser 40 · vitesse 4.5
-   mur 5 : 909900990993333333399222222229911111111991111111199990000999 · à casser 32 · vitesse 5
-   mur 6 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 5.5
+== 11. les dix murs, et le onzième recommence le premier ==
+   mur  1 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 3 · toutes atteignables
+   mur  2 : 000033000000022220000011111100011111111011111111119000000009 · à casser 30 · vitesse 3.333333 · toutes atteignables
+   mur  3 : 202020202002020202021010101010010101010130303030300909009090 · à casser 25 · vitesse 3.666667 · toutes atteignables
+   mur  4 : 011000011012210012211222222221012222221000122221000001111000 · à casser 40 · vitesse 4 · toutes atteignables
+   mur  5 : 909900990993333333399222222229911111111991111111199990000999 · à casser 32 · vitesse 4.333333 · toutes atteignables
+   mur  6 : 200202222020020200002222020000200202000020020222201111111111 · à casser 33 · vitesse 4.666667 · toutes atteignables
+   mur  7 : 001111110001911119101111111111121111112101222222100011111100 · à casser 46 · vitesse 5 · toutes atteignables
+   mur  8 : 222222222220000000022011111102201999910220111111022222000022 · à casser 38 · vitesse 5.333333 · toutes atteignables
+   mur  9 : 330000003322330033221122332211001122110000001100009000000009 · à casser 30 · vitesse 5.666667 · toutes atteignables
+   mur 10 : 900033000900033330000033333300003333330000033330009000330009 · à casser 24 · vitesse 6 · toutes atteignables
+   mur 11 : 222222222211111111111111111111111111111111111111111111111111 · à casser 60 · vitesse 6.333333 · toutes atteignables
 
 == 12. un mur abattu mène au suivant ==
    après la case 60 : champ Etat « Level 2! »
@@ -75,7 +80,7 @@
    espace : lance : raquette 185, posée false
 
 == 15. un robot joue, et l'écran suit l'état ==
-   3 parties, 31580 images, niveau atteint 2, 7 balle(s) perdue(s), 18 capsule(s) attrapée(s), aucun défaut
+   3 parties, 31580 images, niveau atteint 3, 7 balle(s) perdue(s), 14 capsule(s) attrapée(s), aucun défaut
 
 == 16. Échap arrête la partie, dans la vraie boucle ==
    arrêtée par Échap · Etat « Game stopped. » · fini true

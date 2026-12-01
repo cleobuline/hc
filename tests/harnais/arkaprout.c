@@ -6,7 +6,8 @@
  * Ce que « Briques » n'avait pas :
  *   · des briques dures, à 2 ou 3 coups, qui pâlissent à chaque coup, et
  *     des incassables ;
- *   · cinq murs dessinés, puis on recommence plus vite ;
+ *   · dix murs dessinés, puis on recommence plus vite (cinq le 30
+ *     novembre, cinq de plus le 1er décembre) ; chacun peut être fini ;
  *   · des capsules : raquette large, balle lente, vie de plus.
  * Textes du jeu en anglais. Tout vit dans tests/donnees/arkaprout_pile.txt.
  *
@@ -212,6 +213,44 @@ static int controle(void)
     return 0;
 }
 
+/* CHAQUE BRIQUE PEUT-ELLE ÊTRE ATTEINTE ? Une case cassable enfermée
+ * derrière des incassables rendrait le mur impossible à finir. La balle
+ * arrive par en bas ; elle passe d'une case à sa voisine (haut, bas, gauche,
+ * droite) si aucune des deux n'est incassable — une cassable finit par
+ * céder. Si elle atteint la rangée du haut, l'espace au-dessus du mur est à
+ * elle, et toute la rangée du haut aussi. Les fentes de deux points entre
+ * les briques ne laissent pas passer une balle de huit : elles ne comptent
+ * pas. */
+static const char *atteignable(const char *cases)
+{
+    static char msg[64];
+    int vu[60] = {0}, pile[60], n = 0;
+    for (int c = 0; c < 10; c++)
+        if (cases[50 + c] != '9') { vu[50 + c] = 1; pile[n++] = 50 + c; }
+    int haut_ouvert = 0;
+    while (n > 0) {
+        int k = pile[--n], r = k / 10, c = k % 10;
+        if (r == 0 && !haut_ouvert) {
+            haut_ouvert = 1;
+            for (int cc = 0; cc < 10; cc++)
+                if (cases[cc] != '9' && !vu[cc]) { vu[cc] = 1; pile[n++] = cc; }
+        }
+        static const int dr[] = { -1, 1, 0, 0 }, dc[] = { 0, 0, -1, 1 };
+        for (int d = 0; d < 4; d++) {
+            int r2 = r + dr[d], c2 = c + dc[d];
+            if (r2 < 0 || r2 > 5 || c2 < 0 || c2 > 9) continue;
+            int k2 = r2 * 10 + c2;
+            if (!vu[k2] && cases[k2] != '9') { vu[k2] = 1; pile[n++] = k2; }
+        }
+    }
+    int enfermees = 0;
+    for (int k = 0; k < 60; k++)
+        if (cases[k] >= '1' && cases[k] <= '3' && !vu[k]) enfermees++;
+    if (enfermees) snprintf(msg, sizeof msg, "%d brique(s) ENFERMÉE(S)", enfermees);
+    else snprintf(msg, sizeof msg, "toutes atteignables");
+    return msg;
+}
+
 /* Le mur n, chargé à la main. */
 static void mur(int n)
 {
@@ -350,14 +389,14 @@ int main(int argc, char **argv)
                cassees, lachees, controle());
     }
 
-    puts("\n== 11. les cinq murs, et le sixième recommence le premier ==");
-    for (int n = 1; n <= 6; n++) {
+    puts("\n== 11. les dix murs, et le onzième recommence le premier ==");
+    for (int n = 1; n <= 11; n++) {
         mur(n);
         char cases[128], reste[32];
         snprintf(cases, sizeof cases, "%s", global_txt("gBriques"));
         snprintf(reste, sizeof reste, "%s", global_txt("gReste"));
-        printf("   mur %d : %s · à casser %s · vitesse %s\n", n, cases, reste,
-               global_txt("gVit"));
+        printf("   mur %2d : %s · à casser %s · vitesse %s · %s\n", n, cases, reste,
+               global_txt("gVit"), atteignable(cases));
     }
 
     puts("\n== 12. un mur abattu mène au suivant ==");
