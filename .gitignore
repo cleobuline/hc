@@ -36,6 +36,7 @@ tests/.travail/
 
 # L'aperçu des scripts de dessin : son noyau compilé, ses images
 outils/apercu/.travail/
+outils/navigateur/.travail/
 outils/apercu/exemples/*.svg
 outils/apercu/exemples/*.png
 

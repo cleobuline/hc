@@ -1,0 +1,100 @@
+<!doctype html>
+<!-- La page de la preuve de concept : le noyau de HC dans le navigateur,
+     par sa boîte de message (voir hote_web.c). Textes affichés en anglais,
+     comme toute l'interface de HC. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HC in the browser</title>
+<style>
+  :root { --ink: #000; --paper: #fff; --desk: #c0c0c0; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--desk);
+    font: 14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; padding: 24px 16px;
+  }
+  .fenetre { width: 100%; max-width: 560px; background: var(--paper);
+             border: 1px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+  .titre { height: 20px; border-bottom: 1px solid var(--ink); text-align: center;
+           font-weight: bold; position: relative;
+           background: repeating-linear-gradient(var(--paper) 0 2px, var(--ink) 2px 3px);
+           background-clip: content-box; padding: 3px 4px; }
+  .titre span { background: var(--paper); padding: 0 8px; position: relative; top: -3px; }
+  .corps { padding: 10px; }
+  #journal { height: 260px; overflow-y: auto; white-space: pre-wrap;
+             font-family: Monaco, Menlo, "DejaVu Sans Mono", monospace; font-size: 13px; }
+  #journal .q { color: #555; }
+  #journal .e { color: #b00; }
+  form { display: flex; gap: 8px; margin-top: 8px; }
+  #ligne { flex: 1; font: 13px Monaco, Menlo, "DejaVu Sans Mono", monospace;
+           border: 1px solid var(--ink); padding: 4px 6px; }
+  button { font: inherit; background: var(--paper); border: 1px solid var(--ink);
+           border-radius: 8px; padding: 2px 14px; cursor: pointer; }
+  button:active { background: var(--ink); color: var(--paper); }
+  p.note { max-width: 560px; font-size: 12px; color: #222; }
+</style>
+</head>
+<body>
+  <div class="fenetre">
+    <div class="titre"><span>Message</span></div>
+    <div class="corps">
+      <div id="journal" aria-live="polite">Loading HC…</div>
+      <form id="boite">
+        <input id="ligne" autocomplete="off" spellcheck="false"
+               aria-label="Message box" placeholder="put 2 + 2" disabled>
+        <button type="submit">Do</button>
+      </form>
+    </div>
+  </div>
+  <p class="note">The HC kernel — the same C code as the Mac application,
+  compiled to WebAssembly. Type a line of HyperTalk, as in the message box:
+  <code>put 2+2</code>, <code>answer "Hello!" with "OK"</code>,
+  <code>speak "Hello"</code>, <code>repeat with i = 1 to 5; put i after msg; end repeat</code>.
+  Up and down arrows recall previous lines.</p>
+
+<script src="hc.js"></script>
+<script>
+  const journal = document.getElementById('journal');
+  const ligne = document.getElementById('ligne');
+  const histoire = []; let pos = 0; let dernier = '';
+
+  function ecris(texte, classe) {
+    const d = document.createElement('div');
+    if (classe) d.className = classe;
+    d.textContent = texte;
+    journal.appendChild(d);
+    journal.scrollTop = journal.scrollHeight;
+  }
+
+  HC().then(m => {
+    m.ccall('hc_web_init', null, [], []);
+    const fais = m.cwrap('hc_web_do', 'string', ['string']);
+    journal.textContent = '';
+    ecris('HC is ready.');
+    ligne.disabled = false; ligne.focus();
+
+    document.getElementById('boite').addEventListener('submit', ev => {
+      ev.preventDefault();
+      const l = ligne.value.trim();
+      if (!l) return;
+      histoire.push(l); pos = histoire.length;
+      ecris('> ' + l, 'q');
+      // La boîte garde son contenu : on ne le remontre que s'il a changé.
+      const r = fais(l).split('\n');
+      if (r[0] !== dernier) { ecris(r[0]); dernier = r[0]; }
+      r.slice(1).filter(x => x).forEach(x => ecris(x, 'e'));
+      ligne.value = '';
+    });
+    ligne.addEventListener('keydown', ev => {
+      if (ev.key === 'ArrowUp' && pos > 0) { ligne.value = histoire[--pos]; ev.preventDefault(); }
+      if (ev.key === 'ArrowDown') {
+        pos = Math.min(histoire.length, pos + 1);
+        ligne.value = histoire[pos] || ''; ev.preventDefault();
+      }
+    });
+  });
+</script>
+</body>
+</html>
