@@ -44,16 +44,27 @@ static void ligne(HcLineKind k, int d, const char *t)
     if (k == HC_ERR) { while (*t == ' ') t++; ajoute("", t); }
 }
 
-/* Les dialogues : ceux du navigateur, faute de mieux pour l'instant. */
+/* Les dialogues. La page peut fournir les siens (Module.hcAsk,
+ * Module.hcAnswer) : certaines pages, intégrées ailleurs, n'ont pas le
+ * droit d'ouvrir ceux du navigateur. Sinon : prompt, alert, confirm. Tous
+ * sont SYNCHRONES, comme le noyau les attend ; un dialogue dessiné dans la
+ * page ne peut donc pas bloquer le script — pas encore. */
 EM_JS(char *, web_prompt, (const char *q, const char *d), {
-    var r = window.prompt(UTF8ToString(q), UTF8ToString(d));
-    if (r === null) return 0;
-    return stringToNewUTF8(r);
+    var r = Module.hcAsk ? Module.hcAsk(UTF8ToString(q), UTF8ToString(d))
+                         : window.prompt(UTF8ToString(q), UTF8ToString(d));
+    if (r === null || r === undefined) return 0;
+    return stringToNewUTF8(String(r));
 });
-EM_JS(void, web_alert, (const char *q), { window.alert(UTF8ToString(q)); });
-EM_JS(int, web_confirm, (const char *q, const char *b1, const char *b2), {
-    return window.confirm(UTF8ToString(q) + "\n\nOK = " + UTF8ToString(b1)
-                          + "    Cancel = " + UTF8ToString(b2)) ? 1 : 0;
+EM_JS(char *, web_answer, (const char *q, const char *b1, const char *b2,
+                           const char *b3), {
+    var bs = [b1, b2, b3].filter(function (b) { return b; })
+             .map(function (b) { return UTF8ToString(b); });
+    var r;
+    if (Module.hcAnswer) r = Module.hcAnswer(UTF8ToString(q), bs);
+    else if (bs.length < 2) { window.alert(UTF8ToString(q)); r = bs[0]; }
+    else r = window.confirm(UTF8ToString(q) + "\n\nOK = " + bs[0]
+                            + "    Cancel = " + bs[1]) ? bs[0] : bs[1];
+    return stringToNewUTF8(String(r || bs[0] || "OK"));
 });
 EM_JS(void, web_parle, (const char *t, const char *voix, const char *genre), {
     if (!window.speechSynthesis) return;
@@ -76,13 +87,14 @@ static const char *demande(const char *q, const char *d)
     return reponse;
 }
 
+static char *bouton;
+
 static const char *repond(const char *q, const char *b1, const char *b2,
                           const char *b3)
 {
-    (void)b3;
-    if (!b1) b1 = "OK";
-    if (!b2) { web_alert(q ? q : ""); return b1; }
-    return web_confirm(q ? q : "", b1, b2) ? b1 : b2;
+    free(bouton);
+    bouton = web_answer(q ? q : "", b1 ? b1 : "OK", b2, b3);
+    return bouton ? bouton : (b1 ? b1 : "OK");
 }
 
 static void parle(const char *t, const char *voix, const char *genre)
