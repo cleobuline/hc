@@ -123,6 +123,14 @@ LiveCode et de SuperCard. HyperCard ne connaît ni « the randomSeed » ni
 c'est donc une SIXIÈME PIÈCE, qui s'annonce dans les notes de version. Le même jour, l'application a reçu une graine neuve à
 chaque lancement : personne n'appelait srand.
 
+LE 1er DÉCEMBRE, une SEPTIÈME PIÈCE, décidée par elle (« oui des poignées
+:) ») : les POIGNÉES de la sélection de peinture qui flotte. Une image
+collée se déplaçait sans se redimensionner, et HyperCard ne sait pas
+redimensionner, dit par elle le même jour. Quatre poignées aux coins, ⇧
+garde les proportions, l'image se recalcule toujours depuis l'originale
+(gFloatPoignee dans HCview.m). Un geste de l'éditeur, rien en HyperTalk.
+Elle s'annonce dans les notes de version, comme randomSeed, à la prochaine.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit

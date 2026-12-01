@@ -375,6 +375,126 @@ static BOOL gFloatDragging = NO;
 static NSPoint gFloatGrab;
 static NSFont *gTextFont = nil;
 
+/* LES POIGNÉES DE LA SÉLECTION QUI FLOTTE — une SEPTIÈME extension, décidée
+ * par l'utilisatrice le 1er décembre : une image collée se déplaçait, mais
+ * ne se redimensionnait pas, et HyperCard ne sait pas le faire (dit par
+ * elle le même jour). Quatre poignées aux coins ; on en tire une, le coin
+ * opposé reste en place ; ⇧ garde les proportions. Rien de HyperTalk ne
+ * change : c'est un geste de l'éditeur de peinture, et un « drag » de
+ * script n'y passe pas (il a son propre chemin, plus haut).
+ *
+ * L'image se recalcule TOUJOURS depuis l'originale (gFloatOrig), jamais
+ * depuis la dernière taille : réduite puis agrandie, elle ne devient pas
+ * floue. L'originale vaut pour la sélection qui flotte tant que gClipboard
+ * est l'image qu'on a soi-même étirée (gFloatEtiree) : une sélection neuve,
+ * un collage, un soulèvement changent gClipboard, et l'originale se
+ * reprend au premier coin tiré. Dither, qui modifie l'image SUR PLACE,
+ * l'oublie lui-même. */
+#define HCV_POIGNEE 6
+static int gFloatPoignee = 0;      /* 1 haut-gauche, 2 haut-droite, 3 bas-droite, 4 bas-gauche */
+static NSPoint gFloatAncre;        /* le coin opposé, qui ne bouge pas */
+static NSBitmapImageRep *gFloatOrig = nil, *gFloatEtiree = nil;
+static int gFloatOrigW, gFloatOrigH, gFloatOrigPtsCount;
+static NSPoint gFloatOrigPts[4096];
+
+static NSPoint poignee_coin(int k)
+{
+    CGFloat x0 = gFloatPos.x, y0 = gFloatPos.y;
+    CGFloat x1 = x0 + gClipW, y1 = y0 + gClipH;
+    switch (k) {
+    case 1:  return NSMakePoint(x0, y0);
+    case 2:  return NSMakePoint(x1, y0);
+    case 3:  return NSMakePoint(x1, y1);
+    default: return NSMakePoint(x0, y1);
+    }
+}
+
+static NSRect poignee_rect(int k)
+{
+    NSPoint c = poignee_coin(k);
+    return NSMakeRect(c.x - HCV_POIGNEE / 2.0, c.y - HCV_POIGNEE / 2.0,
+                      HCV_POIGNEE, HCV_POIGNEE);
+}
+
+/* La poignée sous le point, ou 0. Deux points de marge autour du carré :
+ * six points de côté se manquent facilement. */
+static int poignee_touchee(NSPoint p)
+{
+    if (!gFloating || !gClipboard) return 0;
+    for (int k = 1; k <= 4; k++)
+        if (NSPointInRect(p, NSInsetRect(poignee_rect(k), -2, -2))) return k;
+    return 0;
+}
+
+/* L'image src redessinée à w × h, dans le format de copy_rect (RVBA, 8
+ * bits, non planaire) : celui que stamp_clipboard sait poser. */
+static NSBitmapImageRep *image_etiree(NSBitmapImageRep *src, int w, int h)
+{
+    if (!src || w < 1 || h < 1) return nil;
+    NSBitmapImageRep *dst = [[NSBitmapImageRep alloc]
+        initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h
+        bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+        colorSpaceName:NSCalibratedRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    NSGraphicsContext *ctx = dst ? [NSGraphicsContext graphicsContextWithBitmapImageRep:dst] : nil;
+    if (!ctx) return nil;
+    [NSGraphicsContext saveGraphicsState];
+    [NSGraphicsContext setCurrentContext:ctx];
+    [ctx setImageInterpolation:NSImageInterpolationHigh];
+    [src drawInRect:NSMakeRect(0, 0, w, h) fromRect:NSZeroRect
+          operation:NSCompositingOperationCopy fraction:1.0
+     respectFlipped:NO hints:nil];
+    [NSGraphicsContext restoreGraphicsState];
+    return dst;
+}
+
+/* Commence à tirer la poignée k : retient l'originale si elle a changé, et
+ * le coin opposé. */
+static void poignee_commence(int k)
+{
+    if (!gFloatOrig || gFloatEtiree != gClipboard) {
+        gFloatOrig = gClipboard;
+        gFloatOrigW = gClipW;
+        gFloatOrigH = gClipH;
+        gFloatOrigPtsCount = gClipPtsCount;
+        memcpy(gFloatOrigPts, gClipPts, sizeof gClipPts[0] * (size_t)gClipPtsCount);
+    }
+    gFloatAncre = poignee_coin(((k + 1) % 4) + 1);   /* 1↔3, 2↔4 */
+    gFloatPoignee = k;
+}
+
+/* La poignée tirée jusqu'en p. Le côté tiré ne passe pas de l'autre côté
+ * du coin opposé : la taille s'arrête à un point. Bornée à 8 192 points de
+ * côté, qui tiennent déjà 256 Mo. */
+static void poignee_tire(NSPoint p, BOOL proportions)
+{
+    int k = gFloatPoignee;
+    int sx = (k == 2 || k == 3) ? 1 : -1;     /* poignée à droite */
+    int sy = (k == 3 || k == 4) ? 1 : -1;     /* poignée en bas (vue retournée) */
+    double w = (p.x - gFloatAncre.x) * sx, h = (p.y - gFloatAncre.y) * sy;
+    if (w < 1) w = 1;
+    if (h < 1) h = 1;
+    if (proportions && gFloatOrigW > 0 && gFloatOrigH > 0) {
+        double s = MAX(w / gFloatOrigW, h / gFloatOrigH);
+        w = gFloatOrigW * s;
+        h = gFloatOrigH * s;
+    }
+    int W = (int)lround(MIN(MAX(w, 1), 8192)), H = (int)lround(MIN(MAX(h, 1), 8192));
+    if (W != gClipW || H != gClipH) {
+        NSBitmapImageRep *n = image_etiree(gFloatOrig, W, H);
+        if (!n) return;
+        gClipboard = n;
+        gFloatEtiree = n;
+        gClipW = W;
+        gClipH = H;
+        gClipPtsCount = gFloatOrigPtsCount;
+        for (int i = 0; i < gClipPtsCount; i++)
+            gClipPts[i] = NSMakePoint(gFloatOrigPts[i].x * W / gFloatOrigW,
+                                      gFloatOrigPts[i].y * H / gFloatOrigH);
+    }
+    gFloatPos = NSMakePoint(sx > 0 ? gFloatAncre.x : gFloatAncre.x - gClipW,
+                            sy > 0 ? gFloatAncre.y : gFloatAncre.y - gClipH);
+}
+
 /* Fourmis de feu */
 static NSTimer *gAntsTimer = nil;
 static CGFloat  gAntsPhase = 0.0;
@@ -8355,6 +8475,8 @@ static int gColorTarget = 0;
     if (hcv_menu_trappe("Dither Selection")) return;   /* la pile détourne l'article */
     if (gFloating && gClipboard) {
         dither_region(gClipboard, 0, 0, gClipW-1, gClipH-1, NULL, 0);
+        gFloatOrig = nil;      /* modifiée sur place : l'originale n'est plus elle */
+        gFloatEtiree = nil;
         [gView setNeedsDisplay:YES];
         return;
     }
@@ -9395,6 +9517,16 @@ static BOOL draw_layer_fat(NSBitmapImageRep *rep, NSRect dest)
         CGFloat dash[] = {4, 4};
         [fp setLineDash:dash count:2 phase:gAntsPhase];
         [fp stroke];
+
+        /* Les quatre poignées (voir gFloatPoignee) : blanches cerclées de
+         * noir, visibles sur un dessin clair comme sombre. */
+        for (int k = 1; k <= 4; k++) {
+            NSRect r = poignee_rect(k);
+            [[NSColor whiteColor] setFill];
+            NSRectFill(r);
+            [[NSColor blackColor] setStroke];
+            [NSBezierPath strokeRect:NSInsetRect(r, 0.5, 0.5)];
+        }
     }
 
     if (gTextActive && gTextBuf) {
@@ -10259,6 +10391,18 @@ static BOOL      gSansMessageChamp = NO;
         }
     }
 
+    /* 4 bis. Une POIGNÉE de la sélection qui flotte (voir gFloatPoignee).
+     * Avant l'étape 5 : une poignée déborde du rectangle, et un clic hors
+     * du rectangle y pose la sélection. */
+    {
+        int k = poignee_touchee(p);
+        if (k) {
+            poignee_commence(k);
+            gFloatDragging = NO;
+            return;
+        }
+    }
+
     /* 5. Gestion des sélections de peinture actives (Rectangulaire & Lasso) */
     if (gTool == TOOL_SELRECT && gSelRectActive) {
         NSRect selRect = NSMakeRect(MIN(gSelStart.x, gSelEnd.x), MIN(gSelStart.y, gSelEnd.y),
@@ -10702,6 +10846,12 @@ static BOOL      gSansMessageChamp = NO;
         return;
     }
 
+    if (gFloating && gFloatPoignee) {
+        poignee_tire(p, shiftDown);
+        [self setNeedsDisplay:YES];
+        return;
+    }
+
     if (gFloating && gFloatDragging) {
         NSPoint targetP = shiftDown ? constrain_to_axis(gMoveStart, p) : p;
         gFloatPos = NSMakePoint(targetP.x - gFloatGrab.x, targetP.y - gFloatGrab.y);
@@ -10879,6 +11029,7 @@ static BOOL      gSansMessageChamp = NO;
     if (gScrollField) { gScrollField = NULL; return; }
     if (gFloating) {
         gFloatDragging = NO;
+        gFloatPoignee = 0;
         return;
     }
     if (gPolySommetTire >= 0) {
@@ -11064,6 +11215,9 @@ static BOOL      gSansMessageChamp = NO;
 
     gFloating = NO;
     gFloatDragging = NO;
+    gFloatPoignee = 0;
+    gFloatOrig = nil;          /* l'image posée n'est plus à étirer */
+    gFloatEtiree = nil;
     [self setNeedsDisplay:YES];
 }
 
