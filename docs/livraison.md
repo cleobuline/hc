@@ -191,7 +191,12 @@ copie du dossier avec l'image dans `.background`, un DMG modifiable, le
 Finder réglé par AppleScript (fond, icônes de 48, HC.app en haut à gauche,
 le reste par ordre alphabétique, six par rangée), la preuve que le
 `.DS_Store` a été écrit APRÈS le réglage, puis la compression et la
-signature. NON MESURÉ ENCORE SUR UN MAC : la prochaine livraison le dira.
+signature. MESURÉ SUR LE MAC DE L'UTILISATRICE le soir même, du premier
+coup : la fenêtre « HC 1.1.1 », l'oiseau en fond à la taille de l'image,
+HC en haut à gauche, les piles par ordre alphabétique, six par rangée
+(« superbe !!!! et à la bonne taille en plus ! »). Les fichiers cachés
+qu'elle voyait en haut venaient de son Finder, réglé par ⇧⌘. pour montrer
+les fichiers cachés : un utilisateur ne les voit pas.
 
 **MESURÉ, du 12 au 13 octobre, sur le Mac de l'utilisatrice** (Catalina 10.15,
 Xcode 12.4) : la répétition générale, HC 0.8.2 signée puis zippée. Apple a
