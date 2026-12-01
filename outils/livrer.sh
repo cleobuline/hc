@@ -22,6 +22,11 @@
 #     EMETTEUR="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
 #     IDENTITE="Developer ID Application: … (TEAMID)"
 #     ENTITLEMENTS="$HOME/…/hc/HC/HC.entitlements"     # facultatif
+#     FOND="$HOME/…/une-autre-image.png"                # facultatif
+#
+# LE FOND DU DMG est outils/fond-dmg.png, l'oiseau de HC sur sa branche de
+# pommier, sauf si FOND en désigne un autre. Le script le pose lui-même :
+# rien à régler à la main dans le Finder (voir l'étape 3).
 #
 # ON PEUT LE RELANCER APRÈS UNE INTERRUPTION. Une app déjà signée par
 # IDENTITE n'est pas resignée — la resigner changerait son empreinte et
@@ -81,6 +86,8 @@ if [ -z "${ENTITLEMENTS:-}" ]; then
     ENTITLEMENTS="$ICI/../HC/HC.entitlements"
 fi
 [ -f "$ENTITLEMENTS" ] || stop "entitlements introuvables : $ENTITLEMENTS (ENTITLEMENTS dans $REGLAGES)"
+FOND="${FOND:-$ICI/fond-dmg.png}"      # l'image de fond du DMG (voir l'étape 3)
+[ -f "$FOND" ] || stop "image de fond du DMG introuvable : $FOND (FOND dans $REGLAGES)"
 NOTARISE="$ICI/notarise.py"
 [ -f "$NOTARISE" ] || stop "notarise.py introuvable à côté de ce script : $NOTARISE"
 security find-identity -v -p codesigning | grep -qF "\"$IDENTITE\"" ||
@@ -206,9 +213,93 @@ if [ -e "$DMG" ]; then
     fi
     ok "DMG déjà fait, signé, et identique au dossier : on le reprend"
 else
-    hdiutil create -volname "HC $VERSION" -srcfolder "$DOSSIER" -ov -format UDZO "$DMG" >/dev/null
+    # LE DMG A SON FOND : l'oiseau de HC sur sa branche de pommier, voulu
+    # par l'utilisatrice le 1er décembre. Le Finder ne règle le fond et la
+    # place des icônes que sur un volume qu'il peut ÉCRIRE, et il range ce
+    # réglage dans le .DS_Store du volume. D'où quatre temps : un DMG
+    # modifiable, fait d'une copie du dossier où l'on a glissé l'image dans
+    # .background ; le Finder le règle, par AppleScript ; on vérifie qu'il a
+    # bien ÉCRIT son .DS_Store ; on compresse.
+    #
+    # MESURÉ À LA MAIN par l'utilisatrice le même jour, et c'est de là que
+    # vient la vérification : le Finder écrit son .DS_Store quand ça
+    # l'arrange. Son premier DMG, éjecté trop tôt, portait un .DS_Store
+    # plus ANCIEN que l'image : pas d'oiseau. Fermer puis rouvrir la fenêtre,
+    # et « update », le forcent à écrire. CE SCRIPT-CI, LUI, N'EST PAS
+    # ENCORE MESURÉ : écrit dans le conteneur, sans Mac.
+    #
+    # La première fois, macOS demande d'autoriser le Terminal à piloter le
+    # Finder (Réglages ▸ Confidentialité ▸ Automatisation).
+    [ ! -e "/Volumes/HC $VERSION" ] ||
+        stop "un volume « HC $VERSION » est déjà monté : l'éjecter, et relancer"
+    TRAVAIL="$(mktemp -d)"
+    PREP="$TRAVAIL/HC"
+    RW="$TRAVAIL/HC-rw.dmg"
+    ditto "$DOSSIER" "$PREP"
+    mkdir -p "$PREP/.background"
+    cp "$FOND" "$PREP/.background/fond.png"
+    rm -f "$PREP/.DS_Store"
+    # Vingt méga de marge : le Finder doit pouvoir écrire son .DS_Store.
+    TAILLE=$(( $(du -sm "$PREP" | cut -f1) + 20 ))
+    hdiutil create -volname "HC $VERSION" -fs HFS+ -size "${TAILLE}m" \
+        -srcfolder "$PREP" -format UDRW -ov "$RW" >/dev/null
+    hdiutil attach -readwrite -noverify -noautoopen "$RW" >/dev/null ||
+        stop "le DMG modifiable ne s'ouvre pas"
+    VOL="/Volumes/HC $VERSION"
+    [ -d "$VOL" ] || stop "le DMG modifiable n'est pas monté sur $VOL"
+    touch "$TRAVAIL/avant"
+    sleep 1
+
+    # L'ordre des icônes : HC.app d'abord, en haut à gauche, puis le reste
+    # par ordre alphabétique, six par rangée. La fenêtre a la taille de
+    # l'image (1024 × 684) ; ce qui dépasse se fait défiler.
+    NOMS=("HC.app")
+    while IFS= read -r n; do
+        [ "$n" = "HC.app" ] || NOMS+=("$n")
+    done < <(ls -1 "$DOSSIER")
+    osascript - "HC $VERSION" "${NOMS[@]}" <<'FIN' || stop "le Finder n'a pas réglé le DMG (Automatisation refusée ?)"
+on run argv
+    set nomDisque to item 1 of argv
+    tell application "Finder"
+        tell disk nomDisque
+            open
+            set current view of container window to icon view
+            set toolbar visible of container window to false
+            set statusbar visible of container window to false
+            set the bounds of container window to {100, 100, 1124, 806}
+            set opts to the icon view options of container window
+            set arrangement of opts to not arranged
+            set icon size of opts to 48
+            set text size of opts to 12
+            set background picture of opts to file ".background:fond.png"
+            set k to 0
+            repeat with i from 2 to count of argv
+                set x to 90 + (k mod 6) * 165
+                set y to 80 + (k div 6) * 125
+                try
+                    set position of item (item i of argv) of container window to {x, y}
+                end try
+                set k to k + 1
+            end repeat
+            close
+            open
+            update without registering applications
+            delay 3
+            close
+        end tell
+    end tell
+end run
+FIN
+    sync
+    [ -f "$VOL/.DS_Store" ] && [ "$VOL/.DS_Store" -nt "$TRAVAIL/avant" ] || {
+        hdiutil detach "$VOL" >/dev/null 2>&1 || true
+        stop "le Finder n'a pas écrit son réglage (.DS_Store) : relancer"
+    }
+    hdiutil detach "$VOL" >/dev/null || hdiutil detach -force "$VOL" >/dev/null
+    hdiutil convert "$RW" -format UDZO -o "$DMG" >/dev/null
+    rm -rf "$TRAVAIL"
     codesign --force --timestamp --sign "$IDENTITE" "$DMG"
-    ok "fabriqué et signé"
+    ok "fabriqué, avec l'oiseau en fond, et signé"
 fi
 
 etape "4. notariser et agrafer le DMG"

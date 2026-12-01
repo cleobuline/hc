@@ -180,6 +180,19 @@ les effaçait qu'avant de signer, pas sur le chemin de la reprise. Il les
 efface désormais dans les deux cas. La comparaison du DMG au dossier n'a donc
 toujours pas tourné sur un Mac.
 
+**LE FOND DU DMG, depuis le 1er décembre** : l'oiseau de HC sur sa branche de
+pommier (`outils/fond-dmg.png`, 1024 × 684, ou l'image que désigne `FOND`
+dans les réglages). L'utilisatrice l'a d'abord posé À LA MAIN, et la marche
+était longue : convertir le DMG en modifiable, régler le fond dans le Finder,
+recompresser, resigner. Son premier essai n'avait pas d'oiseau — le Finder
+n'avait pas encore écrit son `.DS_Store` quand le DMG a été éjecté, mesuré
+aux heures des fichiers. `livrer.sh` le fait désormais seul, à l'étape 3 : une
+copie du dossier avec l'image dans `.background`, un DMG modifiable, le
+Finder réglé par AppleScript (fond, icônes de 48, HC.app en haut à gauche,
+le reste par ordre alphabétique, six par rangée), la preuve que le
+`.DS_Store` a été écrit APRÈS le réglage, puis la compression et la
+signature. NON MESURÉ ENCORE SUR UN MAC : la prochaine livraison le dira.
+
 **MESURÉ, du 12 au 13 octobre, sur le Mac de l'utilisatrice** (Catalina 10.15,
 Xcode 12.4) : la répétition générale, HC 0.8.2 signée puis zippée. Apple a
 accepté le jeton, l'envoi sur S3 a réussi, et le verdict est « Accepted »,
