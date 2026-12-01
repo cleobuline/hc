@@ -225,8 +225,8 @@ else
     # vient la vérification : le Finder écrit son .DS_Store quand ça
     # l'arrange. Son premier DMG, éjecté trop tôt, portait un .DS_Store
     # plus ANCIEN que l'image : pas d'oiseau. Fermer puis rouvrir la fenêtre,
-    # et « update », le forcent à écrire. CE SCRIPT-CI, LUI, N'EST PAS
-    # ENCORE MESURÉ : écrit dans le conteneur, sans Mac.
+    # et « update », le forcent à écrire. Ce script-ci, écrit dans le
+    # conteneur, a marché du premier coup sur son Mac le soir même.
     #
     # La première fois, macOS demande d'autoriser le Terminal à piloter le
     # Finder (Réglages ▸ Confidentialité ▸ Automatisation).
