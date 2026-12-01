@@ -1,0 +1,252 @@
+on mouseUp
+  -- l'oiseau de HC, celui de l'icône, perché sur une branche de pommier
+  -- en fleurs, un matin de printemps. Pour le fond du DMG, un jour.
+  -- Peint du plus loin au plus proche, sur une carte de 512 sur 342.
+  set filled to true
+  set the pattern to 2
+  set the lineSize to 1
+
+  -- le ciel du matin : bleu pâle en haut, crème vers le bas
+  repeat with i = 0 to 17
+    couleur (190 + 3 * i) & "," & (215 + i) & "," & (240 - 2 * i)
+    pave 0, i * 20, 512, i * 20 + 21
+  end repeat
+
+  -- au loin, des pétales qui volent
+  couleur "255,225,232", 200
+  set the backColor to "240,190,205"
+  repeat with k = 1 to 9
+    put 30 + (k * 53) mod 470 into x
+    put 25 + (k * 37) mod 140 into y
+    ovale x, y, x + 7, y + 5
+  end repeat
+
+  -- la branche, du bas à gauche vers la droite, qui s'amincit
+  branche
+  -- deux rameaux, l'un qui monte, l'autre qui pend
+  rameau 120, 268, 70, 205, 7
+  rameau 390, 214, 455, 150, 6
+  rameau 330, 228, 360, 285, 5
+
+  -- les feuilles, vert tendre, avant les fleurs : aux nœuds des
+  -- rameaux et le long de la branche, les fleurs au bout des rameaux
+  feuille 96, 236, 42, 3.0, "120,170,80"
+  feuille 100, 232, 40, -0.3, "100,155,70"
+  feuille 150, 272, 40, 2.3, "120,170,80"
+  feuille 190, 266, 38, -1.9, "100,155,70"
+  feuille 420, 186, 42, -2.5, "120,170,80"
+  feuille 428, 178, 38, 0.3, "100,155,70"
+  feuille 470, 224, 38, -0.5, "120,170,80"
+  feuille 345, 255, 38, 0.3, "100,155,70"
+  feuille 340, 250, 38, 2.6, "120,170,80"
+  feuille 40, 292, 36, -1.6, "100,155,70"
+
+  -- les fleurs de pommier : cinq pétales, blanc rosé, cœur jaune
+  fleur 66, 194, 16
+  fleur 96, 178, 11
+  fleur 458, 142, 17
+  fleur 430, 152, 12
+  fleur 488, 160, 11
+  fleur 362, 294, 14
+  -- et des boutons, plus roses
+  bouton 50, 176, 5
+  bouton 476, 124, 5
+  bouton 346, 308, 4
+  bouton 112, 166, 4
+
+  -- l'oiseau, posé sur la branche
+  oiseau 255, 175, 1.05
+end mouseUp
+
+-- l'oiseau de l'icône de HC : origine au centre du corps, taille t.
+-- Ses pattes touchent la branche à 72 × t sous l'origine.
+on oiseau x, y, t
+  repere x, y, t
+  couleur "15,15,15"
+  tpoly "-77,-30|-22,-4|-57,23"                   -- la queue
+  tovale -52, -52, 52, 52                         -- le corps
+  tovale 13, -73, 73, -13                         -- la tête
+  tpoly "62,-50|98,-37|62,-25"                    -- le bec
+  tligne -8, 40, -10, 72                          -- les pattes
+  tligne 12, 40, 14, 72
+  couleur "255,255,255"                           -- l'œil
+  tovale 44, -48, 54, -38
+  amande 2, 8, 33, 14, "255,255,255"              -- l'amande de l'aile
+  amande 2, 8, 24, 7, "15,15,15"
+end oiseau
+
+-- une amande, en coordonnées de l'oiseau : centre, demi-longueur,
+-- demi-hauteur
+on amande cx, cy, l, h, c
+  couleur c
+  put "" into pts
+  repeat with i = 0 to 12
+    put cx - l + 2 * l * i / 12 into a
+    put cy - h * sin(pi * i / 12) into b
+    put a & "," & b & "|" after pts
+  end repeat
+  repeat with i = 11 down to 1
+    put cx - l + 2 * l * i / 12 into a
+    put cy + h * sin(pi * i / 12) into b
+    put a & "," & b & "|" after pts
+  end repeat
+  delete last char of pts
+  tpoly pts
+end amande
+
+-- la branche maîtresse : un bord haut qui ondule, une épaisseur qui
+-- passe de 24 à 9 points
+on branche
+  couleur "105,72,50"
+  set the backColor to "70,45,30"
+  put "" into haut
+  put "" into bas
+  repeat with i = 0 to 32
+    put i * 16 into x
+    put 300 - x * 0.17 + round(6 * sin(x / 60)) into y
+    put x & "," & y & "|" after haut
+    put x & "," & round(y + 24 - x * 0.03) & "|" before bas
+  end repeat
+  put haut & bas into pts
+  delete last char of pts
+  poly pts
+end branche
+
+-- un rameau : un quadrilatère qui s'affine du départ à la pointe
+on rameau x1, y1, x2, y2, e
+  couleur "105,72,50"
+  set the backColor to "70,45,30"
+  put x2 - x1 into dx
+  put y2 - y1 into dy
+  put sqrt(dx * dx + dy * dy) into n
+  put -dy / n into nx
+  put dx / n into ny
+  put round(x1 + nx * e) & "," & round(y1 + ny * e) & "|" into pts
+  put round(x2 + nx) & "," & round(y2 + ny) & "|" after pts
+  put round(x2 - nx) & "," & round(y2 - ny) & "|" after pts
+  put round(x1 - nx * e) & "," & round(y1 - ny * e) after pts
+  poly pts
+end rameau
+
+-- une feuille en amande, partant de (cx, cy) dans la direction a
+-- (en radians), longue de l
+on feuille cx, cy, l, a, c
+  couleur c
+  set the backColor to "60,110,45"
+  put cos(a) into ca
+  put sin(a) into sa
+  put "" into pts
+  repeat with i = 0 to 12
+    put l * i / 12 into s
+    put l * 0.22 * sin(pi * i / 12) into w
+    put round(cx + s * ca - w * sa) & "," & round(cy + s * sa + w * ca) & "|" after pts
+  end repeat
+  repeat with i = 11 down to 1
+    put l * i / 12 into s
+    put l * 0.22 * sin(pi * i / 12) into w
+    put round(cx + s * ca + w * sa) & "," & round(cy + s * sa - w * ca) & "|" after pts
+  end repeat
+  delete last char of pts
+  poly pts
+end feuille
+
+-- une fleur de pommier : cinq pétales ronds autour d'un cœur jaune
+on fleur cx, cy, r
+  repeat with k = 0 to 4
+    put cx + round(r * 0.85 * cos(k * 2 * pi / 5 - pi / 2)) into px
+    put cy + round(r * 0.85 * sin(k * 2 * pi / 5 - pi / 2)) into py
+    couleur "255,240,244"
+    set the backColor to "235,165,185"
+    ovale px - round(r * 0.7), py - round(r * 0.7), px + round(r * 0.7), py + round(r * 0.7)
+  end repeat
+  couleur "245,200,70"
+  set the backColor to "200,150,40"
+  ovale cx - round(r * 0.32), cy - round(r * 0.32), cx + round(r * 0.32), cy + round(r * 0.32)
+end fleur
+
+-- un bouton de fleur, rose vif
+on bouton cx, cy, r
+  couleur "235,120,150"
+  set the backColor to "190,80,110"
+  ovale cx - r, cy - r, cx + r, cy + r
+end bouton
+
+-- l'encre et le cadre : la même couleur, et l'opacité de l'encre si on
+-- la donne (le cadre, lui, reste plein)
+on couleur c, op
+  if op is empty then set the foreColor to c
+  else set the foreColor to c & "," & op
+  set the backColor to c
+end couleur
+
+on pave x1, y1, x2, y2
+  choose rectangle tool
+  drag from x1, y1 to x2, y2
+end pave
+
+on ovale x1, y1, x2, y2
+  choose oval tool
+  drag from x1, y1 to x2, y2
+end ovale
+
+-- un polygone : les sommets « x,y » séparés par des « | »
+on poly pts
+  choose polygon tool
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put item 1 of s into x
+    put item 2 of s into y
+    if i < k then click at x, y
+    else click twice at x, y
+  end repeat
+end poly
+
+-- LE REPÈRE d'une figure : son origine et sa taille. tpoly, tovale et
+-- tligne prennent des points donnés pour la taille 1, et les placent.
+on repere x, y, t
+  global rx, ry, rt
+  put x into rx
+  put y into ry
+  put t into rt
+end repere
+
+function th a
+  global rx, rt
+  return rx + round(a * rt)
+end th
+
+function tv b
+  global ry, rt
+  return ry + round(b * rt)
+end tv
+
+on tovale a, b, c, d
+  ovale th(a), tv(b), th(c), tv(d)
+end tovale
+
+on tligne a, b, c, d
+  global rt
+  set the lineSize to max(1, round(3 * rt))
+  choose line tool
+  drag from th(a), tv(b) to th(c), tv(d)
+  set the lineSize to 1
+end tligne
+
+on tpoly pts
+  put "" into r
+  set the itemDelimiter to "|"
+  put the number of items of pts into k
+  repeat with i = 1 to k
+    set the itemDelimiter to "|"
+    put item i of pts into s
+    set the itemDelimiter to ","
+    put th(item 1 of s) & "," & tv(item 2 of s) into p
+    if i > 1 then put "|" after r
+    put p after r
+  end repeat
+  poly r
+end tpoly
