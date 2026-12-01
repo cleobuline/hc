@@ -116,6 +116,12 @@ LES CAMPAGNES
                             notre format, 3 dans celui d'Apple ; le témoin a
                             attrapé ses trois pièges et laissé la graine
                             saine)
+    make fuzz, 1.1.1        notre format  60 000, Apple  20 000   0 signalement
+                            (1er décembre, après les poignées de peinture et
+                            la preuve de concept du navigateur : 1 090
+                            graines dans notre format, 3 dans celui
+                            d'Apple ; le témoin a attrapé ses trois pièges
+                            et laissé la graine saine ; 13 min 38 s)
 
 La deuxième a été arrêtée par la limite de temps de la session avant la fin.
 Les deux premières avaient en plus pour graines les deux piles de démonstration
