@@ -20,6 +20,14 @@ extern void hc_set_active_doc(void *d);
 static NSMutableArray<HCDocument *> *gDocs = nil;
 static HCDocument *gCurrentDoc = nil;
 
+/* La pile qui était au premier plan quand HC est passé à l'arrière-plan.
+ *
+ * Partir vers une autre application ne lui envoie rien (voir
+ * windowDidResignMain:). Si l'on revient sur une AUTRE pile, ce retour est un
+ * passage d'une fenêtre à l'autre, et celle-ci reçoit alors le suspendStack
+ * qu'on lui avait épargné. Faible : elle a pu être fermée entre-temps. */
+static __weak HCDocument *gPileQuittee = nil;
+
 @implementation HCDocument
 
 + (NSArray<HCDocument *> *)allDocuments {
@@ -304,8 +312,17 @@ static HCDocument *gCurrentDoc = nil;
      * dejaVue. L'envoi vient en dernier, la fenêtre en place et le document
      * courant désigné, parce que le gestionnaire est du script et peut
      * vouloir écrire, montrer, ou changer de carte. */
-    if (self.dejaVue) [self envoiePile:"resumeStack"];
-    else self.dejaVue = YES;
+    /* Retour d'une autre application sur une pile qui n'est pas celle qu'on
+     * avait quittée : celle-là, on la quitte maintenant, et elle reçoit son
+     * suspendStack d'abord, comme à tout passage d'une fenêtre à l'autre.
+     * Retour sur la même pile : rien n'avait été suspendu, rien à reprendre. */
+    HCDocument *quittee = gPileQuittee;
+    gPileQuittee = nil;
+    if (quittee && quittee != self && quittee.dejaVue && !quittee.enFermeture)
+        [quittee envoiePile:"suspendStack"];
+
+    if (!self.dejaVue) { self.dejaVue = YES; return; }
+    if (quittee != self) [self envoiePile:"resumeStack"];
 }
 
 /* suspendStack : on QUITTE cette pile pour une autre, sans la fermer.
@@ -317,6 +334,18 @@ static HCDocument *gCurrentDoc = nil;
 - (void)windowDidResignMain:(NSNotification *)note {
     (void)note;
     if (!self.dejaVue || self.enFermeture) return;
+
+    /* Passer à une autre application n'est pas quitter la pile.
+     *
+     * Mesuré dans HyperCard 2.4.1 sous Basilisk II (System 7.5.3), le
+     * 1er décembre 2026 : aller au Finder et revenir n'envoie ni suspendStack,
+     * ni resumeStack, ni suspend, ni resume. suspendStack et resumeStack ne
+     * partent que lorsqu'une autre fenêtre de pile de HyperCard passe devant
+     * (docs/mesures/suspendstack.txt). Relevé dans HC le même jour : au
+     * changement d'application, windowDidResignMain arrive [NSApp isActive]
+     * déjà à NO ; d'une fenêtre de HC à l'autre, à YES. */
+    if (![NSApp isActive]) { gPileQuittee = self; return; }
+
     [self envoiePile:"suspendStack"];
 }
 
@@ -326,6 +355,10 @@ static HCDocument *gCurrentDoc = nil;
     /* Fermer une fenêtre lui fait perdre le premier plan : sans ce drapeau,
      * windowDidResignMain enverrait suspendStack juste avant closeStack. */
     self.enFermeture = YES;
+
+    /* Une pile qu'on ferme ne doit pas recevoir plus tard le suspendStack
+     * d'un retour d'une autre application (windowDidBecomeMain:). */
+    if (gPileQuittee == self) gPileQuittee = nil;
 
     /* Fermer une fenêtre libère sa pile.
      *
