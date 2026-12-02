@@ -131,6 +131,15 @@ garde les proportions, l'image se recalcule toujours depuis l'originale
 (gFloatPoignee dans HCview.m). Un geste de l'éditeur, rien en HyperTalk.
 Elle s'annonce dans les notes de version, comme randomSeed, à la prochaine.
 
+LE 2 DÉCEMBRE, une HUITIÈME PIÈCE, décidée par elle : les SONS EN FICHIERS.
+HyperCard prenait les sons d'une pile dans ses ressources « snd » ; HC ne
+les lit pas et ne les lira pas (« on ne peut pas se permettre de gonfler les
+stacks »). Le repli : « play "pluie" » trouve pluie.aiff, .wav, .mp3, .m4a ou
+.caf à côté de la pile ouverte ou dans le dossier de travail, et dans leur
+sous-dossier « sounds » (son idée), avant les sons de HC et du système
+(hcv_chemin_son dans HCview.m). Mesurée par elle dans HC le même jour.
+Aucun mot ne change de sens. Elle s'annonce dans les notes de version.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit
