@@ -16426,11 +16426,40 @@ static void v3_nom_pile(HctContexte *ctx, const HctNoeud *ref,
  * avait en effet rien d'autre à écrire. */
 static int v3_va_a(Object *dst);   /* la navigation, définie juste après */
 
+/* « WHERE IS STACK "X"? » — la pile introuvable se DEMANDE avant de se
+ * refuser. MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 2
+ * décembre : « go to stack "zzz" » y ouvre le panneau d'ouverture de
+ * fichier, avec la question « Where is stack "zzz"? ». Venu d'ESM-NL, sur
+ * TinkerDifferent : son Home cherchait « CD Collectie », que HC ne trouvait
+ * pas, et HC répondait par une erreur.
+ *
+ * Le panneau de l'hôte (answer_file), puis l'ouverture par le chemin
+ * choisi (open_stack, qui prend un chemin explicite) ; sous le bac à sable,
+ * choisir le fichier dans le panneau donne aussi le droit de le lire. Sans
+ * l'un des deux crochets — les harnais —, rien ne change. NON MESURÉ : ce
+ * que fait HyperCard si l'on annule ; HC dit alors l'erreur d'avant. */
+static Object *v3_pile_demandee(const char *nom)
+{
+    if (!nom || !nom[0] || !g_host || !g_host->answer_file || !g_host->open_stack)
+        return NULL;
+    static const char *FMT = "Where is stack \"%s\"?";
+    int besoin = snprintf(NULL, 0, FMT, nom);
+    if (besoin < 0) return NULL;
+    char *inv = malloc((size_t)besoin + 1);
+    if (!inv) return NULL;
+    snprintf(inv, (size_t)besoin + 1, FMT, nom);
+    const char *chemin = g_host->answer_file(inv);
+    free(inv);
+    if (!chemin || !*chemin) return NULL;
+    return g_host->open_stack(chemin);
+}
+
 static int v3_va_pile(const char *nom)
 {
     Object *cible = find_open_stack(nom);
     if (!cible && g_host && g_host->open_stack)
         cible = g_host->open_stack(nom);
+    if (!cible) cible = v3_pile_demandee(nom);   /* « Where is stack "X"? » */
 
     /* Pile introuvable : on le DIT, au lieu de rendre 0.
      *
@@ -16613,6 +16642,7 @@ static Object *v3_go_ouvre_pile(HctContexte *ctx, const HctNoeud *pile)
     Object *s = nom[0] ? find_open_stack(nom) : NULL;
     if (!s && nom[0] && g_host && g_host->open_stack) s = g_host->open_stack(nom);
     if (!s && !nom[0]) s = hct_resout(ctx, pile);          /* « this stack » */
+    if (!s && nom[0]) s = v3_pile_demandee(nom);   /* « Where is stack "X"? » */
     if (!s) {
         set_result("No such stack");
         emit(HC_ERR, "   !! go : pile introuvable : %s", nom);

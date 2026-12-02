@@ -1,0 +1,22 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+── trouvée par le panneau
+   panneau : Where is stack "CD Collectie"?
+   |CD Collectie
+   questions posées : 1
+── trouvée par son nom : pas de question
+   |Voisine
+   questions posées : 0
+── annulée : l'erreur d'avant
+   panneau : Where is stack "Nulle part"?
+   [ERR]    !! go : pile introuvable : Nulle part
+   No such stack|Home
+   questions posées : 1
+── l'autre site : une carte d'une pile
+   panneau : Where is stack "Disques"?
+   |Disques
+   questions posées : 1
+── le panneau rend une pile qui ne s'ouvre pas
+   panneau : Where is stack "Fantome"?
+   [ERR]    !! go : pile introuvable : Fantome
+   No such stack|Home
+   questions posées : 1
