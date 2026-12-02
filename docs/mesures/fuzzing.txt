@@ -122,6 +122,11 @@ LES CAMPAGNES
                             graines dans notre format, 3 dans celui
                             d'Apple ; le témoin a attrapé ses trois pièges
                             et laissé la graine saine ; 13 min 38 s)
+    make fuzz, 1.1.2        notre format  60 000, Apple  20 000   0 signalement
+                            (2 décembre, après les sons en fichiers,
+                            « Where is stack » et openStack au lancement ; le
+                            témoin a attrapé ses trois pièges et laissé la
+                            graine saine)
 
 La deuxième a été arrêtée par la limite de temps de la session avant la fin.
 Les deux premières avaient en plus pour graines les deux piles de démonstration

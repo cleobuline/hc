@@ -81,8 +81,9 @@ Patrick Bores.
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
-- Stack fuzzing: the campaign before this release is running; its result
-  will be written here.
+- Stack fuzzing: **no reports on 80,000 damaged stacks** (60,000 in HC's
+  format, 20,000 in Apple's), after the canary check caught its three
+  planted faults.
 - Sounds from a `sounds` folder, `play stop`, and Where is stack were each
   tried inside HC itself before being merged.
 
