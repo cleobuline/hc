@@ -326,9 +326,13 @@ Ce qui est fait :
      ouvre `https://labynet.fr/download/demo.dmg` dans le navigateur.
      Aucune pile d'Apple n'y est ;
   3. le **numéro de build** est réglable : `CFBundleVersion` vaut
-     `$(CURRENT_PROJECT_VERSION)`. App Store Connect refuse deux envois de la
-     même version avec le même build : le monter à chaque nouvel envoi
-     (cible HC ▸ General ▸ Build) ;
+     `$(CURRENT_PROJECT_VERSION)`. Il ne repart JAMAIS à 1, même pour une
+     version neuve : App Store Connect veut, pour une appli Mac, un build
+     plus grand que TOUS ceux déjà envoyés, toutes versions confondues. Mesuré
+     le 2 décembre : la 1.1.1 en build 1, après la 1.1 en build 2, refusée
+     (« CFBundleVersion … than that of the previously uploaded version ») ;
+     passée en build 3. Le monter à chaque nouvel envoi (cible HC ▸ General
+     ▸ Build) ;
   4. **`ITSAppUsesNonExemptEncryption`** vaut `false` : HC ne chiffre rien —
      pas de réseau, et zlib compresse sans chiffrer. App Store Connect ne
      pose donc plus la question à chaque envoi ;
