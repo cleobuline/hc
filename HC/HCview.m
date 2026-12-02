@@ -4783,7 +4783,12 @@ static NSString *hcv_chemin_son(NSString *n)
      *
      * Des chemins exacts, pas une lecture du dossier : « play » sonne dans
      * des boucles de jeu, et un dossier de travail peut tenir des centaines
-     * de piles. Pas de mémoire non plus : la pile ouverte change. */
+     * de piles. Pas de mémoire non plus : la pile ouverte change.
+     *
+     * MESURÉ DANS HC (l'application) par l'utilisatrice le 2 décembre :
+     * « play "pluie" », le fichier dans le sous-dossier « sounds » du
+     * dossier de travail, joue ; HC reste à la main pendant ce temps, et
+     * « play stop » le coupe. */
     NSFileManager *fmp = [NSFileManager defaultManager];
     NSMutableArray<NSString *> *ou = [NSMutableArray array];
     for (NSString *d in hc_dossiers_des_piles()) {
