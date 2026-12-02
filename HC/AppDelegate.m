@@ -1589,13 +1589,17 @@ BOOL hc_enregistre_document(HCDocument *doc)
 
         hc_set_current_card(first);
         [actif.view clearPaintCache];
-        /* Le site jumeau de l'ouverture d'un fichier : voir là-bas. */
-        hcv_pile_peinte_oublie(st);
-        actif.empreinte = hc_empreinte(st);
         [actif.view applyStackSize];
         [actif.view updateWindowTitle];
         [actif.window makeKeyAndOrderFront:nil];
         [actif.view setNeedsDisplay:YES];
+        /* openStack : le site jumeau de l'ouverture d'un fichier, voir
+         * là-bas (loadStackAtPath:). L'empreinte APRÈS, comme dans
+         * documentWithStack:. */
+        actif.dejaVue = [actif.window isMainWindow];
+        [actif envoiePile:"openStack"];
+        hcv_pile_peinte_oublie(st);
+        actif.empreinte = hc_empreinte(st);
     } else {
         hc_set_current_card(first);
         [HCDocument documentWithStack:st path:nil];
@@ -1618,6 +1622,16 @@ BOOL hc_enregistre_document(HCDocument *doc)
 Object *cocoa_open_stack(const char *nom);
 Object *cocoa_load_stack(const char *nom);
 void    cocoa_stack_changed(Object *stack);
+
+/* Les deux premiers dossiers de trouver_pile, ci-dessous : celui de la pile
+ * ouverte, puis le dossier de travail. Pour HCview.m, qui y cherche les sons
+ * rangés en fichiers (hcv_chemin_son). */
+NSArray<NSString *> *hc_dossiers_des_piles(void) {
+    NSMutableArray *dossiers = [NSMutableArray array];
+    if (gStackPath) [dossiers addObject:[gStackPath stringByDeletingLastPathComponent]];
+    if (gDossierTravail) [dossiers addObject:[gDossierTravail path]];
+    return dossiers;
+}
 
 /* Cherche un fichier de pile par son NOM seul, comme le faisait HyperCard :
  * d'abord à côté de la pile ouverte, puis à côté de l'application, enfin dans
@@ -2067,6 +2081,11 @@ void cocoa_stack_changed(Object *stack) {
     BOOL vierge = repris && actif && actif.path == nil && actif.stack &&
                   hc_stack_vierge(actif.stack) && actif.cardCount == 0;
 
+    /* AVANT openStack, que les deux branches envoient : un gestionnaire qui
+     * fait « go to stack "X" » doit chercher à côté de CETTE pile. */
+    gStack = loaded;
+    gStackPath = path;       /* pour que « go to stack "X" » cherche à côté */
+
     if (vierge) {
         Object *ancienne = actif.stack;
         [actif.view resetForNewStack];
@@ -2082,6 +2101,29 @@ void cocoa_stack_changed(Object *stack) {
         if (first) hc_set_current_card(first);
 
         [actif.view clearPaintCache];
+        [actif.view applyStackSize];
+        [actif.window setTitle:[path lastPathComponent]];
+        [actif.window makeKeyAndOrderFront:nil];
+        [actif.view setNeedsDisplay:YES];
+
+        /* openStack, QUE CETTE BRANCHE N'ENVOYAIT PAS. Relevé DANS HC
+         * (l'application) par Patrick Bores, un contributeur, le 2 décembre,
+         * avec lldb sur hc_send : HC lancé AVEC une pile — double-clic dans
+         * le Finder, « open -a HC pile », et Home au lancement — la pose dans
+         * la fenêtre vierge « Untitled », par cette branche, et la pile ne
+         * reçoit que startUp et resumeStack. La même pile ouverte dans un HC
+         * déjà lancé passe par documentWithStack:, qui l'envoie.
+         *
+         * Et « déjà vue » repart de la fenêtre telle qu'elle est : la pile
+         * est NEUVE dans cette fenêtre, le premier passage au premier plan
+         * ne doit pas dire resumeStack — sauf si elle y est déjà, auquel cas
+         * aucune notification ne viendra le poser. Le site jumeau est dans
+         * installStack: (une pile d'Apple importée, New Stack).
+         *
+         * NON MESURÉ, ni dans HyperCard ni ici : l'ordre de startUp et
+         * d'openStack au lancement. Patrick le mesurera sous Basilisk II. */
+        actif.dejaVue = [actif.window isMainWindow];
+        [actif envoiePile:"openStack"];
         /* LA PILE CHANGE DE FENÊTRE : SON EMPREINTE AUSSI. Sans ces deux
          * lignes, la pile ouverte dans la fenêtre vierge du lancement — Home,
          * le plus souvent — gardait l'empreinte de la pile « Untitled » qu'elle
@@ -2090,10 +2132,6 @@ void cocoa_stack_changed(Object *stack) {
          * 27 novembre. Le site jumeau est dans installStack:. */
         hcv_pile_peinte_oublie(loaded);
         actif.empreinte = hc_empreinte(loaded);
-        [actif.view applyStackSize];
-        [actif.window setTitle:[path lastPathComponent]];
-        [actif.window makeKeyAndOrderFront:nil];
-        [actif.view setNeedsDisplay:YES];
     } else {
         Object *first = NULL;
         for (int i = 0; i < loaded->nparts; i++)
@@ -2101,9 +2139,6 @@ void cocoa_stack_changed(Object *stack) {
         if (first) hc_set_current_card(first);
         [HCDocument documentWithStack:loaded path:path];
     }
-
-    gStack = loaded;
-    gStackPath = path;       /* pour que « go to stack "X" » cherche à côté */
     return YES;
 }
 

@@ -124,6 +124,11 @@ void hcv_pile_peinte_oublie(Object *pile);
 BOOL hcv_bulles_allumees(void);
 void hcv_bulles_bascule(void);
 
+/* Les dossiers où chercher ce qu'une pile nomme sans chemin : celui de la
+ * pile ouverte, puis le dossier de travail (AppDelegate.m). Sert aux sons
+ * rangés en fichiers à côté des piles (hcv_chemin_son). */
+NSArray<NSString *> *hc_dossiers_des_piles(void);
+
 /* Un entier tapé à la main, et rien d'autre autour que des blancs : « 12abc »
  * se refuse. Rend NO si ce n'en est pas un. Voir HCview.m. */
 BOOL      hcv_entier_strict(const char *s, long *out);
