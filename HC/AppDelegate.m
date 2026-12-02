@@ -1619,6 +1619,16 @@ Object *cocoa_open_stack(const char *nom);
 Object *cocoa_load_stack(const char *nom);
 void    cocoa_stack_changed(Object *stack);
 
+/* Les deux premiers dossiers de trouver_pile, ci-dessous : celui de la pile
+ * ouverte, puis le dossier de travail. Pour HCview.m, qui y cherche les sons
+ * rangés en fichiers (hcv_chemin_son). */
+NSArray<NSString *> *hc_dossiers_des_piles(void) {
+    NSMutableArray *dossiers = [NSMutableArray array];
+    if (gStackPath) [dossiers addObject:[gStackPath stringByDeletingLastPathComponent]];
+    if (gDossierTravail) [dossiers addObject:[gDossierTravail path]];
+    return dossiers;
+}
+
 /* Cherche un fichier de pile par son NOM seul, comme le faisait HyperCard :
  * d'abord à côté de la pile ouverte, puis à côté de l'application, enfin dans
  * Documents. Rend le chemin trouvé, ou nil.
