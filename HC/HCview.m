@@ -4774,8 +4774,9 @@ static NSString *hcv_chemin_son(NSString *n)
      * l'utilisatrice le 2 décembre. HyperCard prenait les sons dans les
      * ressources « snd » de la pile ; HC ne les lit pas, et ne les lira pas
      * (« on ne peut pas se permettre de gonfler les stacks »). Le repli :
-     * un fichier « boing.aiff », « Carmen.wav »… à côté de la pile ouverte,
-     * ou dans le dossier de travail, et « play "Carmen" » le trouve. AVANT
+     * un fichier « boing.aiff », « Carmen.wav »… à côté de la pile ouverte
+     * ou dans le dossier de travail, ou dans leur sous-dossier « sounds »,
+     * et « play "Carmen" » le trouve. AVANT
      * les sons de HC et du système, comme les ressources d'une pile
      * passaient avant celles d'HyperCard. Venu d'un utilisateur de
      * TinkerDifferent, dont le catalogue de disques jouait des extraits.
@@ -4784,7 +4785,14 @@ static NSString *hcv_chemin_son(NSString *n)
      * des boucles de jeu, et un dossier de travail peut tenir des centaines
      * de piles. Pas de mémoire non plus : la pile ouverte change. */
     NSFileManager *fmp = [NSFileManager defaultManager];
-    for (NSString *d in hc_dossiers_des_piles())
+    NSMutableArray<NSString *> *ou = [NSMutableArray array];
+    for (NSString *d in hc_dossiers_des_piles()) {
+        [ou addObject:d];
+        /* Et son sous-dossier « sounds », pour ranger les sons à part —
+         * l'idée de l'utilisatrice, le même jour. */
+        [ou addObject:[d stringByAppendingPathComponent:@"sounds"]];
+    }
+    for (NSString *d in ou)
         for (NSString *e in @[@"aiff", @"aif", @"wav", @"mp3", @"m4a", @"caf"]) {
             NSString *p = [d stringByAppendingPathComponent:
                               [n stringByAppendingPathExtension:e]];
