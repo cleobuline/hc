@@ -1,0 +1,177 @@
+MESURE — SUSPENDSTACK ET RESUMESTACK : D'UNE FENÊTRE À L'AUTRE, PAS D'UNE APPLICATION À L'AUTRE
+==============================================================================================
+
+Le 1er décembre 2026.
+
+LE SYMPTÔME
+-----------
+
+Dans HC, une pile reçoit suspendStack chaque fois que HC passe à
+l'arrière-plan, et resumeStack à son retour. Avec des gestionnaires qui
+échouent, les dialogues s'empilent : HC perd le premier plan, suspendStack
+échoue, le dialogue d'erreur (runModal) ramène HC devant, la fenêtre redevient
+principale SOUS le dialogue, resumeStack part et échoue à son tour, un second
+dialogue par-dessus le premier. Chaque changement d'application recommence.
+Vu d'abord sur une pile de 1995, Palette Magic 2.1.
+
+Relevé sur main (e37a732), le 1er décembre 2026, avec la pile sonde dont
+suspendStack et resumeStack appellent « zorglub » : un seul passage au
+Finder donne DEUX dialogues, celui de resumeStack (ligne 22) par-dessus celui
+de suspendStack (ligne 18) ; resumeStack part 3 ticks après suspendStack, le
+premier dialogue encore ouvert. Chaque passage suivant en ajoute deux.
+
+    381 suspendStack SondeErrA
+    384 resumeStack SondeErrA
+
+LA PILE SONDE
+-------------
+
+Dans HyperCard 2.4.1, une pile « Sonde » d'une carte (card id 3055), un champ
+« Log » et un script de pile qui consigne dans une globale, avec the ticks,
+la carte, la pile et the target : startUp, openStack, openBackground,
+openCard, resume, suspend, resumeStack, suspendStack, closeCard, closeStack,
+chacun suivi de pass. Pas de gestionnaire pour closeBackground.
+
+Pour le lancement, le gestionnaire startUp de Home a reçu une ligne de plus,
+le temps de la mesure ; son script a été remis ensuite et vérifié identique à
+une copie prise avant (384 lignes, 13793 caractères).
+
+DANS HYPERCARD 2.4.1, SOUS BASILISK II
+--------------------------------------
+
+the long version « 02418000 », the systemVersion « 7.53 », userLevel 5.
+
+1. Aller au Finder et revenir. Quatre fois : trois en cliquant le bureau puis
+   la barre de titre de Sonde, une par le menu des applications (Finder, puis
+   HyperCard). Les menus du Finder pendant l'absence, ceux de HyperCard au
+   retour, vérifiés à l'écran.
+
+       (journal vide, les quatre fois)
+
+   Contrôle : « put "marker" & return after gLog » puis le bouton du journal
+   rend bien « marker ».
+
+   MESURÉ : changer d'application n'envoie RIEN à la pile — ni suspendStack,
+   ni resumeStack, ni suspend, ni resume.
+
+2. Deux fenêtres de pile : Home ouverte par « go to stack "Home" in new
+   window », puis des clics d'une barre de titre à l'autre, en finissant sur
+   Sonde.
+
+       71878 suspendStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       73141 resumeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       73221 suspendStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       73301 resumeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       73379 suspendStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       73459 resumeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+
+   MESURÉ : suspendStack et resumeStack partent quand une autre fenêtre de
+   pile de HyperCard passe devant (la première ligne : Home qui s'ouvre dans
+   une nouvelle fenêtre), et seulement alors. Ni closeCard, ni openCard, ni
+   openBackground à ce passage : la sonde les aurait consignés.
+
+3. Une copie « Sonde erreur » dont suspend, resume, suspendStack et
+   resumeStack appellent « zorglub » au lieu de pass.
+
+   a. Aller au Finder et revenir : aucun dialogue, journal vide.
+
+   b. Deux fenêtres (Home et Sonde erreur), deux fois :
+      - clic sur Home : UN dialogue, « Can't understand "zorglub". »
+        (Debug, Script, Cancel) ; dessous, les deux fenêtres sont inactives ;
+      - Cancel : le passage s'achève, Home devant, plus rien ;
+      - clic sur Sonde erreur : UN dialogue, même texte ;
+      - Cancel : Sonde erreur devant, plus rien.
+
+       79833 suspendStack | card: card id 3055 | stack: Sonde erreur | target: card id 3055
+       81090 resumeStack | card: card id 3055 | stack: Sonde erreur | target: card id 3055
+
+   MESURÉ : un dialogue par gestionnaire qui échoue ; resumeStack ne part pas
+   tant que le dialogue de suspendStack est ouvert, seulement au passage
+   suivant ; pas de boucle.
+
+DANS HC, LE MÊME JOUR
+---------------------
+
+Ordre des avis de Cocoa, relevé par une construction instrumentée (fprintf
+sur chaque avis), deux piles ouvertes :
+
+    d'une fenêtre à l'autre
+        windowDidResignMain   [NSApp isActive] = YES   -> suspendStack
+        windowDidBecomeMain   [NSApp isActive] = YES   -> resumeStack
+
+    vers une autre application (trois fois, identique)
+        applicationWillResignActive                  isActive = YES
+        windowDidResignMain                           isActive = NO   -> suspendStack
+        applicationDidResignActive                    isActive = NO
+
+    retour (trois fois, identique)
+        applicationWillBecomeActive                   isActive = NO
+        windowDidBecomeMain                           isActive = YES  -> resumeStack
+        applicationDidBecomeActive                    isActive = YES
+
+[NSApp isActive] dans windowDidResignMain distingue donc les deux cas. Au
+retour il ne distingue rien : il vaut déjà YES. C'est la pile retenue au
+départ (gPileQuittee) qui dit s'il y a quelque chose à reprendre.
+
+LA CORRECTION
+-------------
+
+windowDidResignMain n'envoie rien quand HC n'est plus l'application active ;
+il retient la pile. windowDidBecomeMain, au retour :
+
+    même pile qu'au départ    -> rien (rien n'avait été suspendu)
+    autre pile                -> suspendStack à celle qu'on avait quittée,
+                                 puis resumeStack à celle-ci
+
+Vérifié dans HC, avec deux piles sondes (journal écrit dans un fichier) et une
+copie dont suspendStack et resumeStack échouent :
+
+    clic d'une fenêtre à l'autre      suspendStack, resumeStack
+    Finder et retour, deux fois       aucun message de pile
+    départ de B, retour par A         suspendStack B, resumeStack A
+    départ de A, retour par A         rien
+    pile qui échoue, Finder et retour aucun dialogue
+    pile qui échoue, d'une fenêtre    un dialogue par gestionnaire ; le
+      à l'autre                       resumeStack de l'autre pile part une
+                                      fois le dialogue fermé ; pas de boucle
+    fermer la pile qui échoue         closeStack, puis resumeStack de l'autre
+
+Et Palette Magic 2.1, sur une branche de travail qui porte la même correction
+(et d'autres, dont la pile a besoin pour tourner) : plus aucun dialogue au
+changement d'application ; d'une fenêtre à l'autre, ses menus partent avec
+suspendStack et reviennent avec resumeStack.
+
+NON MESURÉ
+----------
+
+    suspend et resume quand HyperCard lance lui-même une autre application
+      (« open "app" »), le cas que décrit la référence HyperTalk.
+    Fermer une fenêtre de pile quand une autre est ouverte ; masquer HyperCard
+      (menu des applications, « Hide HyperCard »).
+    closeBackground au passage d'une fenêtre à l'autre : la sonde n'avait pas
+      de gestionnaire pour lui.
+    File > Open Stack… : la sonde a été ouverte par « go to stack ».
+    D'autres versions de System ou de HyperCard.
+
+ÉCARTS RELEVÉS, NON CORRIGÉS ICI
+--------------------------------
+
+Mesurés dans HyperCard ci-dessus, laissés tels quels dans HC, à décider :
+
+    suspend et resume : HC les envoie à chaque changement d'application
+      (AppDelegate.m, applicationDidResignActive:). HyperCard 2.4.1 n'en
+      envoie aucun en passant au Finder.
+
+    D'une fenêtre à l'autre : audits_octobre.txt relève dans HC « closeCard,
+      closeBackground, suspendStack » puis « resumeStack, openBackground,
+      openCard », et laisse NON MESURÉ ce que fait HyperCard. La sonde
+      ci-dessus répond en partie : seulement suspendStack et resumeStack
+      (closeBackground, lui, reste non mesuré).
+
+    Au lancement, HyperCard n'envoie ni resume ni resumeStack : startUp, puis
+      openStack, openBackground, openCard. HC envoie resume.
+
+    En quittant HC avec une pile modifiée, « Save changes? » met la fenêtre de
+      cette pile devant pour poser la question (demandeSiModifie,
+      makeKeyAndOrderFront:) ; la pile qui était devant reçoit alors
+      suspendStack. HyperCard ne pose pas cette question.
