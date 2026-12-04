@@ -40,6 +40,9 @@
   <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
   to WebAssembly. Click the buttons. Made with <a href="https://github.com/cleobuline/hc">HC</a>,
   free for your Mac.</p>
+  <p class="note">Stacks: <a href="?stack=Pendu.stack">Pendu</a> ·
+  <a href="?stack=Tetris.stack">Tetris</a> · <a href="?stack=Arkaprout.stack">Arka-prout</a>.
+  Games read the keys you hold; ⌘-. stops a script.</p>
 <script src="hc.js"></script>
 <script>
   const carte = document.getElementById('carte');
@@ -100,12 +103,27 @@
 
   HC().then(m => {
     const carteJson = m.cwrap('hc_web_carte', 'string', []);
-    const clic = m.cwrap('hc_web_clic', null, ['number', 'number']);
     const journal = m.cwrap('hc_web_journal', 'string', []);
     const message = m.cwrap('hc_web_message', 'string', []);
 
-    function dessine() {
-      const c = JSON.parse(carteJson());
+    // L'état du monde, lu par le noyau pendant un script (hote.c, global_get).
+    const etat = m.hcEtat = { tenues: new Set(), bouton: false, x: 0, y: 0,
+                              clic: null, stop: false, maj: false, option: false, cmd: false };
+
+    // UN SCRIPT À LA FOIS. Pendant qu'il tourne, il rend la main au
+    // navigateur à chaque tour de boucle (Asyncify) : la page vit, mais ne
+    // doit rien lui envoyer d'autre — un clic devient « the mouseClick », une
+    // touche ne change que « the keysDown », comme dans l'appli Mac.
+    let occupe = false;
+    async function lance(nom, types, args) {
+      if (occupe) return;
+      occupe = true;
+      try { return await m.ccall(nom, 'number', types, args, { async: true }); }
+      catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
+      finally { occupe = false; dessine(); }
+    }
+
+    function dessineDepuis(c) {
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
       carte.style.height = c.height + 'px';
@@ -131,19 +149,48 @@
       if (j) document.getElementById('journal').textContent += j;
       document.getElementById('msg').textContent = message();
     }
+    function dessine() { dessineDepuis(JSON.parse(carteJson())); }
+    // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
+    m.hcDessine = json => dessineDepuis(JSON.parse(json));
 
-    carte.addEventListener('click', ev => {
+    function ou(ev) {
       const r = carte.getBoundingClientRect();
-      clic(Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top));
-      dessine();
+      return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
+    }
+    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
+    document.addEventListener('mouseup', () => { etat.bouton = false; });
+    carte.addEventListener('mousedown', ev => {
+      etat.bouton = true;
+      [etat.x, etat.y] = ou(ev);
+      if (occupe) { etat.clic = [etat.x, etat.y]; return; }
+      lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
     });
 
     // Le clavier, traduit comme dans l'appli Mac : les flèches, Retour,
     // Entrée, Tab, et les caractères tapés (keyDown). Pas pendant qu'on
-    // tient Cmd ou Ctrl : ce sont les raccourcis du navigateur.
-    const touche = m.cwrap('hc_web_touche', 'number', ['string', 'string']);
+    // tient Cmd ou Ctrl : ce sont les raccourcis du navigateur — sauf
+    // Cmd-. (ou Ctrl-.), qui arrête le script comme dans HC.
+    // « the keysDown » : les codes de HCview.m (hcv_code_touche).
+    const codesX11 = { ArrowLeft: 65361, ArrowUp: 65362, ArrowRight: 65363, ArrowDown: 65364,
+                       Enter: 65293, Tab: 65289, Escape: 65307, Backspace: 65288, Delete: 65535 };
+    function code(ev) {
+      if (ev.key === 'Enter' && ev.location === 3) return 65421;
+      if (codesX11[ev.key]) return codesX11[ev.key];
+      return ev.key.length === 1 ? ev.key.toLowerCase().codePointAt(0) : 0;
+    }
+    // Indexées par ev.code, la touche physique : le relâché porte le même,
+    // ce que le caractère ne garantit pas (Maj relâchée entre les deux).
+    const tenues = new Map();
+    function majTenues() { etat.tenues = new Set(tenues.values()); }
+    function mods(ev) { etat.maj = ev.shiftKey; etat.option = ev.altKey; etat.cmd = ev.metaKey || ev.ctrlKey; }
+    document.addEventListener('keyup', ev => { mods(ev); tenues.delete(ev.code); majTenues(); });
+    window.addEventListener('blur', () => { tenues.clear(); majTenues(); etat.bouton = false; });
     document.addEventListener('keydown', ev => {
+      mods(ev);
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const k = code(ev);
+      if (k) { tenues.set(ev.code, k); majTenues(); }
       const fleches = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
       let msg = null, arg = '';
       if (fleches[ev.key]) { msg = 'arrowKey'; arg = fleches[ev.key]; }
@@ -152,19 +199,25 @@
       else if (ev.key.length === 1) { msg = 'keyDown'; arg = ev.key; }
       if (!msg) return;
       ev.preventDefault();
-      touche(msg, arg);
-      dessine();
+      if (!occupe) lance('hc_web_touche', ['string', 'string'], [msg, arg]);
     });
+
+    // idle, une dizaine de fois par seconde, quand rien ne tourne.
+    setInterval(() => {
+      if (occupe) return;
+      occupe = true;
+      Promise.resolve(m.ccall('hc_web_idle', 'number', [], [], { async: true }))
+        .then(change => { occupe = false; if (change) dessine(); },
+              () => { occupe = false; });
+    }, 100);
 
     fetch(pile).then(r => {
       if (!r.ok) throw new Error('Stack not found: ' + pile);
       return r.arrayBuffer();
     }).then(b => {
       m.FS.writeFile('/' + pile, new Uint8Array(b));
-      if (!m.ccall('hc_web_ouvre', 'number', ['string'], ['/' + pile]))
-        throw new Error('HC could not open ' + pile);
-      dessine();
-    }).catch(e => { document.getElementById('nom').textContent = e.message; });
+      return lance('hc_web_ouvre', ['string'], ['/' + pile]);
+    }).then(ok => { if (!ok) throw new Error('HC could not open ' + pile); }).catch(e => { document.getElementById('nom').textContent = e.message; });
   });
 </script>
 </body>

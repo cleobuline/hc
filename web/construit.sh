@@ -1,7 +1,7 @@
 #!/bin/sh
 # construit.sh — HC-Web : le noyau et son hôte web (voir hote.c).
 #
-#     outils/navigateur/construit.sh        hc.js et hc.wasm, à côté de
+#     web/construit.sh                      hc.js et hc.wasm, à côté de
 #                                           index.html, dans .travail/site/
 #
 # Il faut Emscripten (emcc dans le PATH) et les sources de zlib, dont le
@@ -11,8 +11,13 @@
 #
 # Pour l'essayer : servir .travail/site/ par HTTP (un navigateur ne charge
 # pas un .wasm depuis file://), par exemple
-#     python3 -m http.server -d outils/navigateur/.travail/site
+#     python3 -m http.server -d web/.travail/site
 # puis ouvrir http://localhost:8000/.
+#
+# ASYNCIFY : un script qui boucle rend la main au navigateur à chaque tour
+# (le rappel idle de hote.c, et « wait » dans hc_core.c) ; sans lui, une
+# boucle de jeu figeait la page. La pile d'appels de l'interprète est mise
+# de côté pendant ce temps : un mégaoctet, pour les gestionnaires imbriqués.
 set -e
 
 ICI=$(cd "$(dirname "$0")" && pwd)
@@ -46,9 +51,9 @@ emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
      "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sMODULARIZE=1 -sEXPORT_NAME=HC -sALLOW_MEMORY_GROWTH=1 \
      -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \
-     \
+     -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576 \
      -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
-     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1
+     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1
 cp "$ICI/index.html" "$TRAVAIL/site/"
 mkdir -p "$TRAVAIL/site/sounds" && cp "$HC"/sounds/*.wav "$TRAVAIL/site/sounds/"
 echo "construit : $TRAVAIL/site/ ($(wc -c < "$TRAVAIL/site/hc.wasm") octets de wasm)" >&2

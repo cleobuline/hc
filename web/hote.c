@@ -13,19 +13,32 @@
  *   hc_web_clic(x, y)      un clic : la part la plus haute sous le point
  *                          reçoit mouseDown puis mouseUp, sinon la carte ;
  *   hc_web_journal()       ce que le script a écrit (boîte de message,
- *                          erreurs) depuis la dernière lecture.
+ *                          erreurs) depuis la dernière lecture ;
+ *   hc_web_touche(m, p)    une frappe, traduite par la page ;
+ *   hc_web_idle()          le message idle, quand rien ne tourne.
+ *
+ * LES BOUCLES DE JEU. Un script qui tourne garde le fil du navigateur : sans
+ * rien de plus, un « repeat » de Tetris figeait la page. Le noyau appelle
+ * déjà l'hôte à chaque tour de boucle (le rappel idle) et pendant « wait » ;
+ * ici, ce rappel redessine la carte et REND LA MAIN au navigateur, par
+ * Asyncify (construit.sh) : la pile wasm est mise de côté, la page vit, et le
+ * script reprend où il était. La page appelle donc ces fonctions en
+ * asynchrone, et pendant qu'un script tourne elle ne lui envoie RIEN : un
+ * clic devient « the mouseClick », une touche ne fait que changer
+ * « the keysDown » — comme dans l'appli Mac, où les événements attendent la
+ * fin du script.
  *
  * Les sons (« play ») sont des fichiers du serveur, sounds/<nom>.wav, joués
  * par le navigateur. Les dialogues sont ceux du navigateur. CE QUI MANQUE
  * ENCORE, et n'est pas essayé : la peinture par script, la saisie dans les
- * champs, le clavier, les effets visuels, les icônes, les modules, et les
- * boucles longues, qui figent la page. */
+ * champs, les effets visuels, les icônes et les modules. */
 #include "hc_core.h"
 #include "hc_file.h"
 #include <emscripten.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -97,7 +110,13 @@ EM_JS(char *, web_answer, (const char *q, const char *b1, const char *b2,
     return stringToNewUTF8(String(r || bs[0] || "OK"));
 });
 EM_JS(void, web_son, (const char *nom), {
-    try { new Audio("sounds/" + UTF8ToString(nom) + ".wav").play(); } catch (e) {}
+    /* En minuscules : les noms de sons ne regardent pas la casse, et ceux
+     * du serveur sont ceux de HC/sounds. Un son absent (« Basso », un son
+     * du système macOS) se tait, sans erreur dans la page. */
+    try {
+        var a = new Audio("sounds/" + UTF8ToString(nom).toLowerCase() + ".wav");
+        var p = a.play(); if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
 });
 EM_JS(void, web_parle, (const char *t, const char *voix), {
     if (!window.speechSynthesis) return;
@@ -133,6 +152,92 @@ static void parle(const char *t, const char *voix, const char *genre)
     web_parle(t ? t : "", voix);
 }
 
+
+/* ---- les boucles de jeu : rendre la main ----
+ *
+ * La page tient l'état du monde dans Module.hcEtat (index.html) : touches
+ * tenues, bouton et position de la souris, clic en attente, Cmd-. demandé.
+ * Le noyau le lit par global_get ; ce sont les mêmes mots et les mêmes codes
+ * que HCview.m (« the keysDown » : charToNum du caractère en minuscule, et
+ * les codes X11 de LiveCode pour les flèches, Retour, Échap…). */
+EM_JS(char *, web_etat, (const char *nom), {
+    var e = Module.hcEtat; if (!e) return 0;
+    var n = UTF8ToString(nom).toLowerCase(), r = null;
+    if (n === "keysdown") r = Array.from(e.tenues).sort(function (a, b) { return a - b; }).join(",");
+    else if (n === "mouse") r = e.bouton ? "down" : "up";
+    else if (n === "mouseloc") r = e.x + "," + e.y;
+    else if (n === "mouseh") r = String(e.x);
+    else if (n === "mousev") r = String(e.y);
+    else if (n === "shiftkey") r = e.maj ? "down" : "up";
+    else if (n === "optionkey") r = e.option ? "down" : "up";
+    else if (n === "commandkey" || n === "cmdkey") r = e.cmd ? "down" : "up";
+    if (r === null) return 0;
+    return stringToNewUTF8(r);
+});
+/* Le clic arrivé pendant le script : 1 s'il y en a un, et où. Lu une fois. */
+EM_JS(int, web_prend_clic, (int *xy), {
+    var e = Module.hcEtat; if (!e || !e.clic) return 0;
+    HEAP32[xy >> 2] = e.clic[0]; HEAP32[(xy >> 2) + 1] = e.clic[1];
+    e.clic = null;
+    return 1;
+});
+EM_JS(int, web_stop_demande, (void), {
+    var e = Module.hcEtat; if (!e || !e.stop) return 0;
+    e.stop = false; return 1;
+});
+/* Redessiner la carte, puis attendre l'image suivante de l'écran. */
+EM_ASYNC_JS(void, web_image, (const char *json), {
+    if (Module.hcDessine) Module.hcDessine(UTF8ToString(json));
+    await new Promise(function (r) { requestAnimationFrame(function () { r(); }); });
+});
+/* Rien à montrer : souffler un instant, le temps que la page traite ses
+ * événements. Un MessageChannel plutôt que setTimeout(0), que les
+ * navigateurs étirent à quatre millisecondes. */
+EM_ASYNC_JS(void, web_souffle, (void), {
+    await new Promise(function (r) {
+        var c = new MessageChannel(); c.port1.onmessage = function () { r(); };
+        c.port2.postMessage(0);
+    });
+});
+
+static int clic_x, clic_y, clic_eu;
+static char glob[512];
+
+const char *hc_web_carte(void);
+
+static const char *monde(const char *nom)
+{
+    if (!nom) return NULL;
+    if (strcasecmp(nom, "mouseClick") == 0) {
+        int xy[2];
+        if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
+        int eu = clic_eu;
+        clic_eu = 0;
+        return eu ? "true" : "false";
+    }
+    if (strcasecmp(nom, "clickLoc") == 0) {
+        snprintf(glob, sizeof glob, "%d,%d", clic_x, clic_y); return glob;
+    }
+    if (strcasecmp(nom, "clickH") == 0) { snprintf(glob, sizeof glob, "%d", clic_x); return glob; }
+    if (strcasecmp(nom, "clickV") == 0) { snprintf(glob, sizeof glob, "%d", clic_y); return glob; }
+    char *r = web_etat(nom);
+    if (!r) return NULL;
+    snprintf(glob, sizeof glob, "%s", r);
+    free(r);
+    return glob;
+}
+
+static void souffle(void)
+{
+    if (web_stop_demande()) hc_interrompre();
+    /* Le clic arrivé pendant le script est pris ici, pour que clickLoc le
+     * garde même si le script ne demande the mouseClick que plus tard. */
+    int xy[2];
+    if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
+    if (hc_take_visual_dirty()) web_image(hc_web_carte());
+    else web_souffle();
+}
+
 /* ---- ouvrir une pile ---- */
 static Object *pile;
 
@@ -147,6 +252,8 @@ int hc_web_ouvre(const char *chemin)
         h.answer = repond;
         h.play_sound = joue;
         h.parle = parle;
+        h.idle = souffle;
+        h.global_get = monde;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
         pret = 1;
@@ -270,6 +377,8 @@ void hc_web_clic(int x, int y)
         for (int i = c->bg->nparts - 1; i >= 0 && !cible; i--)
             if (dedans(c->bg->parts[i], x, y)) cible = c->bg->parts[i];
     if (!cible) cible = c;
+    clic_x = x;
+    clic_y = y;
     hc_send(cible, "mouseDown");
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
@@ -306,4 +415,15 @@ int hc_web_touche(const char *message, const char *param)
     Object *c = hc_current_card();
     if (!c || !message || !*message) return 0;
     return hc_send_arg(c, message, param && *param ? param : NULL);
+}
+
+/* ---- idle, quand rien ne tourne ----
+ * Comme l'appli Mac (HCview.m), la page l'envoie à la carte une dizaine de
+ * fois par seconde. Rend 1 si quelque chose de visible a changé. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_idle(void)
+{
+    Object *c = hc_current_card();
+    if (c && !hc_is_running()) hc_send(c, "idle");
+    return hc_take_visual_dirty();
 }
