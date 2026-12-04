@@ -1749,8 +1749,9 @@ Object *cocoa_open_stack(const char *nom) {
     if (!st) return NULL;
 
     /* Une FENÊTRE de plus, et non un remplacement : c'est tout l'objet du
-     * multi-piles. L'ancienne reste ouverte derrière, avec son contenu. */
-    [HCDocument documentWithStack:st path:chemin];
+     * multi-piles. L'ancienne reste ouverte derrière, avec son contenu. Le
+     * noyau suit : openBackground et openCard viendront de lui. */
+    [HCDocument documentPourLeNoyau:st path:chemin];
     return st;
 }
 
@@ -1789,9 +1790,9 @@ void cocoa_stack_changed(Object *stack) {
     for (NSUInteger i = 0; i < [gPilesEnUsage count]; i++) {
         if ([gPilesEnUsage[i] pointerValue] != stack) continue;
         [gPilesEnUsage removeObjectAtIndex:i];
-        [HCDocument documentWithStack:stack
-                                 path:(stack->path && stack->path[0])
-                                      ? hcv_texte(stack->path) : nil];
+        [HCDocument documentPourLeNoyau:stack
+                                   path:(stack->path && stack->path[0])
+                                        ? hcv_texte(stack->path) : nil];
         return;
     }
 }

@@ -78,6 +78,12 @@
  * qu'une. */
 + (HCDocument *)documentWithStack:(Object *)stack path:(NSString *)path;
 
+/* La même chose pour une pile où le NOYAU se rend (« go to stack "X" ») :
+ * sa fenêtre reçoit openStack, mais ni openBackground ni openCard, que le
+ * noyau envoie lui-même en posant la carte (change_de_carte). Sans quoi ils
+ * partiraient deux fois. Voir envoiePile:. */
++ (HCDocument *)documentPourLeNoyau:(Object *)stack path:(NSString *)path;
+
 /* Enregistrer le document là où il vit, ou, s'il n'a jamais été enregistré,
  * là où l'utilisatrice le dit. Rend YES si c'est écrit. Défini dans
  * AppDelegate.m, à côté de « Save a Copy… », dont il partage l'écriture. */

@@ -28,6 +28,10 @@ static HCDocument *gCurrentDoc = nil;
  * qu'on lui avait épargné. Faible : elle a pu être fermée entre-temps. */
 static __weak HCDocument *gPileQuittee = nil;
 
+/* Vrai pendant documentPourLeNoyau: : le noyau enverra lui-même
+ * openBackground et openCard (voir envoiePile:). */
+static BOOL gLeNoyauSuit = NO;
+
 @implementation HCDocument
 
 + (NSArray<HCDocument *> *)allDocuments {
@@ -124,6 +128,14 @@ static __weak HCDocument *gPileQuittee = nil;
     for (HCDocument *d in [self allDocuments])
         if (d.stack == stack) return d;
     return nil;
+}
+
++ (HCDocument *)documentPourLeNoyau:(Object *)stack path:(NSString *)path {
+    BOOL avant = gLeNoyauSuit;
+    gLeNoyauSuit = YES;
+    HCDocument *d = [HCDocument documentWithStack:stack path:path];
+    gLeNoyauSuit = avant;
+    return d;
 }
 
 + (HCDocument *)documentWithStack:(Object *)stack path:(NSString *)path {
@@ -287,7 +299,45 @@ static __weak HCDocument *gPileQuittee = nil;
 
     Object *cur = hc_current_card();
     if (!cur || cur->owner != pile) hc_set_current_card(premiere);
+
+    /* UNE PILE QUI S'OUVRE OU SE FERME DANS SA FENÊTRE, C'EST TROIS MESSAGES.
+     *
+     * MESURÉ DANS HYPERCARD 2.4.1 sous Basilisk II (System 7.5.3), le 3
+     * décembre 2026, avec une pile sonde (docs/mesures/ouverture_fermeture.txt) :
+     * par File ▸ Open Stack… dans la même fenêtre ou dans une nouvelle, par
+     * « go to stack », au lancement, une pile reçoit openStack,
+     * openBackground, openCard ; quittée ou fermée par sa case, closeCard,
+     * closeBackground, closeStack. Tous dans le même tick, tous à la carte.
+     * Relevé DANS HC le même jour : openStack seul, closeStack seul.
+     *
+     * Ici, parce que c'est par ici que passent tous les openStack et
+     * closeStack d'une fenêtre : documentWithStack:, les deux sites de la
+     * fenêtre vierge (loadStackAtPath:, installStack:), windowWillClose:.
+     * Sauf quand le noyau suit (documentPourLeNoyau:) : un go envoie déjà
+     * openBackground et openCard en posant la carte. */
+    BOOL ouverture = strcmp(message, "openStack") == 0 && !gLeNoyauSuit;
+    BOOL fermeture = strcmp(message, "closeStack") == 0;
+    if (fermeture) {
+        [self envoieACarte:"closeCard"];
+        [self envoieACarte:"closeBackground"];
+        if (self.stack != pile) return;
+    }
     hc_send(premiere, message);
+    if (ouverture) {
+        [self envoieACarte:"openBackground"];
+        [self envoieACarte:"openCard"];
+    }
+}
+
+/* Un message de carte à la carte courante de CETTE pile, et seulement si elle
+ * l'est encore : un gestionnaire peut être allé ailleurs entre deux. Ce que
+ * fait HyperCard dans ce cas : NON MESURÉ. */
+- (void)envoieACarte:(const char *)message
+{
+    Object *pile = self.stack;
+    Object *carte = hc_current_card();
+    if (!pile || !carte || carte->owner != pile) return;
+    hc_send(carte, message);
 }
 
 /* La fenêtre passe au premier plan : ce document devient l'actif.
