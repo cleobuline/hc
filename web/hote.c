@@ -48,6 +48,8 @@
 #include <stdint.h>
 #include <zlib.h>
 #include "wasm_export.h"
+/* Les transformations du menu Paint, celles de l'appli Mac, en C pur. */
+#include "hc_pixels.h"
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -337,7 +339,7 @@ static Reglage reglages[] = {
     { "textStyle", "plain" }, { "textAlign", "left" },
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
-    { "multiSpace", "1" }, { "transparent", "true" },
+    { "multiSpace", "1" }, { "transparent", "false" },
 };
 #define NB_REGLAGES (int)(sizeof reglages / sizeof *reglages)
 
@@ -421,6 +423,10 @@ static int toile_connue(Object *l)
     return 0;
 }
 
+/* Un APERÇU : la forme qu'on étire à la souris, dessinée sur le calque
+ * d'aperçu de la page et non sur la toile. */
+static int apercu;
+
 static void peint(const char *op, int x1, int y1, int x2, int y2,
                   const char *mods, const char *texte)
 {
@@ -460,6 +466,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoute_json(&geste, texte ? texte : "");
     ajoute_rgba(&geste, "fore", val("foreColor"), 0);
     ajoute_rgba(&geste, "back", val("backColor"), 1);
+    if (apercu) ajoute(&geste, ",\"preview\":1");
     ajoute(&geste, "}");
     web_peint(geste.s);
 }
@@ -499,6 +506,7 @@ static void glisse(int x1, int y1, int x2, int y2, const char *mods)
     if (!strcmp(val("tool"), "select")) {
         sel_x1 = x1; sel_y1 = y1; sel_x2 = x2; sel_y2 = y2;
         sel_active = 1;
+        peint("select", x1, y1, x2, y2, NULL, NULL);   /* les fourmis */
         return;
     }
     peint("drag", x1, y1, x2, y2, mods, NULL);
@@ -717,6 +725,80 @@ EM_JS(void, web_article, (const char *item), {
 static int version_menus = 1;
 static void menus_change(void) { version_menus++; }
 
+/* LES TRANSFORMATIONS DU MENU PAINT, comme paintOpTag: dans HCview.m :
+ * Fill, Invert, Darken, Lighten, Trace Edges, Rotate, Flip, sur la
+ * sélection — sans sélection, rien (l'appli Mac bipe). Les pixels de la
+ * toile descendent dans un tampon, hc_pixels.h les travaille, et ils
+ * remontent. La toile du navigateur est en RVBA non prémultiplié, le modèle
+ * même de hc_pixels.h. */
+EM_JS(int, web_pixels, (int cle, unsigned char *tampon, int w, int h, int ecris), {
+    return Module.hcPixels ? Module.hcPixels(cle, tampon, w, h, ecris) : 0;
+});
+EM_JS(void, web_motif, (int i, unsigned char *huit), {
+    if (Module.hcMotif) Module.hcMotif(i, huit);
+});
+
+static int transforme(const char *item)
+{
+    static const char *const OPS[] = {
+        "Fill", "Invert", "Darken", "Lighten", "Trace Edges",
+        "Rotate Left", "Rotate Right", "Flip Vertical", "Flip Horizontal",
+    };
+    int op = -1;
+    for (int i = 0; i < (int)(sizeof OPS / sizeof *OPS); i++)
+        if (!strcasecmp(item, OPS[i])) op = i;
+    if (op < 0) return 0;
+    if (!sel_active) return 1;
+    Object *l = couche();
+    Object *c = hc_current_card();
+    Object *st = c ? c->owner : NULL;
+    if (!l) return 1;
+    int W = st && st->w > 0 ? st->w : 512, H = st && st->h > 0 ? st->h : 342;
+    peint("toile", 0, 0, 0, 0, NULL, NULL);      /* la toile existe, au besoin */
+    unsigned char *px = malloc((size_t)W * H * 4);
+    if (!px) return 1;
+    if (!web_pixels((int)(intptr_t)l, px, W, H, 0)) { free(px); return 1; }
+    int x0 = sel_x1 < sel_x2 ? sel_x1 : sel_x2, x1 = sel_x1 < sel_x2 ? sel_x2 : sel_x1;
+    int y0 = sel_y1 < sel_y2 ? sel_y1 : sel_y2, y1 = sel_y1 < sel_y2 ? sel_y2 : sel_y1;
+    int a = 255;
+    int fond = hc_color_from_name_alpha(val("backColor"), &a);
+    if (fond == HC_COLOR_INHERIT) fond = 0xffffff;
+    hcp_fond_pose(!vrai("transparent"), (unsigned char)(fond >> 16),
+                  (unsigned char)(fond >> 8), (unsigned char)fond);
+    long bpr = (long)W * 4;
+    switch (op) {
+    case 0: {
+        unsigned char motif[8];
+        int ia = 255;
+        int encre = hc_color_from_name_alpha(val("foreColor"), &ia);
+        if (encre == HC_COLOR_INHERIT) encre = 0;
+        web_motif(entier("pattern", 1, 38) - 1, motif);
+        hcp_remplit(px, bpr, 4, W, H, x0, y0, x1, y1, NULL, 0, motif,
+                    (unsigned char)(encre >> 16), (unsigned char)(encre >> 8),
+                    (unsigned char)encre, ia, (unsigned char)(fond >> 16),
+                    (unsigned char)(fond >> 8), (unsigned char)fond,
+                    vrai("transparent"));
+        break;
+    }
+    case 1: hcp_invert(px, bpr, 4, W, H, x0, y0, x1, y1, NULL, 0); break;
+    case 2: hcp_darken(px, bpr, 4, W, H, x0, y0, x1, y1, NULL, 0); break;
+    case 3: hcp_lighten(px, bpr, 4, W, H, x0, y0, x1, y1, NULL, 0); break;
+    case 4: hcp_trace_edges(px, bpr, 4, W, H, x0, y0, x1, y1, NULL, 0); break;
+    case 5: case 6: {
+        /* La sélection tourne avec l'image, ses côtés échangés. */
+        hcp_rotate(px, bpr, 4, W, H, x0, y0, x1, y1, op == 6 ? +1 : -1,
+                   &sel_x1, &sel_y1, &sel_x2, &sel_y2);
+        break;
+    }
+    case 7: hcp_flip(px, bpr, 4, W, H, x0, y0, x1, y1, 0); break;
+    case 8: hcp_flip(px, bpr, 4, W, H, x0, y0, x1, y1, 1); break;
+    }
+    web_pixels((int)(intptr_t)l, px, W, H, 1);
+    free(px);
+    if (op == 5 || op == 6) peint("select", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
+    return 1;
+}
+
 /* Ce que le noyau rend à l'hôte. Find… et Message ouvrent la boîte de
  * message, comme dans HyperCard ; le reste n'existe pas encore ici, et le
  * journal le dit, en anglais comme tout ce que HC affiche. */
@@ -735,6 +817,7 @@ static void article_hote(const char *item)
         sel_x2 = st && st->w > 0 ? st->w : 512;
         sel_y2 = st && st->h > 0 ? st->h : 342;
         sel_active = 1;
+        peint("select", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
         return;
     }
     if (!strcasecmp(item, "Clear Picture") || !strcasecmp(item, "Clear")) {
@@ -753,6 +836,7 @@ static void article_hote(const char *item)
                  "%s", strcasecmp(item, "Opaque") ? "true" : "false");
         return;
     }
+    if (transforme(item)) return;
     /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
      * Ce n'est pas un manque d'HC-Web. Ce que fait HyperCard d'un article
      * de script sans gestionnaire : NON MESURÉ. */
@@ -762,6 +846,65 @@ static void article_hote(const char *item)
     ajoute(&journal, "This menu item is not available in HC-Web yet: ");
     ajoute(&journal, item);
     ajoute(&journal, "\n");
+}
+
+/* ---- LA SOURIS ET LA PALETTE : peindre à la main ----
+ *
+ * La page traduit la souris (ou le doigt) en gestes, les mêmes que ceux des
+ * scripts : « drag » d'un point à l'autre — un bout de trait au crayon, la
+ * forme entière au lâcher —, « click » et « twice » pour le seau, le texte
+ * et les sommets du polygone. « preview » dessine la forme qu'on étire, sur
+ * le calque d'aperçu. Rend 1 si une toile vient de naître : la page doit
+ * alors refaire la carte pour la poser. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mods)
+{
+    if (!op || !hc_current_card()) return 0;
+    if (!strcmp(op, "drag")) glisse(x1, y1, x2, y2, mods);
+    else if (!strcmp(op, "click")) clique(x1, y1, mods);
+    else if (!strcmp(op, "twice")) double_clique(x1, y1, mods);
+    else if (!strcmp(op, "preview")) {
+        apercu = 1;
+        peint("preview", x1, y1, x2, y2, mods, NULL);
+        apercu = 0;
+    }
+    int r = peint_change;
+    peint_change = 0;
+    return r;
+}
+
+/* Un caractère tapé à l'outil texte. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_tape(const char *texte) { tape(texte, ""); }
+
+/* La palette : un outil, un réglage (pattern, lineSize, filled, transparent,
+ * foreColor, backColor…). Les mêmes portes que « choose » et « set ». */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_outil(const char *nom) { choisis(nom); }
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_reglage(const char *nom, const char *v) { pose_reglage(nom, v); }
+
+/* Les réglages, pour que la palette montre ce qu'un script a choisi. */
+static Tampon reglages_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_reglages(void)
+{
+    Tampon *t = &reglages_json;
+    t->n = 0;
+    if (t->s) t->s[0] = 0;
+    ajoute(t, "{\"tool\":");
+    ajoute_json(t, val("tool"));
+    ajoutef(t, ",\"pattern\":%d", entier("pattern", 1, 38));
+    ajoutef(t, ",\"lineSize\":%d", entier("lineSize", 1, 8));
+    ajoutef(t, ",\"filled\":%d", vrai("filled"));
+    ajoutef(t, ",\"centered\":%d", vrai("centered"));
+    ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
+    ajoutef(t, ",\"selection\":%d", sel_active);
+    ajoute_rgba(t, "fore", val("foreColor"), 0);
+    ajoute_rgba(t, "back", val("backColor"), 1);
+    ajoute(t, "}");
+    return t->s;
 }
 
 EMSCRIPTEN_KEEPALIVE
