@@ -46,6 +46,7 @@
 #include <strings.h>
 #include <stdint.h>
 #include <zlib.h>
+#include "wasm_export.h"
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -159,6 +160,24 @@ static void parle(const char *t, const char *voix, const char *genre)
     web_parle(t ? t : "", voix);
 }
 
+
+/* ---- les XCMD : pas encore dans le navigateur ----
+ *
+ * Les modules (les XCMD et XFCN refaits en WebAssembly) passent sur Mac par
+ * WAMR, qui n'est pas compilé ici (construit.sh). Ses fonctions restaient
+ * sans définition : la première pile qui appelait un module — demo.stack,
+ * vu DANS HC-WEB par l'utilisatrice le 4 décembre — faisait tomber toute la
+ * page (« missing function: wasm_runtime_full_init »). Son démarrage répond
+ * maintenant « impossible » : hc_wasm.c refuse alors le module comme sur un
+ * Mac où WAMR n'aurait pas démarré, par une erreur de script, et la pile
+ * continue. Toutes les autres fonctions de WAMR demandent un module chargé,
+ * ce qui ne peut plus arriver. Le jour où les modules viendront, c'est le
+ * WebAssembly du navigateur qui les fera tourner. */
+bool wasm_runtime_full_init(RuntimeInitArgs *init)
+{
+    (void)init;
+    return false;
+}
 
 /* ---- le dessin d'une couche : PNG ou HCP1 ----
  *
