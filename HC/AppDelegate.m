@@ -142,6 +142,31 @@ static void dossier_travail_restaure(void)
     if (perime) dossier_travail_retient(url);
 }
 static BOOL gLancee = NO;      /* vrai une fois applicationDidFinishLaunching passé */
+
+/* AU LANCEMENT, startUp AVANT openStack, COMME HYPERCARD.
+ *
+ * MESURÉ DANS HYPERCARD 2.4.1 sous Basilisk II (System 7.5.3), le 1er
+ * décembre 2026, avec une pile sonde lancée d'un double-clic dans le Finder,
+ * trois fois : startUp (à la carte de la pile lancée, qui le passe à Home),
+ * puis openStack, openBackground, openCard ; ni resume ni resumeStack
+ * (docs/mesures/lancement.txt). Relevé DANS HC le 2 décembre : openStack,
+ * startUp, resume.
+ *
+ * La pile posée dans la fenêtre vierge pendant le lancement
+ * (loadStackAtPath:, installStack:) ne reçoit donc pas openStack tout de
+ * suite : elle est retenue ici, et applicationDidFinishLaunching: le lui
+ * envoie juste après startUp. Hors du lancement, rien ne change. */
+static HCDocument *gOpenStackRetenu = nil;
+
+static void envoie_openStack(HCDocument *d, Object *st) {
+    if (!gLancee) gOpenStackRetenu = d;      /* après startUp, plus bas */
+    else          [d envoiePile:"openStack"];
+    /* L'empreinte APRÈS openStack, comme dans documentWithStack: ; retenu,
+     * elle se reprend une seconde fois quand il part. */
+    hcv_pile_peinte_oublie(st);
+    d.empreinte = hc_empreinte(st);
+}
+
 /* Tous les articles de la barre de menus, sous-menus compris. Récursif parce
  * qu'un raccourci peut se cacher à deux niveaux — Format ▸ Font ▸ Bold. */
 static void hc_menus_parcourir(NSMenu *m, void (^bloc)(NSMenuItem *))
@@ -1145,30 +1170,41 @@ static NSMenu *gRecentMenu = nil;
      * Ici et pas plus haut : le gestionnaire est du script, il peut vouloir
      * ouvrir une pile, poser des menus, aller à une carte. Rien de cela n'a
      * de sens tant que les menus ne sont pas construits et la fenêtre pas à
-     * l'écran. gLancee vient d'être posé, donc suspend/resume peuvent partir
-     * après lui — et jamais avant, ce qui aurait donné un « resume » comme
-     * premier message de la séance. */
+     * l'écran. gLancee vient d'être posé : c'est lui qui dit à
+     * envoie_openStack que le lancement est fini. */
     hc_env_message("startUp");
-}
-/* suspend et resume : l'application passe à l'arrière-plan, puis revient.
- *
- * Dans HyperCard, c'était le départ vers une AUTRE application et le retour ;
- * sous macOS c'est le même événement, le changement d'application actif.
- *
- * gLancee garde le premier resume : didBecomeActive: part au lancement, avant
- * même que les menus existent, et une pile aurait reçu « resume » comme tout
- * premier message de la séance — avant startUp, avant openStack. On ne revient
- * pas d'un endroit où l'on n'est jamais allé. */
-- (void)applicationDidResignActive:(NSNotification *)note {
-    (void)note;
-    if (gLancee) hc_env_message("suspend");
-}
 
-- (void)applicationDidBecomeActive:(NSNotification *)note {
-    (void)note;
-    if (gLancee) hc_env_message("resume");
+    /* Puis openStack, à la pile posée pendant le lancement : voir
+     * envoie_openStack. Sauf si le gestionnaire de startUp l'a fermée ou
+     * remplacée. */
+    HCDocument *retenu = gOpenStackRetenu;
+    gOpenStackRetenu = nil;
+    if (retenu && retenu.stack && !retenu.enFermeture) {
+        Object *st = retenu.stack;
+        [retenu envoiePile:"openStack"];
+        if (retenu.stack == st) {
+            hcv_pile_peinte_oublie(st);
+            retenu.empreinte = hc_empreinte(st);
+        }
+    }
 }
-
+/* NI suspend NI resume AU CHANGEMENT D'APPLICATION, COMME HYPERCARD.
+ *
+ * HC les envoyait ici, dans applicationDidResignActive: et
+ * applicationDidBecomeActive:, à chaque départ vers une autre application et
+ * à chaque retour — et resume aussi juste après startUp, didBecomeActive:
+ * arrivant après applicationDidFinishLaunching:. Relevé DANS HC le 2
+ * décembre, lancé avec une pile sonde : openStack, startUp, resume.
+ *
+ * MESURÉ DANS HYPERCARD 2.4.1 sous Basilisk II (System 7.5.3), le 1er
+ * décembre : ni au lancement ni en passant au Finder et en revenant (quatre
+ * fois, journal vide), HyperCard n'envoie suspend ou resume
+ * (docs/mesures/lancement.txt, docs/mesures/suspendstack.txt). Les deux
+ * méthodes sont donc retirées.
+ *
+ * NON MESURÉ : la référence HyperTalk les décrit quand HyperCard lance
+ * lui-même une autre application (« open "app" ») ; HC n'a pas cette
+ * commande. */
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)sender hasVisibleWindows:(BOOL)flag {
     if (!flag) [self.window makeKeyAndOrderFront:nil];
     return YES;
@@ -1599,12 +1635,10 @@ BOOL hc_enregistre_document(HCDocument *doc)
         [actif.window makeKeyAndOrderFront:nil];
         [actif.view setNeedsDisplay:YES];
         /* openStack : le site jumeau de l'ouverture d'un fichier, voir
-         * là-bas (loadStackAtPath:). L'empreinte APRÈS, comme dans
-         * documentWithStack:. */
+         * là-bas (loadStackAtPath:). Au lancement, après startUp : voir
+         * envoie_openStack. */
         actif.dejaVue = [actif.window isMainWindow];
-        [actif envoiePile:"openStack"];
-        hcv_pile_peinte_oublie(st);
-        actif.empreinte = hc_empreinte(st);
+        envoie_openStack(actif, st);
     } else {
         hc_set_current_card(first);
         [HCDocument documentWithStack:st path:nil];
@@ -2125,18 +2159,17 @@ void cocoa_stack_changed(Object *stack) {
          * aucune notification ne viendra le poser. Le site jumeau est dans
          * installStack: (une pile d'Apple importée, New Stack).
          *
-         * NON MESURÉ, ni dans HyperCard ni ici : l'ordre de startUp et
-         * d'openStack au lancement. Patrick le mesurera sous Basilisk II. */
+         * Au lancement, openStack part APRÈS startUp, comme dans HyperCard :
+         * voir envoie_openStack. */
         actif.dejaVue = [actif.window isMainWindow];
-        [actif envoiePile:"openStack"];
-        /* LA PILE CHANGE DE FENÊTRE : SON EMPREINTE AUSSI. Sans ces deux
-         * lignes, la pile ouverte dans la fenêtre vierge du lancement — Home,
-         * le plus souvent — gardait l'empreinte de la pile « Untitled » qu'elle
-         * remplace, et « Save changes? » se posait à sa fermeture sans qu'on
-         * y ait touché. Rapporté DANS HC (l'application) par l'utilisatrice le
-         * 27 novembre. Le site jumeau est dans installStack:. */
-        hcv_pile_peinte_oublie(loaded);
-        actif.empreinte = hc_empreinte(loaded);
+        /* LA PILE CHANGE DE FENÊTRE : SON EMPREINTE AUSSI, que reprend
+         * envoie_openStack. Sans elle, la pile ouverte dans la fenêtre vierge
+         * du lancement — Home, le plus souvent — gardait l'empreinte de la
+         * pile « Untitled » qu'elle remplace, et « Save changes? » se posait
+         * à sa fermeture sans qu'on y ait touché. Rapporté DANS HC
+         * (l'application) par l'utilisatrice le 27 novembre. Le site jumeau
+         * est dans installStack:. */
+        envoie_openStack(actif, loaded);
     } else {
         Object *first = NULL;
         for (int i = 0; i < loaded->nparts; i++)

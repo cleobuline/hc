@@ -1,0 +1,108 @@
+MESURE — LE LANCEMENT : startUp D'ABORD ; NI suspend NI resume
+=============================================================
+
+Le 1er décembre 2026 dans HyperCard, les 2 et 3 décembre dans HC.
+
+DANS HYPERCARD 2.4.1, SOUS BASILISK II
+--------------------------------------
+
+the long version « 02418000 », the systemVersion « 7.53 », userLevel 5.
+
+Une pile « Sonde » d'une carte (card id 3055) dont le script de pile consigne
+dans une globale, avec the ticks, la carte, la pile et the target : startUp,
+openStack, openBackground, openCard, resume, suspend, resumeStack,
+suspendStack, closeCard, closeStack, chacun suivi de pass. Pour savoir où va
+startUp, le gestionnaire startUp de Home a reçu, le temps de la mesure, une
+ligne qui consigne « startUp (Home) » ; son script a été remis ensuite et
+vérifié identique à une copie prise avant (384 lignes, 13793 caractères).
+
+1. HyperCard pas lancé, double-clic sur Sonde dans le Finder. Trois fois,
+   le même ordre aux ticks près :
+
+       61414 startUp | card: card id 3055 | stack: Sonde | target: card id 3055
+       61414 startUp (Home) card id 3055
+       61416 openStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       61416 openBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       61416 openCard | card: card id 3055 | stack: Sonde | target: card id 3055
+
+   (deuxième et troisième fois : 63226/63226/63228×3 et 63997/63997/63999×3.)
+
+2. Pour comparer : HyperCard lancé seul (Home), puis « go to stack » Sonde :
+
+       65371 startUp (Home) card "Welcome to..."
+       66414 openStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       66414 openBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       66414 openCard | card: card id 3055 | stack: Sonde | target: card id 3055
+
+MESURÉ :
+
+    startUp part EN PREMIER, à la carte de la pile lancée (this stack est
+      déjà Sonde), et passe jusqu'à Home.
+    Puis openStack, openBackground, openCard, deux ticks plus tard : les
+      mêmes trois que pour une pile ouverte dans HyperCard déjà lancé.
+    Ni resume ni resumeStack au lancement.
+
+DANS HC, AVANT LA CORRECTION (main, b29d62d)
+--------------------------------------------
+
+Une pile sonde au format de HC, qui consigne dans un fichier startUp,
+openStack, openBackground, openCard, closeCard, closeBackground, closeStack,
+suspendStack, resumeStack, suspend et resume. Deux fois, le même résultat :
+
+    lancé avec la pile (open -a HC sonde)    openStack, startUp, resume
+    ouverte dans HC déjà lancé               openStack
+
+Trois écarts : startUp après openStack ; resume au lancement ; ni
+openBackground ni openCard à l'ouverture d'une pile (HC ne les envoie qu'en
+passant d'une carte à l'autre).
+
+D'où venait resume : applicationDidBecomeActive: arrive APRÈS
+applicationDidFinishLaunching:, gLancee déjà posé ; le garde ne le retenait
+donc pas. Et ce même avis envoyait resume à chaque retour d'une autre
+application, applicationDidResignActive: suspend à chaque départ, alors
+qu'HyperCard 2.4.1 n'envoie ni l'un ni l'autre en passant au Finder
+(docs/mesures/suspendstack.txt, quatre fois, journal vide).
+
+LA CORRECTION (les deux premiers écarts)
+----------------------------------------
+
+Au lancement, la pile posée dans la fenêtre vierge (loadStackAtPath:,
+installStack:) est retenue ; applicationDidFinishLaunching: lui envoie
+openStack juste après startUp. Hors du lancement, openStack part comme avant.
+
+applicationDidResignActive: et applicationDidBecomeActive:, qui n'envoyaient
+que suspend et resume, sont retirés : plus de resume au lancement, ni de
+suspend et resume au changement d'application.
+
+Vérifié dans HC (main 537c93c, avec #249), même sonde :
+
+    lancé avec la pile, deux fois            startUp, openStack
+    Finder et retour ensuite, trois fois     rien
+    lancé seul, une Home sonde à côté         startUp, openStack (de Home)
+      de l'application
+    ouverte dans HC déjà lancé               openStack
+    lancé avec une pile d'Apple              s'ouvre, sans dialogue
+      (Palette Magic 2.1, par installStack:)
+    quitter après un lancement avec la pile  pas de « Save changes? »
+
+Et les dix cas de docs/mesures/suspendstack.txt, rejoués : inchangés
+(suspendStack et resumeStack d'une fenêtre à l'autre ; au changement
+d'application, plus aucun message de pile).
+
+NON MESURÉ
+----------
+
+    openBackground et openCard à l'ouverture d'une pile : l'écart demeure,
+      laissé à la décision de la mainteneuse (il touche toute ouverture de
+      pile, pas seulement le lancement).
+    Dans HyperCard, l'ordre pour Home lancé seul : la sonde de Home ne
+      consignait que startUp. HC suit le même ordre que pour une pile lancée.
+    Un gestionnaire de startUp qui ouvre une autre pile ou va ailleurs : dans
+      HC, openStack part ensuite à la pile du lancement, si sa fenêtre est
+      encore ouverte ; dans HyperCard, non mesuré.
+    L'ordre des messages pour une pile d'Apple importée au lancement : elle
+      s'ouvre, mais la sonde n'existait pas à ce format.
+    suspend et resume quand HyperCard lance lui-même une autre application
+      (« open "app" »), le cas que décrit la référence HyperTalk. HC n'a pas
+      cette commande ; il n'envoie donc plus jamais suspend ni resume.
+    D'autres versions de System ou de HyperCard.
