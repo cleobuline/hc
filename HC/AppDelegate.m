@@ -2394,6 +2394,12 @@ static NSString *const HC_URL_COMMENTAIRES = @"https://hc.labynet.fr/commentaire
     ajoute(@"\n\n", texte);
 
     ajoute(@"\u00A9 2026 Patricia Benedetto \u00B7 co-author: Claude (Anthropic)\n", texte);
+    /* LES CONTRIBUTEURS \u2014 demand\u00E9 par l'utilisatrice le 3 d\u00E9cembre : Patrick
+     * Bores, premier contributeur (#221, #249), et Fr\u00E9d\u00E9ric Rinaldi, l'auteur
+     * de l'XFCN FullDrag (1990-1992), refait en WebAssembly
+     * (xcmd/exemples/fulldrag.c). */
+    ajoute(@"With contributions by Patrick Bores \u00B7 FullDrag XFCN by Fr\u00E9d\u00E9ric Rinaldi\n", texte);
+    ajoute(@"Avec les contributions de Patrick Bores \u00B7 XFCN FullDrag de Fr\u00E9d\u00E9ric Rinaldi\n", doux);
     ajoute(@"Free software, MIT licence \u00B7 Logiciel libre, licence MIT", doux);
 
     [NSApp orderFrontStandardAboutPanelWithOptions:@{
