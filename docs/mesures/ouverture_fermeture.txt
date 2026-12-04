@@ -1,0 +1,156 @@
+MESURE — OUVRIR ET FERMER UNE PILE : TROIS MESSAGES CHAQUE FOIS
+===============================================================
+
+Le 3 décembre 2026, dans HyperCard puis dans HC.
+
+DANS HYPERCARD 2.4.1, SOUS BASILISK II
+--------------------------------------
+
+the long version « 02418000 », the systemVersion « 7.53 », userLevel 5.
+
+La pile sonde « Sonde » de docs/mesures/suspendstack.txt (une carte, card
+id 3055), dont le script de pile consigne avec the ticks, la carte, la pile et
+the target : startUp, openStack, openBackground, openCard, resume, suspend,
+resumeStack, suspendStack, closeCard, closeStack, et, ajoutés ce jour,
+closeBackground et quit. Pour la mesure E, le gestionnaire qui consigne écrit
+aussi le journal dans un fichier du disque, qui survit à la sortie.
+
+A. File ▸ Open Stack…, dans la même fenêtre (depuis Home) :
+
+       1244318 openStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       1244318 openBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       1244318 openCard | card: card id 3055 | stack: Sonde | target: card id 3055
+
+B. Quitter la pile dans sa fenêtre (« go to stack "Home" »), puis revenir :
+
+       1245845 closeCard | card: card id 3055 | stack: Sonde | target: card id 3055
+       1245845 closeBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       1245845 closeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       1246119 openStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       1246119 openBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       1246119 openCard | card: card id 3055 | stack: Sonde | target: card id 3055
+
+C. File ▸ Open Stack…, « Open stack in new window » coché, Home restant
+   ouverte : les mêmes trois (1248027 ×3), pas de resumeStack.
+
+D. D'une fenêtre à l'autre (Home, Sonde), deux fois : suspendStack,
+   resumeStack, et rien d'autre — ni closeCard, ni closeBackground, ni
+   openBackground, ni openCard.
+
+E. Fermer la fenêtre de Sonde (sa case), Home restant ouverte :
+
+       1250898 closeCard | card: card id 3055 | stack: Sonde | target: card id 3055
+       1250898 closeBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       1250898 closeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+
+   Puis « go to stack "Sonde" in new window » : openStack, openBackground,
+   openCard (1251363 ×3).
+
+F. Fermer la fenêtre de devant (Home), Sonde derrière : Sonde reçoit
+   resumeStack.
+
+G. Quitter HyperCard (⌘Q), Sonde devant, Home derrière ; le journal relu
+   dans le fichier après relance :
+
+       1302365 closeCard | card: card id 3055 | stack: Sonde | target: card id 3055
+       1302365 closeBackground | card: card id 3055 | stack: Sonde | target: card id 3055
+       1302365 closeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+
+   Pas de suspendStack avant, et le gestionnaire « quit » de Sonde n'a rien
+   consigné.
+
+MESURÉ :
+
+    Ouvrir une pile, par tous les chemins essayés (File ▸ Open Stack… dans la
+      même fenêtre ou une nouvelle, go to stack, go to stack … in new window,
+      le lancement, mesuré le 1er décembre) : openStack,
+      openBackground, openCard, dans le même tick, chacun à la carte.
+    La quitter, la fermer, ou quitter HyperCard : closeCard,
+      closeBackground, closeStack, dans le même tick, chacun à la carte.
+    D'une fenêtre à l'autre : suspendStack et resumeStack seulement.
+
+DANS HC, AVANT LA CORRECTION (main, 537c93c)
+--------------------------------------------
+
+Trois piles sondes au format de HC, qui consignent dans un fichier les douze
+messages :
+
+    ouverte dans la fenêtre vierge     openStack
+    ouverte dans une nouvelle fenêtre  openStack (et suspendStack à l'autre)
+    d'une fenêtre à l'autre            suspendStack, resumeStack
+    fermée par sa case                 closeStack (et resumeStack à l'autre)
+    quitter, trois piles ouvertes      suspendStack à celle de devant, puis
+                                       closeStack à chacune
+
+LA CORRECTION
+-------------
+
+Dans envoiePile: (Hcdocument.m), par où passent tous les openStack et
+closeStack d'une fenêtre — documentWithStack:, les deux sites de la fenêtre
+vierge (loadStackAtPath:, installStack:), windowWillClose: :
+
+    openStack   suivi d'openBackground et d'openCard
+    closeStack  précédé de closeCard et de closeBackground
+
+openBackground, openCard, closeCard et closeBackground partent à la carte
+courante de la pile, et seulement si elle l'est encore : un gestionnaire
+peut être allé ailleurs entre deux.
+
+Sauf pour une pile où le noyau se rend (« go to stack "X" » : cocoa_open_stack,
+et la pile en usage de cocoa_stack_changed). Le noyau y envoie déjà
+openBackground et openCard en posant la carte (change_de_carte) ; ces deux
+sites passent donc par documentPourLeNoyau:, qui n'envoie qu'openStack.
+
+Vérifié dans HC, mêmes sondes :
+
+    ouverte dans la fenêtre vierge     openStack, openBackground, openCard
+    ouverte dans une nouvelle fenêtre  suspendStack à l'autre ; openStack,
+                                       openBackground, openCard
+    d'une fenêtre à l'autre            suspendStack, resumeStack (inchangé)
+    fermée par sa case                 closeCard, closeBackground, closeStack ;
+                                       resumeStack à l'autre
+    quitter, trois piles ouvertes      suspendStack à celle de devant ; puis
+                                       closeCard, closeBackground, closeStack
+                                       à chacune
+    une pile dont l'openStack fait     identique à main : rien de plus
+      « go to stack » vers une autre     n'est envoyé à la première une fois
+                                       qu'on l'a quittée
+    les dix cas de suspendstack.txt    inchangés
+    Palette Magic 2.1                  s'ouvre et se ferme sans dialogue
+
+Au lancement, sur main, l'ordre est openStack, openBackground, openCard,
+startUp, resume ; avec #252, qui envoie openStack après startUp, il devient
+celui d'HyperCard : startUp, openStack, openBackground, openCard.
+
+ÉCARTS RELEVÉS, NON CORRIGÉS ICI
+--------------------------------
+
+    « go to stack "X" » vers une pile qui n'est pas ouverte : dans HC (main
+      comme ici), la pile d'arrivée reçoit openStack, closeCard, openCard —
+      un closeCard qui ne lui revient pas, et pas d'openBackground. La
+      fenêtre neuve rend sa carte courante (setCurrent) avant que le noyau
+      pose la sienne, et change_de_carte prend alors l'arrivée pour la
+      carte quittée. La pile qu'on quitte ne reçoit rien. Dans HyperCard,
+      « go to stack "Home" in new window » ne donnait à la pile quittée que
+      suspendStack (docs/mesures/suspendstack.txt).
+
+    Quitter HC : la pile de devant reçoit suspendStack avant ses messages de
+      fermeture. HyperCard ne l'envoie pas (G ci-dessus).
+
+NON MESURÉ
+----------
+
+    Une pile qui s'ouvre sur une autre carte que la première, ou dont la
+      carte courante n'est pas la première quand on la ferme : la sonde n'a
+      qu'une carte. HC envoie closeCard et closeBackground à la carte
+      courante, et openStack, closeStack comme avant à la première.
+    Le message quit : le gestionnaire de Sonde ne l'a pas reçu ; à qui
+      HyperCard l'envoie, non mesuré.
+    New Stack et l'import d'une pile d'Apple (installStack:) : la pile
+      neuve reçoit maintenant openBackground et openCard après openStack, et
+      newStack ensuite ; l'ordre d'HyperCard pour New Stack n'est pas mesuré.
+    Un gestionnaire d'openStack ou d'openBackground qui ferme sa propre
+      fenêtre.
+    Si les messages d'ouverture partent avant ou après que la fenêtre est
+      dessinée.
+    D'autres versions de System ou de HyperCard.
