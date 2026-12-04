@@ -474,23 +474,35 @@
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
       if (g.op === 'preview') { apercuDessine(g); return; }
+      // LE TEXTE PEINT, comme commitText dans HCview.m : ce qu'on tape reste
+      // en attente, redessiné en entier à chaque lettre sur le dessin d'avant
+      // la frappe — un changement de style (menu Style, l'équivalent du menu
+      // Format de l'appli Mac) reprend donc TOUT le texte en cours, et non la
+      // seule suite. Il se fige au premier autre geste.
       if (g.op === 'type') {
-        if (!plume) return;
-        ctx.font = (/bold/i.test(g.textStyle) ? 'bold ' : '') + (/italic/i.test(g.textStyle) ? 'italic ' : '')
+        if (!plume || plume.layer !== g.layer) return;
+        plume.texte += g.text;
+        ctx.putImageData(plume.fond, 0, 0);
+        const st = g.textStyle || '';
+        ctx.font = (/bold/i.test(st) ? 'bold ' : '') + (/italic/i.test(st) ? 'italic ' : '')
                  + g.textSize + 'px ' + JSON.stringify(g.textFont) + ', Geneva, Verdana, sans-serif';
         ctx.fillStyle = rgba(g.fore); ctx.textBaseline = 'alphabetic';
-        for (const ch of g.text) {
-          if (ch === '\n' || ch === '\r') { plume.x = plume.x0; plume.y += Math.round(g.textSize * 1.25); continue; }
-          ctx.fillText(ch, plume.x, plume.y); plume.x += ctx.measureText(ch).width;
-        }
+        const pas = Math.round(g.textSize * 1.25);
+        plume.texte.split(/\r\n|\r|\n/).forEach((l, i) => {
+          const y = plume.y0 + g.textSize + i * pas;
+          ctx.fillText(l, plume.x0, y);
+          if (/underline/i.test(st) && l) ctx.fillRect(plume.x0, y + 2, ctx.measureText(l).width, 1);
+        });
         return;
       }
+      if (g.op !== 'twice' && g.op !== 'click') plume = null;   // un autre geste fige le texte
       if (g.op === 'clear') {
         selection = null; fourmis();
         ctx.clearRect(Math.min(g.x1, g.x2), Math.min(g.y1, g.y2), Math.abs(g.x2 - g.x1), Math.abs(g.y2 - g.y1));
         return;
       }
       const outil = g.tool;
+      if (outil !== 'text') plume = null;
       if (g.op === 'click' || g.op === 'twice') {
         if (outil === 'polygon') {
           sommets.push([g.x1, g.y1]);
@@ -502,7 +514,10 @@
           }
           return;
         }
-        if (outil === 'text') { plume = { x0: g.x1, x: g.x1, y: g.y1 + g.textSize }; return; }
+        if (outil === 'text') {
+          plume = { layer: g.layer, x0: g.x1, y0: g.y1, texte: '', fond: ctx.getImageData(0, 0, t.cv.width, t.cv.height) };
+          return;
+        }
         if (outil === 'bucket') { seau(t, g); return; }
       }
       // Un glissement, ou un clic qui pose un point.
