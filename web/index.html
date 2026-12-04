@@ -60,6 +60,34 @@
   #msg { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
          margin-top:8px; }
   p.note { max-width:560px; font-size:12px; }
+  /* LA PALETTE : les outils sur trois colonnes, comme le menu Tools
+     détaché d'HyperCard, puis l'épaisseur du trait, les 38 motifs de HC et
+     les couleurs. Une fenêtre qu'on déplace par sa barre de titre. */
+  #palette { position:fixed; left:16px; top:40px; z-index:15; width:112px; user-select:none;
+             touch-action:none; }
+  #palette[hidden] { display:none; }
+  #palette .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #palette .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                    background:var(--paper); cursor:default; padding:0; }
+  #palette .grille { display:grid; gap:0; }
+  #palette .outils { grid-template-columns:repeat(3, 1fr); border-bottom:1px solid var(--ink); }
+  #palette .outils button { height:30px; border:0; border-right:1px solid #ccc; border-bottom:1px solid #ccc;
+                            background:var(--paper); padding:0; display:flex; align-items:center;
+                            justify-content:center; color:var(--ink); }
+  #palette .outils button:disabled svg { opacity:.3; }
+  #palette .outils button.choisi { background:var(--ink); color:var(--paper); }
+  #palette .traits { grid-template-columns:repeat(6, 1fr); border-bottom:1px solid var(--ink); }
+  #palette .traits button { height:18px; border:0; background:var(--paper); padding:0 2px; display:flex;
+                            align-items:center; }
+  #palette .traits button span { display:block; width:100%; background:var(--ink); }
+  #palette .traits button.choisi { outline:2px solid var(--ink); outline-offset:-2px; background:#ddd; }
+  #palette .motifs { grid-template-columns:repeat(4, 1fr); border-bottom:1px solid var(--ink); }
+  #palette .motifs canvas { width:100%; height:16px; display:block; border-right:1px solid #888;
+                            border-bottom:1px solid #888; box-sizing:border-box; image-rendering:pixelated; }
+  #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
+  #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
+  #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+  #palette input[type=color] { width:34px; height:18px; padding:0; border:1px solid var(--ink); }
 </style>
 </head>
 <body>
@@ -67,6 +95,18 @@
   <div class="fenetre">
     <div class="titre"><span id="nom">Loading HC…</span></div>
     <div id="carte"></div>
+  </div>
+  <div id="palette" class="fenetre" hidden role="toolbar" aria-label="Tools">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close palette"></button><span>Tools</span></div>
+    <div class="grille outils"></div>
+    <div class="grille traits" title="Line size"></div>
+    <div class="grille motifs" title="Patterns"></div>
+    <div class="couleurs">
+      <label>Ink <input type="color" id="encre" value="#000000"></label>
+      <label>Back <input type="color" id="fond" value="#ffffff"></label>
+      <label><span>Filled</span><input type="checkbox" id="plein"></label>
+      <label><span>Transparent</span><input type="checkbox" id="transp"></label>
+    </div>
   </div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
@@ -382,9 +422,58 @@
       }
       t.ctx.putImageData(img, 0, 0);
     }
+    // LE CALQUE D'APERÇU, au-dessus de tout : la forme qu'on étire à la
+    // souris, et les fourmis de la sélection. Rien n'y est jamais gardé.
+    const apercu = document.createElement('canvas');
+    apercu.className = 'peinture'; apercu.id = 'apercu';
+    const actx = apercu.getContext('2d');
+    let selection = null, fourmiPas = 0;
+    function fourmis() {
+      actx.clearRect(0, 0, apercu.width, apercu.height);
+      if (!selection) return;
+      const [x1, y1, x2, y2] = selection;
+      const x = Math.min(x1, x2) + .5, y = Math.min(y1, y2) + .5;
+      const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      actx.save(); actx.lineWidth = 1; actx.setLineDash([4, 4]);
+      actx.strokeStyle = '#fff'; actx.lineDashOffset = 0; actx.strokeRect(x, y, w, h);
+      actx.strokeStyle = '#000'; actx.lineDashOffset = fourmiPas; actx.strokeRect(x, y, w, h);
+      actx.restore();
+    }
+    // Les fourmis marchent, comme sur le Mac.
+    setInterval(() => { if (selection) { fourmiPas = (fourmiPas + 1) % 8; fourmis(); } }, 120);
+    function apercuDessine(g) {
+      actx.clearRect(0, 0, apercu.width, apercu.height);
+      if (g.tool === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); selection = null; return; }
+      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line); return; }
+      if (g.tool === 'polygon') {
+        if (!sommets.length) return;
+        actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+        actx.lineTo(g.x2, g.y2);
+        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line; actx.lineJoin = 'round'; actx.stroke();
+        return;
+      }
+      forme(actx, g);
+    }
+    // Les pixels d'une toile, pour les transformations du menu Paint, qui se
+    // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
+    m.hcPixels = (cle, ptr, w, h, ecris) => {
+      const t = toiles.get(cle);
+      if (!t || t.cv.width !== w || t.cv.height !== h) return 0;
+      if (!ecris) { m.HEAPU8.set(t.ctx.getImageData(0, 0, w, h).data, ptr); return 1; }
+      const img = t.ctx.createImageData(w, h);
+      img.data.set(m.HEAPU8.subarray(ptr, ptr + w * h * 4));
+      t.ctx.putImageData(img, 0, 0);
+      return 1;
+    };
+    m.hcMotif = (i, ptr) => m.HEAPU8.set(MOTIFS[i] || MOTIFS[1], ptr);
+
     m.hcPeint = g => {
-      if (g.op === 'choose') { sommets = []; plume = null; return; }
+      if (g.op === 'choose') { sommets = []; plume = null; selection = null; fourmis(); return; }
+      if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
       const t = toile(g), ctx = t.ctx;
+      if (g.op === 'toile') return;
+      if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
+      if (g.op === 'preview') { apercuDessine(g); return; }
       if (g.op === 'type') {
         if (!plume) return;
         ctx.font = (/bold/i.test(g.textStyle) ? 'bold ' : '') + (/italic/i.test(g.textStyle) ? 'italic ' : '')
@@ -394,6 +483,11 @@
           if (ch === '\n' || ch === '\r') { plume.x = plume.x0; plume.y += Math.round(g.textSize * 1.25); continue; }
           ctx.fillText(ch, plume.x, plume.y); plume.x += ctx.measureText(ch).width;
         }
+        return;
+      }
+      if (g.op === 'clear') {
+        selection = null; fourmis();
+        ctx.clearRect(Math.min(g.x1, g.x2), Math.min(g.y1, g.y2), Math.abs(g.x2 - g.x1), Math.abs(g.y2 - g.y1));
         return;
       }
       const outil = g.tool;
@@ -419,7 +513,7 @@
         trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
       }
       else if (outil === 'spray') aerographe(ctx, g);
-      else if (outil === 'line' || outil === 'polygon') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
+      else if (outil === 'line' || outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
     m.hcOublie = cle => { toiles.delete(cle); decodees.delete(cle); };
@@ -447,6 +541,120 @@
 
 
     // ---- LA BARRE DE MENUS (voir hote.c) ----
+    // ---- LA PALETTE ET LE DESSIN À LA MAIN ----
+    // Les dix-huit outils d'HyperCard, dans l'ordre de son menu Tools
+    // détaché. Bouton, champ et lasso sont grisés : HC-Web ne les a pas
+    // encore. Les dessins sont faits ici, en traits.
+    const ic = d => '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
+                    'stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+    const OUTILS = [
+      { nom: 'browse', titre: 'Browse', svg: ic('<path d="M6 2v11l3-3 2.5 6 2-1-2.5-5.5H15z" fill="currentColor"/>') },
+      { nom: 'button', titre: 'Button', gris: true, svg: ic('<rect x="2.5" y="6" width="15" height="8" rx="4"/>') },
+      { nom: 'field', titre: 'Field', gris: true, svg: ic('<rect x="3" y="3.5" width="14" height="13"/><path d="M5.5 7.5h9M5.5 10.5h9M5.5 13.5h6"/>') },
+      { nom: 'select', titre: 'Select', svg: ic('<rect x="3" y="4" width="14" height="12" stroke-dasharray="2 2"/>') },
+      { nom: 'lasso', titre: 'Lasso', gris: true, svg: ic('<ellipse cx="10" cy="8" rx="7" ry="5" stroke-dasharray="2 2"/><path d="M6 12q-2 4 2 6"/>') },
+      { nom: 'pencil', titre: 'Pencil', svg: ic('<path d="M4 16l1.5-4L14 3.5l2.5 2.5L8 14.5z"/><path d="M12.5 5l2.5 2.5"/>') },
+      { nom: 'brush', titre: 'Brush', svg: ic('<path d="M15 3l2 2-6.5 7-2-2z"/><path d="M8.5 10C5 10 6 15 3 17c4 0 7-1 7.5-5" fill="currentColor"/>') },
+      { nom: 'eraser', titre: 'Eraser', svg: ic('<path d="M3 13l7.5-7.5 5.5 5.5L8.5 18.5z"/><path d="M6 10l5.5 5.5"/>') },
+      { nom: 'line', titre: 'Line', svg: ic('<path d="M4 16L16 4" stroke-width="1.8"/>') },
+      { nom: 'spray', titre: 'Spray', svg: ic('<rect x="10" y="8" width="6" height="10" rx="1"/><path d="M11 8V6h4v2"/>' +
+          '<g fill="currentColor" stroke="none"><circle cx="5" cy="5" r=".9"/><circle cx="3" cy="8" r=".9"/><circle cx="6.5" cy="8.5" r=".9"/><circle cx="4" cy="11.5" r=".9"/><circle cx="7.5" cy="3" r=".9"/></g>') },
+      { nom: 'rectangle', titre: 'Rectangle', svg: ic('<rect x="3" y="5" width="14" height="10"/>') },
+      { nom: 'round rect', titre: 'Round Rect', svg: ic('<rect x="3" y="5" width="14" height="10" rx="4"/>') },
+      { nom: 'bucket', titre: 'Bucket', svg: ic('<path d="M4 9l6-6 6 6-6 6z"/><path d="M16 9q2 4 0 6"/>') },
+      { nom: 'oval', titre: 'Oval', svg: ic('<ellipse cx="10" cy="10" rx="7.5" ry="5.5"/>') },
+      { nom: 'curve', titre: 'Curve', svg: ic('<path d="M3 15C5 2 11 18 17 5"/>') },
+      { nom: 'text', titre: 'Text', svg: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><text x="10" y="15.5" text-anchor="middle" ' +
+          'font-family="Times, serif" font-size="16" fill="currentColor">A</text></svg>' },
+      { nom: 'regular polygon', titre: 'Regular Polygon', svg: ic('<path d="M10 2.5l6.5 3.75v7.5L10 17.5l-6.5-3.75v-7.5z"/>') },
+      { nom: 'polygon', titre: 'Polygon', svg: ic('<path d="M3 6l7-3 7 6-3 8-9-2z"/>') },
+    ];
+    // Ce que l'hôte a en main : l'outil, le motif, le trait, les couleurs.
+    // Relu après chaque script, pour que la palette montre ce qu'un
+    // « choose brush tool » ou un « set the pattern » a posé.
+    const reglagesJson = m.cwrap('hc_web_reglages', 'string', []);
+    let reglages = { tool: 'browse' };
+    const palette = document.getElementById('palette');
+    const hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+    function reglagesLus() {
+      try { reglages = JSON.parse(reglagesJson()); } catch (e) { return; }
+      carte.classList.toggle('peint', reglages.tool !== 'browse');
+      carte.style.cursor = reglages.tool === 'browse' ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair';
+      carte.style.touchAction = reglages.tool === 'browse' ? '' : 'none';
+      for (const b of palette.querySelectorAll('.outils button')) b.classList.toggle('choisi', b.dataset.outil === reglages.tool);
+      for (const b of palette.querySelectorAll('.traits button')) b.classList.toggle('choisi', +b.dataset.trait === reglages.lineSize);
+      for (const c of palette.querySelectorAll('.motifs canvas')) c.classList.toggle('choisi', +c.dataset.motif === reglages.pattern);
+      if (reglages.fore && document.activeElement !== encre) encre.value = hex(reglages.fore);
+      if (reglages.back && document.activeElement !== fond) fond.value = hex(reglages.back);
+      plein.checked = !!reglages.filled; transp.checked = !!reglages.transparent;
+    }
+    // La palette parle à l'hôte directement, sans passer par un script, et
+    // jamais pendant qu'un script tourne : il a la main sur les réglages.
+    function regle(nom, v) {
+      if (occupe) return;
+      m.ccall('hc_web_reglage', null, ['string', 'string'], [nom, String(v)]);
+      reglagesLus();
+    }
+    function choisisOutil(nom) {
+      if (occupe) return;
+      m.ccall('hc_web_outil', null, ['string'], [nom]);
+      reglagesLus();
+    }
+    function montrePalette(oui) { palette.hidden = !oui; }
+    const encre = document.getElementById('encre'), fond = document.getElementById('fond');
+    const plein = document.getElementById('plein'), transp = document.getElementById('transp');
+    {
+      const outils = palette.querySelector('.outils');
+      for (const o of OUTILS) {
+        const b = document.createElement('button');
+        b.innerHTML = o.svg; b.title = o.titre + (o.gris ? ' (not in HC-Web yet)' : '');
+        b.setAttribute('aria-label', o.titre); b.dataset.outil = o.nom; b.disabled = !!o.gris;
+        b.addEventListener('click', () => choisisOutil(o.nom));
+        outils.appendChild(b);
+      }
+      const traits = palette.querySelector('.traits');
+      for (const n of [1, 2, 3, 4, 6, 8]) {
+        const b = document.createElement('button');
+        b.dataset.trait = n; b.title = 'Line size ' + n; b.setAttribute('aria-label', 'Line size ' + n);
+        const sp = document.createElement('span'); sp.style.height = Math.max(1, Math.round(n * .75)) + 'px';
+        b.appendChild(sp);
+        b.addEventListener('click', () => regle('lineSize', n));
+        traits.appendChild(b);
+      }
+      const motifs = palette.querySelector('.motifs');
+      MOTIFS.forEach((rangs, i) => {
+        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 16;
+        const c = cv.getContext('2d'), img = c.createImageData(24, 16);
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) {
+          const v = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? 0 : 255;
+          img.data.set([v, v, v, 255], (y * 24 + x) * 4);
+        }
+        c.putImageData(img, 0, 0);
+        cv.dataset.motif = i + 1; cv.title = 'Pattern ' + (i + 1);
+        cv.addEventListener('click', () => regle('pattern', i + 1));
+        motifs.appendChild(cv);
+      });
+      const rvb = v => [1, 3, 5].map(i => parseInt(v.substr(i, 2), 16)).join(',');
+      encre.addEventListener('input', () => regle('foreColor', rvb(encre.value)));
+      fond.addEventListener('input', () => regle('backColor', rvb(fond.value)));
+      plein.addEventListener('change', () => regle('filled', plein.checked));
+      transp.addEventListener('change', () => regle('transparent', transp.checked));
+      palette.querySelector('.ferme').addEventListener('click', () => montrePalette(false));
+      // La palette se déplace par sa barre de titre.
+      const barreTitre = palette.querySelector('.titre');
+      barreTitre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = palette.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        barreTitre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          palette.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          palette.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        barreTitre.addEventListener('pointermove', bouge);
+        barreTitre.addEventListener('pointerup', () => barreTitre.removeEventListener('pointermove', bouge), { once: true });
+      });
+    }
+
     // Les menus de HC qui ont un sens dans le navigateur, puis ceux que la
     // pile a créés (« create menu »). Tout article passe par hc_do_menu :
     // la pile reçoit doMenu, et peut le prendre.
@@ -459,6 +667,17 @@
         { text: 'Get HC for your Mac', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
       ] },
       { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
+      { name: 'Tools', items: [
+        { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
+        '-',
+        ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
+          faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),
+      ] },
+      { name: 'Paint', items: ['Select All', 'Clear Picture', '-', 'Fill', 'Invert', 'Darken', 'Lighten',
+                               'Trace Edges', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
+                               'Flip Horizontal', '-',
+                               { text: 'Opaque', coche: () => !reglages.transparent },
+                               { text: 'Transparent', coche: () => !!reglages.transparent }] },
       { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
     ];
     const menusJson = m.cwrap('hc_web_menus', 'string', []);
@@ -472,12 +691,13 @@
       for (const a of articles) {
         if (a.text === '-') { const t = document.createElement('div'); t.className = 'trait'; liste.appendChild(t); continue; }
         const it = document.createElement('div');
-        it.className = 'article' + (a.enabled === 0 ? ' gris' : '') + (a.checked ? ' coche' : '');
+        it.className = 'article' + (a.enabled === 0 || a.gris ? ' gris' : '') + (a.checked ? ' coche' : '');
+        if (a.coche) it.coche = a.coche;
         const t = document.createElement('span'); t.textContent = a.text; it.appendChild(t);
         if (a.key) { const k = document.createElement('span'); k.textContent = '⌘' + a.key; it.appendChild(k); }
         it.addEventListener('mouseup', ev => {
           ev.stopPropagation(); fermeMenus();
-          if (a.enabled === 0 || !actif) return;
+          if (a.enabled === 0 || a.gris || !actif) return;
           if (a.faire) a.faire(); else lanceArticle(a);
         });
         liste.appendChild(it);
@@ -485,6 +705,7 @@
       mn.appendChild(liste);
       const ouvre = () => {
         fermeMenus(); mn.classList.add('ouvert');
+        for (const it of liste.children) if (it.coche) it.classList.toggle('coche', it.coche());
         const r = mn.getBoundingClientRect();
         liste.style.left = r.left + 'px'; liste.style.top = r.bottom + 'px';
       };
@@ -503,7 +724,7 @@
     }
     function lanceArticle(a) {
       if (a.menu !== undefined) lance('hc_web_menu_choisi', ['number', 'number'], [a.menu, a.rang]);
-      else lance('hc_web_menu', ['string'], [a.text]);
+      else lance('hc_web_menu', ['string'], [a.text]).then(reglagesLus);
     }
     function construitBarre() {
       barre.replaceChildren();
@@ -550,6 +771,10 @@
         carte.appendChild(d);
       }
       if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      if (apercu.width !== c.width || apercu.height !== c.height) {
+        apercu.width = c.width; apercu.height = c.height; fourmis();
+      }
+      carte.appendChild(apercu);
       if (menuOuvert) carte.appendChild(menuOuvert);
       // Le défilement des champs scrolling : celui du noyau, posé une fois le
       // champ dans la page ; et celui de la molette, rendu au noyau dès
@@ -564,6 +789,7 @@
       const j = journal();
       if (j) document.getElementById('journal').textContent += j;
       document.getElementById('msg').textContent = message();
+      reglagesLus();
     }
     function dessine() { dessineDepuis(JSON.parse(carteJson())); }
     // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
@@ -619,11 +845,87 @@
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
       if (occupe) { etat.clic = [etat.x, etat.y]; return; }
+      if (reglages.tool !== 'browse') return;      // on peint (plus bas)
       if (ev.target.closest('#menu-popup')) return;
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
       lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
     });
+
+    // PEINDRE À LA MAIN, à la souris ou au doigt (pointer events). Les
+    // gestes sont ceux des scripts, passés à l'hôte par hc_web_geste :
+    //   · crayon, pinceau, gomme, aérographe, courbe : un « drag » par
+    //     mouvement, du point d'avant au point d'après ;
+    //   · ligne, formes, sélection : la forme s'étire sur le calque d'aperçu,
+    //     et le « drag » entier part au lâcher ;
+    //   · seau et texte : un « click » ; polygone : un « click » par sommet,
+    //     et un double-clic le ferme (« twice »).
+    // Pas encore : Maj qui contraint, déplacer une sélection, le lasso.
+    let trace = null, dernierClic = { t: 0, x: -99, y: -99 };
+    const MAIN_LEVEE = ['pencil', 'brush', 'eraser', 'spray', 'curve'];
+    function geste(op, x1, y1, x2, y2, ev) {
+      const mods = ev && ev.shiftKey ? 'shift' : '';
+      if (m.ccall('hc_web_geste', 'number',
+                  ['string', 'number', 'number', 'number', 'number', 'string'],
+                  [op, x1, y1, x2, y2, mods])) dessine();
+      // Une sélection faite à la souris doit se savoir tout de suite : sans
+      // cette relecture, Retour arrière juste après ne trouvait rien.
+      if (op === 'drag' && reglages.tool === 'select') reglagesLus();
+    }
+    carte.addEventListener('pointerdown', ev => {
+      const outil = reglages.tool;
+      if (outil === 'browse' || occupe || ev.button > 0) return;
+      ev.preventDefault();
+      fermeMenus(); fermePopup();
+      carte.setPointerCapture(ev.pointerId);
+      const [x, y] = ou(ev);
+      trace = { x0: x, y0: y, x, y };
+      if (MAIN_LEVEE.includes(outil)) {
+        geste('drag', x, y, x, y, ev);
+        // L'aérographe crache aussi quand la main ne bouge pas.
+        if (outil === 'spray') trace.jet = setInterval(() => geste('drag', trace.x, trace.y, trace.x, trace.y), 40);
+      } else if (outil === 'bucket' || outil === 'text') {
+        geste('click', x, y, x, y, ev);
+        trace = null;
+      } else if (outil === 'polygon') {
+        const t = performance.now();
+        const double = t - dernierClic.t < 400 && Math.abs(x - dernierClic.x) < 5 && Math.abs(y - dernierClic.y) < 5;
+        geste(double ? 'twice' : 'click', x, y, x, y, ev);
+        dernierClic = double ? { t: 0, x: -99, y: -99 } : { t, x, y };
+        if (double) actx.clearRect(0, 0, apercu.width, apercu.height);
+        trace = null;
+      }
+    });
+    carte.addEventListener('pointermove', ev => {
+      const outil = reglages.tool;
+      if (outil === 'browse' || occupe) return;
+      const [x, y] = ou(ev);
+      if (!trace) {
+        // Le polygone commencé suit la souris jusqu'au prochain sommet.
+        if (outil === 'polygon' && sommets.length) geste('preview', x, y, x, y, ev);
+        return;
+      }
+      if (MAIN_LEVEE.includes(outil)) geste('drag', trace.x, trace.y, x, y, ev);
+      else geste('preview', trace.x0, trace.y0, x, y, ev);
+      trace.x = x; trace.y = y;
+    });
+    function lache(ev) {
+      if (!trace) return;
+      const t = trace; trace = null;
+      if (t.jet) clearInterval(t.jet);
+      if (MAIN_LEVEE.includes(reglages.tool)) return;
+      const [x, y] = ou(ev);
+      actx.clearRect(0, 0, apercu.width, apercu.height);
+      if (reglages.tool === 'select' && x === t.x0 && y === t.y0) {
+        // Un clic sans glisser lâche la sélection.
+        selection = null; fourmis();
+        choisisOutil('select');
+        return;
+      }
+      geste('drag', t.x0, t.y0, x, y, ev);
+    }
+    carte.addEventListener('pointerup', lache);
+    carte.addEventListener('pointercancel', lache);
 
     // Le clavier, traduit comme dans l'appli Mac : les flèches, Retour,
     // Entrée, Tab, et les caractères tapés (keyDown). Pas pendant qu'on
@@ -648,6 +950,18 @@
       mods(ev);
       if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      // À l'outil texte, les touches s'écrivent dans le dessin ; une
+      // sélection s'efface par Retour arrière, comme sur le Mac.
+      if (!occupe && reglages.tool === 'text' && (ev.key.length === 1 || ev.key === 'Enter')) {
+        ev.preventDefault();
+        m.ccall('hc_web_tape', null, ['string'], [ev.key === 'Enter' ? '\n' : ev.key]);
+        return;
+      }
+      if (!occupe && reglages.selection && (ev.key === 'Backspace' || ev.key === 'Delete')) {
+        ev.preventDefault();
+        lance('hc_web_menu', ['string'], ['Clear Picture']).then(reglagesLus);
+        return;
+      }
       const k = code(ev);
       if (k) { tenues.set(ev.code, k); majTenues(); }
       const fleches = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
