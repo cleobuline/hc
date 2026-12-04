@@ -45,6 +45,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdint.h>
+#include <zlib.h>
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -158,6 +159,127 @@ static void parle(const char *t, const char *voix, const char *genre)
     web_parle(t ? t : "", voix);
 }
 
+
+/* ---- le dessin d'une couche : PNG ou HCP1 ----
+ *
+ * Le paint d'une carte ou d'un fond est du base64. Les piles anciennes y
+ * mettent un PNG, que le navigateur lit seul. Depuis le 21 août, l'appli Mac
+ * écrit HCP1 (HCpaint.m, hcp_encode) : « HCP1 », la largeur et la hauteur
+ * sur quatre octets gros-boutistes, puis le RVBA compressé par zlib, en
+ * alpha PRÉMULTIPLIÉ. Le navigateur ne le connaît pas : sans ce lecteur, le
+ * fond de demo.stack ne s'affichait pas, et Surfaces montrait une image
+ * cassée — vu DANS HC-WEB par l'utilisatrice le 4 décembre. */
+static int val64(int c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+/* Rend un tampon alloué et sa longueur ; ignore ce qui n'est pas du base64. */
+static unsigned char *debase64(const char *s, size_t *n)
+{
+    size_t lg = strlen(s);
+    unsigned char *o = malloc(lg / 4 * 3 + 3);
+    if (!o) return NULL;
+    size_t k = 0;
+    unsigned v = 0;
+    int bits = 0;
+    for (const char *p = s; *p; p++) {
+        int d = val64((unsigned char)*p);
+        if (d < 0) continue;
+        v = (v << 6) | (unsigned)d;
+        bits += 6;
+        if (bits >= 8) { bits -= 8; o[k++] = (unsigned char)(v >> bits); }
+    }
+    *n = k;
+    return o;
+}
+
+enum { PEINT_RIEN, PEINT_PNG, PEINT_HCP };
+static int format_peinture(const char *b64)
+{
+    if (!b64 || !*b64) return PEINT_RIEN;
+    if (!strncmp(b64, "SENQMQ", 6)) return PEINT_HCP;   /* « HCP1 » en base64 */
+    return PEINT_PNG;
+}
+
+/* Le dessin d'une couche, en RVBA non prémultiplié, pour un ImageData. */
+static unsigned char *pixels;
+static int pixels_l, pixels_h;
+
+static int decode_hcp(const char *b64)
+{
+    size_t n = 0;
+    unsigned char *d = debase64(b64, &n);
+    if (!d) return 0;
+    int ok = 0;
+    if (n >= 12 && !memcmp(d, "HCP1", 4)) {
+        long l = ((long)d[4] << 24) | ((long)d[5] << 16) | ((long)d[6] << 8) | d[7];
+        long h = ((long)d[8] << 24) | ((long)d[9] << 16) | ((long)d[10] << 8) | d[11];
+        /* Le plafond de hcp_decode est 20 000 ; une carte du navigateur n'a
+         * pas besoin de plus de 4 096 de côté (64 Mo de pixels). */
+        if (l > 0 && h > 0 && l <= 4096 && h <= 4096) {
+            size_t taille = (size_t)l * (size_t)h * 4;
+            unsigned char *px = malloc(taille);
+            uLongf obtenu = (uLongf)taille;
+            if (px && uncompress(px, &obtenu, d + 12, (uLong)(n - 12)) == Z_OK
+                && obtenu == taille) {
+                for (size_t i = 0; i < taille; i += 4) {
+                    unsigned a = px[i + 3];
+                    if (a && a < 255)
+                        for (int c = 0; c < 3; c++) {
+                            unsigned v = (px[i + c] * 255u + a / 2) / a;
+                            px[i + c] = (unsigned char)(v > 255 ? 255 : v);
+                        }
+                }
+                free(pixels);
+                pixels = px;
+                pixels_l = (int)l;
+                pixels_h = (int)h;
+                px = NULL;
+                ok = 1;
+            }
+            free(px);
+        }
+    }
+    free(d);
+    return ok;
+}
+
+/* Le dessin de la couche `cle` (une adresse que hc_web_carte ou un geste de
+ * peinture vient de donner), décodé : rend l'adresse des pixels, ou 0. La
+ * clé n'est crue que si elle désigne la carte courante ou son fond. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_couche(int cle)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle) return 0;
+    Object *o = (Object *)(intptr_t)cle;
+    if (o != c && o != c->bg) return 0;
+    const char *b64 = hc_paint_of(o);
+    if (format_peinture(b64) != PEINT_HCP || !decode_hcp(b64)) return 0;
+    return (int)(intptr_t)pixels;
+}
+EMSCRIPTEN_KEEPALIVE int hc_web_couche_l(void) { return pixels_l; }
+EMSCRIPTEN_KEEPALIVE int hc_web_couche_h(void) { return pixels_h; }
+
+/* Le dessin d'une couche dans le JSON : le PNG tel quel, ou, pour HCP1,
+ * sa clé et l'identité de son texte — la page décode une fois, et redécode
+ * quand le dessin change. */
+static void ajoute_peinture(Tampon *t, const char *nom, Object *o)
+{
+    const char *b64 = o ? hc_paint_of(o) : NULL;
+    ajoute(t, ",\"");
+    ajoute(t, nom);
+    ajoute(t, "\":");
+    if (format_peinture(b64) == PEINT_HCP) {
+        ajoutef(t, "{\"key\":%d", (int)(intptr_t)o);
+        ajoutef(t, ",\"id\":%d}", (int)(intptr_t)b64);
+    } else ajoute_json(t, b64 ? b64 : "");
+}
 
 /* ---- la peinture par script ----
  *
@@ -294,8 +416,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"layer\":%d", (int)(intptr_t)l);
     if (!toile_connue(l)) {
         peint_change = 1;     /* une toile neuve : la carte doit la poser */
-        ajoute(&geste, ",\"png\":");
-        ajoute_json(&geste, hc_paint_of(l));
+        ajoute_peinture(&geste, "png", l);
     }
     ajoutef(&geste, ",\"w\":%d", st && st->w > 0 ? st->w : 512);
     ajoutef(&geste, ",\"h\":%d", st && st->h > 0 ? st->h : 342);
@@ -716,10 +837,8 @@ const char *hc_web_carte(void)
     ajoute_json(&carte_json, c->name);
     ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
     ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
-    ajoute(&carte_json, ",\"bgPaint\":");
-    ajoute_json(&carte_json, bg ? hc_paint_of(bg) : "");
-    ajoute(&carte_json, ",\"cardPaint\":");
-    ajoute_json(&carte_json, hc_paint_of(c));
+    ajoute_peinture(&carte_json, "bgPaint", bg);
+    ajoute_peinture(&carte_json, "cardPaint", c);
     ajoute(&carte_json, ",\"parts\":[");
     int premier = 1;
     if (bg)

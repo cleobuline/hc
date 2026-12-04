@@ -80,8 +80,12 @@
         d.style.border = '1px solid ' + encre; d.style.borderRadius = '50%';
         d.style.background = p.backColor || 'transparent';
       }
-      if (p.hilite) { d.style.background = p.hiliteColor || '#000'; d.style.color = '#fff'; }
-      else d.style.color = encre;
+      // Allumée, une case se coche et un bouton radio se remplit (plus bas) :
+      // ni l'une ni l'autre ne passe en blanc sur noir, comme dans HC.
+      if (p.hilite && s !== 'checkbox' && s !== 'radiobutton') {
+        d.style.background = p.hiliteColor || '#000'; d.style.color = '#fff';
+      } else d.style.color = encre;
+      if (s === 'checkbox' || s === 'radiobutton') d.style.justifyContent = 'flex-start';
       if (p.icon) {
         // L'icône en haut, centrée, et le nom dessous.
         d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
@@ -213,7 +217,11 @@
       cv.width = g.w; cv.height = g.h; cv.className = 'peinture';
       t = { cv, ctx: cv.getContext('2d') };
       toiles.set(g.layer, t);
-      if (g.png) {
+      if (g.png && typeof g.png === 'object') {
+        // Un dessin HCP1, décodé par l'hôte : tout de suite.
+        const src = decode(g.png);
+        if (src) t.ctx.drawImage(src, 0, 0);
+      } else if (g.png) {
         // Le PNG de la couche passe DESSOUS ce qu'on aurait déjà peint
         // pendant qu'il se décodait.
         const i = new Image();
@@ -340,10 +348,27 @@
       else if (outil === 'line' || outil === 'polygon') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
-    m.hcOublie = cle => toiles.delete(cle);
+    m.hcOublie = cle => { toiles.delete(cle); decodees.delete(cle); };
+    // LE DESSIN HCP1 d'une couche (voir hote.c, hc_web_couche) : décodé une
+    // fois, gardé sous sa clé, redécodé quand son texte change (id).
+    const decodees = new Map();
+    function decode(p) {
+      const d = decodees.get(p.key);
+      if (d && d.id === p.id) return d.cv;
+      const ptr = m.ccall('hc_web_couche', 'number', ['number'], [p.key]);
+      if (!ptr) return null;
+      const w = m.ccall('hc_web_couche_l', 'number', [], []), h = m.ccall('hc_web_couche_h', 'number', [], []);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h; cv.className = 'peinture';
+      cv.getContext('2d').putImageData(
+        new ImageData(new Uint8ClampedArray(m.HEAPU8.buffer, ptr, w * h * 4).slice(), w, h), 0, 0);
+      decodees.set(p.key, { id: p.id, cv });
+      return cv;
+    }
     function couche(cle, png) {
       const t = toiles.get(cle);
-      return t ? t.cv : peinture(png);
+      if (t) return t.cv;
+      return png && typeof png === 'object' ? decode(png) : peinture(png);
     }
 
     function dessineDepuis(c) {
