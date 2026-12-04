@@ -1601,8 +1601,15 @@ static void attends(double secondes)
 
         double reste = secondes - ecoule;
         double pause = reste < 1.0 / 240.0 ? reste : 1.0 / 240.0;
+#ifdef __EMSCRIPTEN__
+        /* HC-Web (web/hote.c) : dormir, c'est rendre la main au navigateur
+         * — Asyncify. nanosleep y tournerait à vide, la page figée. */
+        extern void emscripten_sleep(unsigned int ms);
+        emscripten_sleep((unsigned int)(pause * 1000.0 + 0.5));
+#else
         struct timespec dodo = { 0, (long)(pause * 1e9) };
         nanosleep(&dodo, NULL);
+#endif
     }
 }
 

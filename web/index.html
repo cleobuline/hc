@@ -1,0 +1,458 @@
+<!doctype html>
+<!-- HC-Web : une pile de HC dans le navigateur (voir hote.c). La page dessine
+     la carte que le noyau décrit, et lui passe les clics. Textes affichés en
+     anglais, comme toute l'interface de HC. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HC-Web</title>
+<style>
+  :root { --ink:#000; --paper:#fff; --desk:#c0c0c0; }
+  body { margin:0; background:var(--desk); color:var(--ink);
+         font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
+  .fenetre { background:var(--paper); border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
+             max-width:100%; overflow:auto; }
+  .titre { border-bottom:1px solid var(--ink); text-align:center; font-weight:bold; padding:3px;
+           background:repeating-linear-gradient(var(--paper) 0 2px, var(--ink) 2px 3px); }
+  .titre span { background:var(--paper); padding:0 8px; }
+  #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
+           font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
+  #carte img.peinture { position:absolute; left:0; top:0; pointer-events:none; }
+  .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
+  .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
+  .champ { white-space:pre-wrap; padding:2px 4px; overflow:hidden; }
+  #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
+             color:#b00; white-space:pre-wrap; margin-top:8px; }
+  #boite { max-width:560px; width:100%; box-sizing:border-box; margin-top:10px; padding:4px 6px;
+           font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace; border:1px solid var(--ink);
+           box-shadow:2px 2px 0 var(--ink); }
+  #msg { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
+         margin-top:8px; }
+  p.note { max-width:560px; font-size:12px; }
+</style>
+</head>
+<body>
+  <div class="fenetre">
+    <div class="titre"><span id="nom">Loading HC…</span></div>
+    <div id="carte"></div>
+  </div>
+  <input id="boite" type="text" spellcheck="false" autocomplete="off"
+         placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
+  <div id="msg"></div>
+  <div id="journal"></div>
+  <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
+  to WebAssembly. Click the buttons. Made with <a href="https://github.com/cleobuline/hc">HC</a>,
+  free for your Mac.</p>
+  <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
+  ⌘-. stops a script.</p>
+<script src="hc.js"></script>
+<script>
+  const carte = document.getElementById('carte');
+  // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
+  // fichier du site, sans chemin.
+  const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
+
+  // Les styles de bouton d'HyperCard, approchés en CSS.
+  function habille(d, p) {
+    const s = (p.style || '').toLowerCase();
+    if (p.type === 'field') {
+      d.className = 'part champ';
+      if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
+                                 d.style.border = '1px solid ' + (p.foreColor || '#000'); }
+      if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
+      d.textContent = p.text || '';
+      if (p.textFont) d.style.fontFamily = p.textFont + ', Geneva, Verdana, sans-serif';
+      d.style.textAlign = ['left', 'center', 'right'][p.textAlign] || 'left';
+    } else {
+      d.className = 'part bouton';
+      const encre = p.foreColor || '#000';
+      if (s === 'roundrect' || s === 'standard' || s === 'default' || s === '') {
+        d.style.border = '1px solid ' + encre; d.style.borderRadius = '8px';
+        d.style.background = p.backColor || '#fff';
+        if (s === 'roundrect') d.style.boxShadow = '1px 2px 0 ' + encre;
+      } else if (s === 'rectangle' || s === 'opaque' || s === 'shadow') {
+        if (s !== 'opaque') d.style.border = '1px solid ' + encre;
+        d.style.background = p.backColor || '#fff';
+        if (s === 'shadow') d.style.boxShadow = '2px 2px 0 ' + encre;
+      } else if (s === 'oval') {
+        d.style.border = '1px solid ' + encre; d.style.borderRadius = '50%';
+        d.style.background = p.backColor || 'transparent';
+      }
+      if (p.hilite) { d.style.background = p.hiliteColor || '#000'; d.style.color = '#fff'; }
+      else d.style.color = encre;
+      if (p.icon) {
+        // L'icône en haut, centrée, et le nom dessous.
+        d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
+        const i = document.createElement('img'); i.src = icone(p.icon);
+        i.width = i.height = 32; i.style.marginTop = '2px'; i.draggable = false;
+        d.appendChild(i);
+        if (p.showName) { const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); }
+      } else if (p.showName) d.textContent = (s === 'checkbox' ? (p.hilite ? '☒ ' : '☐ ') :
+                                       s === 'radiobutton' ? (p.hilite ? '◉ ' : '○ ') : '') + p.name;
+      if (p.points && p.points.length >= 6) {   // bouton polygone
+        const pts = [];
+        for (let i = 0; i < p.points.length; i += 2)
+          pts.push((p.points[i] * 100 / p.w) + '% ' + (p.points[i + 1] * 100 / p.h) + '%');
+        d.style.clipPath = 'polygon(' + pts.join(',') + ')';
+        d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
+        d.style.background = p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000');
+      }
+    }
+    if (p.textSize) d.style.fontSize = p.textSize + 'px';
+    if (p.textStyle & 1) d.style.fontWeight = 'bold';
+    if (p.textStyle & 2) d.style.fontStyle = 'italic';
+    if (p.textStyle & 4) d.style.textDecoration = 'underline';
+  }
+
+  // Les icônes, faites une fois par pile et par numéro (voir hote.c).
+  const icones = new Map();
+  function icone(ic) {
+    let u = icones.get(ic.key);
+    if (u) return u;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+    const c = cv.getContext('2d'), img = c.createImageData(32, 32);
+    for (let i = 0; i < 1024; i++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      if (ic.px) {
+        const k = parseInt(ic.px.substr(i * 2, 2), 16), col = k && ic.pal[k];
+        if (col) { [r, g, b] = col; a = 255; }
+      } else if ((parseInt(ic.bits.substr((i >> 3) * 2, 2), 16) >> (7 - (i & 7))) & 1) a = 255;
+      img.data.set([r, g, b, a], i * 4);
+    }
+    c.putImageData(img, 0, 0);
+    u = cv.toDataURL();
+    icones.set(ic.key, u);
+    return u;
+  }
+
+  function peinture(b64) {
+    if (!b64) return null;
+    const i = document.createElement('img');
+    i.className = 'peinture';
+    i.src = 'data:image/png;base64,' + b64;
+    return i;
+  }
+
+  HC().then(m => {
+    const carteJson = m.cwrap('hc_web_carte', 'string', []);
+    const journal = m.cwrap('hc_web_journal', 'string', []);
+    const message = m.cwrap('hc_web_message', 'string', []);
+
+    // L'état du monde, lu par le noyau pendant un script (hote.c, global_get).
+    const etat = m.hcEtat = { tenues: new Set(), bouton: false, x: 0, y: 0,
+                              clic: null, stop: false, maj: false, option: false, cmd: false };
+
+    // UN SCRIPT À LA FOIS. Pendant qu'il tourne, il rend la main au
+    // navigateur à chaque tour de boucle (Asyncify) : la page vit, mais ne
+    // doit rien lui envoyer d'autre — un clic devient « the mouseClick », une
+    // touche ne change que « the keysDown », comme dans l'appli Mac.
+    let occupe = false;
+    m.hcOccupe = () => occupe;   // pour les essais : un script tourne-t-il ?
+    async function lance(nom, types, args) {
+      if (occupe) return;
+      occupe = true;
+      try { return await m.ccall(nom, 'number', types, args, { async: true }); }
+      catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
+      finally { occupe = false; dessine(); }
+    }
+
+
+    // ---- LA PEINTURE PAR SCRIPT (voir hote.c) ----
+    // Une toile par couche (carte ou fond), posée à la place de son PNG.
+    // Les motifs sont ceux de la palette de HC, recopiés de HC/graphics.m
+    // (PATTERNS), dans le même ordre : « set the pattern to N » prend le N-ième.
+    const MOTIFS = [
+      [0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00],
+      [0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF,0xFF],
+      [0xDD,0xFF,0x77,0xFF,0xDD,0xFF,0x77,0xFF],
+      [0xDD,0x77,0xDD,0x77,0xDD,0x77,0xDD,0x77],
+      [0xAA,0x55,0xAA,0x55,0xAA,0x55,0xAA,0x55],
+      [0x55,0xFF,0x55,0xFF,0x55,0xFF,0x55,0xFF],
+      [0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA,0xAA],
+      [0xEE,0xDD,0xBB,0x77,0xEE,0xDD,0xBB,0x77],
+      [0x88,0x88,0x88,0x88,0x88,0x88,0x88,0x88],
+      [0xB1,0x30,0x03,0x1B,0xD8,0xC0,0x0C,0x8D],
+      [0x80,0x10,0x02,0x20,0x01,0x08,0x40,0x04],
+      [0xFF,0x88,0x88,0x88,0xFF,0x88,0x88,0x88],
+      [0xFF,0x80,0x80,0x80,0xFF,0x08,0x08,0x08],
+      [0x80,0x00,0x00,0x00,0x00,0x00,0x00,0x00],
+      [0x80,0x40,0x20,0x00,0x02,0x04,0x08,0x00],
+      [0x82,0x44,0x39,0x44,0x82,0x01,0x01,0x01],
+      [0xF8,0x74,0x22,0x47,0x8F,0x17,0x22,0x71],
+      [0x55,0xA0,0x40,0x40,0x55,0x0A,0x04,0x04],
+      [0x20,0x50,0x88,0x88,0x88,0x88,0x05,0x02],
+      [0xBF,0x00,0xBF,0xBF,0xB0,0xB0,0xB0,0xB0],
+      [0x80,0x00,0x08,0x00,0x80,0x00,0x08,0x00],
+      [0x88,0x00,0x22,0x00,0x88,0x00,0x22,0x00],
+      [0x88,0x22,0x88,0x22,0x88,0x22,0x88,0x22],
+      [0xAA,0x00,0xAA,0x00,0xAA,0x00,0xAA,0x00],
+      [0xFF,0x00,0xFF,0x00,0xFF,0x00,0xFF,0x00],
+      [0x11,0x22,0x44,0x88,0x11,0x22,0x44,0x88],
+      [0xFF,0x00,0x00,0x00,0xFF,0x00,0x00,0x00],
+      [0x01,0x02,0x04,0x08,0x10,0x20,0x40,0x80],
+      [0xAA,0x00,0x80,0x00,0x88,0x00,0x80,0x00],
+      [0xFF,0x80,0x80,0x80,0x80,0x80,0x80,0x80],
+      [0x08,0x1C,0x22,0xC1,0x80,0x01,0x02,0x04],
+      [0x88,0x14,0x22,0x41,0x88,0x00,0xAA,0x00],
+      [0x40,0xA0,0x00,0x00,0x04,0x0A,0x00,0x00],
+      [0x03,0x84,0x48,0x30,0x0C,0x02,0x01,0x01],
+      [0x80,0x80,0x41,0x3E,0x08,0x08,0x14,0xE3],
+      [0x10,0x20,0x54,0xAA,0xFF,0x02,0x04,0x08],
+      [0x77,0x89,0x8F,0x8F,0x77,0x98,0xF8,0xF8],
+      [0x00,0x08,0x14,0x2A,0x55,0x2A,0x14,0x08]];
+    const toiles = new Map();
+    const rgba = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
+    let sommets = [], plume = null;
+
+    function toile(g) {
+      let t = toiles.get(g.layer);
+      if (t) return t;
+      const cv = document.createElement('canvas');
+      cv.width = g.w; cv.height = g.h; cv.className = 'peinture';
+      t = { cv, ctx: cv.getContext('2d') };
+      toiles.set(g.layer, t);
+      if (g.png) {
+        // Le PNG de la couche passe DESSOUS ce qu'on aurait déjà peint
+        // pendant qu'il se décodait.
+        const i = new Image();
+        i.onload = () => { t.ctx.save(); t.ctx.globalCompositeOperation = 'destination-over';
+                           t.ctx.drawImage(i, 0, 0); t.ctx.restore(); };
+        i.src = 'data:image/png;base64,' + g.png;
+      }
+      return t;
+    }
+    // Le motif : l'encre sur ses points, le fond opaque ailleurs (graphics.m).
+    function motif(ctx, g) {
+      const m = document.createElement('canvas'); m.width = m.height = 8;
+      const c = m.getContext('2d'), rangs = MOTIFS[g.pattern] || MOTIFS[1];
+      for (let y = 0; y < 8; y++)
+        for (let x = 0; x < 8; x++) {
+          c.fillStyle = (rangs[y] >> (7 - x)) & 1 ? rgba(g.fore) : rgba(g.back);
+          c.fillRect(x, y, 1, 1);
+        }
+      return ctx.createPattern(m, 'repeat');
+    }
+    function chemin(ctx, g) {
+      let { x1, y1, x2, y2 } = g;
+      if (g.centered && g.tool !== 'regular polygon') { x1 = 2 * g.x1 - g.x2; y1 = 2 * g.y1 - g.y2; }
+      const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      ctx.beginPath();
+      if (g.tool === 'rectangle') ctx.rect(x, y, w, h);
+      else if (g.tool === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
+      else if (g.tool === 'round rect') {
+        const r = Math.min(8, w / 2, h / 2);
+        ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      } else if (g.tool === 'regular polygon') {
+        const rr = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), a0 = Math.atan2(g.y2 - g.y1, g.x2 - g.x1);
+        if (rr < 1) return false;
+        for (let i = 0; i < g.sides; i++) {
+          const t = a0 + 2 * Math.PI * i / g.sides;
+          ctx[i ? 'lineTo' : 'moveTo'](g.x1 + rr * Math.cos(t), g.y1 + rr * Math.sin(t));
+        }
+        ctx.closePath();
+      } else return false;
+      return true;
+    }
+    function forme(ctx, g) {
+      if (!chemin(ctx, g)) return;
+      if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
+      ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke();
+    }
+    // Le cadre d'une forme PLEINE prend la backColor, opaque ; celui d'une
+    // forme vide, l'encre. MESURÉ DANS HC (l'application) par l'utilisatrice
+    // le 24 novembre (docs/mesures/polygone.txt).
+    const cadre = g => g.filled ? rgba(g.back) : rgba(g.fore);
+    function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
+      ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
+    }
+    function aerographe(ctx, g) {
+      const d = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), n = Math.max(1, Math.floor(d / 2));
+      ctx.fillStyle = rgba(g.fore);
+      for (let i = 0; i <= n; i++) {
+        const cx = g.x1 + (g.x2 - g.x1) * i / n, cy = g.y1 + (g.y2 - g.y1) * i / n;
+        for (let k = 0; k < 30; k++) {
+          const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * 8;
+          ctx.fillRect(Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), 1, 1);
+        }
+      }
+    }
+    // Le seau : la zone de la couleur exacte du point, remplie du motif.
+    function seau(t, g) {
+      const W = t.cv.width, H = t.cv.height, x0 = g.x1, y0 = g.y1;
+      if (x0 < 0 || y0 < 0 || x0 >= W || y0 >= H) return;
+      const img = t.ctx.getImageData(0, 0, W, H), d = img.data, i0 = (y0 * W + x0) * 4;
+      const s = [d[i0], d[i0 + 1], d[i0 + 2], d[i0 + 3]];
+      const rangs = MOTIFS[g.pattern] || MOTIFS[1], vu = new Uint8Array(W * H), pile = [x0, y0];
+      const pareil = i => d[i] === s[0] && d[i + 1] === s[1] && d[i + 2] === s[2] && d[i + 3] === s[3];
+      while (pile.length) {
+        const y = pile.pop(), x = pile.pop();
+        if (x < 0 || y < 0 || x >= W || y >= H || vu[y * W + x]) continue;
+        const i = (y * W + x) * 4;
+        if (!pareil(i)) continue;
+        vu[y * W + x] = 1;
+        const c = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? g.fore : g.back;
+        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+        pile.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
+      }
+      t.ctx.putImageData(img, 0, 0);
+    }
+    m.hcPeint = g => {
+      if (g.op === 'choose') { sommets = []; plume = null; return; }
+      const t = toile(g), ctx = t.ctx;
+      if (g.op === 'type') {
+        if (!plume) return;
+        ctx.font = (/bold/i.test(g.textStyle) ? 'bold ' : '') + (/italic/i.test(g.textStyle) ? 'italic ' : '')
+                 + g.textSize + 'px ' + JSON.stringify(g.textFont) + ', Geneva, Verdana, sans-serif';
+        ctx.fillStyle = rgba(g.fore); ctx.textBaseline = 'alphabetic';
+        for (const ch of g.text) {
+          if (ch === '\n' || ch === '\r') { plume.x = plume.x0; plume.y += Math.round(g.textSize * 1.25); continue; }
+          ctx.fillText(ch, plume.x, plume.y); plume.x += ctx.measureText(ch).width;
+        }
+        return;
+      }
+      const outil = g.tool;
+      if (g.op === 'click' || g.op === 'twice') {
+        if (outil === 'polygon') {
+          sommets.push([g.x1, g.y1]);
+          if (g.op === 'twice' && sommets.length >= 2) {
+            ctx.beginPath(); sommets.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
+            if (g.filled) { ctx.closePath(); ctx.fillStyle = motif(ctx, g); ctx.fill(); }
+            ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke();
+            sommets = [];
+          }
+          return;
+        }
+        if (outil === 'text') { plume = { x0: g.x1, x: g.x1, y: g.y1 + g.textSize }; return; }
+        if (outil === 'bucket') { seau(t, g); return; }
+      }
+      // Un glissement, ou un clic qui pose un point.
+      if (outil === 'pencil') trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), 1, 'square');
+      else if (outil === 'brush') trait(ctx, g.x1, g.y1, g.x2, g.y2, motif(ctx, g), 8);
+      else if (outil === 'eraser') {
+        ctx.save(); ctx.globalCompositeOperation = 'destination-out';
+        trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
+      }
+      else if (outil === 'spray') aerographe(ctx, g);
+      else if (outil === 'line' || outil === 'polygon') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
+      else if (g.op === 'drag') forme(ctx, g);
+    };
+    m.hcOublie = cle => toiles.delete(cle);
+    function couche(cle, png) {
+      const t = toiles.get(cle);
+      return t ? t.cv : peinture(png);
+    }
+
+    function dessineDepuis(c) {
+      document.getElementById('nom').textContent = c.stack || 'HC';
+      carte.style.width = c.width + 'px';
+      carte.style.height = c.height + 'px';
+      carte.replaceChildren();
+      // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
+      // la carte, parts de la carte.
+      const fond = couche(c.bgKey, c.bgPaint); if (fond) carte.appendChild(fond);
+      let dessinCarte = false;
+      for (const p of c.parts) {
+        if (!p.bg && !dessinCarte) {
+          const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc);
+          dessinCarte = true;
+        }
+        if (!p.visible) continue;
+        const d = document.createElement('div');
+        d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+        d.style.width = p.w + 'px'; d.style.height = p.h + 'px';
+        habille(d, p);
+        carte.appendChild(d);
+      }
+      if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      const j = journal();
+      if (j) document.getElementById('journal').textContent += j;
+      document.getElementById('msg').textContent = message();
+    }
+    function dessine() { dessineDepuis(JSON.parse(carteJson())); }
+    // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
+    m.hcDessine = json => dessineDepuis(JSON.parse(json));
+
+    function ou(ev) {
+      const r = carte.getBoundingClientRect();
+      return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
+    }
+    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
+    document.addEventListener('mouseup', () => { etat.bouton = false; });
+    carte.addEventListener('mousedown', ev => {
+      etat.bouton = true;
+      [etat.x, etat.y] = ou(ev);
+      if (occupe) { etat.clic = [etat.x, etat.y]; return; }
+      lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
+    });
+
+    // Le clavier, traduit comme dans l'appli Mac : les flèches, Retour,
+    // Entrée, Tab, et les caractères tapés (keyDown). Pas pendant qu'on
+    // tient Cmd ou Ctrl : ce sont les raccourcis du navigateur — sauf
+    // Cmd-. (ou Ctrl-.), qui arrête le script comme dans HC.
+    // « the keysDown » : les codes de HCview.m (hcv_code_touche).
+    const codesX11 = { ArrowLeft: 65361, ArrowUp: 65362, ArrowRight: 65363, ArrowDown: 65364,
+                       Enter: 65293, Tab: 65289, Escape: 65307, Backspace: 65288, Delete: 65535 };
+    function code(ev) {
+      if (ev.key === 'Enter' && ev.location === 3) return 65421;
+      if (codesX11[ev.key]) return codesX11[ev.key];
+      return ev.key.length === 1 ? ev.key.toLowerCase().codePointAt(0) : 0;
+    }
+    // Indexées par ev.code, la touche physique : le relâché porte le même,
+    // ce que le caractère ne garantit pas (Maj relâchée entre les deux).
+    const tenues = new Map();
+    function majTenues() { etat.tenues = new Set(tenues.values()); }
+    function mods(ev) { etat.maj = ev.shiftKey; etat.option = ev.altKey; etat.cmd = ev.metaKey || ev.ctrlKey; }
+    document.addEventListener('keyup', ev => { mods(ev); tenues.delete(ev.code); majTenues(); });
+    window.addEventListener('blur', () => { tenues.clear(); majTenues(); etat.bouton = false; });
+    document.addEventListener('keydown', ev => {
+      mods(ev);
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const k = code(ev);
+      if (k) { tenues.set(ev.code, k); majTenues(); }
+      const fleches = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+      let msg = null, arg = '';
+      if (fleches[ev.key]) { msg = 'arrowKey'; arg = fleches[ev.key]; }
+      else if (ev.key === 'Enter') msg = ev.location === 3 ? 'enterKey' : 'returnKey';
+      else if (ev.key === 'Tab') msg = 'tabKey';
+      else if (ev.key.length === 1) { msg = 'keyDown'; arg = ev.key; }
+      if (!msg) return;
+      ev.preventDefault();
+      if (!occupe) lance('hc_web_touche', ['string', 'string'], [msg, arg]);
+    });
+
+    // idle, une dizaine de fois par seconde, quand rien ne tourne.
+    setInterval(() => {
+      if (occupe) return;
+      occupe = true;
+      Promise.resolve(m.ccall('hc_web_idle', 'number', [], [], { async: true }))
+        .then(change => { occupe = false; if (change) dessine(); },
+              () => { occupe = false; });
+    }, 100);
+
+    // La boîte de message : une ligne d'HyperTalk, comme dans HC.
+    const boite = document.getElementById('boite');
+    boite.addEventListener('keydown', ev => {
+      ev.stopPropagation();          // pas de keyDown à la carte pendant qu'on tape
+      if (ev.key !== 'Enter' || !boite.value.trim() || occupe) return;
+      lance('hc_web_do', ['string'], [boite.value]);
+    });
+    boite.addEventListener('keyup', ev => ev.stopPropagation());
+    // Home : arrête ce qui tourne, puis « go home ».
+    document.getElementById('maison').addEventListener('click', ev => {
+      ev.preventDefault();
+      const va = () => occupe ? setTimeout(va, 50) : lance('hc_web_do', ['string'], ['go home']);
+      if (occupe) etat.stop = true;
+      va();
+    });
+
+    lance('hc_web_ouvre', ['string'], [pile])
+      .then(ok => { if (!ok) document.getElementById('nom').textContent = 'Stack not found: ' + pile; });
+  });
+</script>
+</body>
+</html>
