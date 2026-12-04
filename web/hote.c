@@ -841,6 +841,13 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
         ajoute(t, "]");
     }
     if (o->type == OBJ_BUTTON && o->icon) ajoute_icone(t, o);
+    if (o->type == OBJ_BUTTON && o->style && !strcmp(o->style, "popup")) {
+        /* Le popup : ses articles (une ligne chacun) et celui qui est
+         * choisi, comme HCview.m les lit pour dessiner et ouvrir le menu. */
+        ajoute(t, ",\"contents\":");
+        ajoute_json(t, o->contents ? o->contents : "");
+        ajoutef(t, ",\"selectedLine\":%d", o->selectedline);
+    }
     if (o->type == OBJ_FIELD) {
         ajoute(t, ",\"text\":");
         ajoute_json(t, hc_field_text(o));
@@ -927,6 +934,11 @@ static void clic_web(int x, int y, int depuis_script)
     /* « click at » d'un script : comme l'appli Mac, la part seule reçoit le
      * clic, pas la carte nue (cocoa_click_at). */
     if (!cible) { if (depuis_script) return; cible = c; }
+    /* Un clic de la souris sur un popup ouvre son menu, et c'est la page
+     * qui le fait (hc_web_popup) : comme HCview.m, ni mouseDown ni mouseUp
+     * avant qu'on ait choisi. */
+    if (!depuis_script && cible->type == OBJ_BUTTON && cible->style
+        && !strcmp(cible->style, "popup")) return;
     hc_send(cible, "mouseDown");
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
@@ -995,4 +1007,29 @@ void hc_web_defile(int cle, int px)
         for (int i = 0; i < l->nparts; i++)
             if (l->parts[i] == o && o->type == OBJ_FIELD) { o->scroll = px < 0 ? 0 : px; return; }
     }
+}
+
+/* ---- le menu d'un bouton popup ----
+ * Comme HCview.m (choose_popup_row) : l'article choisi devient la
+ * selectedLine du bouton, et le bouton reçoit mouseUp. Le menu lui-même est
+ * dessiné par la page. La clé n'est crue que pour un bouton popup de la
+ * carte courante ou de son fond. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_popup(int cle, int ligne)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle || ligne < 1) return 0;
+    Object *o = (Object *)(intptr_t)cle;
+    for (int k = 0; k < 2; k++) {
+        Object *l = k ? c->bg : c;
+        if (!l) continue;
+        for (int i = 0; i < l->nparts; i++)
+            if (l->parts[i] == o && o->type == OBJ_BUTTON && o->style
+                && !strcmp(o->style, "popup")) {
+                o->selectedline = ligne;
+                hc_send(o, "mouseUp");
+                return 1;
+            }
+    }
+    return 0;
 }

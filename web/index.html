@@ -19,11 +19,23 @@
   .titre span { background:var(--paper); padding:0 8px; }
   #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
            font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
-  #carte img.peinture { position:absolute; left:0; top:0; pointer-events:none; }
+  #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
   .champ .selection { background:#000; color:#fff; }
+  .popup { display:flex; align-items:stretch; gap:6px; }
+  .titre-popup { display:flex; align-items:center; white-space:nowrap; padding-left:2px; }
+  .boite-popup { flex:1; position:relative; border:1px solid #000; margin:0 3px 3px 0;
+                 padding:0 20px 0 6px; display:flex; align-items:center; overflow:hidden;
+                 white-space:nowrap; }
+  .boite-popup::after { content:''; position:absolute; right:8px; top:50%; margin-top:-2px;
+                        border:4px solid transparent; border-top:5px solid currentColor; border-bottom:0; }
+  #menu-popup { position:absolute; background:#fff; border:1px solid #000; box-shadow:3px 3px 0 #000;
+                z-index:10; min-width:60px; padding:1px 0; }
+  #menu-popup div { padding:1px 14px 1px 16px; white-space:pre; cursor:default; position:relative; }
+  #menu-popup div:hover, #menu-popup div.actif { background:#000; color:#fff; }
+  #menu-popup div.coche::before { content:'✓'; position:absolute; left:3px; }
   #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
              color:#b00; white-space:pre-wrap; margin-top:8px; }
   #boite { max-width:560px; width:100%; box-sizing:border-box; margin-top:10px; padding:4px 6px;
@@ -104,7 +116,28 @@
         d.style.background = p.hiliteColor || '#000'; d.style.color = '#fff';
       } else d.style.color = encre;
       if (s === 'checkbox' || s === 'radiobutton') d.style.justifyContent = 'flex-start';
-      if (p.icon) {
+      if (s === 'popup') {
+        // LE POPUP, comme HCview.m : le nom à gauche si showName, puis une
+        // boîte ombrée avec l'article choisi (le premier à défaut) et une
+        // flèche. Un popup ne s'allume pas.
+        d.className = 'part popup';
+        d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
+        d.style.background = 'transparent';
+        const lignes = (p.contents || '').split('\n');
+        const choisi = lignes[(p.selectedLine > 0 ? p.selectedLine : 1) - 1] || '';
+        if (p.showName && p.name) {
+          const t = document.createElement('span'); t.className = 'titre-popup';
+          t.textContent = p.name; d.appendChild(t);
+        }
+        const boite = document.createElement('span'); boite.className = 'boite-popup';
+        boite.style.background = p.backColor || '#fff';
+        boite.style.borderColor = encre; boite.style.boxShadow = '2px 2px 0 ' + encre;
+        boite.textContent = choisi || (p.showName ? '' : p.name);
+        d.appendChild(boite);
+        d.dataset.popup = p.key;
+        d.dataset.contents = p.contents || '';
+        d.dataset.selected = p.selectedLine || 0;
+      } else if (p.icon) {
         // L'icône en haut, centrée, et le nom dessous.
         d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
         const i = document.createElement('img'); i.src = icone(p.icon);
@@ -399,6 +432,9 @@
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
       carte.style.height = c.height + 'px';
+      // Un menu de popup ouvert survit au redessin (l'idle d'une carte qui
+      // met l'heure à jour redessine dix fois par seconde).
+      const menuOuvert = document.getElementById('menu-popup');
       carte.replaceChildren();
       // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
       // la carte, parts de la carte.
@@ -417,6 +453,7 @@
         carte.appendChild(d);
       }
       if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      if (menuOuvert) carte.appendChild(menuOuvert);
       // Le défilement des champs scrolling : celui du noyau, posé une fois le
       // champ dans la page ; et celui de la molette, rendu au noyau dès
       // qu'aucun script ne tourne.
@@ -435,6 +472,46 @@
     // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
     m.hcDessine = json => dessineDepuis(JSON.parse(json));
 
+    // LE MENU D'UN POPUP : sous le bouton, aligné sur sa boîte, le choix
+    // courant coché ; un clic sur un article le choisit (hc_web_popup pose
+    // selectedLine et envoie mouseUp), un clic ailleurs ou Échap le ferme.
+    // Les lignes vides ne sont pas des articles, comme dans HCview.m.
+    function fermePopup() { const mp = document.getElementById('menu-popup'); if (mp) mp.remove(); }
+    function ouvrePopup(pop) {
+      fermePopup();
+      const lignes = pop.dataset.contents.split('\n'), choisi = +pop.dataset.selected;
+      if (!lignes.some(l => l)) return;
+      const boite = pop.querySelector('.boite-popup') || pop;
+      const mp = document.createElement('div'); mp.id = 'menu-popup';
+      const ouvertA = performance.now();
+      mp.style.font = getComputedStyle(pop).font;
+      mp.style.left = (pop.offsetLeft + boite.offsetLeft) + 'px';
+      mp.style.top = (pop.offsetTop + pop.offsetHeight) + 'px';
+      mp.style.minWidth = boite.offsetWidth + 'px';
+      lignes.forEach((l, i) => {
+        if (!l) return;
+        const it = document.createElement('div'); it.textContent = l;
+        if (i + 1 === choisi) it.classList.add('coche');
+        it.addEventListener('mouseup', e => {
+          // Le relâché du clic qui vient d'ouvrir le menu ne choisit rien :
+          // le menu a pu s'ouvrir par-dessus le bouton (HCview.m garde de
+          // même gPopupOpenedAt).
+          if (performance.now() - ouvertA < 300) return;
+          e.stopPropagation(); fermePopup();
+          lance('hc_web_popup', ['number', 'number'], [+pop.dataset.popup, i + 1]);
+        });
+        mp.appendChild(it);
+      });
+      carte.appendChild(mp);
+      // Ouvert vers le haut s'il sortirait de la carte ; collé en haut si
+      // ni l'un ni l'autre ne tient.
+      if (mp.offsetTop + mp.offsetHeight > carte.clientHeight)
+        mp.style.top = Math.max(0, Math.min(pop.offsetTop - mp.offsetHeight,
+                                            carte.clientHeight - mp.offsetHeight)) + 'px';
+    }
+    document.addEventListener('mousedown', ev => { if (!ev.target.closest('#menu-popup, [data-popup]')) fermePopup(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermePopup(); }, true);
+
     function ou(ev) {
       const r = carte.getBoundingClientRect();
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
@@ -445,6 +522,9 @@
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
       if (occupe) { etat.clic = [etat.x, etat.y]; return; }
+      if (ev.target.closest('#menu-popup')) return;
+      const pop = ev.target.closest('[data-popup]');
+      if (pop) { ouvrePopup(pop); return; }
       lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
     });
 
