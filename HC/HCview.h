@@ -236,6 +236,7 @@ void    hcv_selectionne(Object *o);
  * l'article du menu Options aussi. Voir HCview.m. */
 - (void)installPolySidesPalette;
 - (void)showPolySidesPalette;
+- (void)showTextStylePanel;
 - (void)showBrushPalette;
 - (void)newBackground:(id)sender;
 - (void)newButton:(id)sender;     /* menu Objects, et doMenu */
