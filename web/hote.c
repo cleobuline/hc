@@ -909,6 +909,12 @@ int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mod
     if (!strcmp(op, "drag")) glisse(x1, y1, x2, y2, mods);
     else if (!strcmp(op, "click")) clique(x1, y1, mods);
     else if (!strcmp(op, "twice")) double_clique(x1, y1, mods);
+    else if (!strcmp(op, "eraseall")) {
+        /* Le double-clic sur la gomme : toute la couche, comme eraseAll dans
+         * HCview.m — sans doMenu, ce n'est pas un article de menu. */
+        sel_active = 0;
+        peint("clear", 0, 0, 1 << 15, 1 << 15, NULL, NULL);
+    }
     else if (!strcmp(op, "preview")) {
         apercu = 1;
         peint("preview", x1, y1, x2, y2, mods, NULL);
@@ -946,6 +952,11 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"filled\":%d", vrai("filled"));
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
+    ajoute(t, ",\"textFont\":");
+    ajoute_json(t, val("textFont"));
+    ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
+    ajoute(t, ",\"textStyle\":");
+    ajoute_json(t, val("textStyle"));
     ajoutef(t, ",\"selection\":%d", sel_active);
     ajoute_rgba(t, "fore", val("foreColor"), 0);
     ajoute_rgba(t, "back", val("backColor"), 1);
