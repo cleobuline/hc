@@ -399,8 +399,10 @@ static __weak HCDocument *gPileQuittee = nil;
      * n'y vit que jusqu'à l'enregistrement. Le vider sans le recopier dans le
      * noyau perdait le dessin non enregistré des AUTRES fenêtres ouvertes.
      * Relevé à la lecture le 4 décembre, sur la piste d'un audit extérieur
-     * (Antigravity) ; comme Cut Card (HCview.m), on recopie d'abord. NON
-     * MESURÉ DANS HC. */
+     * (Antigravity) ; comme Cut Card (HCview.m), on recopie d'abord.
+     * MESURÉ DANS HC (l'application) par l'utilisatrice le même jour : deux
+     * piles, un trait dans B, A fermée — le trait disparaissait ; avec la
+     * recopie, il reste. */
     [self.view flushPaintToKernel];
     [self.view clearPaintCache];
     [self unregisterDocument];
