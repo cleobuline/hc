@@ -21,21 +21,25 @@
 == 5. un robot pose des pièces, et rien ne se perd ==
    5 parties, 110 pièces posées, 0 lignes faites, aucun défaut
 
-== 6. le clavier : Q D Z X, ou les flèches ==
+== 6. le clavier : G J Y H N, ou les flèches ==
    rien de tenu :
    score 0 · lignes 0 · posees 0 · fini false · piece T0 en 4,1
-   d : à droite :
+   j : à droite :
    score 0 · lignes 0 · posees 0 · fini false · piece T0 en 5,1
-   Z majuscule : tourne :
+   Y majuscule : tourne :
    score 0 · lignes 0 · posees 0 · fini false · piece T1 en 5,1
-   q et x ensemble : à gauche et descend :
+   g et h ensemble : à gauche et descend :
    score 0 · lignes 0 · posees 0 · fini false · piece T1 en 4,2
+   h : descend :
+   score 0 · lignes 0 · posees 0 · fini false · piece T1 en 4,3
+   n : lâche la pièce, comme Espace :
+   score 30 · lignes 0 · posees 1 · fini false · piece Z0 en 4,1
    flèche droite :
-   score 0 · lignes 0 · posees 0 · fini false · piece T1 en 5,2
+   score 30 · lignes 0 · posees 1 · fini false · piece Z0 en 5,1
 
 == 7. Échap arrête la partie, dans la vraie boucle ==
-   arrêtée par Échap · Etat « Partie arretee. » · fini true
+   arrêtée par Échap · Etat « Game stopped. » · fini true
 
-== le bouton « Nouvelle partie » arrête la partie en cours ==
+== le bouton « New game » arrête la partie en cours ==
    partie arrêtée par le clic après 25 images · fini true
    un clic ailleurs : ignoré, la partie a continué jusqu'à Échap (après 43 images)
