@@ -43,7 +43,7 @@ for u in $UNITES; do
     emcc $CFLAGS -c "$HC/$u.c" -o "$TRAVAIL/obj/$u.o"
   fi
 done
-for z in adler32 crc32 inflate inftrees inffast zutil; do
+for z in adler32 crc32 inflate inftrees inffast zutil uncompr; do
   [ -f "$TRAVAIL/zlib/$z.o" ] || emcc -O2 -c "$ZLIB_SRC/$z.c" -o "$TRAVAIL/zlib/$z.o"
 done
 
@@ -53,7 +53,7 @@ emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
      -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \
      -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576 \
      -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
-     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1
+     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle,_hc_web_do,_hc_web_couche,_hc_web_couche_l,_hc_web_couche_h,_hc_web_defile,_hc_web_popup,_hc_web_menu,_hc_web_menu_choisi,_hc_web_menus -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8 -sFORCE_FILESYSTEM=1
 cp "$ICI/index.html" "$TRAVAIL/site/"
 
 # LES PILES DU SITE, fabriquées par le même noyau, compilé pour Node : la

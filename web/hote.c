@@ -39,12 +39,15 @@
  * l'enregistrement — rien de ce qu'on change ne survit à la page. */
 #include "hc_core.h"
 #include "hc_file.h"
+#include "hct_chunk.h"
 #include <emscripten.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <stdint.h>
+#include <zlib.h>
+#include "wasm_export.h"
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -158,6 +161,145 @@ static void parle(const char *t, const char *voix, const char *genre)
     web_parle(t ? t : "", voix);
 }
 
+
+/* ---- les XCMD : pas encore dans le navigateur ----
+ *
+ * Les modules (les XCMD et XFCN refaits en WebAssembly) passent sur Mac par
+ * WAMR, qui n'est pas compilé ici (construit.sh). Ses fonctions restaient
+ * sans définition : la première pile qui appelait un module — demo.stack,
+ * vu DANS HC-WEB par l'utilisatrice le 4 décembre — faisait tomber toute la
+ * page (« missing function: wasm_runtime_full_init »). Son démarrage répond
+ * maintenant « impossible » : hc_wasm.c refuse alors le module comme sur un
+ * Mac où WAMR n'aurait pas démarré, par une erreur de script, et la pile
+ * continue. Toutes les autres fonctions de WAMR demandent un module chargé,
+ * ce qui ne peut plus arriver. Le jour où les modules viendront, c'est le
+ * WebAssembly du navigateur qui les fera tourner. */
+bool wasm_runtime_full_init(RuntimeInitArgs *init)
+{
+    (void)init;
+    return false;
+}
+
+/* ---- le dessin d'une couche : PNG ou HCP1 ----
+ *
+ * Le paint d'une carte ou d'un fond est du base64. Les piles anciennes y
+ * mettent un PNG, que le navigateur lit seul. Depuis le 21 août, l'appli Mac
+ * écrit HCP1 (HCpaint.m, hcp_encode) : « HCP1 », la largeur et la hauteur
+ * sur quatre octets gros-boutistes, puis le RVBA compressé par zlib, en
+ * alpha PRÉMULTIPLIÉ. Le navigateur ne le connaît pas : sans ce lecteur, le
+ * fond de demo.stack ne s'affichait pas, et Surfaces montrait une image
+ * cassée — vu DANS HC-WEB par l'utilisatrice le 4 décembre. */
+static int val64(int c)
+{
+    if (c >= 'A' && c <= 'Z') return c - 'A';
+    if (c >= 'a' && c <= 'z') return c - 'a' + 26;
+    if (c >= '0' && c <= '9') return c - '0' + 52;
+    if (c == '+') return 62;
+    if (c == '/') return 63;
+    return -1;
+}
+/* Rend un tampon alloué et sa longueur ; ignore ce qui n'est pas du base64. */
+static unsigned char *debase64(const char *s, size_t *n)
+{
+    size_t lg = strlen(s);
+    unsigned char *o = malloc(lg / 4 * 3 + 3);
+    if (!o) return NULL;
+    size_t k = 0;
+    unsigned v = 0;
+    int bits = 0;
+    for (const char *p = s; *p; p++) {
+        int d = val64((unsigned char)*p);
+        if (d < 0) continue;
+        v = (v << 6) | (unsigned)d;
+        bits += 6;
+        if (bits >= 8) { bits -= 8; o[k++] = (unsigned char)(v >> bits); }
+    }
+    *n = k;
+    return o;
+}
+
+enum { PEINT_RIEN, PEINT_PNG, PEINT_HCP };
+static int format_peinture(const char *b64)
+{
+    if (!b64 || !*b64) return PEINT_RIEN;
+    if (!strncmp(b64, "SENQMQ", 6)) return PEINT_HCP;   /* « HCP1 » en base64 */
+    return PEINT_PNG;
+}
+
+/* Le dessin d'une couche, en RVBA non prémultiplié, pour un ImageData. */
+static unsigned char *pixels;
+static int pixels_l, pixels_h;
+
+static int decode_hcp(const char *b64)
+{
+    size_t n = 0;
+    unsigned char *d = debase64(b64, &n);
+    if (!d) return 0;
+    int ok = 0;
+    if (n >= 12 && !memcmp(d, "HCP1", 4)) {
+        long l = ((long)d[4] << 24) | ((long)d[5] << 16) | ((long)d[6] << 8) | d[7];
+        long h = ((long)d[8] << 24) | ((long)d[9] << 16) | ((long)d[10] << 8) | d[11];
+        /* Le plafond de hcp_decode est 20 000 ; une carte du navigateur n'a
+         * pas besoin de plus de 4 096 de côté (64 Mo de pixels). */
+        if (l > 0 && h > 0 && l <= 4096 && h <= 4096) {
+            size_t taille = (size_t)l * (size_t)h * 4;
+            unsigned char *px = malloc(taille);
+            uLongf obtenu = (uLongf)taille;
+            if (px && uncompress(px, &obtenu, d + 12, (uLong)(n - 12)) == Z_OK
+                && obtenu == taille) {
+                for (size_t i = 0; i < taille; i += 4) {
+                    unsigned a = px[i + 3];
+                    if (a && a < 255)
+                        for (int c = 0; c < 3; c++) {
+                            unsigned v = (px[i + c] * 255u + a / 2) / a;
+                            px[i + c] = (unsigned char)(v > 255 ? 255 : v);
+                        }
+                }
+                free(pixels);
+                pixels = px;
+                pixels_l = (int)l;
+                pixels_h = (int)h;
+                px = NULL;
+                ok = 1;
+            }
+            free(px);
+        }
+    }
+    free(d);
+    return ok;
+}
+
+/* Le dessin de la couche `cle` (une adresse que hc_web_carte ou un geste de
+ * peinture vient de donner), décodé : rend l'adresse des pixels, ou 0. La
+ * clé n'est crue que si elle désigne la carte courante ou son fond. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_couche(int cle)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle) return 0;
+    Object *o = (Object *)(intptr_t)cle;
+    if (o != c && o != c->bg) return 0;
+    const char *b64 = hc_paint_of(o);
+    if (format_peinture(b64) != PEINT_HCP || !decode_hcp(b64)) return 0;
+    return (int)(intptr_t)pixels;
+}
+EMSCRIPTEN_KEEPALIVE int hc_web_couche_l(void) { return pixels_l; }
+EMSCRIPTEN_KEEPALIVE int hc_web_couche_h(void) { return pixels_h; }
+
+/* Le dessin d'une couche dans le JSON : le PNG tel quel, ou, pour HCP1,
+ * sa clé et l'identité de son texte — la page décode une fois, et redécode
+ * quand le dessin change. */
+static void ajoute_peinture(Tampon *t, const char *nom, Object *o)
+{
+    const char *b64 = o ? hc_paint_of(o) : NULL;
+    ajoute(t, ",\"");
+    ajoute(t, nom);
+    ajoute(t, "\":");
+    if (format_peinture(b64) == PEINT_HCP) {
+        ajoutef(t, "{\"key\":%d", (int)(intptr_t)o);
+        ajoutef(t, ",\"id\":%d}", (int)(intptr_t)b64);
+    } else ajoute_json(t, b64 ? b64 : "");
+}
 
 /* ---- la peinture par script ----
  *
@@ -294,8 +436,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"layer\":%d", (int)(intptr_t)l);
     if (!toile_connue(l)) {
         peint_change = 1;     /* une toile neuve : la carte doit la poser */
-        ajoute(&geste, ",\"png\":");
-        ajoute_json(&geste, hc_paint_of(l));
+        ajoute_peinture(&geste, "png", l);
     }
     ajoutef(&geste, ",\"w\":%d", st && st->w > 0 ? st->w : 512);
     ajoutef(&geste, ",\"h\":%d", st && st->h > 0 ? st->h : 342);
@@ -499,6 +640,15 @@ static const char *monde(const char *nom)
     }
     if (strcasecmp(nom, "clickH") == 0) { snprintf(glob, sizeof glob, "%d", clic_x); return glob; }
     if (strcasecmp(nom, "clickV") == 0) { snprintf(glob, sizeof glob, "%d", clic_y); return glob; }
+    /* « the ticks », au soixantième de seconde, depuis le chargement de la
+     * page. Sans réponse de l'hôte, le noyau retombe sur son repli, qui
+     * avance par SECONDES entières (0, 60, 120…) : un double-clic mesuré en
+     * ticks — le menu de demo.stack, « if t - lastclick < 30 » — ne se
+     * distinguait plus d'un clic simple. */
+    if (!strcasecmp(nom, "ticks")) {
+        snprintf(glob, sizeof glob, "%ld", (long)(emscripten_get_now() * 60.0 / 1000.0));
+        return glob;
+    }
     if (!strcasecmp(nom, "tool")) {
         snprintf(glob, sizeof glob, "%s tool", val("tool")); return glob;
     }
@@ -538,6 +688,89 @@ static void souffle(void)
     web_souffle();
 }
 
+/* ---- les menus ----
+ *
+ * Demandé par l'utilisatrice le 4 décembre (« on attaque les menus de
+ * l'appli »). La page dessine une barre de menus ; tout article passe par
+ * hc_do_menu, comme dans l'appli Mac : la pile reçoit « doMenu », et un
+ * « on doMenu » peut le prendre ; sinon le noyau exécute Back, Home, First,
+ * Prev, Next, Last et le menu Style, et rend le reste à l'hôte (do_menu).
+ * Les menus créés par une pile (« create menu ») vivent dans le noyau ; la
+ * page les relit quand menus_changed a parlé (le compteur ci-dessous). */
+EM_JS(void, web_article, (const char *item), {
+    if (Module.hcArticle) Module.hcArticle(UTF8ToString(item));
+});
+static int version_menus = 1;
+static void menus_change(void) { version_menus++; }
+
+/* Ce que le noyau rend à l'hôte. Find… et Message ouvrent la boîte de
+ * message, comme dans HyperCard ; le reste n'existe pas encore ici, et le
+ * journal le dit, en anglais comme tout ce que HC affiche. */
+static void article_hote(const char *item)
+{
+    if (!item) return;
+    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")) {
+        web_article(item);
+        return;
+    }
+    /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
+     * Ce n'est pas un manque d'HC-Web. Ce que fait HyperCard d'un article
+     * de script sans gestionnaire : NON MESURÉ. */
+    for (int i = 0; i < hc_menu_nombre(); i++)
+        for (int j = 0; j < hc_menu_nb_articles(i); j++)
+            if (hc_menu_article(i, j) && !strcasecmp(hc_menu_article(i, j), item)) return;
+    ajoute(&journal, "This menu item is not available in HC-Web yet: ");
+    ajoute(&journal, item);
+    ajoute(&journal, "\n");
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_menu(const char *item)
+{
+    if (item && *item && hc_current_card()) hc_do_menu(item);
+}
+
+/* Un article d'un menu créé par la pile : le noyau envoie son message, ou
+ * « doMenu ». Indices à base 0. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_menu_choisi(int i, int j)
+{
+    if (i >= 0 && i < hc_menu_nombre() && j >= 0 && j < hc_menu_nb_articles(i))
+        hc_menu_choisi(i, j);
+}
+
+/* Les menus de la pile, en JSON : nom, actif, et leurs articles. */
+static Tampon menus_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_menus(void)
+{
+    menus_json.n = 0;
+    if (menus_json.s) menus_json.s[0] = 0;
+    ajoute(&menus_json, "[");
+    for (int i = 0; i < hc_menu_nombre(); i++) {
+        if (i) ajoute(&menus_json, ",");
+        ajoute(&menus_json, "{\"name\":");
+        ajoute_json(&menus_json, hc_menu_nom(i));
+        ajoutef(&menus_json, ",\"enabled\":%d,\"items\":[", hc_menu_est_actif(i));
+        for (int j = 0; j < hc_menu_nb_articles(i); j++) {
+            if (j) ajoute(&menus_json, ",");
+            ajoute(&menus_json, "{\"text\":");
+            ajoute_json(&menus_json, hc_menu_article(i, j));
+            ajoutef(&menus_json, ",\"enabled\":%d", hc_menu_article_actif(i, j));
+            ajoutef(&menus_json, ",\"checked\":%d", hc_menu_article_coche(i, j));
+            int k = hc_menu_article_touche(i, j);
+            char b[8] = { 0 };
+            if (k > 32 && k < 127) b[0] = (char)k;
+            ajoute(&menus_json, ",\"key\":");
+            ajoute_json(&menus_json, b);
+            ajoute(&menus_json, "}");
+        }
+        ajoute(&menus_json, "]}");
+    }
+    ajoute(&menus_json, "]");
+    return menus_json.s;
+}
+
 /* ---- ouvrir une pile ---- */
 static Object *pile;
 
@@ -562,6 +795,8 @@ int hc_web_ouvre(const char *fichier)
         h.type_text = tape;
         h.object_gone = disparu;
         h.open_stack = ouvre_pile;
+        h.do_menu = article_hote;
+        h.menus_changed = menus_change;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
         pret = 1;
@@ -573,8 +808,18 @@ int hc_web_ouvre(const char *fichier)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
     hc_set_current_card(premiere);
+    /* openStack, openBackground, openCard, chacun à la carte : l'ordre
+     * d'HyperCard 2.4.1, mesuré par Patrick Bores sous Basilisk II
+     * (docs/mesures/ouverture_fermeture.txt), et celui de l'appli Mac depuis
+     * #253. Chacun seulement si la carte courante est encore à cette pile :
+     * un gestionnaire peut être allé ailleurs. */
     hc_send(premiere, "openStack");
-    if (hc_object_is_live(premiere) && hc_current_card()) hc_send(hc_current_card(), "openCard");
+    static const char *const SUITE[] = { "openBackground", "openCard" };
+    for (int i = 0; i < 2; i++) {
+        Object *c = hc_current_card();
+        if (!c || c->owner != pile) break;
+        hc_send(c, SUITE[i]);
+    }
     return 1;
 }
 
@@ -651,6 +896,7 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     ajoute(t, "{\"type\":");
     ajoute(t, o->type == OBJ_BUTTON ? "\"button\"" : "\"field\"");
     ajoutef(t, ",\"id\":%d", o->id);
+    ajoutef(t, ",\"key\":%d", (int)(intptr_t)o);
     ajoutef(t, ",\"bg\":%d", du_fond);
     ajoutef(t, ",\"x\":%d", o->x);
     ajoutef(t, ",\"y\":%d", o->y);
@@ -680,9 +926,40 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
         ajoute(t, "]");
     }
     if (o->type == OBJ_BUTTON && o->icon) ajoute_icone(t, o);
+    if (o->type == OBJ_BUTTON && o->style && !strcmp(o->style, "popup")) {
+        /* Le popup : ses articles (une ligne chacun) et celui qui est
+         * choisi, comme HCview.m les lit pour dessiner et ouvrir le menu. */
+        ajoute(t, ",\"contents\":");
+        ajoute_json(t, o->contents ? o->contents : "");
+        ajoutef(t, ",\"selectedLine\":%d", o->selectedline);
+    }
     if (o->type == OBJ_FIELD) {
         ajoute(t, ",\"text\":");
         ajoute_json(t, hc_field_text(o));
+        /* L'interligne de « the textHeight » (hc_text_height : la même
+         * définition pour le script et pour le dessin), le défilement d'un
+         * champ scrolling, et la sélection. Le menu de
+         * demo.stack calcule la ligne cliquée sur les trois — vu DANS
+         * HC-WEB par l'utilisatrice le 4 décembre : rien ne s'allumait. */
+        ajoutef(t, ",\"lineHeight\":%d", hc_text_height(o));
+        ajoutef(t, ",\"scroll\":%d", o->scroll);
+        Object *sf = NULL;
+        int sd = 0, sl = 0;
+        if (hc_get_selection(&sf, &sd, &sl) && sf == o) {
+            /* Le noyau la range en OCTETS — selection_text, et HCtext.m qui
+             * convertit avant de dessiner —, malgré le commentaire de
+             * hc_core.h qui dit « en caractères ». La page compte en
+             * caractères : sans conversion, chaque « é » avant la sélection
+             * la décalait d'un cran (vu sur le menu de demo.stack). */
+            const char *tx = hc_field_text(o);
+            int n = (int)strlen(tx);
+            if (sd > n) sd = n;
+            if (sd + sl > n) sl = n - sd;
+            int c0 = hct_utf8_compte_prefixe(tx, sd);
+            int c1 = hct_utf8_compte_prefixe(tx, sd + sl);
+            ajoutef(t, ",\"sel\":[%d", c0);
+            ajoutef(t, ",%d]", c1 - c0);
+        }
     }
     ajoute(t, "}");
 }
@@ -706,10 +983,9 @@ const char *hc_web_carte(void)
     ajoute_json(&carte_json, c->name);
     ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
     ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
-    ajoute(&carte_json, ",\"bgPaint\":");
-    ajoute_json(&carte_json, bg ? hc_paint_of(bg) : "");
-    ajoute(&carte_json, ",\"cardPaint\":");
-    ajoute_json(&carte_json, hc_paint_of(c));
+    ajoutef(&carte_json, ",\"menus\":%d", version_menus);
+    ajoute_peinture(&carte_json, "bgPaint", bg);
+    ajoute_peinture(&carte_json, "cardPaint", c);
     ajoute(&carte_json, ",\"parts\":[");
     int premier = 1;
     if (bg)
@@ -744,6 +1020,11 @@ static void clic_web(int x, int y, int depuis_script)
     /* « click at » d'un script : comme l'appli Mac, la part seule reçoit le
      * clic, pas la carte nue (cocoa_click_at). */
     if (!cible) { if (depuis_script) return; cible = c; }
+    /* Un clic de la souris sur un popup ouvre son menu, et c'est la page
+     * qui le fait (hc_web_popup) : comme HCview.m, ni mouseDown ni mouseUp
+     * avant qu'on ait choisi. */
+    if (!depuis_script && cible->type == OBJ_BUTTON && cible->style
+        && !strcmp(cible->style, "popup")) return;
     hc_send(cible, "mouseDown");
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
@@ -794,4 +1075,47 @@ int hc_web_idle(void)
     Object *c = hc_current_card();
     if (c && !hc_is_running()) hc_send(c, "idle");
     return hc_take_visual_dirty();
+}
+
+/* ---- le défilement d'un champ, à la molette ou au doigt ----
+ * La page le rend au noyau, pour que « the scroll of field » dise ce qu'on
+ * voit. La clé n'est crue que pour un champ de la carte courante ou de son
+ * fond. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_defile(int cle, int px)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle) return;
+    Object *o = (Object *)(intptr_t)cle;
+    for (int couche_ = 0; couche_ < 2; couche_++) {
+        Object *l = couche_ ? c->bg : c;
+        if (!l) continue;
+        for (int i = 0; i < l->nparts; i++)
+            if (l->parts[i] == o && o->type == OBJ_FIELD) { o->scroll = px < 0 ? 0 : px; return; }
+    }
+}
+
+/* ---- le menu d'un bouton popup ----
+ * Comme HCview.m (choose_popup_row) : l'article choisi devient la
+ * selectedLine du bouton, et le bouton reçoit mouseUp. Le menu lui-même est
+ * dessiné par la page. La clé n'est crue que pour un bouton popup de la
+ * carte courante ou de son fond. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_popup(int cle, int ligne)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle || ligne < 1) return 0;
+    Object *o = (Object *)(intptr_t)cle;
+    for (int k = 0; k < 2; k++) {
+        Object *l = k ? c->bg : c;
+        if (!l) continue;
+        for (int i = 0; i < l->nparts; i++)
+            if (l->parts[i] == o && o->type == OBJ_BUTTON && o->style
+                && !strcmp(o->style, "popup")) {
+                o->selectedline = ligne;
+                hc_send(o, "mouseUp");
+                return 1;
+            }
+    }
+    return 0;
 }
