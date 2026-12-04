@@ -868,6 +868,9 @@
       if (m.ccall('hc_web_geste', 'number',
                   ['string', 'number', 'number', 'number', 'number', 'string'],
                   [op, x1, y1, x2, y2, mods])) dessine();
+      // Une sélection faite à la souris doit se savoir tout de suite : sans
+      // cette relecture, Retour arrière juste après ne trouvait rien.
+      if (op === 'drag' && reglages.tool === 'select') reglagesLus();
     }
     carte.addEventListener('pointerdown', ev => {
       const outil = reglages.tool;
@@ -916,7 +919,7 @@
       if (reglages.tool === 'select' && x === t.x0 && y === t.y0) {
         // Un clic sans glisser lâche la sélection.
         selection = null; fourmis();
-        m.ccall('hc_web_outil', null, ['string'], ['select']);
+        choisisOutil('select');
         return;
       }
       geste('drag', t.x0, t.y0, x, y, ev);
