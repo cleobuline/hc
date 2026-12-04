@@ -490,6 +490,10 @@
       };
       mn.addEventListener('mousedown', ev => {
         ev.preventDefault(); ev.stopPropagation();
+        // L'appui sur un article remonte jusqu'ici : il ne doit pas refermer
+        // la liste, sans quoi le relâchement tombe dans le vide (clic, puis
+        // clic sur l'article : rien ne se passait).
+        if (liste.contains(ev.target)) return;
         mn.classList.contains('ouvert') ? fermeMenus() : ouvre();
       });
       // Un menu ouvert, survoler le voisin l'ouvre, comme sur le Mac.
