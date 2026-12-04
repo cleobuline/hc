@@ -884,6 +884,10 @@ const int NUM_TOOLCELLS = (int)(sizeof(TOOLCELLS)/sizeof(TOOLCELLS[0]));
                          * régler, pas l'épaisseur du trait. */
                     case TOOL_REGPOLY:
                         [gView showPolySidesPalette]; break;
+                        /* L'outil texte ouvre les polices et les styles du
+                         * texte peint, comme dans HyperCard (showTextStylePanel). */
+                    case TOOL_TEXT:
+                        [gView showTextStylePanel]; break;
                     default: break;
                     }
                 }

@@ -725,6 +725,52 @@ EM_JS(void, web_article, (const char *item), {
 static int version_menus = 1;
 static void menus_change(void) { version_menus++; }
 
+/* LE MENU STYLE À L'OUTIL TEXTE. Dans l'appli Mac, c'est le menu Format
+ * (changeFont dans HCview.m) qui change la police du texte peint, y compris
+ * celui qu'on est en train de taper ; HC-Web n'a pas de menu Format, son menu
+ * Style en tient lieu quand l'outil texte est choisi. Un style BASCULE, comme
+ * dans un champ ; Plain les ôte tous ; un corps se pose. Le texte en cours
+ * se redessine (op « type » sans lettre). Sans l'outil texte, rend 0 : le
+ * noyau applique l'article à la sélection d'un champ. */
+/* « mot » figure-t-il dans « liste », sans égard à la casse ? */
+static int contient(const char *liste, const char *mot)
+{
+    size_t n = strlen(mot);
+    for (const char *p = liste; *p; p++)
+        if (!strncasecmp(p, mot, n)) return 1;
+    return 0;
+}
+
+static int style_peinture(const char *item)
+{
+    if (!item || strcmp(val("tool"), "text")) return 0;
+    static const char *const MOTS[] = { "bold", "italic", "underline", "outline",
+                                        "shadow", "condense", "extend" };
+    Reglage *r = reglage("textStyle");
+    if (!strcasecmp(item, "Plain")) {
+        snprintf(r->val, sizeof r->val, "plain");
+    } else if (atoi(item) > 0) {
+        snprintf(reglage("textSize")->val, sizeof reglage("textSize")->val, "%d", atoi(item));
+    } else {
+        int bits = 0, voulu = -1;
+        for (int i = 0; i < (int)(sizeof MOTS / sizeof *MOTS); i++) {
+            if (!strcasecmp(item, MOTS[i])) voulu = i;
+            if (contient(r->val, MOTS[i])) bits |= 1 << i;
+        }
+        if (voulu < 0) return 0;
+        bits ^= 1 << voulu;
+        char neuf[96] = "";
+        for (int i = 0; i < (int)(sizeof MOTS / sizeof *MOTS); i++)
+            if (bits & (1 << i)) {
+                if (*neuf) strncat(neuf, ",", sizeof neuf - strlen(neuf) - 1);
+                strncat(neuf, MOTS[i], sizeof neuf - strlen(neuf) - 1);
+            }
+        snprintf(r->val, sizeof r->val, "%s", *neuf ? neuf : "plain");
+    }
+    peint("type", 0, 0, 0, 0, NULL, "");
+    return 1;
+}
+
 /* LES TRANSFORMATIONS DU MENU PAINT, comme paintOpTag: dans HCview.m :
  * Fill, Invert, Darken, Lighten, Trace Edges, Rotate, Flip, sur la
  * sélection — sans sélection, rien (l'appli Mac bipe). Les pixels de la
@@ -863,6 +909,12 @@ int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mod
     if (!strcmp(op, "drag")) glisse(x1, y1, x2, y2, mods);
     else if (!strcmp(op, "click")) clique(x1, y1, mods);
     else if (!strcmp(op, "twice")) double_clique(x1, y1, mods);
+    else if (!strcmp(op, "eraseall")) {
+        /* Le double-clic sur la gomme : toute la couche, comme eraseAll dans
+         * HCview.m — sans doMenu, ce n'est pas un article de menu. */
+        sel_active = 0;
+        peint("clear", 0, 0, 1 << 15, 1 << 15, NULL, NULL);
+    }
     else if (!strcmp(op, "preview")) {
         apercu = 1;
         peint("preview", x1, y1, x2, y2, mods, NULL);
@@ -900,6 +952,11 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"filled\":%d", vrai("filled"));
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
+    ajoute(t, ",\"textFont\":");
+    ajoute_json(t, val("textFont"));
+    ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
+    ajoute(t, ",\"textStyle\":");
+    ajoute_json(t, val("textStyle"));
     ajoutef(t, ",\"selection\":%d", sel_active);
     ajoute_rgba(t, "fore", val("foreColor"), 0);
     ajoute_rgba(t, "back", val("backColor"), 1);
@@ -979,6 +1036,7 @@ int hc_web_ouvre(const char *fichier)
         h.object_gone = disparu;
         h.open_stack = ouvre_pile;
         h.do_menu = article_hote;
+        h.style_menu = style_peinture;
         h.menus_changed = menus_change;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());

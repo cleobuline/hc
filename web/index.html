@@ -87,6 +87,20 @@
   #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+  /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
+  #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+                background:rgba(0,0,0,.15); }
+  #styletexte[hidden] { display:none; }
+  #styletexte .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(420px, 92vw); }
+  #styletexte .rang { display:flex; gap:14px; flex-wrap:wrap; }
+  #styletexte fieldset { border:1px solid var(--ink); padding:4px 8px; margin:0; }
+  #styletexte select { min-width:150px; }
+  #styletexte .exemple { border:1px solid var(--ink); height:44px; display:flex; align-items:center;
+                         padding:0 8px; overflow:hidden; white-space:nowrap; }
+  #styletexte .boutons { display:flex; justify-content:flex-end; gap:8px; }
+  #styletexte button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
+                       padding:2px 10px; }
+  #styletexte button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
   #palette input[type=color] { width:34px; height:18px; padding:0; border:1px solid var(--ink); }
 </style>
 </head>
@@ -106,6 +120,17 @@
       <label>Back <input type="color" id="fond" value="#ffffff"></label>
       <label><span>Filled</span><input type="checkbox" id="plein"></label>
       <label><span>Transparent</span><input type="checkbox" id="transp"></label>
+    </div>
+  </div>
+  <div id="styletexte" hidden role="dialog" aria-modal="true" aria-label="Text Style">
+    <div class="fenetre">
+      <div class="rang">
+        <fieldset><legend>Font</legend><select id="st-police" size="6"></select></fieldset>
+        <fieldset><legend>Style</legend><div id="st-styles"></div></fieldset>
+        <fieldset><legend>Size</legend><select id="st-taille" size="6"></select></fieldset>
+      </div>
+      <div class="exemple" id="st-exemple">The quick brown fox</div>
+      <div class="boutons"><button id="st-annule">Cancel</button><button id="st-ok" class="defaut">OK</button></div>
     </div>
   </div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
@@ -474,23 +499,40 @@
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
       if (g.op === 'preview') { apercuDessine(g); return; }
+      // LE TEXTE PEINT, comme commitText dans HCview.m : ce qu'on tape reste
+      // en attente, redessiné en entier à chaque lettre sur le dessin d'avant
+      // la frappe — un changement de style (menu Style, l'équivalent du menu
+      // Format de l'appli Mac) reprend donc TOUT le texte en cours, et non la
+      // seule suite. Il se fige au premier autre geste.
       if (g.op === 'type') {
-        if (!plume) return;
-        ctx.font = (/bold/i.test(g.textStyle) ? 'bold ' : '') + (/italic/i.test(g.textStyle) ? 'italic ' : '')
+        if (!plume || plume.layer !== g.layer) return;
+        plume.texte += g.text;
+        ctx.putImageData(plume.fond, 0, 0);
+        const st = g.textStyle || '';
+        ctx.font = (/bold/i.test(st) ? 'bold ' : '') + (/italic/i.test(st) ? 'italic ' : '')
                  + g.textSize + 'px ' + JSON.stringify(g.textFont) + ', Geneva, Verdana, sans-serif';
         ctx.fillStyle = rgba(g.fore); ctx.textBaseline = 'alphabetic';
-        for (const ch of g.text) {
-          if (ch === '\n' || ch === '\r') { plume.x = plume.x0; plume.y += Math.round(g.textSize * 1.25); continue; }
-          ctx.fillText(ch, plume.x, plume.y); plume.x += ctx.measureText(ch).width;
-        }
+        const pas = Math.round(g.textSize * 1.25);
+        plume.texte.split(/\r\n|\r|\n/).forEach((l, i) => {
+          const y = plume.y0 + g.textSize + i * pas;
+          if (/shadow/i.test(st)) ctx.fillText(l, plume.x0 + 2, y + 2);
+          if (/outline|shadow/i.test(st)) {
+            // Le contour : la lettre évidée, en blanc dans un trait d'encre.
+            ctx.save(); ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = 2; ctx.lineJoin = 'round';
+            ctx.strokeText(l, plume.x0, y); ctx.fillStyle = '#fff'; ctx.fillText(l, plume.x0, y); ctx.restore();
+          } else ctx.fillText(l, plume.x0, y);
+          if (/underline/i.test(st) && l) ctx.fillRect(plume.x0, y + 2, ctx.measureText(l).width, 1);
+        });
         return;
       }
+      if (g.op !== 'twice' && g.op !== 'click') plume = null;   // un autre geste fige le texte
       if (g.op === 'clear') {
         selection = null; fourmis();
         ctx.clearRect(Math.min(g.x1, g.x2), Math.min(g.y1, g.y2), Math.abs(g.x2 - g.x1), Math.abs(g.y2 - g.y1));
         return;
       }
       const outil = g.tool;
+      if (outil !== 'text') plume = null;
       if (g.op === 'click' || g.op === 'twice') {
         if (outil === 'polygon') {
           sommets.push([g.x1, g.y1]);
@@ -502,7 +544,10 @@
           }
           return;
         }
-        if (outil === 'text') { plume = { x0: g.x1, x: g.x1, y: g.y1 + g.textSize }; return; }
+        if (outil === 'text') {
+          plume = { layer: g.layer, x0: g.x1, y0: g.y1, texte: '', fond: ctx.getImageData(0, 0, t.cv.width, t.cv.height) };
+          return;
+        }
         if (outil === 'bucket') { seau(t, g); return; }
       }
       // Un glissement, ou un clic qui pose un point.
@@ -595,12 +640,78 @@
       m.ccall('hc_web_reglage', null, ['string', 'string'], [nom, String(v)]);
       reglagesLus();
     }
-    function choisisOutil(nom) {
-      if (occupe) return;
+    // Rechoisir l'outil qu'on a en main ne change rien : sans cela, le
+    // double-clic sur l'outil texte — deux clics d'abord — figeait le texte
+    // qu'on était en train de taper. « force » sert à lâcher la sélection.
+    function choisisOutil(nom, force) {
+      if (occupe || (!force && reglages.tool === nom)) return;
       m.ccall('hc_web_outil', null, ['string'], [nom]);
       reglagesLus();
     }
     function montrePalette(oui) { palette.hidden = !oui; }
+
+    // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
+    // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
+    // c'est le double-clic sur l'outil texte qui l'ouvre, et non un menu.
+    // OK pose les réglages (les mêmes que « set the textFont »…) et
+    // redessine le texte en cours de frappe.
+    const POLICES = ['Geneva', 'Chicago', 'New York', 'Monaco', 'Times', 'Helvetica', 'Courier', 'Palatino'];
+    const STYLES = ['Bold', 'Italic', 'Underline', 'Outline', 'Shadow'];
+    const TAILLES = [9, 10, 12, 14, 18, 24, 36, 48];
+    const fenStyle = document.getElementById('styletexte');
+    const stPolice = document.getElementById('st-police'), stTaille = document.getElementById('st-taille');
+    const stStyles = document.getElementById('st-styles'), stExemple = document.getElementById('st-exemple');
+    for (const p of POLICES) stPolice.add(new Option(p, p));
+    for (const t of TAILLES) stTaille.add(new Option(t, t));
+    for (const n of STYLES) {
+      const l = document.createElement('label'); l.style.display = 'block';
+      const c = document.createElement('input'); c.type = 'checkbox'; c.value = n.toLowerCase();
+      l.append(c, ' ' + n); stStyles.appendChild(l);
+    }
+    function exemple() {
+      const st = [...stStyles.querySelectorAll('input:checked')].map(c => c.value);
+      stExemple.style.fontFamily = JSON.stringify(stPolice.value) + ', Geneva, Verdana, sans-serif';
+      stExemple.style.fontSize = Math.min(+stTaille.value || 12, 36) + 'px';
+      stExemple.style.fontWeight = st.includes('bold') ? 'bold' : 'normal';
+      stExemple.style.fontStyle = st.includes('italic') ? 'italic' : 'normal';
+      stExemple.style.textDecoration = st.includes('underline') ? 'underline' : 'none';
+      stExemple.style.webkitTextStroke = st.includes('outline') || st.includes('shadow') ? '1px #000' : '';
+      stExemple.style.color = st.includes('outline') || st.includes('shadow') ? '#fff' : '#000';
+      stExemple.style.textShadow = st.includes('shadow') ? '2px 2px 0 #000' : 'none';
+    }
+    fenStyle.addEventListener('change', exemple);
+    function ouvreStyleTexte() {
+      choisisOutil('text');
+      const r = reglages;
+      if (!POLICES.includes(r.textFont)) stPolice.add(new Option(r.textFont, r.textFont));
+      stPolice.value = r.textFont || 'Geneva';
+      if (r.textSize && ![...stTaille.options].some(o => +o.value === r.textSize)) {
+        const apres = [...stTaille.options].find(o => +o.value > r.textSize);
+        stTaille.add(new Option(r.textSize, r.textSize), apres || null);
+      }
+      stTaille.value = r.textSize || 12;
+      for (const c of stStyles.querySelectorAll('input'))
+        c.checked = (r.textStyle || '').toLowerCase().includes(c.value);
+      exemple();
+      fenStyle.hidden = false;
+      document.getElementById('st-ok').focus();
+    }
+    function fermeStyleTexte(ok) {
+      fenStyle.hidden = true;
+      if (!ok || occupe) return;
+      const st = [...stStyles.querySelectorAll('input:checked')].map(c => c.value).join(',') || 'plain';
+      for (const [n, v] of [['textFont', stPolice.value], ['textSize', stTaille.value], ['textStyle', st]])
+        m.ccall('hc_web_reglage', null, ['string', 'string'], [n, v]);
+      m.ccall('hc_web_tape', null, ['string'], ['']);     // le texte en cours se redessine
+      reglagesLus();
+    }
+    document.getElementById('st-ok').addEventListener('click', () => fermeStyleTexte(true));
+    document.getElementById('st-annule').addEventListener('click', () => fermeStyleTexte(false));
+    fenStyle.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') fermeStyleTexte(false);
+      else if (ev.key === 'Enter') { ev.preventDefault(); fermeStyleTexte(true); }
+    });
     const encre = document.getElementById('encre'), fond = document.getElementById('fond');
     const plein = document.getElementById('plein'), transp = document.getElementById('transp');
     {
@@ -610,6 +721,13 @@
         b.innerHTML = o.svg; b.title = o.titre + (o.gris ? ' (not in HC-Web yet)' : '');
         b.setAttribute('aria-label', o.titre); b.dataset.outil = o.nom; b.disabled = !!o.gris;
         b.addEventListener('click', () => choisisOutil(o.nom));
+        // Le double-clic, comme dans HyperCard : l'outil texte ouvre ses
+        // polices et ses styles, la gomme efface toute la couche.
+        b.addEventListener('dblclick', () => {
+          if (occupe) return;
+          if (o.nom === 'text') ouvreStyleTexte();
+          else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
+        });
         outils.appendChild(b);
       }
       const traits = palette.querySelector('.traits');
@@ -919,7 +1037,7 @@
       if (reglages.tool === 'select' && x === t.x0 && y === t.y0) {
         // Un clic sans glisser lâche la sélection.
         selection = null; fourmis();
-        choisisOutil('select');
+        choisisOutil('select', true);
         return;
       }
       geste('drag', t.x0, t.y0, x, y, ev);

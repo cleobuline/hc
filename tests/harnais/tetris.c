@@ -133,13 +133,13 @@ static Object *monte(const char *script)
     hc_set_field_text(t, "TETRIS");
     hc_set_field_text(pose_champ("LScore", 230, 80, 80, 20, 12, 0), "Score");
     pose_champ("Score", 320, 80, 120, 20, 12, HC_BOLD);
-    hc_set_field_text(pose_champ("LLignes", 230, 104, 80, 20, 12, 0), "Lignes");
+    hc_set_field_text(pose_champ("LLignes", 230, 104, 80, 20, 12, 0), "Lines");
     pose_champ("Lignes", 320, 104, 120, 20, 12, HC_BOLD);
     pose_champ("Etat", 230, 134, 250, 40, 12, HC_ITALIC);
     hc_set_field_text(pose_champ("Aide", 230, 180, 250, 80, 10, 0),
-        "Q et D : bouger\nZ : tourner\nX : descendre\n"
-        "Espace : lacher\nEchap : arreter\n(les fleches marchent aussi)");
-    Object *n = pose_bouton("Nouvelle partie", "roundRect", 230, 280, 150, 26);
+        "G and J: move\nY: rotate\nH: down\n"
+        "Space or N: drop\nEsc: stop\n(arrow keys work too)");
+    Object *n = pose_bouton("New game", "roundRect", 230, 280, 150, 26);
     hc_set_script(n, "on mouseUp\n  nouvellePartie\nend mouseUp\n");
 
     hc_set_script(st, script);
@@ -295,13 +295,15 @@ int main(int argc, char **argv)
     /* La boucle de jeu ne tourne pas ici : on lui joue un tour de clavier,
      * avec les touches tenues que l'hôte annonce. Les lettres comptent comme
      * les flèches, en minuscule comme en majuscule. */
-    puts("\n== 6. le clavier : Q D Z X, ou les flèches ==");
+    puts("\n== 6. le clavier : G J Y H N, ou les flèches ==");
     h.global_get = glob_lit; hc_set_host(&h);
     static const struct { const char *tenues, *quoi; } tours[] = {
         { "",            "rien de tenu" },
-        { "100",         "d : à droite" },
-        { "90",          "Z majuscule : tourne" },
-        { "113,120",     "q et x ensemble : à gauche et descend" },
+        { "106",         "j : à droite" },
+        { "89",          "Y majuscule : tourne" },
+        { "103,104",     "g et h ensemble : à gauche et descend" },
+        { "104",         "h : descend" },
+        { "110",         "n : lâche la pièce, comme Espace" },
         { "65363",       "flèche droite" },
     };
     hc_send_arg(g_carte, "nouvellePartie", "T");
@@ -337,9 +339,9 @@ int main(int argc, char **argv)
                etat, global_txt("gFini"));
     }
 
-    puts("\n== le bouton « Nouvelle partie » arrête la partie en cours ==");
+    puts("\n== le bouton « New game » arrête la partie en cours ==");
     {
-        Object *nb = bouton("Nouvelle partie");
+        Object *nb = bouton("New game");
         snprintf(g_clic_loc, sizeof g_clic_loc, "%d,%d", nb->x + nb->w / 2, nb->y + nb->h / 2);
         h.global_get = glob_clic; hc_set_host(&h);
         g_lectures = 0; g_clic_donne = 0;

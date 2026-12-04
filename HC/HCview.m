@@ -8738,6 +8738,19 @@ static int gColorTarget = 0;
     [gPolySidesPanel makeKeyAndOrderFront:nil];
 }
 
+/* LE DOUBLE-CLIC SUR L'OUTIL TEXTE. Dans HyperCard, il ouvre la fenêtre des
+ * polices et des styles du texte peint — c'est là, et non dans un menu
+ * Style, qu'on les choisit : mesuré DANS HYPERCARD (Basilisk II) par
+ * l'utilisatrice le 4 décembre. HC ouvre le panneau des polices du système,
+ * celui qui change déjà le texte peint par le menu Format (changeFont:, plus
+ * haut), avec la police courante choisie. La vue devient le premier
+ * répondant : c'est à elle que le panneau envoie changeFont:. */
+- (void)showTextStylePanel {
+    [[self window] makeFirstResponder:self];
+    [[NSFontManager sharedFontManager] setSelectedFont:text_font() isMultiple:NO];
+    [[NSFontManager sharedFontManager] orderFrontFontPanel:self];
+}
+
 - (void)showPolySidesPalette {
     if (!gPolySidesPanel) { [self installPolySidesPalette]; return; }
     [gPolySidesPanel makeKeyAndOrderFront:nil];

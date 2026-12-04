@@ -131,3 +131,25 @@ pas le liséré gris ». Deux causes :
 Second essai, après la correction : « ça marche ». C'est le constat
 d'ensemble — Group posé par le menu, liséré montré par « show groups » —,
 pas une mesure de chaque article du menu.
+
+
+LE TEXTE PEINT — 4 décembre
+===========================
+
+MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice, le 4 décembre : à
+l'outil texte de peinture, il n'y a pas de menu Style. Les polices et les
+styles apparaissent quand on DOUBLE-CLIQUE sur l'outil texte de la palette.
+
+NON MESURÉ : le détail de cette fenêtre (ses rubriques, l'alignement,
+l'interligne), et si elle restyle le texte déjà tapé ou seulement la suite.
+
+CE QUE HC EN FAIT
+  · l'appli Mac : le double-clic sur l'outil texte ouvre le panneau des
+    polices du système (showTextStylePanel, HCview.m), celui qui changeait
+    déjà le texte peint par le menu Format (changeFont:). Le texte en cours
+    de frappe (gTextBuf) prend la police entière, car il n'est imprimé
+    qu'au moment où on le fige ;
+  · HC-Web : une fenêtre « Text Style » (police, styles, corps), ouverte par
+    le même double-clic (web/index.html) ; et, faute de menu Format, son
+    menu Style sert le texte peint quand l'outil texte est en main. Le texte
+    en cours se redessine en entier, comme sur Mac.
