@@ -39,6 +39,7 @@
  * l'enregistrement — rien de ce qu'on change ne survit à la page. */
 #include "hc_core.h"
 #include "hc_file.h"
+#include "hct_chunk.h"
 #include <emscripten.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -639,6 +640,15 @@ static const char *monde(const char *nom)
     }
     if (strcasecmp(nom, "clickH") == 0) { snprintf(glob, sizeof glob, "%d", clic_x); return glob; }
     if (strcasecmp(nom, "clickV") == 0) { snprintf(glob, sizeof glob, "%d", clic_y); return glob; }
+    /* « the ticks », au soixantième de seconde, depuis le chargement de la
+     * page. Sans réponse de l'hôte, le noyau retombe sur son repli, qui
+     * avance par SECONDES entières (0, 60, 120…) : un double-clic mesuré en
+     * ticks — le menu de demo.stack, « if t - lastclick < 30 » — ne se
+     * distinguait plus d'un clic simple. */
+    if (!strcasecmp(nom, "ticks")) {
+        snprintf(glob, sizeof glob, "%ld", (long)(emscripten_get_now() * 60.0 / 1000.0));
+        return glob;
+    }
     if (!strcasecmp(nom, "tool")) {
         snprintf(glob, sizeof glob, "%s tool", val("tool")); return glob;
     }
@@ -801,6 +811,7 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     ajoute(t, "{\"type\":");
     ajoute(t, o->type == OBJ_BUTTON ? "\"button\"" : "\"field\"");
     ajoutef(t, ",\"id\":%d", o->id);
+    ajoutef(t, ",\"key\":%d", (int)(intptr_t)o);
     ajoutef(t, ",\"bg\":%d", du_fond);
     ajoutef(t, ",\"x\":%d", o->x);
     ajoutef(t, ",\"y\":%d", o->y);
@@ -833,6 +844,30 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     if (o->type == OBJ_FIELD) {
         ajoute(t, ",\"text\":");
         ajoute_json(t, hc_field_text(o));
+        /* L'interligne de « the textHeight » (hc_text_height : la même
+         * définition pour le script et pour le dessin), le défilement d'un
+         * champ scrolling, et la sélection. Le menu de
+         * demo.stack calcule la ligne cliquée sur les trois — vu DANS
+         * HC-WEB par l'utilisatrice le 4 décembre : rien ne s'allumait. */
+        ajoutef(t, ",\"lineHeight\":%d", hc_text_height(o));
+        ajoutef(t, ",\"scroll\":%d", o->scroll);
+        Object *sf = NULL;
+        int sd = 0, sl = 0;
+        if (hc_get_selection(&sf, &sd, &sl) && sf == o) {
+            /* Le noyau la range en OCTETS — selection_text, et HCtext.m qui
+             * convertit avant de dessiner —, malgré le commentaire de
+             * hc_core.h qui dit « en caractères ». La page compte en
+             * caractères : sans conversion, chaque « é » avant la sélection
+             * la décalait d'un cran (vu sur le menu de demo.stack). */
+            const char *tx = hc_field_text(o);
+            int n = (int)strlen(tx);
+            if (sd > n) sd = n;
+            if (sd + sl > n) sl = n - sd;
+            int c0 = hct_utf8_compte_prefixe(tx, sd);
+            int c1 = hct_utf8_compte_prefixe(tx, sd + sl);
+            ajoutef(t, ",\"sel\":[%d", c0);
+            ajoutef(t, ",%d]", c1 - c0);
+        }
     }
     ajoute(t, "}");
 }
@@ -942,4 +977,22 @@ int hc_web_idle(void)
     Object *c = hc_current_card();
     if (c && !hc_is_running()) hc_send(c, "idle");
     return hc_take_visual_dirty();
+}
+
+/* ---- le défilement d'un champ, à la molette ou au doigt ----
+ * La page le rend au noyau, pour que « the scroll of field » dise ce qu'on
+ * voit. La clé n'est crue que pour un champ de la carte courante ou de son
+ * fond. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_defile(int cle, int px)
+{
+    Object *c = hc_current_card();
+    if (!c || !cle) return;
+    Object *o = (Object *)(intptr_t)cle;
+    for (int couche_ = 0; couche_ < 2; couche_++) {
+        Object *l = couche_ ? c->bg : c;
+        if (!l) continue;
+        for (int i = 0; i < l->nparts; i++)
+            if (l->parts[i] == o && o->type == OBJ_FIELD) { o->scroll = px < 0 ? 0 : px; return; }
+    }
 }

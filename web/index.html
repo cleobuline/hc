@@ -22,7 +22,8 @@
   #carte img.peinture { position:absolute; left:0; top:0; pointer-events:none; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
-  .champ { white-space:pre-wrap; padding:2px 4px; overflow:hidden; }
+  .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
+  .champ .selection { background:#000; color:#fff; }
   #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
              color:#b00; white-space:pre-wrap; margin-top:8px; }
   #boite { max-width:560px; width:100%; box-sizing:border-box; margin-top:10px; padding:4px 6px;
@@ -62,7 +63,24 @@
       if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
                                  d.style.border = '1px solid ' + (p.foreColor || '#000'); }
       if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
-      d.textContent = p.text || '';
+      // Le texte, et la sélection en blanc sur noir comme dans HyperCard. Les
+      // bornes du noyau sont en caractères : Array.from compte comme lui.
+      const car = Array.from(p.text || '');
+      if (p.sel && p.sel[1] > 0) {
+        const [a, n] = p.sel, sp = document.createElement('span');
+        sp.className = 'selection';
+        sp.textContent = car.slice(a, a + n).join('');
+        d.append(car.slice(0, a).join(''), sp, car.slice(a + n).join(''));
+      } else d.textContent = car.join('');
+      // L'interligne de « the textHeight », et pas de marge en haut : un
+      // script qui compte ses lignes par (v - top + scroll) div textHeight
+      // tombe sur celle qu'on voit.
+      if (p.lineHeight) d.style.lineHeight = p.lineHeight + 'px';
+      if (s === 'scrolling') {
+        d.style.overflowY = 'scroll';
+        d.dataset.scroll = p.scroll || 0;
+        d.dataset.key = p.key;
+      }
       if (p.textFont) d.style.fontFamily = p.textFont + ', Geneva, Verdana, sans-serif';
       d.style.textAlign = ['left', 'center', 'right'][p.textAlign] || 'left';
     } else {
@@ -153,9 +171,15 @@
     // doit rien lui envoyer d'autre — un clic devient « the mouseClick », une
     // touche ne change que « the keysDown », comme dans l'appli Mac.
     let occupe = false;
+    const defilements = new Map();
+    function rendDefilements() {
+      for (const [k, v] of defilements) m.ccall('hc_web_defile', null, ['number', 'number'], [k, v]);
+      defilements.clear();
+    }
     m.hcOccupe = () => occupe;   // pour les essais : un script tourne-t-il ?
     async function lance(nom, types, args) {
       if (occupe) return;
+      rendDefilements();
       occupe = true;
       try { return await m.ccall(nom, 'number', types, args, { async: true }); }
       catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
@@ -393,6 +417,16 @@
         carte.appendChild(d);
       }
       if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      // Le défilement des champs scrolling : celui du noyau, posé une fois le
+      // champ dans la page ; et celui de la molette, rendu au noyau dès
+      // qu'aucun script ne tourne.
+      for (const d of carte.querySelectorAll('[data-key]')) {
+        d.scrollTop = +d.dataset.scroll;
+        d.addEventListener('scroll', () => {
+          defilements.set(+d.dataset.key, Math.round(d.scrollTop));
+          if (!occupe) rendDefilements();
+        });
+      }
       const j = journal();
       if (j) document.getElementById('journal').textContent += j;
       document.getElementById('msg').textContent = message();
