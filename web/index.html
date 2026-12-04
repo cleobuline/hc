@@ -396,6 +396,10 @@
         }
         return;
       }
+      if (g.op === 'clear') {
+        ctx.clearRect(Math.min(g.x1, g.x2), Math.min(g.y1, g.y2), Math.abs(g.x2 - g.x1), Math.abs(g.y2 - g.y1));
+        return;
+      }
       const outil = g.tool;
       if (g.op === 'click' || g.op === 'twice') {
         if (outil === 'polygon') {

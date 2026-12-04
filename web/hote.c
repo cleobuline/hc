@@ -337,7 +337,7 @@ static Reglage reglages[] = {
     { "textStyle", "plain" }, { "textAlign", "left" },
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
-    { "multiSpace", "1" },
+    { "multiSpace", "1" }, { "transparent", "true" },
 };
 #define NB_REGLAGES (int)(sizeof reglages / sizeof *reglages)
 
@@ -464,6 +464,13 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     web_peint(geste.s);
 }
 
+/* LA SÉLECTION RECTANGULAIRE, comme gSelStart/gSelEnd dans HCview.m : un
+ * glissement à l'outil select ne dessine pas, il sélectionne ; « Select
+ * All » prend la carte entière ; « Clear Picture » efface la sélection, ou
+ * tout le calque s'il n'y en a pas. La page ne montre pas encore les
+ * fourmis, ni ne déplace la sélection. */
+static int sel_active, sel_x1, sel_y1, sel_x2, sel_y2;
+
 static void choisis(const char *nom)
 {
     if (!nom) return;
@@ -480,13 +487,20 @@ static void choisis(const char *nom)
     snprintf(reglage("tool")->val, sizeof reglage("tool")->val, "%s", n);
     for (char *p = reglage("tool")->val; *p; p++)
         if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
-    /* Changer d'outil abandonne un polygone commencé, et pose le texte. */
+    /* Changer d'outil abandonne un polygone commencé, pose le texte, et
+     * lâche la sélection. */
+    sel_active = 0;
     web_peint("{\"op\":\"choose\"}");
 }
 
 static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!strcmp(val("tool"), "browse")) return;
+    if (!strcmp(val("tool"), "select")) {
+        sel_x1 = x1; sel_y1 = y1; sel_x2 = x2; sel_y2 = y2;
+        sel_active = 1;
+        return;
+    }
     peint("drag", x1, y1, x2, y2, mods, NULL);
 }
 
@@ -711,6 +725,32 @@ static void article_hote(const char *item)
     if (!item) return;
     if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")) {
         web_article(item);
+        return;
+    }
+    /* Le menu Paint, ce que HCview.m (paintOpTag:) en fait. */
+    if (!strcasecmp(item, "Select All")) {
+        Object *c = hc_current_card();
+        Object *st = c ? c->owner : NULL;
+        sel_x1 = 0; sel_y1 = 0;
+        sel_x2 = st && st->w > 0 ? st->w : 512;
+        sel_y2 = st && st->h > 0 ? st->h : 342;
+        sel_active = 1;
+        return;
+    }
+    if (!strcasecmp(item, "Clear Picture") || !strcasecmp(item, "Clear")) {
+        if (!strcmp(val("tool"), "select") && sel_active)
+            peint("clear", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
+        else
+            peint("clear", 0, 0, 1 << 15, 1 << 15, NULL, NULL);
+        sel_active = 0;
+        return;
+    }
+    /* Opaque et Transparent posent le mode du fond des formes et du texte
+     * (gTransparentBg) ; la page ne le rend pas encore, elle peint comme en
+     * transparent. Le réglage est gardé, sans rien dire. */
+    if (!strcasecmp(item, "Opaque") || !strcasecmp(item, "Transparent")) {
+        snprintf(reglage("transparent")->val, sizeof reglage("transparent")->val,
+                 "%s", strcasecmp(item, "Opaque") ? "true" : "false");
         return;
     }
     /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
