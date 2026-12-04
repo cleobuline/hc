@@ -573,8 +573,18 @@ int hc_web_ouvre(const char *fichier)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
     hc_set_current_card(premiere);
+    /* openStack, openBackground, openCard, chacun à la carte : l'ordre
+     * d'HyperCard 2.4.1, mesuré par Patrick Bores sous Basilisk II
+     * (docs/mesures/ouverture_fermeture.txt), et celui de l'appli Mac depuis
+     * #253. Chacun seulement si la carte courante est encore à cette pile :
+     * un gestionnaire peut être allé ailleurs. */
     hc_send(premiere, "openStack");
-    if (hc_object_is_live(premiere) && hc_current_card()) hc_send(hc_current_card(), "openCard");
+    static const char *const SUITE[] = { "openBackground", "openCard" };
+    for (int i = 0; i < 2; i++) {
+        Object *c = hc_current_card();
+        if (!c || c->owner != pile) break;
+        hc_send(c, SUITE[i]);
+    }
     return 1;
 }
 
