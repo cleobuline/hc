@@ -1,0 +1,153 @@
+<!doctype html>
+<!-- HC-Web : une pile de HC dans le navigateur (voir hote.c). La page dessine
+     la carte que le noyau décrit, et lui passe les clics. Textes affichés en
+     anglais, comme toute l'interface de HC. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HC-Web</title>
+<style>
+  :root { --ink:#000; --paper:#fff; --desk:#c0c0c0; }
+  body { margin:0; background:var(--desk); color:var(--ink);
+         font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
+  .fenetre { background:var(--paper); border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
+             max-width:100%; overflow:auto; }
+  .titre { border-bottom:1px solid var(--ink); text-align:center; font-weight:bold; padding:3px;
+           background:repeating-linear-gradient(var(--paper) 0 2px, var(--ink) 2px 3px); }
+  .titre span { background:var(--paper); padding:0 8px; }
+  #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
+           font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
+  #carte img.peinture { position:absolute; left:0; top:0; pointer-events:none; }
+  .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
+  .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
+  .champ { white-space:pre-wrap; padding:2px 4px; overflow:hidden; }
+  #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
+             color:#b00; white-space:pre-wrap; margin-top:8px; }
+  #msg { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
+         margin-top:8px; }
+  p.note { max-width:560px; font-size:12px; }
+</style>
+</head>
+<body>
+  <div class="fenetre">
+    <div class="titre"><span id="nom">Loading HC…</span></div>
+    <div id="carte"></div>
+  </div>
+  <div id="msg"></div>
+  <div id="journal"></div>
+  <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
+  to WebAssembly. Click the buttons. Made with <a href="https://github.com/cleobuline/hc">HC</a>,
+  free for your Mac.</p>
+<script src="hc.js"></script>
+<script>
+  const carte = document.getElementById('carte');
+  const pile = new URLSearchParams(location.search).get('stack') || 'Pendu.stack';
+
+  // Les styles de bouton d'HyperCard, approchés en CSS.
+  function habille(d, p) {
+    const s = (p.style || '').toLowerCase();
+    if (p.type === 'field') {
+      d.className = 'part champ';
+      if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
+                                 d.style.border = '1px solid ' + (p.foreColor || '#000'); }
+      if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
+      d.textContent = p.text || '';
+      if (p.textFont) d.style.fontFamily = p.textFont + ', Geneva, Verdana, sans-serif';
+      d.style.textAlign = ['left', 'center', 'right'][p.textAlign] || 'left';
+    } else {
+      d.className = 'part bouton';
+      const encre = p.foreColor || '#000';
+      if (s === 'roundrect' || s === 'standard' || s === 'default' || s === '') {
+        d.style.border = '1px solid ' + encre; d.style.borderRadius = '8px';
+        d.style.background = p.backColor || '#fff';
+        if (s === 'roundrect') d.style.boxShadow = '1px 2px 0 ' + encre;
+      } else if (s === 'rectangle' || s === 'opaque' || s === 'shadow') {
+        if (s !== 'opaque') d.style.border = '1px solid ' + encre;
+        d.style.background = p.backColor || '#fff';
+        if (s === 'shadow') d.style.boxShadow = '2px 2px 0 ' + encre;
+      } else if (s === 'oval') {
+        d.style.border = '1px solid ' + encre; d.style.borderRadius = '50%';
+        d.style.background = p.backColor || 'transparent';
+      }
+      if (p.hilite) { d.style.background = p.hiliteColor || '#000'; d.style.color = '#fff'; }
+      else d.style.color = encre;
+      if (p.showName) d.textContent = (s === 'checkbox' ? (p.hilite ? '☒ ' : '☐ ') :
+                                       s === 'radiobutton' ? (p.hilite ? '◉ ' : '○ ') : '') + p.name;
+      if (p.points && p.points.length >= 6) {   // bouton polygone
+        const pts = [];
+        for (let i = 0; i < p.points.length; i += 2)
+          pts.push((p.points[i] * 100 / p.w) + '% ' + (p.points[i + 1] * 100 / p.h) + '%');
+        d.style.clipPath = 'polygon(' + pts.join(',') + ')';
+        d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
+        d.style.background = p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000');
+      }
+    }
+    if (p.textSize) d.style.fontSize = p.textSize + 'px';
+    if (p.textStyle & 1) d.style.fontWeight = 'bold';
+    if (p.textStyle & 2) d.style.fontStyle = 'italic';
+    if (p.textStyle & 4) d.style.textDecoration = 'underline';
+  }
+
+  function peinture(b64) {
+    if (!b64) return null;
+    const i = document.createElement('img');
+    i.className = 'peinture';
+    i.src = 'data:image/png;base64,' + b64;
+    return i;
+  }
+
+  HC().then(m => {
+    const carteJson = m.cwrap('hc_web_carte', 'string', []);
+    const clic = m.cwrap('hc_web_clic', null, ['number', 'number']);
+    const journal = m.cwrap('hc_web_journal', 'string', []);
+    const message = m.cwrap('hc_web_message', 'string', []);
+
+    function dessine() {
+      const c = JSON.parse(carteJson());
+      document.getElementById('nom').textContent = c.stack || 'HC';
+      carte.style.width = c.width + 'px';
+      carte.style.height = c.height + 'px';
+      carte.replaceChildren();
+      // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
+      // la carte, parts de la carte.
+      const fond = peinture(c.bgPaint); if (fond) carte.appendChild(fond);
+      let dessinCarte = false;
+      for (const p of c.parts) {
+        if (!p.bg && !dessinCarte) {
+          const pc = peinture(c.cardPaint); if (pc) carte.appendChild(pc);
+          dessinCarte = true;
+        }
+        if (!p.visible) continue;
+        const d = document.createElement('div');
+        d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
+        d.style.width = p.w + 'px'; d.style.height = p.h + 'px';
+        habille(d, p);
+        carte.appendChild(d);
+      }
+      if (!dessinCarte) { const pc = peinture(c.cardPaint); if (pc) carte.appendChild(pc); }
+      const j = journal();
+      if (j) document.getElementById('journal').textContent += j;
+      document.getElementById('msg').textContent = message();
+    }
+
+    carte.addEventListener('click', ev => {
+      const r = carte.getBoundingClientRect();
+      clic(Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top));
+      dessine();
+    });
+
+    fetch(pile).then(r => {
+      if (!r.ok) throw new Error('Stack not found: ' + pile);
+      return r.arrayBuffer();
+    }).then(b => {
+      m.FS.writeFile('/' + pile, new Uint8Array(b));
+      if (!m.ccall('hc_web_ouvre', 'number', ['string'], ['/' + pile]))
+        throw new Error('HC could not open ' + pile);
+      dessine();
+    }).catch(e => { document.getElementById('nom').textContent = e.message; });
+  });
+</script>
+</body>
+</html>

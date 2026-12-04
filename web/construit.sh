@@ -1,0 +1,54 @@
+#!/bin/sh
+# construit.sh — HC-Web : le noyau et son hôte web (voir hote.c).
+#
+#     outils/navigateur/construit.sh        hc.js et hc.wasm, à côté de
+#                                           index.html, dans .travail/site/
+#
+# Il faut Emscripten (emcc dans le PATH) et les sources de zlib, dont le
+# chemin se donne par ZLIB_SRC (par défaut ../zlib à côté du dépôt) :
+# Emscripten sait télécharger la sienne, mais pas derrière tous les
+# pare-feu.
+#
+# Pour l'essayer : servir .travail/site/ par HTTP (un navigateur ne charge
+# pas un .wasm depuis file://), par exemple
+#     python3 -m http.server -d outils/navigateur/.travail/site
+# puis ouvrir http://localhost:8000/.
+set -e
+
+ICI=$(cd "$(dirname "$0")" && pwd)
+HC="$ICI/../HC"
+TRAVAIL="$ICI/.travail"
+ZLIB_SRC=${ZLIB_SRC:-$ICI/../../zlib}
+
+command -v emcc >/dev/null || { echo "construit : emcc introuvable (Emscripten)" >&2; exit 1; }
+[ -f "$ZLIB_SRC/inflate.c" ] || { echo "construit : zlib introuvable dans $ZLIB_SRC (ZLIB_SRC=…)" >&2; exit 1; }
+
+# La liste de tests/lance.sh, sans hc_wasm : l'interprète des modules
+# (WAMR) n'est pas compilé ici — un navigateur exécute le WebAssembly
+# lui-même, et c'est par lui que les XCMD passeront, plus tard. Ses
+# symboles restent donc sans définition (ERROR_ON_UNDEFINED_SYMBOLS=0) :
+# appeler un module échoue, rien d'autre.
+UNITES="hc_core hc_notes hc_script hc_presse_papiers hc_file hc_icons hc_origine hc_importe hc_wasm hct_arbre hct_bloc hct_chunk hct_cmd hct_eval hct_exec hct_expr hct_lex hct_val hct_verif"
+CFLAGS="-std=gnu99 -O2 -I$HC -I$ZLIB_SRC -isystem $HC/tiers/wamr/core/iwasm/include"
+
+mkdir -p "$TRAVAIL/obj" "$TRAVAIL/zlib" "$TRAVAIL/site"
+for u in $UNITES; do
+  if [ ! -f "$TRAVAIL/obj/$u.o" ] || [ "$HC/$u.c" -nt "$TRAVAIL/obj/$u.o" ] \
+     || [ -n "$(find "$HC" -maxdepth 1 -name '*.h' -newer "$TRAVAIL/obj/$u.o")" ]; then
+    emcc $CFLAGS -c "$HC/$u.c" -o "$TRAVAIL/obj/$u.o"
+  fi
+done
+for z in adler32 crc32 inflate inftrees inffast zutil; do
+  [ -f "$TRAVAIL/zlib/$z.o" ] || emcc -O2 -c "$ZLIB_SRC/$z.c" -o "$TRAVAIL/zlib/$z.o"
+done
+
+emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
+     "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
+     -sMODULARIZE=1 -sEXPORT_NAME=HC -sALLOW_MEMORY_GROWTH=1 \
+     -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \
+     \
+     -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
+     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1
+cp "$ICI/index.html" "$TRAVAIL/site/"
+mkdir -p "$TRAVAIL/site/sounds" && cp "$HC"/sounds/*.wav "$TRAVAIL/site/sounds/"
+echo "construit : $TRAVAIL/site/ ($(wc -c < "$TRAVAIL/site/hc.wasm") octets de wasm)" >&2
