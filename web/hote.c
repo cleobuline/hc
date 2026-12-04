@@ -292,3 +292,18 @@ const char *hc_web_journal(void)
 
 EMSCRIPTEN_KEEPALIVE
 const char *hc_web_message(void) { return hc_message_lu(); }
+
+/* ---- le clavier ----
+ *
+ * Comme HCview.m (performKeyEquivalent:… keyDown:) : la touche part à la
+ * carte courante, sous la forme d'un message et de son paramètre —
+ * keyDown "a", arrowKey "left", returnKey, enterKey, tabKey. La page fait
+ * la traduction des touches du navigateur. Pas encore de champ en saisie :
+ * tout va donc à la carte. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_touche(const char *message, const char *param)
+{
+    Object *c = hc_current_card();
+    if (!c || !message || !*message) return 0;
+    return hc_send_arg(c, message, param && *param ? param : NULL);
+}

@@ -138,6 +138,24 @@
       dessine();
     });
 
+    // Le clavier, traduit comme dans l'appli Mac : les flèches, Retour,
+    // Entrée, Tab, et les caractères tapés (keyDown). Pas pendant qu'on
+    // tient Cmd ou Ctrl : ce sont les raccourcis du navigateur.
+    const touche = m.cwrap('hc_web_touche', 'number', ['string', 'string']);
+    document.addEventListener('keydown', ev => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      const fleches = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
+      let msg = null, arg = '';
+      if (fleches[ev.key]) { msg = 'arrowKey'; arg = fleches[ev.key]; }
+      else if (ev.key === 'Enter') msg = ev.location === 3 ? 'enterKey' : 'returnKey';
+      else if (ev.key === 'Tab') msg = 'tabKey';
+      else if (ev.key.length === 1) { msg = 'keyDown'; arg = ev.key; }
+      if (!msg) return;
+      ev.preventDefault();
+      touche(msg, arg);
+      dessine();
+    });
+
     fetch(pile).then(r => {
       if (!r.ok) throw new Error('Stack not found: ' + pile);
       return r.arrayBuffer();
