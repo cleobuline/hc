@@ -15,7 +15,12 @@
  *   hc_web_journal()       ce que le script a écrit (boîte de message,
  *                          erreurs) depuis la dernière lecture ;
  *   hc_web_touche(m, p)    une frappe, traduite par la page ;
- *   hc_web_idle()          le message idle, quand rien ne tourne.
+ *   hc_web_idle()          le message idle, quand rien ne tourne ;
+ *   hc_web_do(ligne)       une ligne de la boîte de message.
+ *
+ * « go to stack "X" » demande X.stack au serveur, à côté de la page ; la
+ * page s'ouvre sur Home.stack (piles.c la fabrique). La peinture par script
+ * est décrite plus bas.
  *
  * LES BOUCLES DE JEU. Un script qui tourne garde le fil du navigateur : sans
  * rien de plus, un « repeat » de Tetris figeait la page. Le noyau appelle
@@ -30,8 +35,8 @@
  *
  * Les sons (« play ») sont des fichiers du serveur, sounds/<nom>.wav, joués
  * par le navigateur. Les dialogues sont ceux du navigateur. CE QUI MANQUE
- * ENCORE, et n'est pas essayé : la peinture par script, la saisie dans les
- * champs, les effets visuels, les icônes et les modules. */
+ * ENCORE : la saisie dans les champs, les effets visuels, les modules, et
+ * l'enregistrement — rien de ce qu'on change ne survit à la page. */
 #include "hc_core.h"
 #include "hc_file.h"
 #include <emscripten.h>
@@ -39,6 +44,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <stdint.h>
 
 /* ---- un tampon qui grandit ---- */
 typedef struct { char *s; size_t n, cap; } Tampon;
@@ -153,6 +159,280 @@ static void parle(const char *t, const char *voix, const char *genre)
 }
 
 
+/* ---- la peinture par script ----
+ *
+ * Le noyau lit « choose brush tool », « drag from … to … », « click at »,
+ * « click twice at », « type », et les réglages (« set the lineSize »,
+ * « set the pattern », « set the foreColor »…) ; il les passe à l'hôte. Ici,
+ * l'hôte garde les RÉGLAGES — c'est lui qui traduit les noms de couleur, par
+ * le noyau — et la page fait le DESSIN, sur un canevas par couche (carte ou
+ * fond), posé à la place du PNG de la couche dans l'empilement.
+ *
+ * Les règles sont celles de l'appli Mac (graphics.m, HCview.m) :
+ *   · « set the pattern to N » prend le N-ième motif de la palette de HC ;
+ *     le 1 est blanc, le 2 noir, et le défaut est celui de HCglobals.m ;
+ *   · une forme pleine se remplit du motif — l'encre (foreColor, avec son
+ *     opacité) sur ses points, la backColor opaque ailleurs — et son cadre
+ *     prend la backColor, mesuré DANS HC (l'application) par l'utilisatrice
+ *     le 24 novembre (docs/mesures/polygone.txt) ; une forme vide, l'encre.
+ *     Épaisseur : lineSize, de 1 à 8 ;
+ *   · le rectangle arrondi a des coins de 8 ; le polygone régulier va du
+ *     centre au point d'arrivée, polySides côtés ;
+ *   · « drag » avec l'outil polygone trace un segment ; « click at » en pose
+ *     un sommet, et « click twice at » termine — plein si filled ;
+ *   · le pinceau, la gomme (16 pixels), l'aérographe (rayon 8), le crayon,
+ *     le seau, l'outil texte.
+ * Ce que la page ne fait pas encore : les encres, la sélection, le lasso,
+ * « draw multiple », les formes de pinceau autres que la ronde, et Maj qui
+ * contraint le trait. CE N'EST PAS HC : le rendu se juge à côté de HC
+ * (l'application). Le canevas est lissé, la peinture d'HyperCard ne l'était
+ * pas. */
+typedef struct { const char *nom; char val[96]; } Reglage;
+static Reglage reglages[] = {
+    { "tool", "browse" }, { "lineSize", "2" }, { "pattern", "20" },
+    { "filled", "false" }, { "centered", "false" }, { "polySides", "4" },
+    { "brush", "6" }, { "textFont", "Geneva" }, { "textSize", "16" },
+    { "textStyle", "plain" }, { "textAlign", "left" },
+    { "foreColor", "black" }, { "backColor", "white" },
+    { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
+    { "multiSpace", "1" },
+};
+#define NB_REGLAGES (int)(sizeof reglages / sizeof *reglages)
+
+/* Les synonymes de l'appli Mac (hcv_quelle_couleur). */
+static const char *nom_reglage(const char *n)
+{
+    if (!strcasecmp(n, "foregroundColor") || !strcasecmp(n, "paintColor")
+        || !strcasecmp(n, "inkColor")) return "foreColor";
+    if (!strcasecmp(n, "backgroundColor") || !strcasecmp(n, "paintBackColor"))
+        return "backColor";
+    return n;
+}
+static Reglage *reglage(const char *n)
+{
+    n = nom_reglage(n);
+    for (int i = 0; i < NB_REGLAGES; i++)
+        if (!strcasecmp(reglages[i].nom, n)) return &reglages[i];
+    return NULL;
+}
+static const char *val(const char *n) { Reglage *r = reglage(n); return r ? r->val : ""; }
+static int entier(const char *n, int lo, int hi)
+{
+    int v = atoi(val(n));
+    return v < lo ? lo : v > hi ? hi : v;
+}
+static int vrai(const char *n) { return !strcasecmp(val(n), "true"); }
+
+static void pose_reglage(const char *nom, const char *v)
+{
+    Reglage *r = reglage(nom);
+    if (!r || !v) return;
+    if (!strcmp(r->nom, "foreColor") || !strcmp(r->nom, "backColor")) {
+        int a = 255;
+        if (hc_color_from_name_alpha(v, &a) == HC_COLOR_INHERIT) return;
+    }
+    snprintf(r->val, sizeof r->val, "%s", v);
+}
+
+/* Une couleur de peinture, pour la page. */
+static void ajoute_rgba(Tampon *t, const char *cle, const char *nom, int opaque)
+{
+    int a = 255;
+    int c = hc_color_from_name_alpha(nom, &a);
+    if (c == HC_COLOR_INHERIT) c = 0;
+    char b[96];
+    snprintf(b, sizeof b, ",\"%s\":[%d,%d,%d,%d]", cle, (c >> 16) & 255,
+             (c >> 8) & 255, c & 255, opaque ? 255 : a);
+    ajoute(t, b);
+}
+
+/* La couche où l'on peint : la carte, ou son fond sous editBkgnd. */
+static Object *couche(void)
+{
+    Object *c = hc_current_card();
+    if (!c) return NULL;
+    return vrai("editBkgnd") && c->bg ? c->bg : c;
+}
+
+EM_JS(void, web_peint, (const char *json), {
+    if (Module.hcPeint) Module.hcPeint(JSON.parse(UTF8ToString(json)));
+});
+EM_JS(void, web_oublie, (int cle), {
+    if (Module.hcOublie) Module.hcOublie(cle);
+});
+
+static Tampon geste;
+/* Une toile vient de naître, et la carte affichée ne la porte pas encore.
+ * Une toile déjà posée, elle, se montre seule à chaque trait : la page n'a
+ * rien à refaire. */
+static int peint_change;
+
+/* Les couches dont la page a déjà la toile : leur PNG ne part qu'une fois,
+ * et non à chaque trait — un dessin en compte des milliers. */
+static Object *toiles[256];
+static int nb_toiles;
+static int toile_connue(Object *l)
+{
+    for (int i = 0; i < nb_toiles; i++) if (toiles[i] == l) return 1;
+    if (nb_toiles < (int)(sizeof toiles / sizeof *toiles)) toiles[nb_toiles++] = l;
+    else return 1;   /* plus de place : la page garde la sienne */
+    return 0;
+}
+
+static void peint(const char *op, int x1, int y1, int x2, int y2,
+                  const char *mods, const char *texte)
+{
+    Object *l = couche();
+    Object *st = hc_current_card() ? hc_current_card()->owner : NULL;
+    if (!l) return;
+    geste.n = 0;
+    if (geste.s) geste.s[0] = 0;
+    ajoute(&geste, "{\"op\":");
+    ajoute_json(&geste, op);
+    ajoute(&geste, ",\"tool\":");
+    ajoute_json(&geste, val("tool"));
+    ajoutef(&geste, ",\"layer\":%d", (int)(intptr_t)l);
+    if (!toile_connue(l)) {
+        peint_change = 1;     /* une toile neuve : la carte doit la poser */
+        ajoute(&geste, ",\"png\":");
+        ajoute_json(&geste, hc_paint_of(l));
+    }
+    ajoutef(&geste, ",\"w\":%d", st && st->w > 0 ? st->w : 512);
+    ajoutef(&geste, ",\"h\":%d", st && st->h > 0 ? st->h : 342);
+    ajoutef(&geste, ",\"x1\":%d", x1);
+    ajoutef(&geste, ",\"y1\":%d", y1);
+    ajoutef(&geste, ",\"x2\":%d", x2);
+    ajoutef(&geste, ",\"y2\":%d", y2);
+    ajoutef(&geste, ",\"line\":%d", entier("lineSize", 1, 8));
+    ajoutef(&geste, ",\"pattern\":%d", entier("pattern", 1, 38) - 1);
+    ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
+    ajoutef(&geste, ",\"centered\":%d", vrai("centered"));
+    ajoutef(&geste, ",\"sides\":%d", entier("polySides", 3, 50));
+    ajoutef(&geste, ",\"textSize\":%d", entier("textSize", 4, 96));
+    ajoute(&geste, ",\"textFont\":");
+    ajoute_json(&geste, val("textFont"));
+    ajoute(&geste, ",\"textStyle\":");
+    ajoute_json(&geste, val("textStyle"));
+    ajoute(&geste, ",\"mods\":");
+    ajoute_json(&geste, mods ? mods : "");
+    ajoute(&geste, ",\"text\":");
+    ajoute_json(&geste, texte ? texte : "");
+    ajoute_rgba(&geste, "fore", val("foreColor"), 0);
+    ajoute_rgba(&geste, "back", val("backColor"), 1);
+    ajoute(&geste, "}");
+    web_peint(geste.s);
+}
+
+static void choisis(const char *nom)
+{
+    if (!nom) return;
+    /* Les noms de l'appli Mac (cocoa_choose_tool), ramenés à un seul. */
+    static const char *const T[][2] = {
+        { "spray can", "spray" }, { "rect", "rectangle" },
+        { "round rectangle", "round rect" }, { "roundrect", "round rect" },
+        { "regular poly", "regular polygon" }, { "regpoly", "regular polygon" },
+        { "poly", "polygon" },
+    };
+    const char *n = nom;
+    for (unsigned i = 0; i < sizeof T / sizeof *T; i++)
+        if (!strcasecmp(nom, T[i][0])) n = T[i][1];
+    snprintf(reglage("tool")->val, sizeof reglage("tool")->val, "%s", n);
+    for (char *p = reglage("tool")->val; *p; p++)
+        if (*p >= 'A' && *p <= 'Z') *p = (char)(*p - 'A' + 'a');
+    /* Changer d'outil abandonne un polygone commencé, et pose le texte. */
+    web_peint("{\"op\":\"choose\"}");
+}
+
+static void glisse(int x1, int y1, int x2, int y2, const char *mods)
+{
+    if (!strcmp(val("tool"), "browse")) return;
+    peint("drag", x1, y1, x2, y2, mods, NULL);
+}
+
+static void clic_web(int x, int y, int depuis_script);
+
+static void clique(int x, int y, const char *mods)
+{
+    if (!strcmp(val("tool"), "browse")) { clic_web(x, y, 1); return; }
+    peint("click", x, y, x, y, mods, NULL);
+}
+static void double_clique(int x, int y, const char *mods)
+{
+    if (!strcmp(val("tool"), "browse")) { clic_web(x, y, 1); clic_web(x, y, 1); return; }
+    peint("twice", x, y, x, y, mods, NULL);
+}
+static void tape(const char *texte, const char *mods)
+{
+    if (!strcmp(val("tool"), "text")) peint("type", 0, 0, 0, 0, mods, texte);
+}
+
+/* Un objet qui meurt : sa toile aussi, sans quoi une carte neuve posée à la
+ * même adresse hériterait du dessin. */
+static void disparu(Object *o)
+{
+    if (!o || (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND)) return;
+    for (int i = 0; i < nb_toiles; i++)
+        if (toiles[i] == o) { toiles[i] = toiles[--nb_toiles]; break; }
+    web_oublie((int)(intptr_t)o);
+}
+
+/* ---- « go to stack » : la pile se demande au serveur ----
+ *
+ * HC sur Mac la cherche dans les dossiers de travail ; ici, c'est un fichier
+ * du site, <nom>.stack, à côté de la page. Il se charge une fois : la
+ * seconde demande retrouve la pile déjà ouverte, même si son nom n'est pas
+ * celui du fichier (« Arka-prout » dans Arkaprout.stack). */
+EM_ASYNC_JS(int, web_va_chercher, (const char *fichier), {
+    var f = UTF8ToString(fichier);
+    try {
+        var r = await fetch(encodeURIComponent(f));
+        if (!r.ok) return 0;
+        var b = new Uint8Array(await r.arrayBuffer());
+        FS.writeFile("/" + f, b);
+        return 1;
+    } catch (e) { return 0; }
+});
+
+typedef struct { char fichier[128]; Object *pile; } PileOuverte;
+static PileOuverte ouvertes[32];
+static int nb_ouvertes;
+
+static Object *charge(const char *fichier)
+{
+    for (int i = 0; i < nb_ouvertes; i++)
+        if (!strcasecmp(ouvertes[i].fichier, fichier) && hc_object_is_live(ouvertes[i].pile))
+            return ouvertes[i].pile;
+    char chemin[160];
+    snprintf(chemin, sizeof chemin, "/%s", fichier);
+    FILE *f = fopen(chemin, "rb");
+    if (f) fclose(f);
+    else if (!web_va_chercher(fichier)) return NULL;
+    Object *p = hc_load(chemin);
+    if (!p) return NULL;
+    hc_register_stack(p);
+    if (nb_ouvertes < (int)(sizeof ouvertes / sizeof *ouvertes)) {
+        snprintf(ouvertes[nb_ouvertes].fichier, sizeof ouvertes[0].fichier, "%s", fichier);
+        ouvertes[nb_ouvertes++].pile = p;
+    }
+    return p;
+}
+
+static Object *ouvre_pile(const char *nom)
+{
+    if (!nom || !*nom) return NULL;
+    /* Le dernier élément d'un chemin ; « .stack » ajouté s'il manque. */
+    const char *b = strrchr(nom, '/');
+    b = b ? b + 1 : nom;
+    const char *d = strrchr(b, ':');
+    if (d) b = d + 1;
+    if (!*b || strlen(b) > 100) return NULL;
+    char fichier[128];
+    size_t n = strlen(b);
+    if (n > 6 && !strcasecmp(b + n - 6, ".stack")) snprintf(fichier, sizeof fichier, "%s", b);
+    else snprintf(fichier, sizeof fichier, "%s.stack", b);
+    return charge(fichier);
+}
+
 /* ---- les boucles de jeu : rendre la main ----
  *
  * La page tient l'état du monde dans Module.hcEtat (index.html) : touches
@@ -185,13 +465,12 @@ EM_JS(int, web_stop_demande, (void), {
     var e = Module.hcEtat; if (!e || !e.stop) return 0;
     e.stop = false; return 1;
 });
-/* Redessiner la carte, puis attendre l'image suivante de l'écran. */
-EM_ASYNC_JS(void, web_image, (const char *json), {
+/* Redessiner la carte. */
+EM_JS(void, web_montre, (const char *json), {
     if (Module.hcDessine) Module.hcDessine(UTF8ToString(json));
-    await new Promise(function (r) { requestAnimationFrame(function () { r(); }); });
 });
-/* Rien à montrer : souffler un instant, le temps que la page traite ses
- * événements. Un MessageChannel plutôt que setTimeout(0), que les
+/* Souffler un instant, le temps que la page traite ses événements et
+ * peigne l'écran. Un MessageChannel plutôt que setTimeout(0), que les
  * navigateurs étirent à quatre millisecondes. */
 EM_ASYNC_JS(void, web_souffle, (void), {
     await new Promise(function (r) {
@@ -220,6 +499,11 @@ static const char *monde(const char *nom)
     }
     if (strcasecmp(nom, "clickH") == 0) { snprintf(glob, sizeof glob, "%d", clic_x); return glob; }
     if (strcasecmp(nom, "clickV") == 0) { snprintf(glob, sizeof glob, "%d", clic_y); return glob; }
+    if (!strcasecmp(nom, "tool")) {
+        snprintf(glob, sizeof glob, "%s tool", val("tool")); return glob;
+    }
+    Reglage *rg = reglage(nom);
+    if (rg) return rg->val;
     char *r = web_etat(nom);
     if (!r) return NULL;
     snprintf(glob, sizeof glob, "%s", r);
@@ -227,22 +511,38 @@ static const char *monde(const char *nom)
     return glob;
 }
 
+/* COMME L'APPLI MAC (cocoa_idle_corps) : ce qui a changé se note à chaque
+ * appel, mais la carte ne se refait et la page ne reprend la main qu'au plus
+ * soixante fois par seconde, sans jamais attendre l'écran. La première
+ * écriture attendait l'image suivante (requestAnimationFrame) à chaque
+ * appel où quelque chose avait changé : chaque forme d'un dessin coûtait
+ * une image, et la rue — mille trente-neuf formes, quarante millisecondes
+ * dans l'aperçu natif — prenait quatorze secondes. */
 static void souffle(void)
 {
+    static int a_montrer;
+    static double prochaine;
     if (web_stop_demande()) hc_interrompre();
     /* Le clic arrivé pendant le script est pris ici, pour que clickLoc le
      * garde même si le script ne demande the mouseClick que plus tard. */
     int xy[2];
     if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
-    if (hc_take_visual_dirty()) web_image(hc_web_carte());
-    else web_souffle();
+    if (hc_take_visual_dirty() || peint_change) { a_montrer = 1; peint_change = 0; }
+
+    double t = emscripten_get_now();
+    if (t < prochaine) return;
+    prochaine += 1000.0 / 60.0;
+    if (prochaine < t) prochaine = t + 1000.0 / 60.0;
+
+    if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
+    web_souffle();
 }
 
 /* ---- ouvrir une pile ---- */
 static Object *pile;
 
 EMSCRIPTEN_KEEPALIVE
-int hc_web_ouvre(const char *chemin)
+int hc_web_ouvre(const char *fichier)
 {
     static HcHost h;
     static int pret = 0;
@@ -254,20 +554,36 @@ int hc_web_ouvre(const char *chemin)
         h.parle = parle;
         h.idle = souffle;
         h.global_get = monde;
+        h.global_set = pose_reglage;
+        h.choose_tool = choisis;
+        h.drag = glisse;
+        h.click_at = clique;
+        h.click_twice_at = double_clique;
+        h.type_text = tape;
+        h.object_gone = disparu;
+        h.open_stack = ouvre_pile;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
         pret = 1;
     }
-    pile = hc_load(chemin);
+    pile = charge(fichier);
     if (!pile) return 0;
-    hc_register_stack(pile);
     Object *premiere = NULL;
     for (int i = 0; i < pile->nparts; i++)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
     hc_set_current_card(premiere);
     hc_send(premiere, "openStack");
-    hc_send(hc_current_card(), "openCard");
+    if (hc_object_is_live(premiere) && hc_current_card()) hc_send(hc_current_card(), "openCard");
+    return 1;
+}
+
+/* Une ligne de la boîte de message : « go home », « put 1+1 ». */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_do(const char *l)
+{
+    if (!l || !*l || !hc_current_card()) return 0;
+    hc_do(l);
     return 1;
 }
 
@@ -281,6 +597,51 @@ static void ajoute_couleur(Tampon *t, const char *nom, int c, int a)
     snprintf(b, sizeof b, ",\"%s\":\"rgba(%d,%d,%d,%.3f)\"", nom,
              (rvb >> 16) & 255, (rvb >> 8) & 255, rvb & 255, HC_ALPHA(a) / 255.0);
     ajoute(t, b);
+}
+
+/* L'icône d'un bouton, prise dans la table de SA pile (hc_icons.c) : en
+ * noir et blanc, les 128 octets en hexadécimal ; en couleur, la palette et
+ * un index par pixel (0 transparent). La page en fait une image, et la garde
+ * sous sa clé. */
+static Object *pile_de(Object *o)
+{
+    while (o && o->type != OBJ_STACK) o = o->owner;
+    return o;
+}
+static void ajoute_icone(Tampon *t, Object *o)
+{
+    Object *st = pile_de(o);
+    struct StackIcon *ic = hc_icon_get(st, o->icon);
+    if (!ic) return;
+    static const char HEX[] = "0123456789abcdef";
+    char b[8];
+    ajoutef(t, ",\"icon\":{\"key\":\"%d", (int)(intptr_t)st);
+    ajoutef(t, ":%d\"", o->icon);
+    ajoute(t, ",\"bits\":\"");
+    for (int i = 0; i < HC_ICON_BYTES; i++) {
+        b[0] = HEX[ic->bits[i] >> 4]; b[1] = HEX[ic->bits[i] & 15];
+        ajoute_n(t, b, 2);
+    }
+    ajoute(t, "\"");
+    struct HcIconCouleur *c = hc_icon_couleur(ic);
+    if (c) {
+        ajoute(t, ",\"pal\":[");
+        for (int i = 0; i < c->ncouleurs && i < HC_ICON_COULEURS_MAX; i++) {
+            snprintf(b, sizeof b, "%s", i ? "," : "");
+            ajoute(t, b);
+            char rvb[24];
+            snprintf(rvb, sizeof rvb, "[%d,%d,%d]", c->palette[i][0],
+                     c->palette[i][1], c->palette[i][2]);
+            ajoute(t, rvb);
+        }
+        ajoute(t, "],\"px\":\"");
+        for (int i = 0; i < HC_ICON_PIXELS; i++) {
+            b[0] = HEX[c->pixels[i] >> 4]; b[1] = HEX[c->pixels[i] & 15];
+            ajoute_n(t, b, 2);
+        }
+        ajoute(t, "\"");
+    }
+    ajoute(t, "}");
 }
 
 static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
@@ -318,6 +679,7 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
         }
         ajoute(t, "]");
     }
+    if (o->type == OBJ_BUTTON && o->icon) ajoute_icone(t, o);
     if (o->type == OBJ_FIELD) {
         ajoute(t, ",\"text\":");
         ajoute_json(t, hc_field_text(o));
@@ -342,6 +704,8 @@ const char *hc_web_carte(void)
     ajoute_json(&carte_json, st ? st->name : "");
     ajoute(&carte_json, ",\"card\":");
     ajoute_json(&carte_json, c->name);
+    ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
+    ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
     ajoute(&carte_json, ",\"bgPaint\":");
     ajoute_json(&carte_json, bg ? hc_paint_of(bg) : "");
     ajoute(&carte_json, ",\"cardPaint\":");
@@ -363,8 +727,7 @@ static int dedans(Object *o, int x, int y)
     return o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h;
 }
 
-EMSCRIPTEN_KEEPALIVE
-void hc_web_clic(int x, int y)
+static void clic_web(int x, int y, int depuis_script)
 {
     Object *c = hc_current_card();
     if (!c) return;
@@ -376,14 +739,19 @@ void hc_web_clic(int x, int y)
     if (c->bg)
         for (int i = c->bg->nparts - 1; i >= 0 && !cible; i--)
             if (dedans(c->bg->parts[i], x, y)) cible = c->bg->parts[i];
-    if (!cible) cible = c;
     clic_x = x;
     clic_y = y;
+    /* « click at » d'un script : comme l'appli Mac, la part seule reçoit le
+     * clic, pas la carte nue (cocoa_click_at). */
+    if (!cible) { if (depuis_script) return; cible = c; }
     hc_send(cible, "mouseDown");
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
     if (hc_object_is_live(cible)) hc_send(cible, "mouseUp");
 }
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_clic(int x, int y) { clic_web(x, y, 0); }
 
 /* ---- le journal, lu par la page ---- */
 static Tampon lu;

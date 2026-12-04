@@ -55,5 +55,19 @@ emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
      -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
      -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS -sFORCE_FILESYSTEM=1
 cp "$ICI/index.html" "$TRAVAIL/site/"
+
+# LES PILES DU SITE, fabriquées par le même noyau, compilé pour Node : la
+# Home et les Dessins (piles.c), et trois jeux montés par leurs harnais.
+DONNEES="$ICI/../tests/donnees"
+emcc $CFLAGS -o "$TRAVAIL/piles.js" "$ICI/piles.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
+     -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
+node "$TRAVAIL/piles.js" "$TRAVAIL/site/Home.stack" "$TRAVAIL/site/Dessins.stack" \
+     "$ICI"/../outils/apercu/exemples/*.ht
+for jeu in pendu:Pendu tetris:Tetris arkaprout:Arkaprout; do
+  h=${jeu%%:*}; nom=${jeu#*:}
+  emcc $CFLAGS -o "$TRAVAIL/$h.js" "$ICI/../tests/harnais/$h.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
+       -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
+  node "$TRAVAIL/$h.js" "$DONNEES/${h}_pile.txt" "$TRAVAIL/site/$nom.stack" > "$TRAVAIL/$h.log"
+done
 mkdir -p "$TRAVAIL/site/sounds" && cp "$HC"/sounds/*.wav "$TRAVAIL/site/sounds/"
 echo "construit : $TRAVAIL/site/ ($(wc -c < "$TRAVAIL/site/hc.wasm") octets de wasm)" >&2
