@@ -4888,12 +4888,21 @@ static AVAudioPlayerNode *hcv_voix_pour(AVAudioFormat *f)
 }
 
 /* Le son d'un nom : son tampon, lu une fois, ou l'URL d'un son long. */
-static id hcv_son(NSString *n, NSString *cle)
+/* Le son d'un FICHIER, lu une fois puis retenu sous son chemin.
+ *
+ * Retenu sous son NOM, comme avant le 4 décembre, le premier « boing »
+ * trouvé servait ensuite à toutes les piles : le boing.aiff d'une pile
+ * n'était plus cherché dès que celui de HC avait joué, et la « pluie » d'une
+ * pile jouait dans une autre. Relevé par un audit extérieur (Antigravity),
+ * vérifié à la lecture. Le chemin, lui, se cherche sur le fil principal
+ * (hcv_demande_son) : hcv_chemin_son lit les dossiers des piles, que le fil
+ * principal change, et ne doit pas tourner sur la file des sons. */
+static id hcv_son(NSString *chemin)
 {
+    if (!chemin) return nil;
+    NSString *cle = chemin;
     id connu = gSons[cle];
     if (connu) return connu;
-    NSString *chemin = hcv_chemin_son(n);
-    if (!chemin) return nil;
     NSURL *url = [NSURL fileURLWithPath:chemin];
     AVAudioFile *f = [[AVAudioFile alloc] initForReading:url error:NULL];
     if (!f) return nil;
@@ -4947,10 +4956,9 @@ static double hcv_pose_tampon(AVAudioPCMBuffer *b)
 
 /* Sur gFileSons seulement : le vrai travail d'un « play ». Rend la durée du
  * son posé, 0 s'il n'a pas joué. */
-static double hcv_joue_son(NSString *n)
+static double hcv_joue_son(NSString *chemin)
 {
-    NSString *cle = [n lowercaseString];
-    id son = hcv_son(n, cle);
+    id son = hcv_son(chemin);
     if (!son) {
         /* Le bip est d'AppKit : il retourne au fil principal, qui le sert
          * au prochain tour de boucle — pendant un script aussi, cocoa_idle
@@ -4988,11 +4996,11 @@ static double hcv_joue_son(NSString *n)
  * HCV_MELODIE_MAX secondes est coupée là — une borne de mémoire. */
 #define HCV_MELODIE_MAX 120.0
 
-static double hcv_joue_notes(NSString *n, NSData *donnees)
+static double hcv_joue_notes(NSString *chemin, NSData *donnees)
 {
-    id son = hcv_son(n, [n lowercaseString]);
+    id son = hcv_son(chemin);
     if (![son isKindOfClass:[AVAudioPCMBuffer class]])
-        return hcv_joue_son(n);              /* introuvable (bip) ou long */
+        return hcv_joue_son(chemin);              /* introuvable (bip) ou long */
     AVAudioPCMBuffer *b = son;
     const HcNote *notes = [donnees bytes];
     int k = (int)([donnees length] / sizeof(HcNote));
@@ -5016,13 +5024,13 @@ static double hcv_joue_notes(NSString *n, NSData *donnees)
  * « the sound » quand elle finit — sauf si « play stop » est passé pendant
  * qu'on la posait : la coupure, derrière elle dans la file, va la faire
  * taire. */
-static void hcv_sert_son(NSString *n, NSData *notes, unsigned long j)
+static void hcv_sert_son(NSString *chemin, NSData *notes, unsigned long j)
 {
     os_unfair_lock_lock(&gSonVerrou);
     BOOL coupee = (j <= gSonCoupeA);
     os_unfair_lock_unlock(&gSonVerrou);
 
-    double duree = coupee ? 0 : notes ? hcv_joue_notes(n, notes) : hcv_joue_son(n);
+    double duree = coupee ? 0 : notes ? hcv_joue_notes(chemin, notes) : hcv_joue_son(chemin);
     CFTimeInterval fin = CACurrentMediaTime() + duree;
 
     os_unfair_lock_lock(&gSonVerrou);
@@ -5040,8 +5048,11 @@ static void hcv_demande_son(const char *name, NSData *notes) {
     unsigned long j = ++gSonDemandes;
     snprintf(gSonNom, sizeof gSonNom, "%s", name ? name : "");
     os_unfair_lock_unlock(&gSonVerrou);
+    /* Le chemin se cherche ICI, sur le fil principal : voir hcv_son. nil
+     * (introuvable) fera biper la file. */
+    NSString *chemin = hcv_chemin_son(n);
     dispatch_async(gFileSons, ^{
-        @autoreleasepool { hcv_sert_son(n, notes, j); }
+        @autoreleasepool { hcv_sert_son(chemin, notes, j); }
     });
 }
 

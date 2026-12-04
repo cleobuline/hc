@@ -8939,6 +8939,9 @@ static void v3_message_palette(const char *message, const char *nom, int id)
     if (!g_current_card) return;
     ARENA_MARK;
     char (*argv)[HC_VAL] = arena_rows(2);
+    /* NULL à saturation, comme le dit arena_rows : le seul de ses appelants
+     * qui ne le regardait pas (audit extérieur du 4 décembre). */
+    if (!argv) { ARENA_FREE; return; }
     snprintf(argv[0], HC_VAL, "%s", nom ? nom : "");
     snprintf(argv[1], HC_VAL, "%d", id);
     hc_send_args(g_current_card, message, argv, 2, 1);
