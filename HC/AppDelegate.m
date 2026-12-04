@@ -1250,6 +1250,11 @@ static NSMenu *gRecentMenu = nil;
      * objet sélectionné, champ en édition, sélection de texte, dernier clic.
      * Sans cela, le premier redessin lirait de la mémoire rendue. */
     [gView resetForNewStack];
+    /* Le jumeau de windowWillClose: (Hcdocument.m) et de Cut Card : le cache
+     * est à TOUTES les cartes et toutes les piles ; le dessin non enregistré
+     * des autres se recopie dans le noyau avant qu'on le vide. La carte
+     * supprimée, encore vivante ici, est recopiée aussi, puis libérée. */
+    [gView flushPaintToKernel];
     [gView clearPaintCache];
 
     hc_delete_card(cur);
