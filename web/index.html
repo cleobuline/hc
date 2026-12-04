@@ -12,6 +12,22 @@
   body { margin:0; background:var(--desk); color:var(--ink);
          font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
          display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
+  /* La barre de menus, à la manière du Mac classique. */
+  #barre { position:sticky; top:0; z-index:20; align-self:stretch; margin:-24px -16px 16px;
+           background:var(--paper); border-bottom:1px solid var(--ink); display:flex;
+           font:13px/20px Geneva, Verdana, "DejaVu Sans", sans-serif; user-select:none;
+           overflow-x:auto; }
+  #barre .menu { position:relative; padding:0 10px; cursor:default; white-space:nowrap; }
+  #barre .menu.ouvert, #barre .menu:focus-visible { background:var(--ink); color:var(--paper); outline:none; }
+  #barre .menu.gris { color:#888; }
+  #barre .articles { display:none; position:fixed; background:var(--paper); color:var(--ink);
+                     border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink); min-width:160px; padding:2px 0; }
+  #barre .menu.ouvert .articles { display:block; }
+  #barre .article { padding:0 24px 0 18px; position:relative; display:flex; justify-content:space-between; gap:24px; }
+  #barre .article:hover:not(.gris) { background:var(--ink); color:var(--paper); }
+  #barre .article.gris { color:#888; }
+  #barre .article.coche::before { content:'✓'; position:absolute; left:4px; }
+  #barre .trait { border-top:1px dotted #888; margin:3px 0; }
   .fenetre { background:var(--paper); border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
              max-width:100%; overflow:auto; }
   .titre { border-bottom:1px solid var(--ink); text-align:center; font-weight:bold; padding:3px;
@@ -47,6 +63,7 @@
 </style>
 </head>
 <body>
+  <nav id="barre" aria-label="Menu bar"></nav>
   <div class="fenetre">
     <div class="titre"><span id="nom">Loading HC…</span></div>
     <div id="carte"></div>
@@ -428,7 +445,83 @@
       return png && typeof png === 'object' ? decode(png) : peinture(png);
     }
 
+
+    // ---- LA BARRE DE MENUS (voir hote.c) ----
+    // Les menus de HC qui ont un sens dans le navigateur, puis ceux que la
+    // pile a créés (« create menu »). Tout article passe par hc_do_menu :
+    // la pile reçoit doMenu, et peut le prendre.
+    const MENUS_HC = [
+      { name: 'HC', items: [
+        { text: 'About HC-Web', faire: () => window.alert(
+            'HC-Web\n\nHyperCard stacks in your browser, on the real kernel of HC, ' +
+            'a clone of HyperCard for macOS, compiled to WebAssembly.\n\n' +
+            'HC is free: https://github.com/cleobuline/hc') },
+        { text: 'Get HC for your Mac', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
+      ] },
+      { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
+      { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
+    ];
+    const menusJson = m.cwrap('hc_web_menus', 'string', []);
+    const barre = document.getElementById('barre');
+    let versionMenus = -1;
+    function fermeMenus() { for (const e of barre.querySelectorAll('.ouvert')) e.classList.remove('ouvert'); }
+    function ajouteMenu(nom, actif, articles) {
+      const mn = document.createElement('div');
+      mn.className = 'menu' + (actif ? '' : ' gris'); mn.textContent = nom; mn.tabIndex = 0;
+      const liste = document.createElement('div'); liste.className = 'articles';
+      for (const a of articles) {
+        if (a.text === '-') { const t = document.createElement('div'); t.className = 'trait'; liste.appendChild(t); continue; }
+        const it = document.createElement('div');
+        it.className = 'article' + (a.enabled === 0 ? ' gris' : '') + (a.checked ? ' coche' : '');
+        const t = document.createElement('span'); t.textContent = a.text; it.appendChild(t);
+        if (a.key) { const k = document.createElement('span'); k.textContent = '⌘' + a.key; it.appendChild(k); }
+        it.addEventListener('mouseup', ev => {
+          ev.stopPropagation(); fermeMenus();
+          if (a.enabled === 0 || !actif) return;
+          if (a.faire) a.faire(); else lanceArticle(a);
+        });
+        liste.appendChild(it);
+      }
+      mn.appendChild(liste);
+      const ouvre = () => {
+        fermeMenus(); mn.classList.add('ouvert');
+        const r = mn.getBoundingClientRect();
+        liste.style.left = r.left + 'px'; liste.style.top = r.bottom + 'px';
+      };
+      mn.addEventListener('mousedown', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        mn.classList.contains('ouvert') ? fermeMenus() : ouvre();
+      });
+      // Un menu ouvert, survoler le voisin l'ouvre, comme sur le Mac.
+      mn.addEventListener('mouseenter', () => { if (barre.querySelector('.ouvert') && !mn.classList.contains('ouvert')) ouvre(); });
+      mn.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvre(); } });
+      barre.appendChild(mn);
+    }
+    function lanceArticle(a) {
+      if (a.menu !== undefined) lance('hc_web_menu_choisi', ['number', 'number'], [a.menu, a.rang]);
+      else lance('hc_web_menu', ['string'], [a.text]);
+    }
+    function construitBarre() {
+      barre.replaceChildren();
+      for (const mn of MENUS_HC)
+        ajouteMenu(mn.name, true, mn.items.map(a => typeof a === 'string' ? { text: a } : a));
+      let pile = [];
+      try { pile = JSON.parse(menusJson()); } catch (e) {}
+      pile.forEach((mn, i) => ajouteMenu(mn.name, mn.enabled,
+        mn.items.map((a, j) => ({ ...a, text: a.text === '' ? '-' : a.text, menu: i, rang: j }))));
+    }
+    document.addEventListener('mousedown', ev => { if (!ev.target.closest('#barre')) fermeMenus(); });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermeMenus(); }, true);
+    // Find… et Message, rendus par le noyau à l'hôte : la boîte de message,
+    // avec « find "" » prêt à remplir, comme dans HyperCard.
+    m.hcArticle = item => {
+      const bm = document.getElementById('boite');
+      if (/^find/i.test(item)) { bm.value = 'find ""'; bm.focus(); bm.setSelectionRange(6, 6); }
+      else bm.focus();
+    };
+
     function dessineDepuis(c) {
+      if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
       carte.style.height = c.height + 'px';

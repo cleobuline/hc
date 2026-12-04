@@ -688,6 +688,89 @@ static void souffle(void)
     web_souffle();
 }
 
+/* ---- les menus ----
+ *
+ * Demandé par l'utilisatrice le 4 décembre (« on attaque les menus de
+ * l'appli »). La page dessine une barre de menus ; tout article passe par
+ * hc_do_menu, comme dans l'appli Mac : la pile reçoit « doMenu », et un
+ * « on doMenu » peut le prendre ; sinon le noyau exécute Back, Home, First,
+ * Prev, Next, Last et le menu Style, et rend le reste à l'hôte (do_menu).
+ * Les menus créés par une pile (« create menu ») vivent dans le noyau ; la
+ * page les relit quand menus_changed a parlé (le compteur ci-dessous). */
+EM_JS(void, web_article, (const char *item), {
+    if (Module.hcArticle) Module.hcArticle(UTF8ToString(item));
+});
+static int version_menus = 1;
+static void menus_change(void) { version_menus++; }
+
+/* Ce que le noyau rend à l'hôte. Find… et Message ouvrent la boîte de
+ * message, comme dans HyperCard ; le reste n'existe pas encore ici, et le
+ * journal le dit, en anglais comme tout ce que HC affiche. */
+static void article_hote(const char *item)
+{
+    if (!item) return;
+    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")) {
+        web_article(item);
+        return;
+    }
+    /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
+     * Ce n'est pas un manque d'HC-Web. Ce que fait HyperCard d'un article
+     * de script sans gestionnaire : NON MESURÉ. */
+    for (int i = 0; i < hc_menu_nombre(); i++)
+        for (int j = 0; j < hc_menu_nb_articles(i); j++)
+            if (hc_menu_article(i, j) && !strcasecmp(hc_menu_article(i, j), item)) return;
+    ajoute(&journal, "This menu item is not available in HC-Web yet: ");
+    ajoute(&journal, item);
+    ajoute(&journal, "\n");
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_menu(const char *item)
+{
+    if (item && *item && hc_current_card()) hc_do_menu(item);
+}
+
+/* Un article d'un menu créé par la pile : le noyau envoie son message, ou
+ * « doMenu ». Indices à base 0. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_menu_choisi(int i, int j)
+{
+    if (i >= 0 && i < hc_menu_nombre() && j >= 0 && j < hc_menu_nb_articles(i))
+        hc_menu_choisi(i, j);
+}
+
+/* Les menus de la pile, en JSON : nom, actif, et leurs articles. */
+static Tampon menus_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_menus(void)
+{
+    menus_json.n = 0;
+    if (menus_json.s) menus_json.s[0] = 0;
+    ajoute(&menus_json, "[");
+    for (int i = 0; i < hc_menu_nombre(); i++) {
+        if (i) ajoute(&menus_json, ",");
+        ajoute(&menus_json, "{\"name\":");
+        ajoute_json(&menus_json, hc_menu_nom(i));
+        ajoutef(&menus_json, ",\"enabled\":%d,\"items\":[", hc_menu_est_actif(i));
+        for (int j = 0; j < hc_menu_nb_articles(i); j++) {
+            if (j) ajoute(&menus_json, ",");
+            ajoute(&menus_json, "{\"text\":");
+            ajoute_json(&menus_json, hc_menu_article(i, j));
+            ajoutef(&menus_json, ",\"enabled\":%d", hc_menu_article_actif(i, j));
+            ajoutef(&menus_json, ",\"checked\":%d", hc_menu_article_coche(i, j));
+            int k = hc_menu_article_touche(i, j);
+            char b[8] = { 0 };
+            if (k > 32 && k < 127) b[0] = (char)k;
+            ajoute(&menus_json, ",\"key\":");
+            ajoute_json(&menus_json, b);
+            ajoute(&menus_json, "}");
+        }
+        ajoute(&menus_json, "]}");
+    }
+    ajoute(&menus_json, "]");
+    return menus_json.s;
+}
+
 /* ---- ouvrir une pile ---- */
 static Object *pile;
 
@@ -712,6 +795,8 @@ int hc_web_ouvre(const char *fichier)
         h.type_text = tape;
         h.object_gone = disparu;
         h.open_stack = ouvre_pile;
+        h.do_menu = article_hote;
+        h.menus_changed = menus_change;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
         pret = 1;
@@ -898,6 +983,7 @@ const char *hc_web_carte(void)
     ajoute_json(&carte_json, c->name);
     ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
     ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
+    ajoutef(&carte_json, ",\"menus\":%d", version_menus);
     ajoute_peinture(&carte_json, "bgPaint", bg);
     ajoute_peinture(&carte_json, "cardPaint", c);
     ajoute(&carte_json, ",\"parts\":[");
