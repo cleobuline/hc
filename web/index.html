@@ -101,6 +101,7 @@
   .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
   .modale[hidden] { display:none; }
+  .cadre-fond { position:absolute; inset:2px; border:4px dashed rgb(153,102,51); pointer-events:none; z-index:3; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
                      max-height:92vh; overflow:auto; }
   .modale label { display:flex; align-items:center; gap:6px; }
@@ -1072,6 +1073,10 @@
       if (occupe || (!force && reglages.tool === nom)) return;
       m.ccall('hc_web_outil', null, ['string'], [nom]);
       reglagesLus();
+      // Ce qu'on voit dépend de l'outil : l'objet choisi perd ses poignées,
+      // et en édition de fond, les objets de la carte ne se montrent
+      // qu'aux outils Bouton et Champ.
+      dessine();
     }
     function montrePalette(oui) { palette.hidden = !oui; }
     // Button Info… ou Field Info… : l'objet choisi s'il est de ce genre.
@@ -1693,7 +1698,7 @@
       try { return m.ccall('hc_web_presse', 'number', [], []) !== 0; } catch (e) { return false; }
     }
     async function edite(quoi) {
-      if (edition) {
+      if (edition && ['Cut', 'Copy', 'Paste', 'Clear'].includes(quoi)) {
         edition.el.focus();
         if (quoi === 'Paste') {
           let texte = null;
@@ -2004,7 +2009,8 @@
         { text: 'Copy', key: 'C', faire: () => edite('Copy'), grise: () => !peutCopier() },
         { text: 'Paste', key: 'V', faire: () => edite('Paste'), grise: () => !edition && !presse() },
         { text: 'Clear', faire: () => edite('Clear'), grise: () => !peutCopier() },
-        '-', 'New Card', { text: 'Delete Card', faire: supprimeCarte }, 'Cut Card', 'Copy Card'] },
+        '-', 'New Card', { text: 'Delete Card', faire: supprimeCarte }, 'Cut Card', 'Copy Card',
+        '-', { text: 'Background', key: 'B', coche: () => !!(derniereCarte && derniereCarte.editBkgnd) }] },
       { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
@@ -2125,7 +2131,9 @@
       // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
       // la carte, parts de la carte.
       const fond = couche(c.bgKey, c.bgPaint); if (fond) carte.appendChild(fond);
-      let dessinCarte = false;
+      // En édition de fond, la peinture de la carte disparaît : on voit le
+      // fond seul, et l'on peut y dessiner (HCview.m, drawRect:).
+      let dessinCarte = !!c.editBkgnd;
       for (const p of c.parts) {
         if (!p.bg && !dessinCarte) {
           const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc);
@@ -2162,6 +2170,13 @@
         if (edition && edition.cle !== c.editing) { edition.el.remove(); edition = null; }
         if (!edition && p) ouvreEdition(c, p);
       } else if (edition) { edition.el.remove(); edition = null; }
+      // Le cadre de l'édition de fond, celui de l'appli Mac : tireté brun,
+      // quatre points, à quatre points du bord.
+      if (c.editBkgnd) {
+        const f = document.createElement('div');
+        f.className = 'cadre-fond';
+        carte.appendChild(f);
+      }
       if (apercu.width !== c.width || apercu.height !== c.height) {
         apercu.width = c.width; apercu.height = c.height; fourmis();
       }
@@ -2406,6 +2421,10 @@
         const k = ev.key.toLowerCase();
         if ((k === 'c' || k === 'x') && !occupe && peutCopier()) {
           ev.preventDefault(); edite(k === 'c' ? 'Copy' : 'Cut'); return;
+        }
+        if (k === 'b' && !occupe) {
+          // Edit ▸ Background ; Firefox ouvrirait ses marque-pages.
+          ev.preventDefault(); edite('Background'); return;
         }
         if (k === 'v' && !occupe) {
           clearTimeout(collerClavier);

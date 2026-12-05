@@ -461,6 +461,18 @@ static void ajoute_rgba(Tampon *t, const char *cle, const char *nom, int opaque)
     ajoute(t, b);
 }
 
+/* EN ÉDITION DE FOND (Edit ▸ Background, ou « set editBkgnd to true »), les
+ * objets de la carte ne se voient ni ne s'attrapent — sauf aux outils
+ * Bouton et Champ, qui travaillent sur les deux calques et doivent donc les
+ * montrer : couche_carte_visible de HCview.m, une seule réponse aux deux
+ * questions. La peinture de la carte, elle, disparaît toujours (la page). */
+static int couche_carte_visible(void)
+{
+    const char *t = val("tool");
+    Object *c = hc_current_card();
+    return !vrai("editBkgnd") || !c || !c->bg || !strcmp(t, "button") || !strcmp(t, "field");
+}
+
 /* La couche où l'on peint : la carte, ou son fond sous editBkgnd. */
 static Object *couche(void)
 {
@@ -1176,6 +1188,17 @@ static int article_edition(const char *item)
             web_alerte("This card cannot be deleted",
                        "Its Card Info says Can't Delete Card, or a script is using it.");
         }
+        a_montrer = 1;
+        return 1;
+    }
+    if (!strcasecmp(item, "Background")) {
+        /* toggleBackground: dans HCview.m : l'objet choisi se lâche, la
+         * sélection de peinture aussi (elle portait sur l'autre couche). */
+        snprintf(reglage("editBkgnd")->val, sizeof reglage("editBkgnd")->val,
+                 "%s", vrai("editBkgnd") ? "false" : "true");
+        objet_choisi = NULL;
+        sel_active = 0;
+        web_peint("{\"op\":\"choose\"}");
         a_montrer = 1;
         return 1;
     }
@@ -1948,6 +1971,7 @@ const char *hc_web_carte(void)
     if (est_objet(objet_choisi) && (!strcmp(val("tool"), "button") || !strcmp(val("tool"), "field")))
         ajoutef(&carte_json, ",\"edit\":%d", (int)(intptr_t)objet_choisi);
     ajoutef(&carte_json, ",\"menus\":%d", version_menus);
+    if (vrai("editBkgnd") && bg) ajoute(&carte_json, ",\"editBkgnd\":1");
     ajoute_peinture(&carte_json, "bgPaint", bg);
     ajoute_peinture(&carte_json, "cardPaint", c);
     ajoute(&carte_json, ",\"parts\":[");
@@ -1955,8 +1979,9 @@ const char *hc_web_carte(void)
     if (bg)
         for (int i = 0; i < bg->nparts; i++)
             ajoute_part(&carte_json, bg->parts[i], 1, &premier);
-    for (int i = 0; i < c->nparts; i++)
-        ajoute_part(&carte_json, c->parts[i], 0, &premier);
+    if (couche_carte_visible())
+        for (int i = 0; i < c->nparts; i++)
+            ajoute_part(&carte_json, c->parts[i], 0, &premier);
     ajoute(&carte_json, "]}");
     return carte_json.s ? carte_json.s : "{}";
 }
@@ -2046,8 +2071,9 @@ void hc_web_clic(int x, int y) { clic_web(x, y, 0); }
 
 static Object *objet_sous(Object *c, int x, int y)
 {
-    for (int i = c->nparts - 1; i >= 0; i--)
-        if (dedans(c->parts[i], x, y)) return c->parts[i];
+    if (couche_carte_visible())
+        for (int i = c->nparts - 1; i >= 0; i--)
+            if (dedans(c->parts[i], x, y)) return c->parts[i];
     if (c->bg)
         for (int i = c->bg->nparts - 1; i >= 0; i--)
             if (dedans(c->bg->parts[i], x, y)) return c->bg->parts[i];
