@@ -201,6 +201,19 @@ static void icones(Object *st)
                 if (y >= 0 && y < 32) pixel(x, y, C[r]);
             }
     }
+    /* Pinball : la table bleu nuit, deux champignons, la bille d'argent et
+     * les deux batteurs rouges. */
+    nouvelle_icone(st, 3007, "Pinball");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x101848);
+        disque(9, 8, 4, 0xf0c020);  disque(9, 8, 2, 0xe03030);
+        disque(22, 11, 4, 0xf0c020); disque(22, 11, 2, 0xe03030);
+        disque(17, 19, 2, 0xd0d0e0); pixel(16, 18, 0xffffff);
+        for (int k = 0; k < 2; k++) {
+            segment(3, 24 + k, 12, 28 + k, 0xe03030);
+            segment(28, 24 + k, 19, 28 + k, 0xe03030);
+        }
+    }
 }
 
 static Object *home(void)
@@ -219,15 +232,17 @@ static Object *home(void)
         { "Drawings",   "Dessins",   3004 },
         { "MAC•CAM",    "MACCAM",    3005 },
         { "Surfaces",   "surfaces",  3006 },
+        { "Pinball",    "pinball",   3007 },
     };
-    /* Six icônes sur 512 points : 84 de pas, centrées (4 de marge). La
-     * pile Surfaces est celle de l'utilisatrice, posée par elle sur le
-     * serveur (surfaces.stack) ; elle n'est jamais commise. */
-    for (int i = 0; i < 6; i++) {
+    /* Sept icônes sur 512 points : 72 de pas, 4 de marge. Les piles
+     * Surfaces et Pinball sont celles de l'utilisatrice, posées par elle
+     * sur le serveur (surfaces.stack, pinball.stack) ; elles ne sont
+     * jamais commises. */
+    for (int i = 0; i < (int)(sizeof P / sizeof *P); i++) {
         char script[160];
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
-        Object *b = bouton(c, P[i].nom, "transparent", 6 + i * 84, 140, 80, 60, script);
+        Object *b = bouton(c, P[i].nom, "transparent", 4 + i * 72, 140, 70, 60, script);
         b->icon = P[i].icone;
     }
     champ(c, "Aide", 0, 250, 512, 60, 10, 0, 1,
