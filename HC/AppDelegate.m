@@ -1570,8 +1570,19 @@ BOOL hc_enregistre_document(HCDocument *doc)
  * qui échoue, et HC reste ouvert. */
 - (NSApplicationTerminateReply)applicationShouldTerminate:(NSApplication *)sender {
     (void)sender;
+    /* Les questions qui suivent mettent devant, tour à tour, la fenêtre de
+     * chaque pile modifiée : ce n'est pas changer de pile, et cela n'envoie
+     * ni suspendStack ni resumeStack (Hcdocument.m, setEnSortie:). Si
+     * l'utilisatrice annule, la fenêtre de devant reprend sa place, sans
+     * message non plus : rien n'a été suspendu. */
+    NSWindow *devant = [NSApp mainWindow];
+    [HCDocument setEnSortie:YES];
     for (HCDocument *d in [[HCDocument allDocuments] copy])
-        if (![d demandeSiModifie]) return NSTerminateCancel;
+        if (![d demandeSiModifie]) {
+            if (devant) [devant makeKeyAndOrderFront:nil];
+            [HCDocument setEnSortie:NO];
+            return NSTerminateCancel;
+        }
     return NSTerminateNow;
 }
 
