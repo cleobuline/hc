@@ -1018,7 +1018,8 @@ static int transforme(const char *item)
 static void article_hote(const char *item)
 {
     if (!item) return;
-    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")) {
+    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")
+        || !strncasecmp(item, "New Stack", 9)) {
         web_article(item);
         return;
     }
@@ -1293,6 +1294,67 @@ void hc_web_script_pose(int cle, const char *texte)
     if (o && texte) hc_set_script(o, texte);
 }
 
+/* LA PEINTURE FAITE DANS LA PAGE, rendue au noyau. Elle vit sur les
+ * toiles de la page ; sans ceci, Save a Copy enregistrait la pile SANS elle
+ * — un carré peint sur une carte neuve n'y était plus à la réouverture,
+ * rapporté par l'utilisatrice le 5 décembre. La page la rend avant
+ * d'enregistrer, et l'hôte l'encode en HCP1 comme hcp_encode (HCpaint.m) :
+ * « HCP1 », largeur et hauteur sur quatre octets gros-boutistes, puis le
+ * RVBA PRÉMULTIPLIÉ — celui d'une NSBitmapImageRep — compressé par zlib, le
+ * tout en base64. Une toile vide efface la peinture. */
+static char *base64(const unsigned char *o, size_t n)
+{
+    static const char T[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    char *s = malloc((n + 2) / 3 * 4 + 1), *q = s;
+    if (!s) return NULL;
+    for (size_t i = 0; i < n; i += 3) {
+        unsigned v = (unsigned)o[i] << 16 | (i + 1 < n ? (unsigned)o[i + 1] << 8 : 0)
+                   | (i + 2 < n ? o[i + 2] : 0);
+        *q++ = T[v >> 18 & 63];
+        *q++ = T[v >> 12 & 63];
+        *q++ = i + 1 < n ? T[v >> 6 & 63] : '=';
+        *q++ = i + 2 < n ? T[v & 63] : '=';
+    }
+    *q = 0;
+    return s;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int hc_web_pose_peinture(int cle, unsigned char *rgba, int w, int h)
+{
+    Object *o = objet_de(cle);
+    if (!o || (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND) || w <= 0 || h <= 0)
+        return 0;
+    size_t n = (size_t)w * (size_t)h;
+    int vide = 1;
+    for (size_t i = 0; i < n; i++) {
+        unsigned char *p = rgba + 4 * i, a = p[3];
+        if (a) vide = 0;
+        if (a != 255) {                     /* prémultiplié, comme sur Mac */
+            p[0] = (unsigned char)(p[0] * a / 255);
+            p[1] = (unsigned char)(p[1] * a / 255);
+            p[2] = (unsigned char)(p[2] * a / 255);
+        }
+    }
+    if (vide) return hc_set_paint(o, "");
+    uLongf place = compressBound((uLong)(n * 4));
+    unsigned char *hcp = malloc((size_t)place + 12);
+    if (!hcp) return 0;
+    memcpy(hcp, "HCP1", 4);
+    unsigned long lw = (unsigned long)w, lh = (unsigned long)h;
+    hcp[4] = (unsigned char)(lw >> 24); hcp[5] = (unsigned char)(lw >> 16);
+    hcp[6] = (unsigned char)(lw >> 8);  hcp[7] = (unsigned char)lw;
+    hcp[8] = (unsigned char)(lh >> 24); hcp[9] = (unsigned char)(lh >> 16);
+    hcp[10] = (unsigned char)(lh >> 8); hcp[11] = (unsigned char)lh;
+    if (compress2(hcp + 12, &place, rgba, (uLong)(n * 4), 9) != Z_OK) { free(hcp); return 0; }
+    char *b64 = base64(hcp, (size_t)place + 12);
+    free(hcp);
+    if (!b64) return 0;
+    int ok = hc_set_paint(o, b64);
+    free(b64);
+    return ok;
+}
+
 /* SAVE A COPY : la pile écrite dans le système de fichiers d'Emscripten, que
  * la page fait télécharger. Une copie : la pile garde son adresse
  * (hc_save_copie). Rend le chemin, ou "" si l'écriture a échoué. */
@@ -1354,7 +1416,25 @@ const char *hc_web_menus(void)
 }
 
 /* ---- ouvrir une pile ---- */
+
+/* Ouvrir une pile sur sa carte : openStack, openBackground, openCard,
+ * chacun à la carte — l'ordre d'HyperCard 2.4.1, mesuré par Patrick Bores
+ * sous Basilisk II (docs/mesures/ouverture_fermeture.txt), et celui de
+ * l'appli Mac depuis #253 —, chacun seulement si la carte courante est
+ * encore à cette pile : un gestionnaire peut être allé ailleurs. */
 static Object *pile;
+static void ouvre_sur(Object *premiere)
+{
+    Object *st = premiere->owner;
+    hc_set_current_card(premiere);
+    hc_send(premiere, "openStack");
+    static const char *const SUITE[] = { "openBackground", "openCard" };
+    for (int i = 0; i < 2; i++) {
+        Object *c = hc_current_card();
+        if (!c || c->owner != st) break;
+        hc_send(c, SUITE[i]);
+    }
+}
 
 EMSCRIPTEN_KEEPALIVE
 int hc_web_ouvre(const char *fichier)
@@ -1399,22 +1479,31 @@ int hc_web_ouvre(const char *fichier)
     for (int i = 0; i < pile->nparts; i++)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
-    hc_set_current_card(premiere);
-    /* openStack, openBackground, openCard, chacun à la carte : l'ordre
-     * d'HyperCard 2.4.1, mesuré par Patrick Bores sous Basilisk II
-     * (docs/mesures/ouverture_fermeture.txt), et celui de l'appli Mac depuis
-     * #253. Chacun seulement si la carte courante est encore à cette pile :
-     * un gestionnaire peut être allé ailleurs. */
-    hc_send(premiere, "openStack");
-    static const char *const SUITE[] = { "openBackground", "openCard" };
-    for (int i = 0; i < 2; i++) {
-        Object *c = hc_current_card();
-        if (!c || c->owner != pile) break;
-        hc_send(c, SUITE[i]);
-    }
+    ouvre_sur(premiere);
     return 1;
 }
 
+/* NEW STACK, comme newStack: dans AppDelegate.m : une pile neuve du nom
+ * donné (« Untitled » à défaut), un fond et une carte, ouverte, puis le
+ * message newStack. La pile d'avant reste chargée dans la page : « go »
+ * y ramène. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_nouvelle(const char *nom)
+{
+    while (nom && *nom == ' ') nom++;
+    Object *st = hc_new_stack(nom && *nom ? nom : "Untitled");
+    if (!st) return 0;
+    Object *bg = hc_new_background(st, "");
+    Object *c = bg ? hc_new_card(st, bg, "") : NULL;
+    if (!c) { hc_free(st); return 0; }
+    hc_register_stack(st);
+    pile = st;
+    ouvre_sur(c);
+    if (hc_object_is_live(st)) hc_send(st, "newStack");
+    return 1;
+}
+
+/* (ouvre_sur est plus haut.) */
 /* Une ligne de la boîte de message : « go home », « put 1+1 ». */
 EMSCRIPTEN_KEEPALIVE
 int hc_web_do(const char *l)
