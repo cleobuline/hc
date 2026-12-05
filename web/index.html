@@ -265,8 +265,32 @@
         i.width = i.height = 32; i.style.marginTop = '2px'; i.draggable = false;
         d.appendChild(i);
         if (p.showName) { const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); }
-      } else if (p.showName) d.textContent = (s === 'checkbox' ? (p.hilite ? '☒ ' : '☐ ') :
-                                       s === 'radiobutton' ? (p.hilite ? '◉ ' : '○ ') : '') + p.name;
+      } else if (s === 'checkbox' || s === 'radiobutton') {
+        // LA CASE ET LE BOUTON RADIO, comme draw_part dans HCview.m : une
+        // marque de 14 pixels à 2 du bord, centrée en hauteur — un carré, ou
+        // un cercle —, un X tracé dans la case cochée, un point plein dans le
+        // bouton allumé ; le nom 8 pixels plus loin, en 13 par défaut.
+        // L'intérieur prend la backColor, le cadre et le nom la foreColor,
+        // la marque la hiliteColor ; rien de posé, du blanc et du noir.
+        d.style.background = 'transparent'; d.style.border = 'none';
+        d.style.borderRadius = '0'; d.style.boxShadow = 'none';
+        const marque = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        marque.setAttribute('width', 14); marque.setAttribute('height', 14);
+        marque.setAttribute('viewBox', '0 0 14 14');
+        marque.style.flex = '0 0 14px'; marque.style.marginLeft = '2px'; marque.style.marginRight = '8px';
+        const fondM = p.backColor || '#fff', trait = encre, coche = p.hiliteColor || '#000';
+        marque.innerHTML = s === 'radiobutton'
+          ? `<circle cx="7" cy="7" r="6.5" fill="${fondM}" stroke="${trait}"/>` +
+            (p.hilite ? `<circle cx="7" cy="7" r="3" fill="${coche}"/>` : '')
+          : `<rect x=".5" y=".5" width="13" height="13" fill="${fondM}" stroke="${trait}"/>` +
+            (p.hilite ? `<path d="M2 2L12 12M12 2L2 12" stroke="${coche}" stroke-width="1.5"/>` : '');
+        d.appendChild(marque);
+        if (p.showName) {
+          const n = document.createElement('span'); n.textContent = p.name;
+          n.style.whiteSpace = 'nowrap'; n.style.fontSize = (p.textSize || 13) + 'px';
+          d.appendChild(n);
+        }
+      } else if (p.showName) d.textContent = p.name;
       if (p.points && p.points.length >= 6) {   // bouton polygone
         const pts = [];
         for (let i = 0; i < p.points.length; i += 2)

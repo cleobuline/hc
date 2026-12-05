@@ -1614,6 +1614,12 @@ static void clic_web(int x, int y, int depuis_script)
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
     if (hc_object_is_live(cible)) hc_send(cible, "mouseUp");
+    /* LA FIN DU CLIC, comme mouseUp: dans HCview.m : la case bascule, le
+     * bouton radio s'allume et éteint sa famille, un bouton autoHilite
+     * s'éteint — la règle est dans le noyau. À la souris seulement : le
+     * « click at » d'un script ne la fait pas sur Mac (cocoa_click_at). Elle
+     * manquait : cases et boutons radio ne répondaient pas au clic. */
+    if (!depuis_script) hc_fin_de_clic(cible, c);
 }
 
 EMSCRIPTEN_KEEPALIVE
