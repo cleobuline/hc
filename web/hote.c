@@ -215,6 +215,20 @@ static int xw_fenetre(int id, const char *quoi, const char *prop,
     return code;
 }
 
+/* LES BULLES D'AIDE (HMGetBalloons, HMShowBalloon), comme cocoa_bulles et
+ * cocoa_bulle : allumées ou non par « Show Balloons », au menu Help ; la
+ * bulle pointe sur la souris, et la page l'efface quand la souris sort de
+ * la zone. L'XCMD Ballons de MAC•CAM s'en sert sur mouseEnter. */
+EM_JS(int, web_bulles, (void), { return Module.hcBulles ? Module.hcBulles() : 0; });
+EM_JS(int, web_bulle, (const char *texte, int g, int h, int d, int b), {
+    return Module.hcBulle ? Module.hcBulle(UTF8ToString(texte), g, h, d, b) : 0;
+});
+static int bulles(void) { return web_bulles(); }
+static int bulle(const char *texte, const int r[4])
+{
+    return web_bulle(texte ? texte : "", r[0], r[1], r[2], r[3]);
+}
+
 /* La case de fermeture : le module en reçoit xCloseEvt, puis le noyau fait
  * fermer la fenêtre (hc_xw_fermee), comme HCModuleDelegue sur Mac. */
 EMSCRIPTEN_KEEPALIVE
@@ -1351,6 +1365,8 @@ int hc_web_ouvre(const char *fichier)
         h.xw_ferme = xw_ferme;
         h.xw_image = xw_image;
         h.xw_fenetre = xw_fenetre;
+        h.bulles = bulles;
+        h.bulle = bulle;
         h.selection_changed = selection_change;
         h.menus_changed = menus_change;
         hc_set_host(&h);

@@ -133,6 +133,14 @@
                  background:var(--paper); cursor:default; padding:0; }
   .xwin .contenu { position:relative; overflow:hidden; background:#000; }
   .xwin canvas { display:block; image-rendering:pixelated; }
+  /* LA BULLE D'AIDE, comme HCBulleVue (HCview.m) : un rectangle arrondi
+     cerné de noir, sa pointe vers la souris, en Geneva 11. NON MESURÉ, comme
+     sur Mac : son dessin, sa police, sa place. */
+  #bulle { position:fixed; z-index:7000; pointer-events:none; max-width:220px; background:#fff;
+           border:1px solid #000; border-radius:8px; padding:6px; box-shadow:2px 3px 6px rgba(0,0,0,.35);
+           font:11px/1.3 Geneva, Verdana, "DejaVu Sans", sans-serif; color:#000; white-space:pre-wrap; }
+  #bulle[hidden] { display:none; }
+  #bulle svg { position:absolute; left:-1px; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
   #styletexte { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
@@ -198,6 +206,7 @@
       <div class="boutons"><button id="editeur-annule">Cancel</button><button id="editeur-ok" class="defaut">OK</button></div>
     </div>
   </div>
+  <div id="bulle" hidden role="tooltip"></div>
   <input id="fichier" type="file" accept=".stack,text/plain" hidden>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
@@ -925,6 +934,45 @@
       return '-1';
     };
 
+    // LES BULLES D'AIDE (hote.c, bulles et bulle), comme cocoa_bulle :
+    // « Show Balloons » au menu Help les allume, et le choix se garde. La
+    // bulle pointe sur la souris — au-dessus à droite, en dessous si la page
+    // manque en haut —, et s'efface quand la souris sort de sa zone (la
+    // zone est en coordonnées de carte) ou que la page passe derrière.
+    let bullesAllumees = false;
+    try { bullesAllumees = localStorage.getItem('hc-bulles') === '1'; } catch (e) {}
+    const bulleEl = document.getElementById('bulle');
+    let bulleZone = null, bulleGuet = 0;
+    function effaceBulle() { bulleEl.hidden = true; bulleZone = null; clearInterval(bulleGuet); bulleGuet = 0; }
+    const dansZone = z => document.hasFocus() && etat.x >= z[0] && etat.x <= z[2] && etat.y >= z[1] && etat.y <= z[3];
+    function basculeBulles() {
+      bullesAllumees = !bullesAllumees;
+      try { localStorage.setItem('hc-bulles', bullesAllumees ? '1' : '0'); } catch (e) {}
+      if (!bullesAllumees) effaceBulle();
+    }
+    m.hcBulles = () => bullesAllumees ? 1 : 0;
+    m.hcBulle = (texte, g, h, d, b) => {
+      if (!bullesAllumees) return 0;
+      const z = [g, h, d, b];
+      if (!dansZone(z)) { effaceBulle(); return 1; }
+      const QUEUE = 12;
+      bulleEl.textContent = texte;
+      bulleEl.hidden = false;
+      const lg = bulleEl.offsetWidth, ht = bulleEl.offsetHeight;
+      const dessous = etat.cy - ht - QUEUE < 0;
+      let x = etat.cx - 1, y = dessous ? etat.cy + QUEUE : etat.cy - ht - QUEUE;
+      if (x + lg > innerWidth) x = innerWidth - lg;
+      bulleEl.style.left = x + 'px'; bulleEl.style.top = y + 'px';
+      // La pointe, comme HCBulleVue : du bord, côté souris, jusqu'au coin.
+      const svg = `<svg width="26" height="${QUEUE + 2}" viewBox="0 0 26 ${QUEUE + 2}" aria-hidden="true" style="${dessous ? 'top:' + (-QUEUE - 1) + 'px' : 'bottom:' + (-QUEUE - 1) + 'px'}">` +
+        (dessous ? `<path d="M12 ${QUEUE + 1.5} L1.5 .5 L24 ${QUEUE + 1.5}" fill="#fff" stroke="#000"/><path d="M13 ${QUEUE + 1.5}H23" stroke="#fff" stroke-width="2"/>`
+                 : `<path d="M12 .5 L1.5 ${QUEUE + 1} L24 .5" fill="#fff" stroke="#000"/><path d="M13 .5H23" stroke="#fff" stroke-width="2"/>`) + '</svg>';
+      bulleEl.insertAdjacentHTML('beforeend', svg);
+      bulleZone = z;
+      if (!bulleGuet) bulleGuet = setInterval(() => { if (!bulleZone || !dansZone(bulleZone)) effaceBulle(); }, 100);
+      return 1;
+    };
+
     // LA PALETTE « POLYGON SIDES », comme PolySidesPalette (HCpalettes.m) :
     // 3, 4, 5, 6, 8 ou 12 côtés, chaque polygone dessiné pointe en haut.
     // Choisir un nombre choisit aussi l'outil, comme dans HyperCard. Elle
@@ -1572,6 +1620,13 @@
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },
       { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
+      // HELP : « Show Balloons », l'article du menu des bulles de System 7 —
+      // voulu par l'utilisatrice le 17 octobre pour l'appli Mac ; il dit ce
+      // qu'il fera.
+      { name: 'Help', items: [
+        { text: 'Show Balloons', faire: basculeBulles,
+          libelle: () => bullesAllumees ? 'Hide Balloons' : 'Show Balloons' },
+      ] },
     ];
     const menusJson = m.cwrap('hc_web_menus', 'string', []);
     const barre = document.getElementById('barre');
@@ -1586,6 +1641,7 @@
         const it = document.createElement('div');
         it.className = 'article' + (a.enabled === 0 || a.gris ? ' gris' : '') + (a.checked ? ' coche' : '');
         if (a.coche) it.coche = a.coche;
+        if (a.libelle) it.libelle = a.libelle;
         const t = document.createElement('span'); t.textContent = a.text; it.appendChild(t);
         if (a.key) { const k = document.createElement('span'); k.textContent = '⌘' + a.key; it.appendChild(k); }
         it.addEventListener('mouseup', ev => {
@@ -1598,7 +1654,10 @@
       mn.appendChild(liste);
       const ouvre = () => {
         fermeMenus(); mn.classList.add('ouvert');
-        for (const it of liste.children) if (it.coche) it.classList.toggle('coche', it.coche());
+        for (const it of liste.children) {
+          if (it.coche) it.classList.toggle('coche', it.coche());
+          if (it.libelle) it.firstChild.textContent = it.libelle();
+        }
         const r = mn.getBoundingClientRect();
         liste.style.left = r.left + 'px'; liste.style.top = r.bottom + 'px';
       };
@@ -1757,7 +1816,7 @@
       const r = carte.getBoundingClientRect();
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
     }
-    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
+    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); etat.cx = ev.clientX; etat.cy = ev.clientY; });
     // La souris sortie de la page ne survole plus rien.
     document.documentElement.addEventListener('mouseleave', () => { etat.x = etat.y = -1; });
     // L'APPUI ET LE RELÂCHEMENT, séparés (hote.c, hc_web_appui) : le bouton
