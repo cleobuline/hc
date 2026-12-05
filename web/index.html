@@ -125,6 +125,14 @@
   #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
   #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
   #cotes button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
+  /* LES FENÊTRES DES MODULES (NewXWindow) : la fenêtre CAM de MAC•CAM. */
+  .xwin { position:fixed; z-index:14; user-select:none; touch-action:none; }
+  .xwin[hidden] { display:none; }
+  .xwin .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  .xwin .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                 background:var(--paper); cursor:default; padding:0; }
+  .xwin .contenu { position:relative; overflow:hidden; background:#000; }
+  .xwin canvas { display:block; image-rendering:pixelated; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
   #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
@@ -798,6 +806,112 @@
       const c = derniereCarte, p = c && c.edit && c.parts.find(x => x.key === c.edit);
       if (p && p.type === genre) ouvreFiche(p.key);
     }
+
+    // LES FENÊTRES DES MODULES, comme cocoa_xw_… dans HCview.m : une
+    // fenêtre flottante, le rectangle de CONTENU en coordonnées de la page
+    // (de l'écran, sur Mac), une toile où l'image indexée du module se
+    // montre, chaque point agrandi de son échelle. La case de fermeture
+    // prévient le noyau (hc_web_xw_fermee), qui fait fermer.
+    const fenetresX = new Map();
+    m.hcXwOuvre = (id, titre, g, h, d, b, visible) => {
+      const w = document.createElement('div');
+      w.className = 'fenetre xwin';
+      w.innerHTML = '<div class="titre"><button class="ferme" aria-label="Close"></button><span></span></div>' +
+                    '<div class="contenu"><canvas></canvas></div>';
+      w.querySelector('span').textContent = titre;
+      const contenu = w.querySelector('.contenu');
+      const lg = Math.max(1, d - g), ht = Math.max(1, b - h);
+      contenu.style.width = lg + 'px'; contenu.style.height = ht + 'px';
+      // « 0,0,128,128 », que donne MAC•CAM : la fenêtre reste dans la page
+      // visible, comme constrainFrameRect sur Mac.
+      w.style.left = Math.max(0, Math.min(innerWidth - 60, g)) + 'px';
+      w.style.top = Math.max(24, Math.min(innerHeight - 40, h)) + 'px';
+      w.hidden = !visible;
+      document.body.appendChild(w);
+      const f = { w, contenu, cv: w.querySelector('canvas') };
+      fenetresX.set(id, f);
+      w.querySelector('.ferme').addEventListener('click', () => {
+        if (occupe) return;
+        lance('hc_web_xw_fermee', ['number'], [id]);
+      });
+      const titreBarre = w.querySelector('.titre');
+      titreBarre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = w.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titreBarre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          w.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          w.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titreBarre.addEventListener('pointermove', bouge);
+        titreBarre.addEventListener('pointerup', () => titreBarre.removeEventListener('pointermove', bouge), { once: true });
+      });
+      return 1;
+    };
+    m.hcXwFerme = id => { const f = fenetresX.get(id); if (f) { f.w.remove(); fenetresX.delete(id); } };
+    m.hcXwImage = (id, px, l, h, pal, e) => {
+      const f = fenetresX.get(id);
+      if (!f) return;
+      if (!f.img || f.img.width !== l || f.img.height !== h) {
+        f.tmp = document.createElement('canvas'); f.tmp.width = l; f.tmp.height = h;
+        f.img = f.tmp.getContext('2d').createImageData(l, h);
+      }
+      const d = f.img.data;
+      for (let i = 0, n = l * h; i < n; i++) {
+        const c = px[i] * 3, k = i * 4;
+        d[k] = pal[c]; d[k + 1] = pal[c + 1]; d[k + 2] = pal[c + 2]; d[k + 3] = 255;
+      }
+      f.tmp.getContext('2d').putImageData(f.img, 0, 0);
+      if (f.cv.width !== l * e || f.cv.height !== h * e) { f.cv.width = l * e; f.cv.height = h * e; }
+      const c = f.cv.getContext('2d');
+      c.imageSmoothingEnabled = false;
+      c.drawImage(f.tmp, 0, 0, l * e, h * e);
+    };
+    // Ses propriétés : « 1 », « 0 » ou « -1 », et pour « lit », une
+    // tabulation et la valeur (hote.c, xw_fenetre).
+    m.hcXwFenetre = (id, quoi, prop, valeur) => {
+      const f = fenetresX.get(id);
+      if (!f) return '0';
+      if (quoi === 'montre') { f.w.hidden = false; return '1'; }
+      if (quoi === 'cache') { f.w.hidden = true; return '1'; }
+      if (quoi === 'copie') {
+        try {
+          f.cv.toBlob(b => { if (b && navigator.clipboard && window.ClipboardItem)
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).catch(() => {}); });
+          return '1';
+        } catch (e) { return '0'; }
+      }
+      if (!prop) return '-1';
+      const r = f.contenu.getBoundingClientRect();
+      const g = Math.round(r.left), h = Math.round(r.top), lg = Math.round(r.width), ht = Math.round(r.height);
+      const p = prop.toLowerCase();
+      if (quoi === 'lit') {
+        const v = { visible: String(!f.w.hidden), name: f.w.querySelector('span').textContent,
+                    loc: g + ',' + h, location: g + ',' + h, topleft: g + ',' + h,
+                    rect: [g, h, g + lg, h + ht].join(','), rectangle: [g, h, g + lg, h + ht].join(','),
+                    bottomright: (g + lg) + ',' + (h + ht), botright: (g + lg) + ',' + (h + ht),
+                    width: lg, height: ht, left: g, top: h, right: g + lg, bottom: h + ht }[p];
+        return v === undefined ? '-1' : '1\t' + v;
+      }
+      if (quoi === 'pose') {
+        const v = valeur || '', n = v.split(',').map(x => parseInt(x, 10));
+        const place = (a, b, c2, d2) => {
+          // La barre de titre au-dessus du contenu : la fenêtre se cale sur
+          // le contenu, comme xw_contenu sur Mac.
+          const barre = f.contenu.getBoundingClientRect().top - f.w.getBoundingClientRect().top;
+          f.w.style.left = a + 'px'; f.w.style.top = (b - barre) + 'px';
+          f.contenu.style.width = Math.max(1, c2 - a) + 'px'; f.contenu.style.height = Math.max(1, d2 - b) + 'px';
+        };
+        if (p === 'visible') { f.w.hidden = v.toLowerCase() !== 'true'; return '1'; }
+        if (p === 'name') { f.w.querySelector('span').textContent = v; return '1'; }
+        if ((p === 'loc' || p === 'location' || p === 'topleft') && n.length === 2) { place(n[0], n[1], n[0] + lg, n[1] + ht); return '1'; }
+        if ((p === 'rect' || p === 'rectangle') && n.length === 4) { place(...n); return '1'; }
+        if (p === 'width' && n.length === 1) { place(g, h, g + n[0], h + ht); return '1'; }
+        if (p === 'height' && n.length === 1) { place(g, h, g + lg, h + n[0]); return '1'; }
+        return '-1';
+      }
+      return '-1';
+    };
 
     // LA PALETTE « POLYGON SIDES », comme PolySidesPalette (HCpalettes.m) :
     // 3, 4, 5, 6, 8 ou 12 côtés, chaque polygone dessiné pointe en haut.

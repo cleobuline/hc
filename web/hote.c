@@ -47,7 +47,7 @@
 #include <strings.h>
 #include <stdint.h>
 #include <zlib.h>
-#include "wasm_export.h"
+#include "hc_wasm.h"
 /* Les transformations du menu Paint, celles de l'appli Mac, en C pur. */
 #include "hc_pixels.h"
 
@@ -164,23 +164,61 @@ static void parle(const char *t, const char *voix, const char *genre)
 }
 
 
-/* ---- les XCMD : pas encore dans le navigateur ----
+/* ---- LES FENÊTRES DES MODULES (NewXWindow), comme cocoa_xw_… ----
  *
- * Les modules (les XCMD et XFCN refaits en WebAssembly) passent sur Mac par
- * WAMR, qui n'est pas compilé ici (construit.sh). Ses fonctions restaient
- * sans définition : la première pile qui appelait un module — demo.stack,
- * vu DANS HC-WEB par l'utilisatrice le 4 décembre — faisait tomber toute la
- * page (« missing function: wasm_runtime_full_init »). Son démarrage répond
- * maintenant « impossible » : hc_wasm.c refuse alors le module comme sur un
- * Mac où WAMR n'aurait pas démarré, par une erreur de script, et la pile
- * continue. Toutes les autres fonctions de WAMR demandent un module chargé,
- * ce qui ne peut plus arriver. Le jour où les modules viendront, c'est le
- * WebAssembly du navigateur qui les fera tourner. */
-bool wasm_runtime_full_init(RuntimeInitArgs *init)
+ * Les modules eux-mêmes tournent dans le WebAssembly du navigateur
+ * (modules.c). Leurs fenêtres — la fenêtre CAM de MAC•CAM — sont des
+ * fenêtres flottantes de la page, avec une toile : le noyau les numérote et
+ * les nomme, la page les montre. Le rectangle est le CONTENU, en
+ * coordonnées d'écran comme sur Mac ; ici, celles de la page. */
+EM_JS(int, web_xw_ouvre, (int id, const char *titre, int g, int h, int d, int b, int visible), {
+    return Module.hcXwOuvre ? Module.hcXwOuvre(id, UTF8ToString(titre), g, h, d, b, visible) : 0;
+});
+EM_JS(void, web_xw_ferme, (int id), { if (Module.hcXwFerme) Module.hcXwFerme(id); });
+EM_JS(void, web_xw_image, (int id, const unsigned char *px, int l, int h,
+                           const unsigned char *pal, int e), {
+    if (Module.hcXwImage) Module.hcXwImage(id, HEAPU8.subarray(px, px + l * h), l, h,
+                                           HEAPU8.subarray(pal, pal + 768), e);
+});
+EM_JS(char *, web_xw_fenetre, (int id, const char *quoi, const char *prop, const char *valeur), {
+    if (!Module.hcXwFenetre) return 0;
+    const r = Module.hcXwFenetre(id, UTF8ToString(quoi), prop ? UTF8ToString(prop) : null,
+                                 valeur ? UTF8ToString(valeur) : null);
+    return r === null || r === undefined ? 0 : stringToNewUTF8(String(r));
+});
+
+static int xw_ouvre(int id, const char *titre, const int r[4], int visible,
+                    int style, int flottante)
 {
-    (void)init;
-    return false;
+    (void)style; (void)flottante;
+    return web_xw_ouvre(id, titre ? titre : "", r[0], r[1], r[2], r[3], visible);
 }
+static void xw_ferme(int id) { web_xw_ferme(id); }
+static void xw_image(int id, const unsigned char *px, int l, int h,
+                     const unsigned char *pal, int e)
+{
+    if (px && pal && l > 0 && h > 0) web_xw_image(id, px, l, h, pal, e);
+}
+/* Les propriétés de fenêtre, comme cocoa_xw_fenetre : la page répond par
+ * une chaîne — « 1 » fait, « 0 » introuvable, « -1 » inconnue —, suivie,
+ * pour « lit », d'une tabulation et de la valeur. */
+static int xw_fenetre(int id, const char *quoi, const char *prop,
+                      const char *valeur, char *out, int outlen)
+{
+    if (out && outlen > 0) out[0] = 0;
+    char *r = web_xw_fenetre(id, quoi ? quoi : "", prop, valeur);
+    if (!r) return 0;
+    int code = atoi(r);
+    char *tab = strchr(r, '\t');
+    if (tab && out && outlen > 0) snprintf(out, (size_t)outlen, "%s", tab + 1);
+    free(r);
+    return code;
+}
+
+/* La case de fermeture : le module en reçoit xCloseEvt, puis le noyau fait
+ * fermer la fenêtre (hc_xw_fermee), comme HCModuleDelegue sur Mac. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_xw_fermee(int id) { hc_xw_fermee(id); }
 
 /* ---- le dessin d'une couche : PNG ou HCP1 ----
  *
@@ -745,7 +783,9 @@ static void souffle(void)
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
     if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
-    web_souffle();
+    /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
+     * à travers lui (modules.c). On dessine, sans plus. */
+    if (!hc_module_actif()) web_souffle();
 }
 
 /* ---- les menus ----
@@ -1303,6 +1343,10 @@ int hc_web_ouvre(const char *fichier)
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
         h.field_changed = champ_change;
+        h.xw_ouvre = xw_ouvre;
+        h.xw_ferme = xw_ferme;
+        h.xw_image = xw_image;
+        h.xw_fenetre = xw_fenetre;
         h.selection_changed = selection_change;
         h.menus_changed = menus_change;
         hc_set_host(&h);
