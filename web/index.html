@@ -215,6 +215,13 @@
       <div class="boutons"><button id="nouvelle-annule">Cancel</button><button id="nouvelle-ok" class="defaut">Create</button></div>
     </div>
   </div>
+  <div id="alerte" class="modale" hidden role="alertdialog" aria-modal="true" aria-labelledby="alerte-titre">
+    <div class="fenetre">
+      <div class="titre"><span id="alerte-titre"></span></div>
+      <div id="alerte-texte"></div>
+      <div class="boutons"><button id="alerte-annule">Cancel</button><button id="alerte-ok" class="defaut">OK</button></div>
+    </div>
+  </div>
   <input id="fichier" type="file" accept=".stack,text/plain" hidden>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
@@ -621,6 +628,10 @@
     let selection = null, fourmiPas = 0;
     function fourmis() {
       actx.clearRect(0, 0, apercu.width, apercu.height);
+      if (flotte) {
+        actx.drawImage(flotte.cv, flotte.x, flotte.y);
+        selection = [flotte.x, flotte.y, flotte.x + flotte.cv.width, flotte.y + flotte.cv.height];
+      }
       if (!selection) return;
       const [x1, y1, x2, y2] = selection;
       const x = Math.min(x1, x2) + .5, y = Math.min(y1, y2) + .5;
@@ -658,13 +669,90 @@
     };
     m.hcMotif = (i, ptr) => m.HEAPU8.set(MOTIFS[i] || MOTIFS[1], ptr);
 
+    // LE MORCEAU QUI FLOTTE (gFloating dans HCview.m) : une image collée, ou
+    // une sélection soulevée en la tirant. Il se montre sur le calque
+    // d'aperçu, entouré de fourmis, suit la souris, et se POSE dans la toile
+    // de sa couche au geste suivant — un autre outil, une autre sélection,
+    // une autre carte, un enregistrement. Retour arrière le jette.
+    // presseImage : la dernière image copiée, gardée ici (gPresseImage).
+    let flotte = null, presseImage = null, presseEcrite = false, etranger = false;
+    function rectPeint(x1, y1, x2, y2, W, H) {
+      const x = Math.max(0, Math.min(x1, x2)), y = Math.max(0, Math.min(y1, y2));
+      const w = Math.min(W, Math.max(x1, x2)) - x, h = Math.min(H, Math.max(y1, y2)) - y;
+      return w > 0 && h > 0 ? [x, y, w, h] : null;
+    }
+    function morceau(src, x, y, w, h) {
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(src, x, y, w, h, 0, 0, w, h);
+      return cv;
+    }
+    function poseFlotte() {
+      if (!flotte) return;
+      const t = toiles.get(flotte.layer);
+      if (t) t.ctx.drawImage(flotte.cv, flotte.x, flotte.y);
+      flotte = null; selection = null; fourmis();
+    }
+    function jetteFlotte() { flotte = null; selection = null; fourmis(); }
+    const dansFlotte = (x, y) => flotte && x >= flotte.x && y >= flotte.y &&
+      x < flotte.x + flotte.cv.width && y < flotte.y + flotte.cv.height;
+    // Copier aussi vers le presse-papiers du système, pour coller ailleurs ;
+    // un navigateur qui refuse n'empêche rien ici.
+    function versSysteme(cv) {
+      presseEcrite = false;
+      try {
+        if (!navigator.clipboard || !window.ClipboardItem) return;
+        navigator.clipboard.write([new ClipboardItem({ 'image/png':
+          new Promise(r => cv.toBlob(r, 'image/png')) })])
+          .then(() => { presseEcrite = true; }, () => {});
+      } catch (e) {}
+    }
+    m.hcFlotte = () => flotte ? 1 : 0;
+    m.hcImage = (op, cle, x1, y1, x2, y2) => {
+      if (op === 'copy' || op === 'cut') {
+        if (flotte) {
+          presseImage = morceau(flotte.cv, 0, 0, flotte.cv.width, flotte.cv.height);
+          if (op === 'cut') jetteFlotte();
+        } else {
+          const t = toiles.get(cle);
+          const r = t && rectPeint(x1, y1, x2, y2, t.cv.width, t.cv.height);
+          if (!r) return 0;
+          presseImage = morceau(t.cv, ...r);
+          selection = null; fourmis();
+        }
+        etranger = false;
+        versSysteme(presseImage);
+        return 1;
+      }
+      if (op === 'drop') { const v = flotte ? 1 : 0; jetteFlotte(); return v; }
+      return 0;
+    }
+
     m.hcPeint = g => {
+      if (flotte && g.op !== 'preview' && g.op !== 'toile') poseFlotte();
       if (g.op === 'choose') { sommets = []; plume = null; selection = null; fourmis(); return; }
       if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
       const t = toile(g), ctx = t.ctx;
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
       if (g.op === 'preview') { apercuDessine(g); return; }
+      if (g.op === 'lift') {
+        const r = rectPeint(g.x1, g.y1, g.x2, g.y2, t.cv.width, t.cv.height);
+        if (!r) return;
+        flotte = { cv: morceau(t.cv, ...r), x: r[0], y: r[1], layer: g.layer };
+        if (!/option/.test(g.mods)) ctx.clearRect(...r);
+        fourmis();
+        return;
+      }
+      if (g.op === 'paste') {
+        // Au milieu de la carte, comme sur Mac.
+        if (!presseImage) return;
+        const cv = morceau(presseImage, 0, 0, presseImage.width, presseImage.height);
+        flotte = { cv, x: Math.round((t.cv.width - cv.width) / 2),
+                   y: Math.round((t.cv.height - cv.height) / 2), layer: g.layer };
+        fourmis();
+        return;
+      }
       // LE TEXTE PEINT, comme commitText dans HCview.m : ce qu'on tape reste
       // en attente, redessiné en entier à chaque lettre sur le dessin d'avant
       // la frappe — un changement de style (menu Style, l'équivalent du menu
@@ -1470,6 +1558,104 @@
     });
     nouvelle.addEventListener('keyup', ev => ev.stopPropagation());
 
+    // UNE ALERTE, ou une question (Delete Card) : la promesse rend vrai pour
+    // OK. Retour confirme, Escape annule. Les textes de l'appli Mac.
+    const alerte = document.getElementById('alerte');
+    const alerteOk = document.getElementById('alerte-ok'), alerteAnnule = document.getElementById('alerte-annule');
+    let alerteFin = null;
+    function dialogue(titre, texte, bouton) {
+      if (alerteFin) alerteFin(false);
+      document.getElementById('alerte-titre').textContent = titre;
+      document.getElementById('alerte-texte').textContent = texte;
+      alerteOk.textContent = bouton || 'OK';
+      alerteAnnule.hidden = !bouton;
+      alerte.hidden = false;
+      alerteOk.focus();
+      return new Promise(r => { alerteFin = r; });
+    }
+    function fermeAlerte(v) {
+      alerte.hidden = true;
+      const f = alerteFin; alerteFin = null;
+      if (f) f(v);
+    }
+    alerteOk.addEventListener('click', () => fermeAlerte(true));
+    alerteAnnule.addEventListener('click', () => fermeAlerte(false));
+    alerte.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') fermeAlerte(false);
+      else if (ev.key === 'Enter') { ev.preventDefault(); fermeAlerte(true); }
+    });
+    alerte.addEventListener('keyup', ev => ev.stopPropagation());
+    m.hcAlerte = (titre, texte) => { dialogue(titre, texte); };
+
+    // LE MENU EDIT (voir hote.c, article_edition). Le texte d'un champ en
+    // saisie est celui du navigateur ; le reste — objet choisi, sélection
+    // de peinture, ce qui flotte, cartes — passe par le noyau.
+    const editable = t => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+    function peutCopier() {
+      if (edition) { const sel = getSelection(); return !!sel && !sel.isCollapsed; }
+      if (OUTILS_OBJET[reglages.tool]) return !!(derniereCarte && derniereCarte.edit);
+      return reglages.tool === 'select' && (!!reglages.selection || !!flotte);
+    }
+    function presse() {
+      try { return m.ccall('hc_web_presse', 'number', [], []) !== 0; } catch (e) { return false; }
+    }
+    async function edite(quoi) {
+      if (edition) {
+        edition.el.focus();
+        if (quoi === 'Paste') {
+          let texte = null;
+          try { texte = await navigator.clipboard.readText(); } catch (e) {}
+          if (texte === null) {
+            dialogue('Paste', 'Your browser does not let the page read the clipboard: press ' +
+                     (/Mac|iP/.test(navigator.platform) ? '⌘V' : 'Ctrl+V') + ' instead.');
+            return;
+          }
+          if (edition) insereTexte(edition.el, texte.replace(/\r\n?/g, '\n'));
+          return;
+        }
+        document.execCommand(quoi === 'Clear' ? 'delete' : quoi.toLowerCase());
+        return;
+      }
+      const va = () => occupe ? setTimeout(va, 30) : lanceArticle({ text: quoi });
+      va();
+    }
+    // Delete Card demande d'abord, comme l'appli Mac : HC-Web n'a pas
+    // d'Undo. (HyperCard ne demandait pas : il avait Undo.)
+    async function supprimeCarte() {
+      if (!(await dialogue('Delete this card?',
+            'Its text, its buttons and its picture will be lost. This cannot be undone.', 'Delete'))) return;
+      edite('Delete Card');
+    }
+    // Ctrl-V hors d'une zone de texte. Une image du système l'emporte si
+    // elle est peut-être plus récente que notre dernière copie : la page a
+    // perdu le focus depuis (« etranger »), ou c'est notre image même,
+    // écrite au système. Le navigateur ne dit pas mieux que ça (l'appli
+    // Mac compare le changeCount du presse-papiers).
+    let collerClavier = 0;
+    window.addEventListener('blur', () => { etranger = true; });
+    document.addEventListener('paste', ev => {
+      if (editable(ev.target)) return;
+      clearTimeout(collerClavier); collerClavier = 0;
+      ev.preventDefault();
+      if (occupe) return;
+      const items = ev.clipboardData ? [...ev.clipboardData.items] : [];
+      const img = items.find(i => i.kind === 'file' && /^image\//.test(i.type));
+      const p = presse() ? m.ccall('hc_web_presse', 'number', [], []) : 0;
+      const nous = p & 8 ? 'objet' : p & 4 ? 'image' : '';
+      if (img && (etranger || !nous || (nous === 'image' && presseEcrite))) {
+        const f = img.getAsFile();
+        createImageBitmap(f).then(b => {
+          presseImage = morceau(b, 0, 0, b.width, b.height);
+          m.ccall('hc_web_presse_image', null, [], []);
+          etranger = false;
+          edite('Paste');
+        }, () => {});
+        return;
+      }
+      edite('Paste');
+    });
+
     // FILE : ouvrir une pile du disque, et emporter une copie de celle-ci.
     const fichier = document.getElementById('fichier');
     fichier.addEventListener('change', async () => {
@@ -1486,6 +1672,7 @@
     // La peinture faite dans la page vit sur ses toiles : elle est rendue
     // au noyau avant d'enregistrer (hote.c, hc_web_pose_peinture).
     function rendPeintures() {
+      poseFlotte();
       for (const [cle, t] of toiles) {
         const w = t.cv.width, h = t.cv.height, d = t.ctx.getImageData(0, 0, w, h).data;
         const ptr = m._malloc(w * h * 4);
@@ -1495,6 +1682,7 @@
         m._free(ptr);
       }
     }
+    m.hcRendPeintures = rendPeintures;
     async function enregistreCopie() {
       if (edition) await fermeEdition();
       if (occupe) return;
@@ -1719,6 +1907,12 @@
         { text: 'Open Stack…', faire: () => fichier.click() },
         { text: 'Save a Copy…', faire: enregistreCopie },
       ] },
+      { name: 'Edit', items: [
+        { text: 'Cut', key: 'X', faire: () => edite('Cut'), grise: () => !peutCopier() },
+        { text: 'Copy', key: 'C', faire: () => edite('Copy'), grise: () => !peutCopier() },
+        { text: 'Paste', key: 'V', faire: () => edite('Paste'), grise: () => !edition && !presse() },
+        { text: 'Clear', faire: () => edite('Clear'), grise: () => !peutCopier() },
+        '-', 'New Card', { text: 'Delete Card', faire: supprimeCarte }, 'Cut Card', 'Copy Card'] },
       { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
@@ -1764,12 +1958,13 @@
         const it = document.createElement('div');
         it.className = 'article' + (a.enabled === 0 || a.gris ? ' gris' : '') + (a.checked ? ' coche' : '');
         if (a.coche) it.coche = a.coche;
+        if (a.grise) it.grise = a.grise;
         if (a.libelle) it.libelle = a.libelle;
         const t = document.createElement('span'); t.textContent = a.text; it.appendChild(t);
-        if (a.key) { const k = document.createElement('span'); k.textContent = '⌘' + a.key; it.appendChild(k); }
+        if (a.key) { const k = document.createElement('span'); k.textContent = (/Mac|iP/.test(navigator.platform) ? '⌘' : 'Ctrl+') + a.key; it.appendChild(k); }
         it.addEventListener('mouseup', ev => {
           ev.stopPropagation(); fermeMenus();
-          if (a.enabled === 0 || a.gris || !actif) return;
+          if (a.enabled === 0 || a.gris || !actif || it.classList.contains('gris')) return;
           if (a.faire) a.faire(); else lanceArticle(a);
         });
         liste.appendChild(it);
@@ -1779,6 +1974,7 @@
         fermeMenus(); mn.classList.add('ouvert');
         for (const it of liste.children) {
           if (it.coche) it.classList.toggle('coche', it.coche());
+          if (it.grise) it.classList.toggle('gris', !!it.grise());
           if (it.libelle) it.firstChild.textContent = it.libelle();
         }
         const r = mn.getBoundingClientRect();
@@ -1798,6 +1994,7 @@
       barre.appendChild(mn);
     }
     function lanceArticle(a) {
+      if (/^(copy|cut)\b/i.test(a.text)) etranger = false;   // la dernière copie est d'ici
       if (a.menu !== undefined) lance('hc_web_menu_choisi', ['number', 'number'], [a.menu, a.rang]);
       else lance('hc_web_menu', ['string'], [a.text]).then(reglagesLus);
     }
@@ -1822,6 +2019,7 @@
     };
 
     function dessineDepuis(c) {
+      if (flotte && derniereCarte && c.cardKey !== derniereCarte.cardKey) poseFlotte();
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
@@ -1987,7 +2185,7 @@
     let trace = null, dernierClic = { t: 0, x: -99, y: -99 };
     const MAIN_LEVEE = ['pencil', 'brush', 'eraser', 'spray', 'curve'];
     function geste(op, x1, y1, x2, y2, ev) {
-      const mods = ev && ev.shiftKey ? 'shift' : '';
+      const mods = ev ? [ev.shiftKey && 'shift', ev.altKey && 'option'].filter(Boolean).join(',') : '';
       if (m.ccall('hc_web_geste', 'number',
                   ['string', 'number', 'number', 'number', 'number', 'string'],
                   [op, x1, y1, x2, y2, mods])) dessine();
@@ -2007,6 +2205,20 @@
       carte.setPointerCapture(ev.pointerId);
       if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
       const [x, y] = ou(ev);
+      if (outil === 'select') {
+        // Dans ce qui flotte : on le déplace. Dans la sélection : on la
+        // soulève, puis on la déplace (Option : une copie). Ailleurs, ce qui
+        // flottait se pose, et une sélection neuve commence.
+        if (!dansFlotte(x, y) && !flotte && reglages.selection && selection) {
+          const [a, b, c, d] = selection;
+          if (x >= Math.min(a, c) && x < Math.max(a, c) && y >= Math.min(b, d) && y < Math.max(b, d)) {
+            geste('lift', x, y, x, y, ev);
+            reglagesLus();
+          }
+        }
+        if (dansFlotte(x, y)) { trace = { flotte: [x - flotte.x, y - flotte.y] }; return; }
+        poseFlotte();
+      }
       trace = { x0: x, y0: y, x, y };
       if (MAIN_LEVEE.includes(outil)) {
         geste('drag', x, y, x, y, ev);
@@ -2029,6 +2241,10 @@
       if (outil === 'browse' || occupe) return;
       if (OUTILS_OBJET[outil]) { objetMove(ev); return; }
       const [x, y] = ou(ev);
+      if (trace && trace.flotte) {
+        if (flotte) { flotte.x = x - trace.flotte[0]; flotte.y = y - trace.flotte[1]; fourmis(); }
+        return;
+      }
       if (!trace) {
         // Le polygone commencé suit la souris jusqu'au prochain sommet.
         if (outil === 'polygon' && sommets.length) geste('preview', x, y, x, y, ev);
@@ -2042,6 +2258,7 @@
       if (OUTILS_OBJET[reglages.tool]) { objetUp(ev); return; }
       if (!trace) return;
       const t = trace; trace = null;
+      if (t.flotte) return;
       if (t.jet) clearInterval(t.jet);
       if (MAIN_LEVEE.includes(reglages.tool)) return;
       const [x, y] = ou(ev);
@@ -2079,6 +2296,21 @@
     document.addEventListener('keydown', ev => {
       mods(ev);
       if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
+      // ⌘C, ⌘X, ⌘V (Ctrl ailleurs) : le menu Edit, hors des zones de texte,
+      // qui gardent ceux du navigateur. ⌘V attend l'événement « paste »,
+      // qui porte une image du système ; sans lui (Firefox hors d'une zone
+      // de texte), le presse-papiers de HC-Web.
+      if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && !editable(ev.target)) {
+        const k = ev.key.toLowerCase();
+        if ((k === 'c' || k === 'x') && !occupe && peutCopier()) {
+          ev.preventDefault(); edite(k === 'c' ? 'Copy' : 'Cut'); return;
+        }
+        if (k === 'v' && !occupe) {
+          clearTimeout(collerClavier);
+          collerClavier = setTimeout(() => { collerClavier = 0; edite('Paste'); }, 80);
+          return;
+        }
+      }
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       // À l'outil texte, les touches s'écrivent dans le dessin ; une
       // sélection s'efface par Retour arrière, comme sur le Mac.
@@ -2092,6 +2324,9 @@
         ev.preventDefault();
         lance('hc_web_objet_supprime', ['number'], [derniereCarte.edit]);
         return;
+      }
+      if (!occupe && flotte && (ev.key === 'Backspace' || ev.key === 'Delete')) {
+        ev.preventDefault(); jetteFlotte(); return;
       }
       if (!occupe && reglages.selection && (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault();

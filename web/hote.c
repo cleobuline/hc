@@ -1015,9 +1015,206 @@ static int transforme(const char *item)
 /* Ce que le noyau rend à l'hôte. Find… et Message ouvrent la boîte de
  * message, comme dans HyperCard ; le reste n'existe pas encore ici, et le
  * journal le dit, en anglais comme tout ce que HC affiche. */
+/* ---- LE MENU EDIT : couper, copier, coller, les cartes ----
+ *
+ * Demandé par l'utilisatrice le 5 décembre (« le copier coller dans
+ * hc-web »). Les mêmes règles que l'appli Mac (copy:, cut:, paste:,
+ * copyCard:, cutCard: dans HCview.m) :
+ *
+ *   · un BOUTON ou un CHAMP choisi aux outils d'objet se copie entier, par
+ *     le presse-papiers du noyau (hc_presse_papiers.c) ;
+ *   · une SÉLECTION de peinture se copie en pixels, dans la page — la
+ *     toile est là-bas (Module.hcImage) ; collée, elle FLOTTE au milieu de
+ *     la carte, se déplace à la souris, et se pose au geste suivant ;
+ *   · Copy Card et Cut Card, articles DISTINCTS, comme dans HyperCard ;
+ *   · Paste pose ce que le presse-papiers porte : la dernière copie
+ *     l'emporte, carte, objet ou image (gPresseDerniere sur Mac). Un objet
+ *     copié en dernier se colle quel que soit l'outil, et l'outil Bouton ou
+ *     Champ est choisi — MESURÉ DANS HYPERCARD (Basilisk II) le 5 octobre
+ *     pour le bouton, par symétrie pour le champ (NON MESURÉ).
+ *
+ * Le texte d'un champ en saisie, lui, est celui du navigateur : la page
+ * ne passe pas par ici. */
+enum { PRESSE_RIEN, PRESSE_IMAGE, PRESSE_OBJET };
+static int presse_derniere = PRESSE_RIEN;
+
+/* La page : copier les pixels d'un rectangle de la couche (« copy »), ou
+ * faire flotter l'image copiée (« paste »). Rend 1 si c'est fait. */
+EM_JS(int, web_image, (const char *op, int cle, int x1, int y1, int x2, int y2), {
+    return Module.hcImage ? Module.hcImage(UTF8ToString(op), cle, x1, y1, x2, y2) : 0;
+});
+/* Un morceau flotte-t-il, collé ou déplacé ? (voir plus haut) */
+EM_JS(int, web_flotte, (void), {
+    return Module.hcFlotte ? Module.hcFlotte() : 0;
+});
+/* Les toiles de la page redescendent dans le noyau : copier ou couper une
+ * carte doit emporter ce qu'on voit, et non le dessin du dernier
+ * enregistrement (le flushPaintToKernel de l'appli Mac). */
+EM_JS(void, web_rend_peintures, (void), {
+    if (Module.hcRendPeintures) Module.hcRendPeintures();
+});
+/* Une alerte, pour ce qu'on ne peut pas faire. */
+EM_JS(void, web_alerte, (const char *titre, const char *texte), {
+    if (Module.hcAlerte) Module.hcAlerte(UTF8ToString(titre), UTF8ToString(texte));
+});
+
+static Object *pile_courante(void)
+{
+    Object *c = hc_current_card();
+    Object *st = c ? c->owner : NULL;
+    while (st && st->type != OBJ_STACK) st = st->owner;
+    return st;
+}
+
+static int objet_en_main(void)
+{
+    const char *t = val("tool");
+    return est_objet(objet_choisi) && (!strcmp(t, "button") || !strcmp(t, "field"));
+}
+
+static void colle_carte(void)
+{
+    Object *st = pile_courante();
+    Object *neuve = st ? hc_paste_card(st) : NULL;
+    if (!neuve) {
+        /* Le seul échec : le fond de la carte copiée n'existe pas ici. */
+        web_alerte("This card cannot be pasted",
+                   "Its background does not exist in this stack.");
+        return;
+    }
+    hc_set_current_card(neuve);
+    objet_choisi = NULL;
+    hc_send(neuve, "newCard");
+    a_montrer = 1;
+}
+
+static int article_edition(const char *item)
+{
+    int couper = !strcasecmp(item, "Cut");
+    if (couper || !strcasecmp(item, "Copy")) {
+        if (objet_en_main()) {
+            Object *o = objet_choisi;
+            if (couper) objet_choisi = NULL;
+            if (couper ? hc_cut_part(o) : hc_copy_part(o)) presse_derniere = PRESSE_OBJET;
+            a_montrer = 1;
+            return 1;
+        }
+        Object *l = couche();
+        if (l && !strcmp(val("tool"), "select") && (sel_active || web_flotte())) {
+            peint("toile", 0, 0, 0, 0, NULL, NULL);     /* la toile existe, au besoin */
+            if (web_image(couper ? "cut" : "copy", (int)(intptr_t)l,
+                          sel_x1, sel_y1, sel_x2, sel_y2))
+                presse_derniere = PRESSE_IMAGE;
+            if (couper && sel_active) {
+                peint("clear", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
+                sel_active = 0;
+            }
+        }
+        /* Rien de choisi : rien à copier (l'appli Mac grise l'article). */
+        return 1;
+    }
+    if (!strcasecmp(item, "Paste")) {
+        if (hc_clipboard_has_card() && presse_derniere != PRESSE_IMAGE) {
+            colle_carte();
+            return 1;
+        }
+        const char *t = val("tool");
+        int outil_objet = !strcmp(t, "button") || !strcmp(t, "field");
+        if (hc_clipboard_has_part() && (outil_objet || presse_derniere == PRESSE_OBJET)) {
+            Object *cp = hc_clipboard_part();
+            if (!outil_objet) choisis(cp && cp->type == OBJ_FIELD ? "field" : "button");
+            Object *c = hc_current_card();
+            Object *owner = c ? (vrai("editBkgnd") && c->bg ? c->bg : c) : NULL;
+            Object *p = owner ? hc_paste_part(owner) : NULL;
+            if (p) {
+                objet_choisi = p;
+                hc_send(p, p->type == OBJ_BUTTON ? "newButton" : "newField");
+                a_montrer = 1;
+            }
+            return 1;
+        }
+        if (presse_derniere == PRESSE_IMAGE && couche()) {
+            /* L'image flotte à l'outil Select, comme sur Mac. choisis lâche
+             * la sélection et pose ce qui flottait encore. */
+            if (strcmp(val("tool"), "select")) choisis("select");
+            else { sel_active = 0; web_peint("{\"op\":\"choose\"}"); }
+            peint("paste", 0, 0, 0, 0, NULL, NULL);
+        }
+        return 1;
+    }
+    if (!strcasecmp(item, "Clear") && objet_en_main()) {
+        /* Comme Retour arrière : un polygone ne disparaît pas ainsi. */
+        Object *o = objet_choisi;
+        if (!hc_est_polygone(o)) {
+            objet_choisi = NULL;
+            hc_delete_part(o);
+            a_montrer = 1;
+        }
+        return 1;
+    }
+    if (!strcasecmp(item, "New Card")) {
+        objet_choisi = NULL;
+        hc_nouvelle_carte(0);
+        a_montrer = 1;
+        return 1;
+    }
+    if (!strcasecmp(item, "Delete Card") || !strcasecmp(item, "Cut Card")) {
+        Object *c = hc_current_card();
+        if (!c) return 1;
+        int coupe = !strcasecmp(item, "Cut Card");
+        if (hc_card_count(pile_courante()) <= 1) {
+            web_alerte("Last card", "A stack has at least one card.");
+            return 1;
+        }
+        web_rend_peintures();
+        objet_choisi = NULL;
+        champ_edite = NULL;
+        if (coupe ? hc_cut_card(c) : hc_delete_card(c)) {
+            if (coupe) presse_derniere = PRESSE_OBJET;
+        } else {
+            /* « Can't Delete Card » coché, ou un gestionnaire en cours. */
+            web_alerte("This card cannot be deleted",
+                       "Its Card Info says Can't Delete Card, or a script is using it.");
+        }
+        a_montrer = 1;
+        return 1;
+    }
+    if (!strcasecmp(item, "Copy Card")) {
+        Object *c = hc_current_card();
+        if (!c) return 1;
+        web_rend_peintures();
+        if (hc_copy_card(c)) presse_derniere = PRESSE_OBJET;
+        return 1;
+    }
+    if (!strcasecmp(item, "Paste Card")) {
+        if (hc_clipboard_has_card()) colle_carte();
+        return 1;
+    }
+    return 0;
+}
+
+/* Une image arrive d'ailleurs (Ctrl-V d'une image du système) : la page l'a
+ * gardée, c'est elle la dernière copie. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_presse_image(void) { presse_derniere = PRESSE_IMAGE; }
+
+/* Ce que porte le presse-papiers, pour griser les articles : 1 objet,
+ * 2 carte, 4 la dernière copie est une image, 8 un objet ou une carte. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_presse(void)
+{
+    int r = 0;
+    if (hc_clipboard_has_part()) r |= 1;
+    if (hc_clipboard_has_card()) r |= 2;
+    if (presse_derniere == PRESSE_IMAGE) r |= 4;
+    if (presse_derniere == PRESSE_OBJET) r |= 8;
+    return r;
+}
+
 static void article_hote(const char *item)
 {
     if (!item) return;
+    if (article_edition(item)) return;
     if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")
         || !strncasecmp(item, "New Stack", 9)) {
         web_article(item);
@@ -1035,6 +1232,8 @@ static void article_hote(const char *item)
         return;
     }
     if (!strcasecmp(item, "Clear Picture") || !strcasecmp(item, "Clear")) {
+        /* Ce qui flotte s'efface seul, comme sur Mac : rien dessous. */
+        if (web_image("drop", 0, 0, 0, 0, 0)) return;
         if (!strcmp(val("tool"), "select") && sel_active)
             peint("clear", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
         else
@@ -1083,6 +1282,15 @@ int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mod
          * HCview.m — sans doMenu, ce n'est pas un article de menu. */
         sel_active = 0;
         peint("clear", 0, 0, 1 << 15, 1 << 15, NULL, NULL);
+    }
+    else if (!strcmp(op, "lift")) {
+        /* Tirer DANS la sélection la soulève : elle flotte et suit la
+         * souris, comme sur Mac ; Option la copie au lieu de la déplacer.
+         * La page fait le reste, et la pose au geste suivant. */
+        if (sel_active && !strcmp(val("tool"), "select")) {
+            sel_active = 0;
+            peint("lift", sel_x1, sel_y1, sel_x2, sel_y2, mods, NULL);
+        }
     }
     else if (!strcmp(op, "preview")) {
         apercu = 1;
