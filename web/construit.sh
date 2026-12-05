@@ -47,13 +47,25 @@ for z in adler32 crc32 inflate inftrees inffast zutil uncompr; do
   [ -f "$TRAVAIL/zlib/$z.o" ] || emcc -O2 -c "$ZLIB_SRC/$z.c" -o "$TRAVAIL/zlib/$z.o"
 done
 
-emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
+# LES ICÔNES D'HYPERCARD, celles que l'appli Mac porte dans HCicons.m : un
+# tableau en C pur, enfermé dans un fichier Objective-C. On le découpe ici,
+# à chaque construction, dans un fichier de travail jamais commité : le web
+# et le Mac partagent les mêmes dessins, sans copie dans le dépôt. Ce sont
+# les seuls dessins d'Apple dans HC, hors de la licence MIT (LICENSE).
+{
+  echo '/* Découpé de HC/HCicons.m par web/construit.sh. Ne pas modifier. */'
+  echo 'typedef struct { int id; const char *name; unsigned char bits[128]; void *couleur; } HCIcon;'
+  sed -n '/^const HCIcon HCICONS\[\] = {/,/^const int NUM_HCICONS/p' "$HC/HCicons.m"
+} > "$TRAVAIL/icones_hc.c"
+grep -q '^const int NUM_HCICONS' "$TRAVAIL/icones_hc.c" || { echo "construit.sh : HCICONS introuvable dans HCicons.m" >&2; exit 1; }
+
+emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" "$TRAVAIL/icones_hc.c" \
      "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sMODULARIZE=1 -sEXPORT_NAME=HC -sALLOW_MEMORY_GROWTH=1 \
      -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \
      -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576 \
      -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
-     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle,_hc_web_do,_hc_web_couche,_hc_web_couche_l,_hc_web_couche_h,_hc_web_defile,_hc_web_popup,_hc_web_menu,_hc_web_menu_choisi,_hc_web_menus,_hc_web_geste,_hc_web_tape,_hc_web_outil,_hc_web_reglage,_hc_web_reglages -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8 -sFORCE_FILESYSTEM=1
+     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle,_hc_web_do,_hc_web_couche,_hc_web_couche_l,_hc_web_couche_h,_hc_web_defile,_hc_web_popup,_hc_web_menu,_hc_web_menu_choisi,_hc_web_menus,_hc_web_geste,_hc_web_tape,_hc_web_outil,_hc_web_reglage,_hc_web_reglages,_hc_web_objet_choisi,_hc_web_objet_rect,_hc_web_objet_neuf,_hc_web_objet_supprime,_hc_web_info,_hc_web_info_pose,_hc_web_script,_hc_web_script_pose,_hc_web_enregistre -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8 -sFORCE_FILESYSTEM=1
 cp "$ICI/index.html" "$TRAVAIL/site/"
 
 # LES PILES DU SITE, fabriquées par le même noyau, compilé pour Node : la
