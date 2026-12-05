@@ -65,7 +65,7 @@ emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" "$TRAVAIL/icones_hc.c" \
      -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \
      -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576 \
      -sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE='$stringToNewUTF8' \
-     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle,_hc_web_do,_hc_web_couche,_hc_web_couche_l,_hc_web_couche_h,_hc_web_defile,_hc_web_popup,_hc_web_menu,_hc_web_menu_choisi,_hc_web_menus,_hc_web_geste,_hc_web_tape,_hc_web_outil,_hc_web_reglage,_hc_web_reglages,_hc_web_objet_choisi,_hc_web_objet_rect,_hc_web_objet_neuf,_hc_web_objet_supprime,_hc_web_info,_hc_web_info_pose,_hc_web_script,_hc_web_script_pose,_hc_web_enregistre -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8 -sFORCE_FILESYSTEM=1
+     -sEXPORTED_FUNCTIONS=_hc_web_ouvre,_hc_web_carte,_hc_web_clic,_hc_web_journal,_hc_web_message,_hc_web_touche,_hc_web_idle,_hc_web_do,_hc_web_couche,_hc_web_couche_l,_hc_web_couche_h,_hc_web_defile,_hc_web_popup,_hc_web_menu,_hc_web_menu_choisi,_hc_web_menus,_hc_web_geste,_hc_web_tape,_hc_web_outil,_hc_web_reglage,_hc_web_reglages,_hc_web_objet_choisi,_hc_web_objet_rect,_hc_web_objet_neuf,_hc_web_objet_supprime,_hc_web_info,_hc_web_info_pose,_hc_web_script,_hc_web_script_pose,_hc_web_enregistre,_hc_web_champ_ferme,_hc_web_champ_retour,_hc_web_champ_tab -sEXPORTED_RUNTIME_METHODS=ccall,cwrap,FS,HEAPU8 -sFORCE_FILESYSTEM=1
 cp "$ICI/index.html" "$TRAVAIL/site/"
 
 # LES PILES DU SITE, fabriquées par le même noyau, compilé pour Node : la
