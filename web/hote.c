@@ -47,7 +47,7 @@
 #include <strings.h>
 #include <stdint.h>
 #include <zlib.h>
-#include "wasm_export.h"
+#include "hc_wasm.h"
 /* Les transformations du menu Paint, celles de l'appli Mac, en C pur. */
 #include "hc_pixels.h"
 
@@ -164,23 +164,94 @@ static void parle(const char *t, const char *voix, const char *genre)
 }
 
 
-/* ---- les XCMD : pas encore dans le navigateur ----
+/* ---- LES FENÊTRES DES MODULES (NewXWindow), comme cocoa_xw_… ----
  *
- * Les modules (les XCMD et XFCN refaits en WebAssembly) passent sur Mac par
- * WAMR, qui n'est pas compilé ici (construit.sh). Ses fonctions restaient
- * sans définition : la première pile qui appelait un module — demo.stack,
- * vu DANS HC-WEB par l'utilisatrice le 4 décembre — faisait tomber toute la
- * page (« missing function: wasm_runtime_full_init »). Son démarrage répond
- * maintenant « impossible » : hc_wasm.c refuse alors le module comme sur un
- * Mac où WAMR n'aurait pas démarré, par une erreur de script, et la pile
- * continue. Toutes les autres fonctions de WAMR demandent un module chargé,
- * ce qui ne peut plus arriver. Le jour où les modules viendront, c'est le
- * WebAssembly du navigateur qui les fera tourner. */
-bool wasm_runtime_full_init(RuntimeInitArgs *init)
+ * Les modules eux-mêmes tournent dans le WebAssembly du navigateur
+ * (modules.c). Leurs fenêtres — la fenêtre CAM de MAC•CAM — sont des
+ * fenêtres flottantes de la page, avec une toile : le noyau les numérote et
+ * les nomme, la page les montre. Le rectangle est le CONTENU, en
+ * coordonnées d'écran comme sur Mac ; ici, celles de la page. */
+EM_JS(int, web_xw_ouvre, (int id, const char *titre, int g, int h, int d, int b, int visible), {
+    return Module.hcXwOuvre ? Module.hcXwOuvre(id, UTF8ToString(titre), g, h, d, b, visible) : 0;
+});
+EM_JS(void, web_xw_ferme, (int id), { if (Module.hcXwFerme) Module.hcXwFerme(id); });
+EM_JS(void, web_xw_image, (int id, const unsigned char *px, int l, int h,
+                           const unsigned char *pal, int e), {
+    if (Module.hcXwImage) Module.hcXwImage(id, HEAPU8.subarray(px, px + l * h), l, h,
+                                           HEAPU8.subarray(pal, pal + 768), e);
+});
+EM_JS(char *, web_xw_fenetre, (int id, const char *quoi, const char *prop, const char *valeur), {
+    if (!Module.hcXwFenetre) return 0;
+    const r = Module.hcXwFenetre(id, UTF8ToString(quoi), prop ? UTF8ToString(prop) : null,
+                                 valeur ? UTF8ToString(valeur) : null);
+    return r === null || r === undefined ? 0 : stringToNewUTF8(String(r));
+});
+
+static int xw_ouvre(int id, const char *titre, const int r[4], int visible,
+                    int style, int flottante)
 {
-    (void)init;
-    return false;
+    (void)style; (void)flottante;
+    return web_xw_ouvre(id, titre ? titre : "", r[0], r[1], r[2], r[3], visible);
 }
+static void xw_ferme(int id) { web_xw_ferme(id); }
+static void xw_image(int id, const unsigned char *px, int l, int h,
+                     const unsigned char *pal, int e)
+{
+    if (px && pal && l > 0 && h > 0) web_xw_image(id, px, l, h, pal, e);
+}
+/* Les propriétés de fenêtre, comme cocoa_xw_fenetre : la page répond par
+ * une chaîne — « 1 » fait, « 0 » introuvable, « -1 » inconnue —, suivie,
+ * pour « lit », d'une tabulation et de la valeur. */
+static int xw_fenetre(int id, const char *quoi, const char *prop,
+                      const char *valeur, char *out, int outlen)
+{
+    if (out && outlen > 0) out[0] = 0;
+    char *r = web_xw_fenetre(id, quoi ? quoi : "", prop, valeur);
+    if (!r) return 0;
+    int code = atoi(r);
+    char *tab = strchr(r, '\t');
+    if (tab && out && outlen > 0) snprintf(out, (size_t)outlen, "%s", tab + 1);
+    free(r);
+    return code;
+}
+
+/* LA PEINTURE D'UNE COUCHE pour GetCardPicture d'un module — les carrés
+ * de dessin que MAC•CAM charge dans sa fenêtre CAM (« set the image7 of
+ * window "CAM" to the rect of bg btn "pln7" »). Comme cocoa_peinture : dans
+ * `rect`, un octet par point, 1 où l'encre est opaque et sombre, 0 ailleurs
+ * et hors de la carte. La page a la peinture — la toile où l'on a peint,
+ * l'image HCP1 décodée, ou le PNG affiché. Elle manquait : le module
+ * recevait « rien », et le carré restait vide (vu par l'utilisatrice le 5
+ * décembre). */
+EM_JS(int, web_noir, (int cle, int g, int h, int d, int b, unsigned char *noir), {
+    return Module.hcNoir ? Module.hcNoir(cle, g, h, d, b, noir) : 0;
+});
+static int peinture_couche(Object *couche, const int r[4], unsigned char *noir)
+{
+    if (!couche || r[2] <= r[0] || r[3] <= r[1]) return 0;
+    memset(noir, 0, (size_t)(r[2] - r[0]) * (size_t)(r[3] - r[1]));
+    web_noir((int)(intptr_t)couche, r[0], r[1], r[2], r[3], noir);
+    return 1;
+}
+
+/* LES BULLES D'AIDE (HMGetBalloons, HMShowBalloon), comme cocoa_bulles et
+ * cocoa_bulle : allumées ou non par « Show Balloons », au menu Help ; la
+ * bulle pointe sur la souris, et la page l'efface quand la souris sort de
+ * la zone. L'XCMD Ballons de MAC•CAM s'en sert sur mouseEnter. */
+EM_JS(int, web_bulles, (void), { return Module.hcBulles ? Module.hcBulles() : 0; });
+EM_JS(int, web_bulle, (const char *texte, int g, int h, int d, int b), {
+    return Module.hcBulle ? Module.hcBulle(UTF8ToString(texte), g, h, d, b) : 0;
+});
+static int bulles(void) { return web_bulles(); }
+static int bulle(const char *texte, const int r[4])
+{
+    return web_bulle(texte ? texte : "", r[0], r[1], r[2], r[3]);
+}
+
+/* La case de fermeture : le module en reçoit xCloseEvt, puis le noyau fait
+ * fermer la fenêtre (hc_xw_fermee), comme HCModuleDelegue sur Mac. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_xw_fermee(int id) { hc_xw_fermee(id); }
 
 /* ---- le dessin d'une couche : PNG ou HCP1 ----
  *
@@ -541,9 +612,23 @@ static void tape(const char *texte, const char *mods)
 
 /* Un objet qui meurt : sa toile aussi, sans quoi une carte neuve posée à la
  * même adresse hériterait du dessin. */
+/* L'objet sous la souris, et la carte où on l'a vu (voir survol, plus bas). */
+static Object *survole, *survole_carte;
+/* L'objet pressé, et la carte du clic (voir hc_web_appui). */
+static Object *presse, *presse_carte;
+
 static void disparu(Object *o)
 {
-    if (!o || (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND)) return;
+    if (!o) return;
+    /* Un objet qui meurt n'est plus survolé : lui envoyer mouseLeave serait
+     * parler à un mort (cocoa_object_gone). On compare, sans déréférencer. */
+    if (o == survole) survole = NULL;
+    if (o == presse) presse = NULL;
+    if (o == presse_carte) presse_carte = NULL;
+    if (o == survole_carte) survole_carte = NULL;
+    if (o == objet_choisi) objet_choisi = NULL;
+    if (o == champ_edite) champ_edite = NULL;
+    if (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND) return;
     for (int i = 0; i < nb_toiles; i++)
         if (toiles[i] == o) { toiles[i] = toiles[--nb_toiles]; break; }
     web_oublie((int)(intptr_t)o);
@@ -735,7 +820,9 @@ static void souffle(void)
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
     if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
-    web_souffle();
+    /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
+     * à travers lui (modules.c). On dessine, sans plus. */
+    if (!hc_module_actif()) web_souffle();
 }
 
 /* ---- les menus ----
@@ -1033,6 +1120,7 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"filled\":%d", vrai("filled"));
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
+    ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, val("textFont"));
     ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
@@ -1292,6 +1380,13 @@ int hc_web_ouvre(const char *fichier)
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
         h.field_changed = champ_change;
+        h.xw_ouvre = xw_ouvre;
+        h.xw_ferme = xw_ferme;
+        h.xw_image = xw_image;
+        h.xw_fenetre = xw_fenetre;
+        h.bulles = bulles;
+        h.peinture = peinture_couche;
+        h.bulle = bulle;
         h.selection_changed = selection_change;
         h.menus_changed = menus_change;
         hc_set_host(&h);
@@ -1614,10 +1709,81 @@ static void clic_web(int x, int y, int depuis_script)
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
     if (hc_object_is_live(cible)) hc_send(cible, "mouseUp");
+    /* LA FIN DU CLIC, comme mouseUp: dans HCview.m : la case bascule, le
+     * bouton radio s'allume et éteint sa famille, un bouton autoHilite
+     * s'éteint — la règle est dans le noyau. À la souris seulement : le
+     * « click at » d'un script ne la fait pas sur Mac (cocoa_click_at). Elle
+     * manquait : cases et boutons radio ne répondaient pas au clic. */
+    if (!depuis_script) hc_fin_de_clic(cible, c);
 }
 
 EMSCRIPTEN_KEEPALIVE
 void hc_web_clic(int x, int y) { clic_web(x, y, 0); }
+
+/* ---- L'APPUI ET LE RELÂCHEMENT, séparés, comme mouseDown: et mouseUp:
+ * dans HCview.m ----
+ *
+ * L'appui envoie mouseDown, et allume un bouton autoHilite (ni case ni
+ * bouton radio) ; tant que le bouton de la souris reste enfoncé,
+ * mouseStillDown part au rythme de l'idle ; au relâchement, mouseUp part
+ * si l'on est encore sur l'objet pressé, puis hc_fin_de_clic éteint le
+ * bouton, fait basculer la case, allume le radio. Le clic d'un seul tenant
+ * (hc_web_clic) envoyait mouseDown et mouseUp à l'appui : un bouton
+ * autoHilite ne s'allumait jamais, et mouseStillDown ne partait pas —
+ * rapporté par l'utilisatrice le 5 décembre. L'objet pressé est déclaré
+ * plus haut, avec le survolé. */
+
+static Object *objet_sous(Object *c, int x, int y)
+{
+    for (int i = c->nparts - 1; i >= 0; i--)
+        if (dedans(c->parts[i], x, y)) return c->parts[i];
+    if (c->bg)
+        for (int i = c->bg->nparts - 1; i >= 0; i--)
+            if (dedans(c->bg->parts[i], x, y)) return c->bg->parts[i];
+    return NULL;
+}
+
+static int est_style(const Object *o, const char *a, const char *b)
+{
+    return o->style && (!strcasecmp(o->style, a) || (b && !strcasecmp(o->style, b)));
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_appui(int x, int y)
+{
+    Object *c = hc_current_card();
+    presse = presse_carte = NULL;
+    if (!c) return;
+    Object *cible = objet_sous(c, x, y);
+    clic_x = x;
+    clic_y = y;
+    if (!cible) cible = c;
+    /* Le popup s'ouvre dans la page ; le champ déverrouillé s'édite. */
+    if (cible->type == OBJ_BUTTON && est_style(cible, "popup", NULL)) return;
+    if (cible->type == OBJ_FIELD && !cible->locktext && !strcmp(val("tool"), "browse")) {
+        edit_sel_debut = -1;
+        ouvre_edition(cible);
+        return;
+    }
+    presse = cible;
+    presse_carte = c;
+    if (cible->type == OBJ_BUTTON && cible->autohilite
+        && !est_style(cible, "checkBox", NULL) && !est_style(cible, "radioButton", NULL))
+        hc_set_hilite(cible, c, 1);
+    hc_send(cible, "mouseDown");
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_relache(int x, int y)
+{
+    Object *p = presse, *carte = presse_carte;
+    presse = presse_carte = NULL;
+    if (!p || !hc_object_is_live(p)) return;
+    Object *c = hc_current_card();
+    Object *sous = c ? objet_sous(c, x, y) : NULL;
+    if (sous == p || (!sous && p == c)) hc_send(p, "mouseUp");
+    hc_fin_de_clic(p, carte);
+}
 
 /* Ce que la page rend : le texte, et ses plages, une par ligne —
  * « début longueur style corps couleur police », en OCTETS (la page les
@@ -1767,11 +1933,54 @@ int hc_web_touche(const char *message, const char *param)
 /* ---- idle, quand rien ne tourne ----
  * Comme l'appli Mac (HCview.m), la page l'envoie à la carte une dizaine de
  * fois par seconde. Rend 1 si quelque chose de visible a changé. */
+/* LE SURVOL : mouseEnter, mouseWithin, mouseLeave, comme hcv_survol dans
+ * HCview.m — au temps mort, avec idle, dix fois par seconde, et non à
+ * chaque pixel parcouru. À l'outil browse seulement (aux outils d'objet, on
+ * auteure, on ne se sert pas), jamais bouton de souris tenu, et seulement
+ * quand la page a le focus. À un changement de carte, l'objet survolé est
+ * oublié sans mouseLeave : il appartenait à l'autre carte. Ils manquaient :
+ * « mouseWithin n'est pas géré », rapporté par l'utilisatrice. */
+static void survol(Object *carte, int x, int y, int dedans_page, int bouton)
+{
+    if (strcmp(val("tool"), "browse") || bouton) {
+        survole = NULL;
+        survole_carte = carte;
+        return;
+    }
+    if (carte != survole_carte) { survole = NULL; survole_carte = carte; }
+    Object *sous = NULL;
+    if (dedans_page) {
+        for (int i = carte->nparts - 1; i >= 0 && !sous; i--)
+            if (dedans(carte->parts[i], x, y)) sous = carte->parts[i];
+        if (carte->bg)
+            for (int i = carte->bg->nparts - 1; i >= 0 && !sous; i--)
+                if (dedans(carte->bg->parts[i], x, y)) sous = carte->bg->parts[i];
+    }
+    if (sous == survole) {
+        if (sous) hc_send(sous, "mouseWithin");
+        return;
+    }
+    Object *ancien = survole;
+    survole = sous;
+    if (ancien) hc_send(ancien, "mouseLeave");
+    /* survole relu : mouseLeave a pu supprimer l'objet qu'on allait saluer
+     * (disparu le remet alors à NULL), ou changer de carte. */
+    if (survole && hc_current_card() == carte) hc_send(survole, "mouseEnter");
+}
+
 EMSCRIPTEN_KEEPALIVE
-int hc_web_idle(void)
+int hc_web_idle(int x, int y, int dedans_page, int bouton)
 {
     Object *c = hc_current_card();
-    if (c && !hc_is_running()) hc_send(c, "idle");
+    if (c && !hc_is_running()) {
+        /* Bouton de souris tenu sur un objet : mouseStillDown, comme le
+         * minuteur de HCview.m (startStillDownTimer). */
+        if (bouton && presse && hc_object_is_live(presse))
+            hc_send(presse, "mouseStillDown");
+        survol(c, x, y, dedans_page, bouton);
+        /* La carte a pu mourir ou changer dans un gestionnaire du survol. */
+        if (hc_object_is_live(c) && c == hc_current_card()) hc_send(c, "idle");
+    }
     int r = hc_take_visual_dirty() || a_montrer || peint_change;
     a_montrer = 0;
     peint_change = 0;

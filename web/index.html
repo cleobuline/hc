@@ -13,7 +13,7 @@
          font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
          display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
   /* La barre de menus, à la manière du Mac classique. */
-  #barre { position:sticky; top:0; z-index:20; align-self:stretch; margin:-24px -16px 16px;
+  #barre { position:sticky; top:0; z-index:5000; align-self:stretch; margin:-24px -16px 16px;
            background:var(--paper); border-bottom:1px solid var(--ink); display:flex;
            font:13px/20px Geneva, Verdana, "DejaVu Sans", sans-serif; user-select:none;
            overflow-x:auto; }
@@ -98,7 +98,7 @@
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
   /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
-  .modale { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+  .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
   .modale[hidden] { display:none; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
@@ -115,8 +115,34 @@
   #editeur textarea { width:100%; box-sizing:border-box; height:min(60vh, 460px); resize:vertical;
                       font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
                       border:1px solid var(--ink); padding:6px; }
+  /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
+     six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
+  #cotes { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
+  #cotes[hidden] { display:none; }
+  #cotes .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #cotes .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                  background:var(--paper); cursor:default; padding:0; }
+  #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
+  #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
+  #cotes button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
+  /* LES FENÊTRES DES MODULES (NewXWindow) : la fenêtre CAM de MAC•CAM. */
+  .xwin { position:fixed; z-index:14; user-select:none; touch-action:none; }
+  .xwin[hidden] { display:none; }
+  .xwin .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  .xwin .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                 background:var(--paper); cursor:default; padding:0; }
+  .xwin .contenu { position:relative; overflow:hidden; background:#000; }
+  .xwin canvas { display:block; image-rendering:pixelated; }
+  /* LA BULLE D'AIDE, comme HCBulleVue (HCview.m) : un rectangle arrondi
+     cerné de noir, sa pointe vers la souris, en Geneva 11. NON MESURÉ, comme
+     sur Mac : son dessin, sa police, sa place. */
+  #bulle { position:fixed; z-index:7000; pointer-events:none; max-width:220px; background:#fff;
+           border:1px solid #000; border-radius:8px; padding:6px; box-shadow:2px 3px 6px rgba(0,0,0,.35);
+           font:11px/1.3 Geneva, Verdana, "DejaVu Sans", sans-serif; color:#000; white-space:pre-wrap; }
+  #bulle[hidden] { display:none; }
+  #bulle svg { position:absolute; left:-1px; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
-  #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+  #styletexte { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
   #styletexte[hidden] { display:none; }
   #styletexte .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(420px, 92vw); }
@@ -150,6 +176,10 @@
       <label><span>Transparent</span><input type="checkbox" id="transp"></label>
     </div>
   </div>
+  <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
+    <div class="cases"></div>
+  </div>
   <div id="styletexte" hidden role="dialog" aria-modal="true" aria-label="Text Style">
     <div class="fenetre">
       <div class="rang">
@@ -176,6 +206,7 @@
       <div class="boutons"><button id="editeur-annule">Cancel</button><button id="editeur-ok" class="defaut">OK</button></div>
     </div>
   </div>
+  <div id="bulle" hidden role="tooltip"></div>
   <input id="fichier" type="file" accept=".stack,text/plain" hidden>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
@@ -186,7 +217,7 @@
   free for your Mac.</p>
   <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
   ⌘-. stops a script.</p>
-<script src="hc.js"></script>
+<script src="hc.js?v=@VERSION@"></script>
 <script>
   const carte = document.getElementById('carte');
   // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
@@ -265,8 +296,32 @@
         i.width = i.height = 32; i.style.marginTop = '2px'; i.draggable = false;
         d.appendChild(i);
         if (p.showName) { const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); }
-      } else if (p.showName) d.textContent = (s === 'checkbox' ? (p.hilite ? '☒ ' : '☐ ') :
-                                       s === 'radiobutton' ? (p.hilite ? '◉ ' : '○ ') : '') + p.name;
+      } else if (s === 'checkbox' || s === 'radiobutton') {
+        // LA CASE ET LE BOUTON RADIO, comme draw_part dans HCview.m : une
+        // marque de 14 pixels à 2 du bord, centrée en hauteur — un carré, ou
+        // un cercle —, un X tracé dans la case cochée, un point plein dans le
+        // bouton allumé ; le nom 8 pixels plus loin, en 13 par défaut.
+        // L'intérieur prend la backColor, le cadre et le nom la foreColor,
+        // la marque la hiliteColor ; rien de posé, du blanc et du noir.
+        d.style.background = 'transparent'; d.style.border = 'none';
+        d.style.borderRadius = '0'; d.style.boxShadow = 'none';
+        const marque = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        marque.setAttribute('width', 14); marque.setAttribute('height', 14);
+        marque.setAttribute('viewBox', '0 0 14 14');
+        marque.style.flex = '0 0 14px'; marque.style.marginLeft = '2px'; marque.style.marginRight = '8px';
+        const fondM = p.backColor || '#fff', trait = encre, coche = p.hiliteColor || '#000';
+        marque.innerHTML = s === 'radiobutton'
+          ? `<circle cx="7" cy="7" r="6.5" fill="${fondM}" stroke="${trait}"/>` +
+            (p.hilite ? `<circle cx="7" cy="7" r="3" fill="${coche}"/>` : '')
+          : `<rect x=".5" y=".5" width="13" height="13" fill="${fondM}" stroke="${trait}"/>` +
+            (p.hilite ? `<path d="M2 2L12 12M12 2L2 12" stroke="${coche}" stroke-width="1.5"/>` : '');
+        d.appendChild(marque);
+        if (p.showName) {
+          const n = document.createElement('span'); n.textContent = p.name;
+          n.style.whiteSpace = 'nowrap'; n.style.fontSize = (p.textSize || 13) + 'px';
+          d.appendChild(n);
+        }
+      } else if (p.showName) d.textContent = p.name;
       if (p.points && p.points.length >= 6) {   // bouton polygone
         const pts = [];
         for (let i = 0; i < p.points.length; i += 2)
@@ -365,7 +420,11 @@
     return i;
   }
 
-  HC().then(m => {
+  // LA VERSION, posée par construit.sh à chaque construction : le noyau
+  // (hc.js, hc.wasm) et la page vont toujours ensemble. Sans elle, un
+  // navigateur gardait l'ancien hc.wasm avec la nouvelle page, et ce qui
+  // venait d'être ajouté ne marchait pas — sans le dire.
+  HC({ locateFile: f => f + '?v=@VERSION@' }).then(m => {
     const carteJson = m.cwrap('hc_web_carte', 'string', []);
     const journal = m.cwrap('hc_web_journal', 'string', []);
     const message = m.cwrap('hc_web_message', 'string', []);
@@ -392,7 +451,8 @@
       try {
         // Tout geste hors du champ en saisie le referme d'abord, comme
         // prepareForCardChange et mouseDown: sur Mac.
-        if (edition) await fermeEditionInterne();
+        // (Sauf le relâchement du clic qui vient de l'ouvrir.)
+        if (edition && nom !== 'hc_web_relache') await fermeEditionInterne();
         return await m.ccall(nom, 'number', types, args, { async: true });
       }
       catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
@@ -678,9 +738,84 @@
     }
     function couche(cle, png) {
       const t = toiles.get(cle);
-      if (t) return t.cv;
-      return png && typeof png === 'object' ? decode(png) : peinture(png);
+      const el = t ? t.cv : png && typeof png === 'object' ? decode(png) : peinture(png);
+      if (el) el.dataset.couche = cle;       // GetCardPicture la retrouve (hcNoir)
+      return el;
     }
+    // GETCARDPICTURE d'un module (hote.c, peinture_couche) : dans le
+    // rectangle, 1 où l'encre est opaque et sombre, 0 ailleurs — la règle de
+    // cocoa_peinture. La peinture est celle que la page montre : la toile, le
+    // dessin HCP1 décodé, ou le PNG.
+    m.hcNoir = (cle, g, h, d, b, ptr) => {
+      const t = toiles.get(cle);
+      const src = t ? t.cv : document.querySelector(`#carte [data-couche="${cle}"]`) ||
+                  (decodees.get(cle) && decodees.get(cle).cv);
+      if (!src) return 0;
+      const W = src.width || src.naturalWidth, H = src.height || src.naturalHeight;
+      if (!W || !H) return 0;
+      let ctx;
+      if (src.getContext) ctx = src.getContext('2d');
+      else {
+        const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        ctx = cv.getContext('2d'); ctx.drawImage(src, 0, 0);
+      }
+      const x0 = Math.max(0, g), y0 = Math.max(0, h), x1 = Math.min(W, d), y1 = Math.min(H, b);
+      if (x1 <= x0 || y1 <= y0) return 1;
+      const px = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data, lg = d - g;
+      for (let y = y0; y < y1; y++)
+        for (let x = x0; x < x1; x++) {
+          const i = ((y - y0) * (x1 - x0) + (x - x0)) * 4;
+          if (px[i + 3] >= 128 && px[i] + px[i + 1] + px[i + 2] < 3 * 128)
+            m.HEAPU8[ptr + (y - h) * lg + (x - g)] = 1;
+        }
+      return 1;
+    };
+
+    // LE GLISSER DE FULLDRAG (modules.c, DragGrayRgn) : le contour gris des
+    // rectangles suit la souris tant que le bouton est tenu, la souris tenue
+    // dans la limite, l'axe imposé s'il y en a un ; hors de la marge, il
+    // disparaît. Au relâchement, le déplacement à la façon du Toolbox — le
+    // vertical en haut, l'horizontal en bas —, ou 0x80008000 hors de la
+    // marge. Le bouton déjà relâché : un déplacement nul. Comme cocoa_contour,
+    // dont le pointillé gris d'un point est NON MESURÉ.
+    m.hcGlisse = d => new Promise(fin => {
+      if (!etat.bouton) { fin(0); return; }
+      const C = carte.getBoundingClientRect();
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', C.width); svg.setAttribute('height', C.height);
+      svg.style.cssText = `position:fixed;left:${C.left}px;top:${C.top}px;z-index:4000;pointer-events:none`;
+      const g = document.createElementNS(ns, 'g');
+      for (let i = 0; i < d.n; i++) {
+        const [a, b, c, e] = d.rects.slice(4 * i, 4 * i + 4);
+        const r = document.createElementNS(ns, 'rect');
+        r.setAttribute('x', a + .5); r.setAttribute('y', b + .5);
+        r.setAttribute('width', Math.max(0, c - a - 1)); r.setAttribute('height', Math.max(0, e - b - 1));
+        r.setAttribute('fill', 'none'); r.setAttribute('stroke', '#808080'); r.setAttribute('stroke-dasharray', '2 2');
+        g.appendChild(r);
+      }
+      svg.appendChild(g); document.body.appendChild(svg);
+      const [lg, lh, ld, lb] = d.limite, [mg, mh, md, mb] = d.marge;
+      let dh = 0, dv = 0, dedans = true;
+      const suit = ev => {
+        const mx = ev.clientX - C.left, my = ev.clientY - C.top;
+        const x = Math.max(lg, Math.min(ld, mx)), y = Math.max(lh, Math.min(lb, my));
+        dh = d.axe === 2 ? 0 : x - d.depart[0];
+        dv = d.axe === 1 ? 0 : y - d.depart[1];
+        dedans = mx >= mg && mx <= md && my >= mh && my <= mb;
+        g.setAttribute('transform', `translate(${dh},${dv})`);
+        svg.style.display = dedans ? '' : 'none';
+      };
+      const lache = ev => {
+        suit(ev);
+        document.removeEventListener('pointermove', suit, true);
+        document.removeEventListener('pointerup', lache, true);
+        svg.remove();
+        fin(dedans ? ((dv & 0xffff) << 16) | (dh & 0xffff) : 0x80008000);
+      };
+      document.addEventListener('pointermove', suit, true);
+      document.addEventListener('pointerup', lache, true);
+    });
 
 
     // ---- LA BARRE DE MENUS (voir hote.c) ----
@@ -731,6 +866,8 @@
       if (reglages.fore && document.activeElement !== encre) encre.value = hex(reglages.fore);
       if (reglages.back && document.activeElement !== fond) fond.value = hex(reglages.back);
       plein.checked = !!reglages.filled; transp.checked = !!reglages.transparent;
+      for (const b of document.querySelectorAll('#cotes button[data-cotes]'))
+        b.classList.toggle('choisi', +b.dataset.cotes === reglages.polySides);
     }
     // La palette parle à l'hôte directement, sans passer par un script, et
     // jamais pendant qu'un script tourne : il a la main sur les réglages.
@@ -754,6 +891,198 @@
       const c = derniereCarte, p = c && c.edit && c.parts.find(x => x.key === c.edit);
       if (p && p.type === genre) ouvreFiche(p.key);
     }
+
+    // LES FENÊTRES FLOTTANTES — la palette, Polygon Sides, celles des
+    // modules — passent devant au premier clic, comme sur un Mac : la
+    // fenêtre CAM, ouverte en « 0,0 » par MAC•CAM, naissait sous la palette
+    // et y restait (vu par l'utilisatrice le 5 décembre).
+    let dessus = 20;
+    const auPremierPlan = w => w.addEventListener('pointerdown', () => { w.style.zIndex = ++dessus; }, true);
+    auPremierPlan(palette);
+    auPremierPlan(document.getElementById('cotes'));
+
+    // LES FENÊTRES DES MODULES, comme cocoa_xw_… dans HCview.m : une
+    // fenêtre flottante, le rectangle de CONTENU en coordonnées de la page
+    // (de l'écran, sur Mac), une toile où l'image indexée du module se
+    // montre, chaque point agrandi de son échelle. La case de fermeture
+    // prévient le noyau (hc_web_xw_fermee), qui fait fermer.
+    const fenetresX = new Map();
+    m.hcXwOuvre = (id, titre, g, h, d, b, visible) => {
+      const w = document.createElement('div');
+      w.className = 'fenetre xwin';
+      w.innerHTML = '<div class="titre"><button class="ferme" aria-label="Close"></button><span></span></div>' +
+                    '<div class="contenu"><canvas></canvas></div>';
+      w.querySelector('span').textContent = titre;
+      const contenu = w.querySelector('.contenu');
+      const lg = Math.max(1, d - g), ht = Math.max(1, b - h);
+      contenu.style.width = lg + 'px'; contenu.style.height = ht + 'px';
+      // « 0,0,128,128 », que donne MAC•CAM : la fenêtre reste dans la page
+      // visible, comme constrainFrameRect sur Mac.
+      w.style.left = Math.max(0, Math.min(innerWidth - 60, g)) + 'px';
+      w.style.top = Math.max(24, Math.min(innerHeight - 40, h)) + 'px';
+      w.hidden = !visible;
+      w.style.zIndex = ++dessus;          // une fenêtre neuve naît devant
+      auPremierPlan(w);
+      document.body.appendChild(w);
+      const f = { w, contenu, cv: w.querySelector('canvas') };
+      fenetresX.set(id, f);
+      w.querySelector('.ferme').addEventListener('click', () => {
+        if (occupe) return;
+        lance('hc_web_xw_fermee', ['number'], [id]);
+      });
+      const titreBarre = w.querySelector('.titre');
+      titreBarre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = w.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titreBarre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          w.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          w.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titreBarre.addEventListener('pointermove', bouge);
+        titreBarre.addEventListener('pointerup', () => titreBarre.removeEventListener('pointermove', bouge), { once: true });
+      });
+      return 1;
+    };
+    m.hcXwFerme = id => { const f = fenetresX.get(id); if (f) { f.w.remove(); fenetresX.delete(id); } };
+    m.hcXwImage = (id, px, l, h, pal, e) => {
+      const f = fenetresX.get(id);
+      if (!f) return;
+      if (!f.img || f.img.width !== l || f.img.height !== h) {
+        f.tmp = document.createElement('canvas'); f.tmp.width = l; f.tmp.height = h;
+        f.img = f.tmp.getContext('2d').createImageData(l, h);
+      }
+      const d = f.img.data;
+      for (let i = 0, n = l * h; i < n; i++) {
+        const c = px[i] * 3, k = i * 4;
+        d[k] = pal[c]; d[k + 1] = pal[c + 1]; d[k + 2] = pal[c + 2]; d[k + 3] = 255;
+      }
+      f.tmp.getContext('2d').putImageData(f.img, 0, 0);
+      if (f.cv.width !== l * e || f.cv.height !== h * e) { f.cv.width = l * e; f.cv.height = h * e; }
+      const c = f.cv.getContext('2d');
+      c.imageSmoothingEnabled = false;
+      c.drawImage(f.tmp, 0, 0, l * e, h * e);
+    };
+    // Ses propriétés : « 1 », « 0 » ou « -1 », et pour « lit », une
+    // tabulation et la valeur (hote.c, xw_fenetre).
+    m.hcXwFenetre = (id, quoi, prop, valeur) => {
+      const f = fenetresX.get(id);
+      if (!f) return '0';
+      if (quoi === 'montre') { f.w.hidden = false; return '1'; }
+      if (quoi === 'cache') { f.w.hidden = true; return '1'; }
+      if (quoi === 'copie') {
+        try {
+          f.cv.toBlob(b => { if (b && navigator.clipboard && window.ClipboardItem)
+            navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).catch(() => {}); });
+          return '1';
+        } catch (e) { return '0'; }
+      }
+      if (!prop) return '-1';
+      const r = f.contenu.getBoundingClientRect();
+      const g = Math.round(r.left), h = Math.round(r.top), lg = Math.round(r.width), ht = Math.round(r.height);
+      const p = prop.toLowerCase();
+      if (quoi === 'lit') {
+        const v = { visible: String(!f.w.hidden), name: f.w.querySelector('span').textContent,
+                    loc: g + ',' + h, location: g + ',' + h, topleft: g + ',' + h,
+                    rect: [g, h, g + lg, h + ht].join(','), rectangle: [g, h, g + lg, h + ht].join(','),
+                    bottomright: (g + lg) + ',' + (h + ht), botright: (g + lg) + ',' + (h + ht),
+                    width: lg, height: ht, left: g, top: h, right: g + lg, bottom: h + ht }[p];
+        return v === undefined ? '-1' : '1\t' + v;
+      }
+      if (quoi === 'pose') {
+        const v = valeur || '', n = v.split(',').map(x => parseInt(x, 10));
+        const place = (a, b, c2, d2) => {
+          // La barre de titre au-dessus du contenu : la fenêtre se cale sur
+          // le contenu, comme xw_contenu sur Mac.
+          const barre = f.contenu.getBoundingClientRect().top - f.w.getBoundingClientRect().top;
+          f.w.style.left = a + 'px'; f.w.style.top = (b - barre) + 'px';
+          f.contenu.style.width = Math.max(1, c2 - a) + 'px'; f.contenu.style.height = Math.max(1, d2 - b) + 'px';
+        };
+        if (p === 'visible') { f.w.hidden = v.toLowerCase() !== 'true'; return '1'; }
+        if (p === 'name') { f.w.querySelector('span').textContent = v; return '1'; }
+        if ((p === 'loc' || p === 'location' || p === 'topleft') && n.length === 2) { place(n[0], n[1], n[0] + lg, n[1] + ht); return '1'; }
+        if ((p === 'rect' || p === 'rectangle') && n.length === 4) { place(...n); return '1'; }
+        if (p === 'width' && n.length === 1) { place(g, h, g + n[0], h + ht); return '1'; }
+        if (p === 'height' && n.length === 1) { place(g, h, g + lg, h + n[0]); return '1'; }
+        return '-1';
+      }
+      return '-1';
+    };
+
+    // LES BULLES D'AIDE (hote.c, bulles et bulle), comme cocoa_bulle :
+    // « Show Balloons » au menu Help les allume, et le choix se garde. La
+    // bulle pointe sur la souris — au-dessus à droite, en dessous si la page
+    // manque en haut —, et s'efface quand la souris sort de sa zone (la
+    // zone est en coordonnées de carte) ou que la page passe derrière.
+    let bullesAllumees = false;
+    try { bullesAllumees = localStorage.getItem('hc-bulles') === '1'; } catch (e) {}
+    const bulleEl = document.getElementById('bulle');
+    let bulleZone = null, bulleGuet = 0;
+    function effaceBulle() { bulleEl.hidden = true; bulleZone = null; clearInterval(bulleGuet); bulleGuet = 0; }
+    const dansZone = z => document.hasFocus() && etat.x >= z[0] && etat.x <= z[2] && etat.y >= z[1] && etat.y <= z[3];
+    function basculeBulles() {
+      bullesAllumees = !bullesAllumees;
+      try { localStorage.setItem('hc-bulles', bullesAllumees ? '1' : '0'); } catch (e) {}
+      if (!bullesAllumees) effaceBulle();
+    }
+    m.hcBulles = () => bullesAllumees ? 1 : 0;
+    m.hcBulle = (texte, g, h, d, b) => {
+      if (!bullesAllumees) return 0;
+      const z = [g, h, d, b];
+      if (!dansZone(z)) { effaceBulle(); return 1; }
+      const QUEUE = 12;
+      bulleEl.textContent = texte;
+      bulleEl.hidden = false;
+      const lg = bulleEl.offsetWidth, ht = bulleEl.offsetHeight;
+      const dessous = etat.cy - ht - QUEUE < 0;
+      let x = etat.cx - 1, y = dessous ? etat.cy + QUEUE : etat.cy - ht - QUEUE;
+      if (x + lg > innerWidth) x = innerWidth - lg;
+      bulleEl.style.left = x + 'px'; bulleEl.style.top = y + 'px';
+      // La pointe, comme HCBulleVue : du bord, côté souris, jusqu'au coin.
+      const svg = `<svg width="26" height="${QUEUE + 2}" viewBox="0 0 26 ${QUEUE + 2}" aria-hidden="true" style="${dessous ? 'top:' + (-QUEUE - 1) + 'px' : 'bottom:' + (-QUEUE - 1) + 'px'}">` +
+        (dessous ? `<path d="M12 ${QUEUE + 1.5} L1.5 .5 L24 ${QUEUE + 1.5}" fill="#fff" stroke="#000"/><path d="M13 ${QUEUE + 1.5}H23" stroke="#fff" stroke-width="2"/>`
+                 : `<path d="M12 .5 L1.5 ${QUEUE + 1} L24 .5" fill="#fff" stroke="#000"/><path d="M13 .5H23" stroke="#fff" stroke-width="2"/>`) + '</svg>';
+      bulleEl.insertAdjacentHTML('beforeend', svg);
+      bulleZone = z;
+      if (!bulleGuet) bulleGuet = setInterval(() => { if (!bulleZone || !dansZone(bulleZone)) effaceBulle(); }, 100);
+      return 1;
+    };
+
+    // LA PALETTE « POLYGON SIDES », comme PolySidesPalette (HCpalettes.m) :
+    // 3, 4, 5, 6, 8 ou 12 côtés, chaque polygone dessiné pointe en haut.
+    // Choisir un nombre choisit aussi l'outil, comme dans HyperCard. Elle
+    // s'ouvre par un double-clic sur l'outil, ou Options ▸ Polygon Sides….
+    const POLYCHOIX = [3, 4, 5, 6, 8, 12];
+    const cotes = document.getElementById('cotes');
+    {
+      const cases = cotes.querySelector('.cases');
+      for (const n of POLYCHOIX) {
+        const b = document.createElement('button');
+        b.dataset.cotes = n; b.title = n + ' sides'; b.setAttribute('aria-label', n + ' sides');
+        const pts = [];
+        for (let k = 0; k < n; k++) {
+          const a = -Math.PI / 2 + 2 * Math.PI * k / n;
+          pts.push((23 + 16 * Math.cos(a)).toFixed(2) + ',' + (23 + 16 * Math.sin(a)).toFixed(2));
+        }
+        b.innerHTML = `<svg width="44" height="44" viewBox="1 1 44 44" aria-hidden="true"><polygon points="${pts.join(' ')}" fill="none" stroke="#000"/></svg>`;
+        b.addEventListener('click', () => { regle('polySides', n); choisisOutil('regular polygon'); });
+        cases.appendChild(b);
+      }
+      cotes.querySelector('.ferme').addEventListener('click', () => { cotes.hidden = true; });
+      const titre = cotes.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = cotes.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          cotes.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          cotes.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+    }
+    function montreCotes() { cotes.hidden = false; reglagesLus(); }
 
     // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
     // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
@@ -831,6 +1160,7 @@
         b.addEventListener('dblclick', () => {
           if (occupe) return;
           if (o.nom === 'text') ouvreStyleTexte();
+          else if (o.nom === 'regular polygon') montreCotes();
           else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
         });
         outils.appendChild(b);
@@ -1360,7 +1690,18 @@
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
                                { text: 'Transparent', coche: () => !!reglages.transparent }] },
+      { name: 'Options', items: [
+        { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
+        { text: 'Polygon Sides…', faire: montreCotes },
+      ] },
       { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
+      // HELP : « Show Balloons », l'article du menu des bulles de System 7 —
+      // voulu par l'utilisatrice le 17 octobre pour l'appli Mac ; il dit ce
+      // qu'il fera.
+      { name: 'Help', items: [
+        { text: 'Show Balloons', faire: basculeBulles,
+          libelle: () => bullesAllumees ? 'Hide Balloons' : 'Show Balloons' },
+      ] },
     ];
     const menusJson = m.cwrap('hc_web_menus', 'string', []);
     const barre = document.getElementById('barre');
@@ -1375,6 +1716,7 @@
         const it = document.createElement('div');
         it.className = 'article' + (a.enabled === 0 || a.gris ? ' gris' : '') + (a.checked ? ' coche' : '');
         if (a.coche) it.coche = a.coche;
+        if (a.libelle) it.libelle = a.libelle;
         const t = document.createElement('span'); t.textContent = a.text; it.appendChild(t);
         if (a.key) { const k = document.createElement('span'); k.textContent = '⌘' + a.key; it.appendChild(k); }
         it.addEventListener('mouseup', ev => {
@@ -1387,7 +1729,10 @@
       mn.appendChild(liste);
       const ouvre = () => {
         fermeMenus(); mn.classList.add('ouvert');
-        for (const it of liste.children) if (it.coche) it.classList.toggle('coche', it.coche());
+        for (const it of liste.children) {
+          if (it.coche) it.classList.toggle('coche', it.coche());
+          if (it.libelle) it.firstChild.textContent = it.libelle();
+        }
         const r = mn.getBoundingClientRect();
         liste.style.left = r.left + 'px'; liste.style.top = r.bottom + 'px';
       };
@@ -1546,8 +1891,22 @@
       const r = carte.getBoundingClientRect();
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
     }
-    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
-    document.addEventListener('mouseup', () => { etat.bouton = false; });
+    document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); etat.cx = ev.clientX; etat.cy = ev.clientY; });
+    // La souris sortie de la page ne survole plus rien.
+    document.documentElement.addEventListener('mouseleave', () => { etat.x = etat.y = -1; });
+    // L'APPUI ET LE RELÂCHEMENT, séparés (hote.c, hc_web_appui) : le bouton
+    // autoHilite reste allumé tant qu'on tient, mouseStillDown part pendant
+    // ce temps, et mouseUp au relâchement — après le mouseDown, si un script
+    // tourne encore.
+    let appuye = false;
+    document.addEventListener('mouseup', ev => {
+      etat.bouton = false;
+      if (!appuye) return;
+      appuye = false;
+      const [x, y] = ou(ev);
+      const relache = () => occupe ? setTimeout(relache, 20) : lance('hc_web_relache', ['number', 'number'], [x, y]);
+      relache();
+    });
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
@@ -1563,7 +1922,8 @@
       if (ev.target.closest('#menu-popup')) return;
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
-      lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
+      appuye = true;
+      lance('hc_web_appui', ['number', 'number'], [etat.x, etat.y]);
     });
 
     // PEINDRE À LA MAIN, à la souris ou au doigt (pointer events). Les
@@ -1706,7 +2066,12 @@
     setInterval(() => {
       if (occupe) return;
       occupe = true;
-      Promise.resolve(m.ccall('hc_web_idle', 'number', [], [], { async: true }))
+      // La souris pour le survol (hote.c, survol) : sur la carte, et la page
+      // au premier plan, comme la fenêtre clé sur Mac.
+      const dedansPage = document.hasFocus() && etat.x >= 0 && etat.y >= 0 &&
+                         etat.x < carte.clientWidth && etat.y < carte.clientHeight;
+      Promise.resolve(m.ccall('hc_web_idle', 'number', ['number', 'number', 'number', 'number'],
+                              [etat.x, etat.y, dedansPage ? 1 : 0, etat.bouton ? 1 : 0], { async: true }))
         .then(change => { occupe = false; if (change) dessine(); },
               () => { occupe = false; });
     }, 100);

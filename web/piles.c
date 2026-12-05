@@ -3,7 +3,10 @@
  *     piles Home.stack Dessins.stack dessin1.ht dessin2.ht …
  *
  * La Home : une carte, et un bouton à icône par pile du site — Pendu,
- * Tetris, Arka-prout, Dessins —, dont le script fait « go to stack ». Les
+ * Tetris, Arka-prout, Dessins, et MAC•CAM —, dont le script fait « go to
+ * stack ». La pile MAC•CAM n'est pas fabriquée ici : c'est celle de
+ * l'utilisatrice, posée par elle sur son serveur, qui n'entre jamais dans le
+ * dépôt (CLAUDE.md) ; la Home y mène, voulu par elle le 5 décembre. Les
  * icônes sont dessinées ici, en couleur, dans la table d'icônes de la pile
  * (hc_icons.c), comme l'éditeur d'icônes de HC les range.
  *
@@ -164,6 +167,27 @@ static void icones(Object *st)
         disque(16, 16, 4, 0xffffff);
         disque(16, 16, 2, 0xf0c020);
     }
+    /* MAC•CAM : la pluie, sa règle de Greenberg — des ronds qui
+     * s'élargissent sur l'eau noire, en cyan et en blanc comme la palette du
+     * moteur. */
+    nouvelle_icone(st, 3005, "MAC•CAM");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x000000);
+        static const struct { int x, y, r, c; } R[] = {
+            { 10, 11, 7, 0x40e0f0 }, { 10, 11, 3, 0xffffff },
+            { 23, 22, 6, 0xffffff }, { 23, 22, 2, 0x40e0f0 },
+            { 24, 6, 3, 0x40e0f0 },  { 6, 26, 3, 0xffffff },
+        };
+        for (unsigned k = 0; k < sizeof R / sizeof *R; k++)
+            for (int y = R[k].y - R[k].r - 1; y <= R[k].y + R[k].r + 1; y++)
+                for (int x = R[k].x - R[k].r - 1; x <= R[k].x + R[k].r + 1; x++) {
+                    int d2 = (x - R[k].x) * (x - R[k].x) + (y - R[k].y) * (y - R[k].y);
+                    if (x >= 0 && x < 32 && y >= 0 && y < 32
+                        && d2 >= R[k].r * R[k].r - R[k].r && d2 <= R[k].r * R[k].r + R[k].r)
+                        pixel(x, y, R[k].c);
+                }
+        pixel(17, 4, 0xffffff); pixel(4, 17, 0x40e0f0); pixel(29, 13, 0xffffff);
+    }
 }
 
 static Object *home(void)
@@ -180,12 +204,13 @@ static Object *home(void)
         { "Tetris",     "Tetris",    3002 },
         { "Arka-prout", "Arkaprout", 3003 },
         { "Drawings",   "Dessins",   3004 },
+        { "MAC•CAM",    "MACCAM",    3005 },
     };
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 5; i++) {
         char script[160];
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
-        Object *b = bouton(c, P[i].nom, "transparent", 56 + i * 104, 140, 88, 60, script);
+        Object *b = bouton(c, P[i].nom, "transparent", 16 + i * 96, 140, 88, 60, script);
         b->icon = P[i].icone;
     }
     champ(c, "Aide", 0, 250, 512, 60, 10, 0, 1,
