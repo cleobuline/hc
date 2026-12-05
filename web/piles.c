@@ -188,6 +188,19 @@ static void icones(Object *st)
                 }
         pixel(17, 4, 0xffffff); pixel(4, 17, 0x40e0f0); pixel(29, 13, 0xffffff);
     }
+    /* Surfaces : une nappe en fil de fer, ses lignes du bleu au rouge, comme
+     * les surfaces que la pile trace en couleur. */
+    nouvelle_icone(st, 3006, "Surfaces");
+    if (ic) {
+        static const int C[] = { 0x3050e0, 0x3090e0, 0x30b0a0, 0x40c060,
+                                 0xa0c030, 0xf0b020, 0xf07020, 0xe03030 };
+        for (int r = 0; r < 8; r++)
+            for (int x = 1; x < 30; x++) {
+                double t = (x - 15.5) / 9.0, u = (r - 3.5) / 3.0;
+                int y = (int)(4 + r * 3 + 5.0 * (t * t - u * u) * 0.5 + 0.5);
+                if (y >= 0 && y < 32) pixel(x, y, C[r]);
+            }
+    }
 }
 
 static Object *home(void)
@@ -205,12 +218,16 @@ static Object *home(void)
         { "Arka-prout", "Arkaprout", 3003 },
         { "Drawings",   "Dessins",   3004 },
         { "MAC•CAM",    "MACCAM",    3005 },
+        { "Surfaces",   "surfaces",  3006 },
     };
-    for (int i = 0; i < 5; i++) {
+    /* Six icônes sur 512 points : 84 de pas, centrées (4 de marge). La
+     * pile Surfaces est celle de l'utilisatrice, posée par elle sur le
+     * serveur (surfaces.stack) ; elle n'est jamais commise. */
+    for (int i = 0; i < 6; i++) {
         char script[160];
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
-        Object *b = bouton(c, P[i].nom, "transparent", 16 + i * 96, 140, 88, 60, script);
+        Object *b = bouton(c, P[i].nom, "transparent", 6 + i * 84, 140, 80, 60, script);
         b->icon = P[i].icone;
     }
     champ(c, "Aide", 0, 250, 512, 60, 10, 0, 1,
