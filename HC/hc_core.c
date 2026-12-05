@@ -1605,7 +1605,14 @@ static void attends(double secondes)
         /* HC-Web (web/hote.c) : dormir, c'est rendre la main au navigateur
          * — Asyncify. nanosleep y tournerait à vide, la page figée. */
         extern void emscripten_sleep(unsigned int ms);
-        emscripten_sleep((unsigned int)(pause * 1000.0 + 0.5));
+        /* SAUF au milieu de l'appel d'un module (web/modules.c) : le module
+         * est du WebAssembly du navigateur, appelé depuis JavaScript, et un
+         * « wait » dans un script qu'il fait tourner (SendCardMessage) ne
+         * peut pas rendre la main à travers lui. L'attente tourne alors sur
+         * place. L'hôte le dit par cette fonction, absente ailleurs. */
+        extern int hc_web_peut_dormir(void) __attribute__((weak));
+        if (!hc_web_peut_dormir || hc_web_peut_dormir())
+            emscripten_sleep((unsigned int)(pause * 1000.0 + 0.5));
 #else
         struct timespec dodo = { 0, (long)(pause * 1e9) };
         nanosleep(&dodo, NULL);
