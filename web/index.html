@@ -13,7 +13,7 @@
          font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
          display:flex; flex-direction:column; align-items:center; padding:24px 16px; }
   /* La barre de menus, à la manière du Mac classique. */
-  #barre { position:sticky; top:0; z-index:20; align-self:stretch; margin:-24px -16px 16px;
+  #barre { position:sticky; top:0; z-index:5000; align-self:stretch; margin:-24px -16px 16px;
            background:var(--paper); border-bottom:1px solid var(--ink); display:flex;
            font:13px/20px Geneva, Verdana, "DejaVu Sans", sans-serif; user-select:none;
            overflow-x:auto; }
@@ -98,7 +98,7 @@
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
   /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
-  .modale { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+  .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
   .modale[hidden] { display:none; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
@@ -134,7 +134,7 @@
   .xwin .contenu { position:relative; overflow:hidden; background:#000; }
   .xwin canvas { display:block; image-rendering:pixelated; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
-  #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+  #styletexte { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
   #styletexte[hidden] { display:none; }
   #styletexte .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(420px, 92vw); }
@@ -807,6 +807,15 @@
       if (p && p.type === genre) ouvreFiche(p.key);
     }
 
+    // LES FENÊTRES FLOTTANTES — la palette, Polygon Sides, celles des
+    // modules — passent devant au premier clic, comme sur un Mac : la
+    // fenêtre CAM, ouverte en « 0,0 » par MAC•CAM, naissait sous la palette
+    // et y restait (vu par l'utilisatrice le 5 décembre).
+    let dessus = 20;
+    const auPremierPlan = w => w.addEventListener('pointerdown', () => { w.style.zIndex = ++dessus; }, true);
+    auPremierPlan(palette);
+    auPremierPlan(document.getElementById('cotes'));
+
     // LES FENÊTRES DES MODULES, comme cocoa_xw_… dans HCview.m : une
     // fenêtre flottante, le rectangle de CONTENU en coordonnées de la page
     // (de l'écran, sur Mac), une toile où l'image indexée du module se
@@ -827,6 +836,8 @@
       w.style.left = Math.max(0, Math.min(innerWidth - 60, g)) + 'px';
       w.style.top = Math.max(24, Math.min(innerHeight - 40, h)) + 'px';
       w.hidden = !visible;
+      w.style.zIndex = ++dessus;          // une fenêtre neuve naît devant
+      auPremierPlan(w);
       document.body.appendChild(w);
       const f = { w, contenu, cv: w.querySelector('canvas') };
       fenetresX.set(id, f);
