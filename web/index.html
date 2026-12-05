@@ -581,12 +581,19 @@
       return t;
     }
     // Le motif : l'encre sur ses points, le fond opaque ailleurs (graphics.m).
+    // LE MOTIF, comme fill_shape et brush_stamp dans HC/graphics.m : un
+    // point du motif prend l'encre ; un trou prend la couleur de fond en
+    // mode Opaque, et laisse le dessous intact en mode Transparent
+    // (gTransparentBg). Mesuré dans HC-Web le 5 décembre : la page peignait
+    // toujours en Opaque, quel que soit le mode.
     function motif(ctx, g) {
       const m = document.createElement('canvas'); m.width = m.height = 8;
       const c = m.getContext('2d'), rangs = MOTIFS[g.pattern] || MOTIFS[1];
       for (let y = 0; y < 8; y++)
         for (let x = 0; x < 8; x++) {
-          c.fillStyle = (rangs[y] >> (7 - x)) & 1 ? rgba(g.fore) : rgba(g.back);
+          const encre = (rangs[y] >> (7 - x)) & 1;
+          if (!encre && g.transparent) continue;
+          c.fillStyle = encre ? rgba(g.fore) : rgba(g.back);
           c.fillRect(x, y, 1, 1);
         }
       return ctx.createPattern(m, 'repeat');
@@ -651,8 +658,11 @@
         const i = (y * W + x) * 4;
         if (!pareil(i)) continue;
         vu[y * W + x] = 1;
-        const c = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? g.fore : g.back;
-        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+        const encre = (rangs[y & 7] >> (7 - (x & 7))) & 1;
+        if (encre || !g.transparent) {     // Transparent : le trou reste intact
+          const c = encre ? g.fore : g.back;
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+        }
         pile.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
       }
       t.ctx.putImageData(img, 0, 0);
