@@ -633,13 +633,26 @@
         actx.drawImage(flotte.cv, flotte.x, flotte.y);
         selection = [flotte.x, flotte.y, flotte.x + flotte.cv.width, flotte.y + flotte.cv.height];
       }
+      const chemin = flotte && flotte.poly
+        ? flotte.poly.map(([x, y]) => [flotte.x + x * flotte.cv.width / flotte.w0, flotte.y + y * flotte.cv.height / flotte.h0])
+        : !flotte && lasso ? lasso.pts : null;
+      if (chemin) {
+        actx.save(); actx.lineWidth = 1; actx.setLineDash([4, 4]);
+        actx.beginPath(); chemin.forEach(([x, y], i) => actx[i ? 'lineTo' : 'moveTo'](x + .5, y + .5)); actx.closePath();
+        actx.strokeStyle = '#fff'; actx.lineDashOffset = 0; actx.stroke();
+        actx.strokeStyle = '#000'; actx.lineDashOffset = fourmiPas; actx.stroke();
+        actx.restore();
+        if (!flotte) return;
+      }
       if (!selection) return;
       const [x1, y1, x2, y2] = selection;
       const x = Math.min(x1, x2) + .5, y = Math.min(y1, y2) + .5;
       const w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
       actx.save(); actx.lineWidth = 1; actx.setLineDash([4, 4]);
-      actx.strokeStyle = '#fff'; actx.lineDashOffset = 0; actx.strokeRect(x, y, w, h);
-      actx.strokeStyle = '#000'; actx.lineDashOffset = fourmiPas; actx.strokeRect(x, y, w, h);
+      if (!(flotte && flotte.poly)) {
+        actx.strokeStyle = '#fff'; actx.lineDashOffset = 0; actx.strokeRect(x, y, w, h);
+        actx.strokeStyle = '#000'; actx.lineDashOffset = fourmiPas; actx.strokeRect(x, y, w, h);
+      }
       actx.restore();
       // Les quatre poignées de ce qui flotte, blanches cerclées de noir
       // (gFloatPoignee dans HCview.m).
@@ -650,7 +663,7 @@
       }
     }
     // Les fourmis marchent, comme sur le Mac.
-    setInterval(() => { if (selection) { fourmiPas = (fourmiPas + 1) % 8; fourmis(); } }, 120);
+    setInterval(() => { if (selection || lasso || flotte) { fourmiPas = (fourmiPas + 1) % 8; fourmis(); } }, 120);
     function apercuDessine(g) {
       actx.clearRect(0, 0, apercu.width, apercu.height);
       if (g.tool === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); selection = null; return; }
@@ -684,6 +697,65 @@
     // une autre carte, un enregistrement. Retour arrière le jette.
     // presseImage : la dernière image copiée, gardée ici (gPresseImage).
     let flotte = null, presseImage = null, presseEcrite = false, etranger = false;
+    // LE LASSO (TOOL_LASSO dans HCview.m) : un tracé à main levée, fermé.
+    // Rien n'est resserré sur le dessin : comme dans l'appli Mac, le lasso
+    // prend ce qu'on a entouré. lasso = { pts, layer } une fois tracé.
+    let lasso = null;
+    // Le dedans d'un tracé, comme copy_freeform et erase_freeform
+    // (HC/graphics.m) : un point (x, y) entier est dedans selon la règle du
+    // croisement des bords. Par lignes, les croisements triés, plutôt que
+    // tous les bords pour chaque point. Rend la boîte et son masque.
+    function masqueLasso(pts, W, H) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0));
+      x1 = Math.min(W - 1, Math.ceil(x1)); y1 = Math.min(H - 1, Math.ceil(y1));
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      if (w < 1 || h < 1) return null;
+      const m = new Uint8Array(w * h), n = pts.length;
+      for (let y = y0; y <= y1; y++) {
+        const xs = [];
+        for (let i = 0, j = n - 1; i < n; j = i++) {
+          const [xi, yi] = pts[i], [xj, yj] = pts[j];
+          if ((yi > y) !== (yj > y)) xs.push((xj - xi) * (y - yi) / (yj - yi) + xi);
+        }
+        xs.sort((a, b) => a - b);
+        // Dedans : un nombre impair de croisements au-delà de x (x < xc),
+        // soit xs[k] <= x < xs[k + 1] pour k pair.
+        for (let k = 0; k + 1 < xs.length; k += 2) {
+          const c = xs[k + 1];
+          const a = Math.max(x0, Math.ceil(xs[k]));
+          const b = Math.min(x1, Number.isInteger(c) ? c - 1 : Math.floor(c));
+          for (let x = a; x <= b; x++) m[(y - y0) * w + (x - x0)] = 1;
+        }
+      }
+      return { x0, y0, w, h, m };
+    }
+    const dansLasso = (x, y) => {
+      if (!lasso) return false;
+      const t = toiles.get(lasso.layer);
+      const q = t && masqueLasso(lasso.pts, t.cv.width, t.cv.height);
+      return !!q && x >= q.x0 && y >= q.y0 && x < q.x0 + q.w && y < q.y0 + q.h && !!q.m[(y - q.y0) * q.w + (x - q.x0)];
+    };
+    // Ce que le lasso entoure : une copie (le dehors transparent), et au
+    // besoin l'effacement du dedans. Rend la copie, ou null.
+    function prendLasso(efface) {
+      const t = lasso && toiles.get(lasso.layer);
+      const q = t && masqueLasso(lasso.pts, t.cv.width, t.cv.height);
+      if (!q) return null;
+      const img = t.ctx.getImageData(q.x0, q.y0, q.w, q.h), d = img.data;
+      const cv = document.createElement('canvas');
+      cv.width = q.w; cv.height = q.h;
+      const out = new ImageData(q.w, q.h);
+      for (let i = 0; i < q.w * q.h; i++) if (q.m[i]) {
+        out.data.set(d.subarray(i * 4, i * 4 + 4), i * 4);
+        if (efface) d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = d[i * 4 + 3] = 0;
+      }
+      cv.getContext('2d').putImageData(out, 0, 0);
+      if (efface) t.ctx.putImageData(img, q.x0, q.y0);
+      return { cv, x: q.x0, y: q.y0, poly: lasso.pts.map(([x, y]) => [x - q.x0, y - q.y0]) };
+    }
+    function effaceLasso() { prendLasso(true); lasso = null; fourmis(); }
     function rectPeint(x1, y1, x2, y2, W, H) {
       const x = Math.max(0, Math.min(x1, x2)), y = Math.max(0, Math.min(y1, y2));
       const w = Math.min(W, Math.max(x1, x2)) - x, h = Math.min(H, Math.max(y1, y2)) - y;
@@ -746,12 +818,12 @@
     // DITHER SELECTION, comme dither_region dans HC/graphics.m : la
     // luminance, diffusée par Floyd-Steinberg, en noir ou blanc purs ; un
     // point transparent reste intact.
-    function tramage(ctx, x0, y0, w, h) {
+    function tramage(ctx, x0, y0, w, h, masque) {
       if (w < 1 || h < 1) return;
       const img = ctx.getImageData(x0, y0, w, h), d = img.data;
       const lum = new Float64Array(w * h), use = new Uint8Array(w * h);
       for (let i = 0; i < w * h; i++) {
-        if (d[i * 4 + 3] === 0) continue;
+        if (d[i * 4 + 3] === 0 || (masque && !masque[i])) continue;
         use[i] = 1;
         lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
       }
@@ -787,8 +859,20 @@
           .then(() => { presseEcrite = true; }, () => {});
       } catch (e) {}
     }
-    m.hcFlotte = () => flotte ? 1 : 0;
+    // « Quelque chose est choisi » sans la sélection rectangulaire de
+    // l'hôte : ce qui flotte, ou le lasso.
+    m.hcFlotte = () => flotte || lasso ? 1 : 0;
     m.hcImage = (op, cle, x1, y1, x2, y2) => {
+      if ((op === 'copy' || op === 'cut') && !flotte && lasso) {
+        const pris = prendLasso(op === 'cut');
+        if (!pris) return 0;
+        presseImage = pris.cv;
+        if (op === 'cut') lasso = null;
+        fourmis();
+        etranger = false;
+        versSysteme(presseImage);
+        return 1;
+      }
       if (op === 'copy' || op === 'cut') {
         if (flotte) {
           presseImage = morceau(flotte.cv, 0, 0, flotte.cv.width, flotte.cv.height);
@@ -804,12 +888,24 @@
         versSysteme(presseImage);
         return 1;
       }
-      if (op === 'drop') { const v = flotte ? 1 : 0; jetteFlotte(); return v; }
+      if (op === 'drop') {
+        // Clear : ce qui flotte se jette ; le dedans du lasso s'efface.
+        if (!flotte && lasso) { effaceLasso(); return 1; }
+        const v = flotte ? 1 : 0; jetteFlotte(); return v;
+      }
       if (op === 'dither') {
         if (flotte) {
           tramage(flotte.cv.getContext('2d'), 0, 0, flotte.cv.width, flotte.cv.height);
           flotte.orig = null;      // changée sur place : l'originale n'est plus elle
           fourmis();
+          return 1;
+        }
+        if (lasso) {
+          // Le dedans seul, comme dither_region avec le polygone du lasso.
+          const tl = toiles.get(lasso.layer);
+          const q = tl && masqueLasso(lasso.pts, tl.cv.width, tl.cv.height);
+          if (!q) return 0;
+          tramage(tl.ctx, q.x0, q.y0, q.w, q.h, q.m);
           return 1;
         }
         const t = toiles.get(cle);
@@ -823,12 +919,14 @@
 
     m.hcPeint = g => {
       if (flotte && g.op !== 'preview' && g.op !== 'toile') poseFlotte();
-      if (g.op === 'choose') { sommets = []; plume = null; selection = null; fourmis(); return; }
+      if (g.op === 'choose') { sommets = []; plume = null; selection = null; lasso = null; fourmis(); return; }
       if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
       const t = toile(g), ctx = t.ctx;
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
       if (g.op === 'preview') { apercuDessine(g); return; }
+      // Un lasso commence : la toile de sa couche existe désormais.
+      if (g.op === 'lasso') { if (trace && trace.lasso) trace.layer = g.layer; return; }
       if (g.op === 'lift') {
         const r = rectPeint(g.x1, g.y1, g.x2, g.y2, t.cv.width, t.cv.height);
         if (!r) return;
@@ -1010,7 +1108,7 @@
     // ---- LA BARRE DE MENUS (voir hote.c) ----
     // ---- LA PALETTE ET LE DESSIN À LA MAIN ----
     // Les dix-huit outils d'HyperCard, dans l'ordre de son menu Tools
-    // détaché. Le lasso est grisé : HC-Web ne l'a pas encore. Les dessins sont faits ici, en traits.
+    // détaché. Les dessins sont faits ici, en traits.
     const ic = d => '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
                     'stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
     const OUTILS = [
@@ -1018,7 +1116,7 @@
       { nom: 'button', titre: 'Button', svg: ic('<rect x="2.5" y="6" width="15" height="8" rx="4"/>') },
       { nom: 'field', titre: 'Field', svg: ic('<rect x="3" y="3.5" width="14" height="13"/><path d="M5.5 7.5h9M5.5 10.5h9M5.5 13.5h6"/>') },
       { nom: 'select', titre: 'Select', svg: ic('<rect x="3" y="4" width="14" height="12" stroke-dasharray="2 2"/>') },
-      { nom: 'lasso', titre: 'Lasso', gris: true, svg: ic('<ellipse cx="10" cy="8" rx="7" ry="5" stroke-dasharray="2 2"/><path d="M6 12q-2 4 2 6"/>') },
+      { nom: 'lasso', titre: 'Lasso', svg: ic('<ellipse cx="10" cy="8" rx="7" ry="5" stroke-dasharray="2 2"/><path d="M6 12q-2 4 2 6"/>') },
       { nom: 'pencil', titre: 'Pencil', svg: ic('<path d="M4 16l1.5-4L14 3.5l2.5 2.5L8 14.5z"/><path d="M12.5 5l2.5 2.5"/>') },
       { nom: 'brush', titre: 'Brush', svg: ic('<path d="M15 3l2 2-6.5 7-2-2z"/><path d="M8.5 10C5 10 6 15 3 17c4 0 7-1 7.5-5" fill="currentColor"/>') },
       { nom: 'eraser', titre: 'Eraser', svg: ic('<path d="M3 13l7.5-7.5 5.5 5.5L8.5 18.5z"/><path d="M6 10l5.5 5.5"/>') },
@@ -1692,7 +1790,8 @@
     function peutCopier() {
       if (edition) { const sel = getSelection(); return !!sel && !sel.isCollapsed; }
       if (OUTILS_OBJET[reglages.tool]) return !!(derniereCarte && derniereCarte.edit);
-      return reglages.tool === 'select' && (!!reglages.selection || !!flotte);
+      return (reglages.tool === 'select' && (!!reglages.selection || !!flotte)) ||
+             (reglages.tool === 'lasso' && (!!lasso || !!flotte));
     }
     function presse() {
       try { return m.ccall('hc_web_presse', 'number', [], []) !== 0; } catch (e) { return false; }
@@ -2117,7 +2216,7 @@
     };
 
     function dessineDepuis(c) {
-      if (flotte && derniereCarte && c.cardKey !== derniereCarte.cardKey) poseFlotte();
+      if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); }
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
@@ -2312,7 +2411,7 @@
       carte.setPointerCapture(ev.pointerId);
       if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
       const [x, y] = ou(ev);
-      if (outil === 'select' && poigneeTouchee(x, y)) {
+      if ((outil === 'select' || outil === 'lasso') && poigneeTouchee(x, y)) {
         trace = { poignee: poigneeCommence(poigneeTouchee(x, y)) };
         return;
       }
@@ -2329,6 +2428,25 @@
         }
         if (dansFlotte(x, y)) { trace = { flotte: [x - flotte.x, y - flotte.y] }; return; }
         poseFlotte();
+      }
+      if (outil === 'lasso') {
+        // Dans ce qui flotte : on le déplace. Dans le lasso : on soulève ce
+        // qu'il entoure (Option : une copie), comme l'appli Mac. Ailleurs, un
+        // nouveau tracé commence.
+        if (!flotte && dansLasso(x, y)) {
+          const pris = prendLasso(!ev.altKey);
+          if (pris) {
+            flotte = { cv: pris.cv, x: pris.x, y: pris.y, layer: lasso.layer, poly: pris.poly,
+                       w0: pris.cv.width, h0: pris.cv.height };
+          }
+          lasso = null;
+        }
+        if (dansFlotte(x, y)) { trace = { flotte: [x - flotte.x, y - flotte.y] }; fourmis(); return; }
+        poseFlotte();
+        lasso = null;
+        trace = { lasso: [[x, y]] };
+        geste('lasso', x, y, x, y, ev);
+        return;
       }
       trace = { x0: x, y0: y, x, y };
       if (MAIN_LEVEE.includes(outil)) {
@@ -2353,13 +2471,21 @@
       if (OUTILS_OBJET[outil]) { objetMove(ev); return; }
       const [x, y] = ou(ev);
       if (trace && trace.poignee) { if (flotte) poigneeTire(trace.poignee, x, y, ev.shiftKey); return; }
+      if (trace && trace.lasso) {
+        const d = trace.lasso[trace.lasso.length - 1];
+        if (d[0] !== x || d[1] !== y) trace.lasso.push([x, y]);
+        actx.clearRect(0, 0, apercu.width, apercu.height);
+        actx.beginPath(); trace.lasso.forEach(([a, b], i) => actx[i ? 'lineTo' : 'moveTo'](a + .5, b + .5));
+        actx.strokeStyle = '#000'; actx.lineWidth = 1; actx.setLineDash([4, 4]); actx.stroke(); actx.setLineDash([]);
+        return;
+      }
       if (trace && trace.flotte) {
         if (flotte) { flotte.x = x - trace.flotte[0]; flotte.y = y - trace.flotte[1]; fourmis(); }
         return;
       }
       if (!trace) {
         // Le curseur dit qu'une poignée s'étire.
-        const k = outil === 'select' ? poigneeTouchee(x, y) : 0;
+        const k = outil === 'select' || outil === 'lasso' ? poigneeTouchee(x, y) : 0;
         carte.style.cursor = k ? (k % 2 ? 'nwse-resize' : 'nesw-resize') : '';
       }
       if (!trace) {
@@ -2376,6 +2502,12 @@
       if (!trace) return;
       const t = trace; trace = null;
       if (t.flotte || t.poignee) return;
+      if (t.lasso) {
+        // Trois points au moins, et une couche connue : le lasso est posé.
+        lasso = t.lasso.length >= 3 && t.layer ? { pts: t.lasso, layer: t.layer } : null;
+        fourmis();
+        return;
+      }
       if (t.jet) clearInterval(t.jet);
       if (MAIN_LEVEE.includes(reglages.tool)) return;
       const [x, y] = ou(ev);
@@ -2448,6 +2580,9 @@
       }
       if (!occupe && flotte && (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault(); jetteFlotte(); return;
+      }
+      if (!occupe && lasso && reglages.tool === 'lasso' && (ev.key === 'Backspace' || ev.key === 'Delete')) {
+        ev.preventDefault(); effaceLasso(); return;
       }
       if (!occupe && reglages.selection && (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault();
