@@ -480,6 +480,12 @@ static int sel_active, sel_x1, sel_y1, sel_x2, sel_y2;
 
 /* L'objet choisi aux outils Bouton ou Champ (voir plus bas, l'édition). */
 static Object *objet_choisi;
+/* Le champ en saisie (voir plus bas, la saisie dans un champ), et la
+ * sélection à poser à l'ouverture, en caractères ; -1 : là où l'on a
+ * cliqué. */
+static Object *champ_edite;
+static int edit_sel_debut = -1, edit_sel_long;
+static void selection_change(Object *f, int debut, int len);
 
 static void choisis(const char *nom)
 {
@@ -1086,6 +1092,11 @@ int hc_web_objet_supprime(int cle)
 {
     Object *o = objet_de(cle);
     if (!o || (o->type != OBJ_BUTTON && o->type != OBJ_FIELD)) return 0;
+    /* UN POLYGONE NE DISPARAÎT JAMAIS PAR DELETE, voulu par l'utilisatrice
+     * (« faudra pas faire disparaître tout le bouton avec la touche
+     * Delete ! », HCview.m) : sur Mac, Delete y ôte un sommet. HC-Web n'édite
+     * pas encore les sommets : Delete n'y fait rien. */
+    if (hc_est_polygone(o)) return 0;
     if (o == objet_choisi) objet_choisi = NULL;
     return hc_delete_part(o);
 }
@@ -1281,6 +1292,7 @@ int hc_web_ouvre(const char *fichier)
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
         h.field_changed = champ_change;
+        h.selection_changed = selection_change;
         h.menus_changed = menus_change;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
@@ -1520,6 +1532,13 @@ const char *hc_web_carte(void)
     ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
     ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
     ajoutef(&carte_json, ",\"stackKey\":%d", (int)(intptr_t)st);
+    if (champ_edite && hc_object_is_live(champ_edite)) {
+        ajoutef(&carte_json, ",\"editing\":%d", (int)(intptr_t)champ_edite);
+        if (edit_sel_debut >= 0) {
+            ajoutef(&carte_json, ",\"editSel\":[%d", edit_sel_debut);
+            ajoutef(&carte_json, ",%d]", edit_sel_long);
+        }
+    }
     if (est_objet(objet_choisi) && (!strcmp(val("tool"), "button") || !strcmp(val("tool"), "field")))
         ajoutef(&carte_json, ",\"edit\":%d", (int)(intptr_t)objet_choisi);
     ajoutef(&carte_json, ",\"menus\":%d", version_menus);
@@ -1540,6 +1559,27 @@ const char *hc_web_carte(void)
 static int dedans(Object *o, int x, int y)
 {
     return o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h;
+}
+
+/* ---- LA SAISIE DANS UN CHAMP ----
+ *
+ * Comme beginFieldEdit: et endFieldEdit dans HCview.m. Un clic à l'outil
+ * browse sur un champ déverrouillé n'envoie pas mouseDown : il ouvre
+ * l'édition, et le champ reçoit openField. Pendant la frappe, c'est la page
+ * qui tient le texte et ses styles — comme la NSTextView sur Mac — ; à la
+ * fermeture, elle les rend, l'hôte les pose dans le noyau (texte, puis
+ * plages), et le champ reçoit closeField si le texte a changé depuis
+ * l'ouverture, exitField sinon. */
+static char *texte_ouverture;
+
+static void ouvre_edition(Object *f)
+{
+    champ_edite = f;
+    free(texte_ouverture);
+    texte_ouverture = strdup(hc_field_text(f));
+    a_montrer = 1;
+    /* openField en dernier, l'éditeur en place (HCview.m). */
+    hc_send(f, "openField");
 }
 
 static void clic_web(int x, int y, int depuis_script)
@@ -1564,6 +1604,12 @@ static void clic_web(int x, int y, int depuis_script)
      * avant qu'on ait choisi. */
     if (!depuis_script && cible->type == OBJ_BUTTON && cible->style
         && !strcmp(cible->style, "popup")) return;
+    if (!depuis_script && cible->type == OBJ_FIELD && !cible->locktext
+        && !strcmp(val("tool"), "browse")) {
+        edit_sel_debut = -1;
+        ouvre_edition(cible);
+        return;
+    }
     hc_send(cible, "mouseDown");
     /* mouseDown a pu supprimer la part (« delete me ») : on ne lui envoie
      * mouseUp que si elle vit encore. */
@@ -1572,6 +1618,119 @@ static void clic_web(int x, int y, int depuis_script)
 
 EMSCRIPTEN_KEEPALIVE
 void hc_web_clic(int x, int y) { clic_web(x, y, 0); }
+
+/* Ce que la page rend : le texte, et ses plages, une par ligne —
+ * « début longueur style corps couleur police », en OCTETS (la page les
+ * compte par TextEncoder), corps 0 et couleur -1 pour « comme le champ »,
+ * police vide de même. Les plages se posent comme endFieldEdit le fait. */
+/* La sélection de la page, posée dans le noyau sans rouvrir l'édition :
+ * hc_set_selection prévient l'hôte, qui ne doit pas y répondre (hc_core.h,
+ * et gApplyingSelection sur Mac). */
+static int pose_selection_en_cours;
+static void pose_selection(Object *f, int debut, int len)
+{
+    if (debut < 0) return;
+    pose_selection_en_cours = 1;
+    hc_set_selection(f, debut, len < 0 ? 0 : len);
+    pose_selection_en_cours = 0;
+}
+
+static void pose_texte(Object *f, const char *texte, const char *plages)
+{
+    hc_set_field_text(f, texte ? texte : "");
+    hc_runs_clear(f);
+    const char *p = plages ? plages : "";
+    while (*p) {
+        char *fin;
+        long a = strtol(p, &fin, 10); p = fin;
+        long l = strtol(p, &fin, 10); p = fin;
+        long st = strtol(p, &fin, 10); p = fin;
+        long sz = strtol(p, &fin, 10); p = fin;
+        long co = strtol(p, &fin, 10); p = fin;
+        if (*p == ' ') p++;
+        const char *nl = strchr(p, '\n');
+        size_t n = nl ? (size_t)(nl - p) : strlen(p);
+        char police[128];
+        if (n >= sizeof police) n = sizeof police - 1;
+        memcpy(police, p, n);
+        police[n] = 0;
+        if (l > 0)
+            hc_run_add_color(f, (int)a, (int)l, (int)st, (int)sz, police[0] ? police : NULL,
+                             co < 0 ? HC_COLOR_INHERIT : (int)co);
+        if (!nl) break;
+        p = nl + 1;
+    }
+}
+
+/* Fermer l'édition : texte et plages au noyau, puis closeField ou
+ * exitField, une fois l'état rendu (un gestionnaire qui changerait de carte
+ * ne trouve plus rien à fermer). */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_champ_ferme(int cle, const char *texte, const char *plages, int sel, int sel_long)
+{
+    Object *f = objet_de(cle);
+    if (!f || f != champ_edite) { champ_edite = NULL; return 0; }
+    pose_texte(f, texte, plages);
+    /* Comme textViewDidChangeSelection : le noyau garde la sélection de
+     * l'éditeur, en octets — sinon l'ancienne restait affichée en noir sur
+     * des lettres qu'on venait de taper. */
+    pose_selection(f, sel, sel_long);
+    edit_sel_debut = -1;
+    int change = !texte_ouverture || strcmp(texte_ouverture, hc_field_text(f)) != 0;
+    champ_edite = NULL;
+    free(texte_ouverture);
+    texte_ouverture = NULL;
+    a_montrer = 1;
+    hc_send(f, change ? "closeField" : "exitField");
+    return 1;
+}
+
+/* Retour dans le champ : returnInField, le texte du moment déjà posé pour
+ * que le gestionnaire le lise. Rend 1 si un gestionnaire l'a pris — la page
+ * n'insère alors pas de saut de ligne —, 2 s'il a aussi changé le texte ou
+ * fermé l'édition : la page reprend alors ce que dit le noyau. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_champ_retour(int cle, const char *texte, const char *plages, int sel, int sel_long)
+{
+    Object *f = objet_de(cle);
+    if (!f || f != champ_edite) return 0;
+    pose_texte(f, texte, plages);
+    pose_selection(f, sel, sel_long);
+    char *avant = strdup(hc_field_text(f));
+    int pris = hc_send(f, "returnInField") ? 1 : 0;
+    if (pris && (champ_edite != f || !hc_object_is_live(f) || !avant
+                 || strcmp(avant, hc_field_text(f)))) pris = 2;
+    free(avant);
+    return pris;
+}
+
+/* Tab dans un champ : tabKey à la carte, comme HCview.m ; sans preneur, la
+ * page insère la tabulation. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_champ_tab(void)
+{
+    Object *c = hc_current_card();
+    return c && hc_send_arg(c, "tabKey", NULL) ? 1 : 0;
+}
+
+/* « select » d'un script dans un champ déverrouillé ouvre l'édition, la
+ * sélection posée (cocoa_selection_changed, HCview.m). Les bornes du noyau
+ * sont en octets. */
+static void selection_change(Object *f, int debut, int len)
+{
+    if (pose_selection_en_cours) return;
+    if (!f || f->type != OBJ_FIELD || f->locktext || strcmp(val("tool"), "browse")) return;
+    const char *tx = hc_field_text(f);
+    int n = (int)strlen(tx);
+    if (debut < 0) debut = 0;
+    if (debut > n) debut = n;
+    if (len < 0) len = 0;
+    if (debut + len > n) len = n - debut;
+    edit_sel_debut = hct_utf8_compte_prefixe(tx, debut);
+    edit_sel_long = hct_utf8_compte_prefixe(tx, debut + len) - edit_sel_debut;
+    if (champ_edite != f) ouvre_edition(f);
+    a_montrer = 1;
+}
 
 /* ---- le journal, lu par la page ---- */
 static Tampon lu;

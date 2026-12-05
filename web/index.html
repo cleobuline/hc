@@ -92,6 +92,9 @@
      choisi porte quatre poignées. */
   #carte.edite-button .part.bouton, #carte.edite-button .part.popup,
   #carte.edite-field .part.champ { outline:1px dashed #999; outline-offset:-1px; }
+  /* Le champ en saisie : pas de contour de focus du navigateur ; le
+     curseur suffit, comme dans HyperCard. */
+  #carte .part.edition { outline:none; cursor:text; z-index:5; }
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
   /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
@@ -318,6 +321,8 @@
       const sp = document.createElement('span');
       sp.textContent = t;
       if (r) {
+        // La plage, gardée sur le morceau : la saisie la relit (recolte).
+        sp.dataset.run = JSON.stringify([r[2], r[3], r[4], r[5]]);
         // Le style de la plage REMPLACE celui du champ (plain efface le gras).
         sp.style.fontWeight = 'normal'; sp.style.fontStyle = 'normal'; sp.style.textDecoration = 'none';
         if (r[3]) sp.style.fontSize = r[3] + 'px';
@@ -384,7 +389,12 @@
       if (occupe) return;
       rendDefilements();
       occupe = true;
-      try { return await m.ccall(nom, 'number', types, args, { async: true }); }
+      try {
+        // Tout geste hors du champ en saisie le referme d'abord, comme
+        // prepareForCardChange et mouseDown: sur Mac.
+        if (edition) await fermeEditionInterne();
+        return await m.ccall(nom, 'number', types, args, { async: true });
+      }
       catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
       finally { occupe = false; dessine(); }
     }
@@ -733,6 +743,7 @@
     // double-clic sur l'outil texte — deux clics d'abord — figeait le texte
     // qu'on était en train de taper. « force » sert à lâcher la sélection.
     function choisisOutil(nom, force) {
+      if (edition) { fermeEdition().then(() => choisisOutil(nom, force)); return; }
       if (occupe || (!force && reglages.tool === nom)) return;
       m.ccall('hc_web_outil', null, ['string'], [nom]);
       reglagesLus();
@@ -1109,6 +1120,7 @@
     // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
     // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.
     async function enregistreCopie() {
+      if (edition) await fermeEdition();
       if (occupe) return;
       occupe = true;
       let chemin = '';
@@ -1121,6 +1133,162 @@
       a.download = ((derniereCarte && derniereCarte.stack) || 'Untitled') + '.stack';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+
+    // ---- LA SAISIE DANS UN CHAMP (voir hote.c) ----
+    // Comme la NSTextView de l'appli Mac : une zone éditable posée sur le
+    // champ, avec son texte et ses styles ; elle tient tout pendant la
+    // frappe, et rend texte et plages au noyau à la fermeture. Le champ
+    // dessous est caché, pour ne pas voir le texte deux fois.
+    let edition = null, clicEdition = null;
+    const encodeur = new TextEncoder();
+    // Les attributs d'un caractère : [style, corps, police, couleur] de sa
+    // plage, ou null s'il prend ceux du champ.
+    function recolte() {
+      const morceaux = [];
+      const marche = (n, attrs, premier) => {
+        for (const e of n.childNodes) {
+          if (e.nodeType === 3) { if (e.data) morceaux.push([e.data, attrs]); continue; }
+          if (e.nodeType !== 1) continue;
+          if (e.tagName === 'BR') { morceaux.push(['\n', attrs]); continue; }
+          // Un bloc (DIV, P) que le navigateur aurait créé commence une ligne.
+          if (/^(DIV|P)$/.test(e.tagName) && morceaux.length) morceaux.push(['\n', attrs]);
+          marche(e, e.dataset && e.dataset.run ? JSON.parse(e.dataset.run) : attrs);
+        }
+      };
+      marche(edition.el, null);
+      let texte = '', plages = [], octet = 0;
+      const p = edition.p;
+      for (const [t, a] of morceaux) {
+        const n = encodeur.encode(t).length;
+        if (a) {
+          const corps = a[1] && a[1] !== p.textSize ? a[1] : 0;
+          const police = a[2] && a[2] !== p.textFont ? a[2] : '';
+          const couleur = a[3] >= 0 ? a[3] : -1;
+          if (!(a[0] === p.textStyle && !corps && !police && couleur < 0)) {
+            const der = plages[plages.length - 1];
+            if (der && der[0] + der[1] === octet && der[2] === a[0] && der[3] === corps &&
+                der[4] === couleur && der[5] === police) der[1] += n;
+            else plages.push([octet, n, a[0], corps, couleur, police]);
+          }
+        }
+        texte += t; octet += n;
+      }
+      return [texte, plages.map(x => x.join(' ')).join('\n'), ...selectionOctets(edition.el)];
+    }
+    // La sélection de la zone de saisie, en octets depuis le début, comme le
+    // noyau la range ; [-1, 0] si elle n'y est pas.
+    function selectionOctets(el) {
+      const s = getSelection();
+      if (!s.rangeCount || !el.contains(s.getRangeAt(0).startContainer)) return [-1, 0];
+      const r = s.getRangeAt(0), avant = document.createRange();
+      avant.selectNodeContents(el);
+      avant.setEnd(r.startContainer, r.startOffset);
+      return [encodeur.encode(avant.toString()).length, encodeur.encode(r.toString()).length];
+    }
+    // Le point d'insertion (ou la sélection) au caractère `i`, en points de
+    // code comme le noyau.
+    function positionA(el, i) {
+      const marcheur = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n, reste = i;
+      while ((n = marcheur.nextNode())) {
+        const car = Array.from(n.data);
+        if (reste <= car.length) return [n, car.slice(0, reste).join('').length];
+        reste -= car.length;
+      }
+      return [el, el.childNodes.length];
+    }
+    function poseSelection(el, debut, long) {
+      const s = getSelection(), r = document.createRange();
+      r.setStart(...positionA(el, debut));
+      r.setEnd(...positionA(el, debut + long));
+      s.removeAllRanges(); s.addRange(r);
+    }
+    function poseCurseurAuPoint(el, x, y) {
+      let r = null;
+      if (document.caretRangeFromPoint) r = document.caretRangeFromPoint(x, y);
+      else if (document.caretPositionFromPoint) {
+        const c = document.caretPositionFromPoint(x, y);
+        if (c) { r = document.createRange(); r.setStart(c.offsetNode, c.offset); }
+      }
+      if (!r || !el.contains(r.startContainer)) {
+        r = document.createRange(); r.selectNodeContents(el); r.collapse(false);
+      }
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    }
+    function ouvreEdition(c, p) {
+      const el = document.createElement('div');
+      habille(el, p);
+      el.classList.add('edition');
+      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+      el.style.width = p.w + 'px'; el.style.height = p.h + 'px';
+      el.replaceChildren(...texteStyle(Array.from(p.text || ''), p.runs || [], null));
+      el.contentEditable = 'plaintext-only';
+      if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+      el.spellcheck = false;
+      el.addEventListener('keydown', toucheEdition);
+      el.addEventListener('keyup', ev => ev.stopPropagation());
+      el.addEventListener('paste', ev => {
+        // Du texte seulement, comme un champ d'HyperCard.
+        ev.preventDefault();
+        document.execCommand('insertText', false, ev.clipboardData.getData('text/plain'));
+      });
+      edition = { cle: p.key, el, p };
+      carte.appendChild(el);
+      el.focus();
+      if (c.editSel) poseSelection(el, c.editSel[0], c.editSel[1]);
+      else if (clicEdition) poseCurseurAuPoint(el, clicEdition[0], clicEdition[1]);
+      clicEdition = null;
+    }
+    // Fermer : texte et plages au noyau, puis closeField ou exitField. À
+    // appeler quand rien d'autre ne tourne (lance s'en charge pour les
+    // autres appels).
+    async function fermeEditionInterne() {
+      if (!edition) return;
+      const [t, r, sd, sl] = recolte(), cle = edition.cle;
+      edition.el.remove();
+      edition = null;
+      await m.ccall('hc_web_champ_ferme', 'number', ['number', 'string', 'string', 'number', 'number'],
+                    [cle, t, r, sd, sl], { async: true });
+    }
+    async function fermeEdition() {
+      if (!edition || occupe) return;
+      occupe = true;
+      try { await fermeEditionInterne(); }
+      finally { occupe = false; dessine(); }
+    }
+    async function toucheEdition(ev) {
+      ev.stopPropagation();                  // ni keyDown à la carte, ni keysDown
+      if (ev.key !== 'Enter' && ev.key !== 'Tab') return;
+      if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+      ev.preventDefault();
+      if (occupe || !edition) return;
+      const el = edition.el;
+      // Ce qu'on insérera si personne ne prend la touche — gardé AVANT
+      // l'appel, qui peut faire bouger le focus.
+      const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
+      let pris;
+      occupe = true;
+      try {
+        if (ev.key === 'Enter') {
+          const [t, rr, sd, sl] = recolte();
+          pris = await m.ccall('hc_web_champ_retour', 'number', ['number', 'string', 'string', 'number', 'number'],
+                               [edition.cle, t, rr, sd, sl], { async: true });
+        } else pris = await m.ccall('hc_web_champ_tab', 'number', [], [], { async: true });
+      } finally { occupe = false; }
+      if (pris === 2 || !edition || edition.el !== el) {
+        // Le gestionnaire a changé le texte, ou fermé l'édition : on reprend
+        // ce que dit le noyau.
+        if (edition && edition.el === el) { el.remove(); edition = null; }
+        dessine();
+        return;
+      }
+      if (!pris) {
+        el.focus();
+        if (r) { s.removeAllRanges(); s.addRange(r); }
+        document.execCommand('insertText', false, ev.key === 'Enter' ? '\n' : '\t');
+      }
+      dessine();
     }
 
     // Les menus de HC qui ont un sens dans le navigateur, puis ceux que la
@@ -1232,7 +1400,9 @@
       // Un menu de popup ouvert survit au redessin (l'idle d'une carte qui
       // met l'heure à jour redessine dix fois par seconde).
       const menuOuvert = document.getElementById('menu-popup');
-      carte.replaceChildren();
+      // Tout s'efface, sauf la zone de saisie : la sortir du document lui
+      // ferait perdre le focus et la sélection à chaque redessin.
+      for (const n of [...carte.childNodes]) if (!edition || n !== edition.el) n.remove();
       // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
       // la carte, parts de la carte.
       const fond = couche(c.bgKey, c.bgPaint); if (fond) carte.appendChild(fond);
@@ -1249,6 +1419,7 @@
         habille(d, p);
         d.dataset.part = p.key;
         if (c.edit === p.key) d.classList.add('choisi');
+        if (c.editing === p.key) d.style.visibility = 'hidden';
         carte.appendChild(d);
       }
       if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
@@ -1265,6 +1436,13 @@
         h.style.top = (choisi.y + j * choisi.h - 3) + 'px';
         carte.appendChild(h);
       });
+      // Le champ en saisie : l'éditeur survit au redessin ; il naît quand
+      // l'hôte annonce une édition, et s'efface si elle a fini sans lui.
+      if (c.editing) {
+        const p = c.parts.find(x => x.key === c.editing);
+        if (edition && edition.cle !== c.editing) { edition.el.remove(); edition = null; }
+        if (!edition && p) ouvreEdition(c, p);
+      } else if (edition) { edition.el.remove(); edition = null; }
       if (apercu.width !== c.width || apercu.height !== c.height) {
         apercu.width = c.width; apercu.height = c.height; fourmis();
       }
@@ -1273,7 +1451,7 @@
       // Le défilement des champs scrolling : celui du noyau, posé une fois le
       // champ dans la page ; et celui de la molette, rendu au noyau dès
       // qu'aucun script ne tourne.
-      for (const d of carte.querySelectorAll('[data-key]')) {
+      for (const d of carte.querySelectorAll('[data-key]:not(.edition)')) {
         d.scrollTop = +d.dataset.scroll;
         d.addEventListener('scroll', () => {
           defilements.set(+d.dataset.key, Math.round(d.scrollTop));
@@ -1339,7 +1517,14 @@
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
       if (occupe) { etat.clic = [etat.x, etat.y]; return; }
+      if (edition && edition.el.contains(ev.target)) return;   // le navigateur place le curseur
       if (reglages.tool !== 'browse') return;      // on peint (plus bas)
+      // Le geste par défaut du navigateur rendrait le focus à la page, après
+      // nous : une zone de saisie ouverte par ce clic le perdrait aussitôt.
+      ev.preventDefault();
+      if (document.activeElement && document.activeElement !== document.body &&
+          !carte.contains(document.activeElement)) document.activeElement.blur();
+      clicEdition = [ev.clientX, ev.clientY];
       if (ev.target.closest('#menu-popup')) return;
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
@@ -1371,6 +1556,10 @@
       if (outil === 'browse' || occupe || ev.button > 0) return;
       ev.preventDefault();
       fermeMenus(); fermePopup();
+      // La boîte de message garde sinon le clavier : Retour arrière y
+      // effacerait une lettre au lieu de supprimer l'objet choisi.
+      if (document.activeElement && document.activeElement !== document.body &&
+          !carte.contains(document.activeElement)) document.activeElement.blur();
       carte.setPointerCapture(ev.pointerId);
       if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
       const [x, y] = ou(ev);
@@ -1491,7 +1680,12 @@
     const boite = document.getElementById('boite');
     boite.addEventListener('keydown', ev => {
       ev.stopPropagation();          // pas de keyDown à la carte pendant qu'on tape
-      if (ev.key !== 'Enter' || !boite.value.trim() || occupe) return;
+      if (ev.key !== 'Enter') return;
+      // Retour ne doit rien faire d'autre : un « select » ouvre une zone de
+      // saisie qui prend le focus PENDANT cette touche, et le navigateur y
+      // finirait son geste — un saut de ligne à la place de la sélection.
+      ev.preventDefault();
+      if (!boite.value.trim() || occupe) return;
       lance('hc_web_do', ['string'], [boite.value]);
     });
     boite.addEventListener('keyup', ev => ev.stopPropagation());
