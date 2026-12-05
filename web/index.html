@@ -640,6 +640,13 @@
       actx.strokeStyle = '#fff'; actx.lineDashOffset = 0; actx.strokeRect(x, y, w, h);
       actx.strokeStyle = '#000'; actx.lineDashOffset = fourmiPas; actx.strokeRect(x, y, w, h);
       actx.restore();
+      // Les quatre poignées de ce qui flotte, blanches cerclées de noir
+      // (gFloatPoignee dans HCview.m).
+      if (flotte) for (let k = 1; k <= 4; k++) {
+        const [cx, cy] = coinFlotte(k);
+        actx.fillStyle = '#fff'; actx.fillRect(cx - 3, cy - 3, 6, 6);
+        actx.strokeStyle = '#000'; actx.lineWidth = 1; actx.strokeRect(cx - 2.5, cy - 2.5, 5, 5);
+      }
     }
     // Les fourmis marchent, comme sur le Mac.
     setInterval(() => { if (selection) { fourmiPas = (fourmiPas + 1) % 8; fourmis(); } }, 120);
@@ -694,6 +701,78 @@
       flotte = null; selection = null; fourmis();
     }
     function jetteFlotte() { flotte = null; selection = null; fourmis(); }
+    // LES POIGNÉES, septième pièce décidée par l'utilisatrice le 1er
+    // décembre (gFloatPoignee dans HCview.m) : on en tire une, le coin
+    // opposé reste en place, ⇧ garde les proportions. L'image se recalcule
+    // TOUJOURS depuis l'originale (flotte.orig) : réduite puis agrandie, elle
+    // ne devient pas floue. Coins : 1 haut-gauche, 2 haut-droite,
+    // 3 bas-droite, 4 bas-gauche.
+    function coinFlotte(k) {
+      const x0 = flotte.x, y0 = flotte.y, x1 = x0 + flotte.cv.width, y1 = y0 + flotte.cv.height;
+      return k === 1 ? [x0, y0] : k === 2 ? [x1, y0] : k === 3 ? [x1, y1] : [x0, y1];
+    }
+    // La poignée sous le point, ou 0 ; deux points de marge autour du carré.
+    function poigneeTouchee(x, y) {
+      if (!flotte) return 0;
+      for (let k = 1; k <= 4; k++) {
+        const [cx, cy] = coinFlotte(k);
+        if (Math.abs(x - cx) <= 5 && Math.abs(y - cy) <= 5) return k;
+      }
+      return 0;
+    }
+    function poigneeCommence(k) {
+      if (!flotte.orig) flotte.orig = flotte.cv;
+      return { k, ancre: coinFlotte(((k + 1) % 4) + 1) };   // 1↔3, 2↔4
+    }
+    function poigneeTire(pg, x, y, proportions) {
+      const sx = pg.k === 2 || pg.k === 3 ? 1 : -1, sy = pg.k === 3 || pg.k === 4 ? 1 : -1;
+      let w = Math.max(1, (x - pg.ancre[0]) * sx), h = Math.max(1, (y - pg.ancre[1]) * sy);
+      const o = flotte.orig;
+      if (proportions) { const e = Math.max(w / o.width, h / o.height); w = o.width * e; h = o.height * e; }
+      const W = Math.round(Math.min(Math.max(w, 1), 8192)), H = Math.round(Math.min(Math.max(h, 1), 8192));
+      if (W !== flotte.cv.width || H !== flotte.cv.height) {
+        const cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        const c = cv.getContext('2d');
+        c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+        c.drawImage(o, 0, 0, W, H);
+        flotte.cv = cv;
+      }
+      flotte.x = sx > 0 ? pg.ancre[0] : pg.ancre[0] - flotte.cv.width;
+      flotte.y = sy > 0 ? pg.ancre[1] : pg.ancre[1] - flotte.cv.height;
+      fourmis();
+    }
+    // DITHER SELECTION, comme dither_region dans HC/graphics.m : la
+    // luminance, diffusée par Floyd-Steinberg, en noir ou blanc purs ; un
+    // point transparent reste intact.
+    function tramage(ctx, x0, y0, w, h) {
+      if (w < 1 || h < 1) return;
+      const img = ctx.getImageData(x0, y0, w, h), d = img.data;
+      const lum = new Float64Array(w * h), use = new Uint8Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        if (d[i * 4 + 3] === 0) continue;
+        use[i] = 1;
+        lum[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (!use[i]) continue;
+        const nv = lum[i] < 128 ? 0 : 255, err = lum[i] - nv;
+        lum[i] = nv;
+        if (x + 1 < w && use[i + 1]) lum[i + 1] += err * 7 / 16;
+        if (y + 1 < h) {
+          if (x > 0 && use[i + w - 1]) lum[i + w - 1] += err * 3 / 16;
+          if (use[i + w]) lum[i + w] += err * 5 / 16;
+          if (x + 1 < w && use[i + w + 1]) lum[i + w + 1] += err * 1 / 16;
+        }
+      }
+      for (let i = 0; i < w * h; i++) {
+        if (!use[i]) continue;
+        const v = lum[i] < 128 ? 0 : 255;
+        d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+      }
+      ctx.putImageData(img, x0, y0);
+    }
     const dansFlotte = (x, y) => flotte && x >= flotte.x && y >= flotte.y &&
       x < flotte.x + flotte.cv.width && y < flotte.y + flotte.cv.height;
     // Copier aussi vers le presse-papiers du système, pour coller ailleurs ;
@@ -725,6 +804,19 @@
         return 1;
       }
       if (op === 'drop') { const v = flotte ? 1 : 0; jetteFlotte(); return v; }
+      if (op === 'dither') {
+        if (flotte) {
+          tramage(flotte.cv.getContext('2d'), 0, 0, flotte.cv.width, flotte.cv.height);
+          flotte.orig = null;      // changée sur place : l'originale n'est plus elle
+          fourmis();
+          return 1;
+        }
+        const t = toiles.get(cle);
+        const r = t && rectPeint(x1, y1, x2, y2, t.cv.width, t.cv.height);
+        if (!r) return 0;
+        tramage(t.ctx, ...r);
+        return 1;
+      }
       return 0;
     }
 
@@ -1928,7 +2020,7 @@
         { text: 'Stack Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.stackKey) },
         '-', 'Bring Closer', 'Send Farther', '-', 'New Button', 'New Field'] },
       { name: 'Paint', items: ['Select All', 'Clear Picture', '-', 'Fill', 'Invert', 'Darken', 'Lighten',
-                               'Trace Edges', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
+                               'Trace Edges', 'Dither Selection', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
                                { text: 'Transparent', coche: () => !!reglages.transparent }] },
@@ -2205,6 +2297,10 @@
       carte.setPointerCapture(ev.pointerId);
       if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
       const [x, y] = ou(ev);
+      if (outil === 'select' && poigneeTouchee(x, y)) {
+        trace = { poignee: poigneeCommence(poigneeTouchee(x, y)) };
+        return;
+      }
       if (outil === 'select') {
         // Dans ce qui flotte : on le déplace. Dans la sélection : on la
         // soulève, puis on la déplace (Option : une copie). Ailleurs, ce qui
@@ -2241,9 +2337,15 @@
       if (outil === 'browse' || occupe) return;
       if (OUTILS_OBJET[outil]) { objetMove(ev); return; }
       const [x, y] = ou(ev);
+      if (trace && trace.poignee) { if (flotte) poigneeTire(trace.poignee, x, y, ev.shiftKey); return; }
       if (trace && trace.flotte) {
         if (flotte) { flotte.x = x - trace.flotte[0]; flotte.y = y - trace.flotte[1]; fourmis(); }
         return;
+      }
+      if (!trace) {
+        // Le curseur dit qu'une poignée s'étire.
+        const k = outil === 'select' ? poigneeTouchee(x, y) : 0;
+        carte.style.cursor = k ? (k % 2 ? 'nwse-resize' : 'nesw-resize') : '';
       }
       if (!trace) {
         // Le polygone commencé suit la souris jusqu'au prochain sommet.
@@ -2258,7 +2360,7 @@
       if (OUTILS_OBJET[reglages.tool]) { objetUp(ev); return; }
       if (!trace) return;
       const t = trace; trace = null;
-      if (t.flotte) return;
+      if (t.flotte || t.poignee) return;
       if (t.jet) clearInterval(t.jet);
       if (MAIN_LEVEE.includes(reglages.tool)) return;
       const [x, y] = ou(ev);

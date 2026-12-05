@@ -1249,6 +1249,20 @@ static void article_hote(const char *item)
                  "%s", strcasecmp(item, "Opaque") ? "true" : "false");
         return;
     }
+    /* DITHER SELECTION, comme ditherSelection: dans HCview.m : ce qui
+     * flotte, sinon la sélection, sinon toute la couche. La page trame
+     * (dither_region de HC/graphics.m, recopiée). */
+    if (!strcasecmp(item, "Dither Selection")) {
+        Object *l = couche();
+        if (!l) return;
+        if (web_image("dither", 0, 0, 0, 0, 0)) return;   /* ce qui flotte */
+        peint("toile", 0, 0, 0, 0, NULL, NULL);            /* la toile existe, au besoin */
+        if (sel_active)
+            web_image("dither", (int)(intptr_t)l, sel_x1, sel_y1, sel_x2, sel_y2);
+        else
+            web_image("dither", (int)(intptr_t)l, 0, 0, 1 << 15, 1 << 15);
+        return;
+    }
     if (transforme(item)) return;
     if (article_objet(item)) return;
     /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
