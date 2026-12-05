@@ -1483,9 +1483,22 @@
     });
     // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
     // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.
+    // La peinture faite dans la page vit sur ses toiles : elle est rendue
+    // au noyau avant d'enregistrer (hote.c, hc_web_pose_peinture).
+    function rendPeintures() {
+      for (const [cle, t] of toiles) {
+        const w = t.cv.width, h = t.cv.height, d = t.ctx.getImageData(0, 0, w, h).data;
+        const ptr = m._malloc(w * h * 4);
+        if (!ptr) continue;
+        m.HEAPU8.set(d, ptr);
+        m.ccall('hc_web_pose_peinture', 'number', ['number', 'number', 'number', 'number'], [cle, ptr, w, h]);
+        m._free(ptr);
+      }
+    }
     async function enregistreCopie() {
       if (edition) await fermeEdition();
       if (occupe) return;
+      rendPeintures();
       occupe = true;
       let chemin = '';
       try { chemin = await m.ccall('hc_web_enregistre', 'string', [], [], { async: true }); }
