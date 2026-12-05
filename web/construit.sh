@@ -47,7 +47,19 @@ for z in adler32 crc32 inflate inftrees inffast zutil uncompr; do
   [ -f "$TRAVAIL/zlib/$z.o" ] || emcc -O2 -c "$ZLIB_SRC/$z.c" -o "$TRAVAIL/zlib/$z.o"
 done
 
-emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" \
+# LES ICÔNES D'HYPERCARD, celles que l'appli Mac porte dans HCicons.m : un
+# tableau en C pur, enfermé dans un fichier Objective-C. On le découpe ici,
+# à chaque construction, dans un fichier de travail jamais commité : le web
+# et le Mac partagent les mêmes dessins, sans copie dans le dépôt. Ce sont
+# les seuls dessins d'Apple dans HC, hors de la licence MIT (LICENSE).
+{
+  echo '/* Découpé de HC/HCicons.m par web/construit.sh. Ne pas modifier. */'
+  echo 'typedef struct { int id; const char *name; unsigned char bits[128]; void *couleur; } HCIcon;'
+  sed -n '/^const HCIcon HCICONS\[\] = {/,/^const int NUM_HCICONS/p' "$HC/HCicons.m"
+} > "$TRAVAIL/icones_hc.c"
+grep -q '^const int NUM_HCICONS' "$TRAVAIL/icones_hc.c" || { echo "construit.sh : HCICONS introuvable dans HCicons.m" >&2; exit 1; }
+
+emcc $CFLAGS -o "$TRAVAIL/site/hc.js" "$ICI/hote.c" "$TRAVAIL/icones_hc.c" \
      "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sMODULARIZE=1 -sEXPORT_NAME=HC -sALLOW_MEMORY_GROWTH=1 \
      -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0 \

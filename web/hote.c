@@ -1113,13 +1113,35 @@ static Object *pile_de(Object *o)
     while (o && o->type != OBJ_STACK) o = o->owner;
     return o;
 }
+/* Les icônes d'HyperCard, découpées de HC/HCicons.m par construit.sh
+ * (icones_hc.c, jamais commité). Le même type que HCicons.h, sans Cocoa. */
+typedef struct { int id; const char *name; unsigned char bits[128]; void *couleur; } HCIcon;
+extern const HCIcon HCICONS[];
+extern const int NUM_HCICONS;
+
+/* LA PILE D'ABORD, puis HyperCard : l'ordre de hcicon_find (HCicons.m), qui
+ * permet à une pile de redessiner une icône d'origine sous le même numéro.
+ * Sans la seconde table, les boutons des piles d'époque — les flèches
+ * précédent et suivant, la maison — restaient vides. */
 static void ajoute_icone(Tampon *t, Object *o)
 {
     Object *st = pile_de(o);
     struct StackIcon *ic = hc_icon_get(st, o->icon);
-    if (!ic) return;
     static const char HEX[] = "0123456789abcdef";
     char b[8];
+    if (!ic) {
+        for (int i = 0; i < NUM_HCICONS; i++) {
+            if (HCICONS[i].id != o->icon) continue;
+            ajoutef(t, ",\"icon\":{\"key\":\"hc:%d\",\"bits\":\"", o->icon);
+            for (int k = 0; k < HC_ICON_BYTES; k++) {
+                b[0] = HEX[HCICONS[i].bits[k] >> 4]; b[1] = HEX[HCICONS[i].bits[k] & 15];
+                ajoute_n(t, b, 2);
+            }
+            ajoute(t, "\"}");
+            return;
+        }
+        return;
+    }
     ajoutef(t, ",\"icon\":{\"key\":\"%d", (int)(intptr_t)st);
     ajoutef(t, ":%d\"", o->icon);
     ajoute(t, ",\"bits\":\"");
