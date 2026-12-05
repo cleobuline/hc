@@ -186,7 +186,7 @@
   free for your Mac.</p>
   <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
   ⌘-. stops a script.</p>
-<script src="hc.js"></script>
+<script src="hc.js?v=@VERSION@"></script>
 <script>
   const carte = document.getElementById('carte');
   // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
@@ -389,7 +389,11 @@
     return i;
   }
 
-  HC().then(m => {
+  // LA VERSION, posée par construit.sh à chaque construction : le noyau
+  // (hc.js, hc.wasm) et la page vont toujours ensemble. Sans elle, un
+  // navigateur gardait l'ancien hc.wasm avec la nouvelle page, et ce qui
+  // venait d'être ajouté ne marchait pas — sans le dire.
+  HC({ locateFile: f => f + '?v=@VERSION@' }).then(m => {
     const carteJson = m.cwrap('hc_web_carte', 'string', []);
     const journal = m.cwrap('hc_web_journal', 'string', []);
     const message = m.cwrap('hc_web_message', 'string', []);
