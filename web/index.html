@@ -1571,6 +1571,8 @@
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
     }
     document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
+    // La souris sortie de la page ne survole plus rien.
+    document.documentElement.addEventListener('mouseleave', () => { etat.x = etat.y = -1; });
     document.addEventListener('mouseup', () => { etat.bouton = false; });
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
@@ -1730,7 +1732,12 @@
     setInterval(() => {
       if (occupe) return;
       occupe = true;
-      Promise.resolve(m.ccall('hc_web_idle', 'number', [], [], { async: true }))
+      // La souris pour le survol (hote.c, survol) : sur la carte, et la page
+      // au premier plan, comme la fenêtre clé sur Mac.
+      const dedansPage = document.hasFocus() && etat.x >= 0 && etat.y >= 0 &&
+                         etat.x < carte.clientWidth && etat.y < carte.clientHeight;
+      Promise.resolve(m.ccall('hc_web_idle', 'number', ['number', 'number', 'number', 'number'],
+                              [etat.x, etat.y, dedansPage ? 1 : 0, etat.bouton ? 1 : 0], { async: true }))
         .then(change => { occupe = false; if (change) dessine(); },
               () => { occupe = false; });
     }, 100);

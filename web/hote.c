@@ -541,9 +541,19 @@ static void tape(const char *texte, const char *mods)
 
 /* Un objet qui meurt : sa toile aussi, sans quoi une carte neuve posée à la
  * même adresse hériterait du dessin. */
+/* L'objet sous la souris, et la carte où on l'a vu (voir survol, plus bas). */
+static Object *survole, *survole_carte;
+
 static void disparu(Object *o)
 {
-    if (!o || (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND)) return;
+    if (!o) return;
+    /* Un objet qui meurt n'est plus survolé : lui envoyer mouseLeave serait
+     * parler à un mort (cocoa_object_gone). On compare, sans déréférencer. */
+    if (o == survole) survole = NULL;
+    if (o == survole_carte) survole_carte = NULL;
+    if (o == objet_choisi) objet_choisi = NULL;
+    if (o == champ_edite) champ_edite = NULL;
+    if (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND) return;
     for (int i = 0; i < nb_toiles; i++)
         if (toiles[i] == o) { toiles[i] = toiles[--nb_toiles]; break; }
     web_oublie((int)(intptr_t)o);
@@ -1773,11 +1783,50 @@ int hc_web_touche(const char *message, const char *param)
 /* ---- idle, quand rien ne tourne ----
  * Comme l'appli Mac (HCview.m), la page l'envoie à la carte une dizaine de
  * fois par seconde. Rend 1 si quelque chose de visible a changé. */
+/* LE SURVOL : mouseEnter, mouseWithin, mouseLeave, comme hcv_survol dans
+ * HCview.m — au temps mort, avec idle, dix fois par seconde, et non à
+ * chaque pixel parcouru. À l'outil browse seulement (aux outils d'objet, on
+ * auteure, on ne se sert pas), jamais bouton de souris tenu, et seulement
+ * quand la page a le focus. À un changement de carte, l'objet survolé est
+ * oublié sans mouseLeave : il appartenait à l'autre carte. Ils manquaient :
+ * « mouseWithin n'est pas géré », rapporté par l'utilisatrice. */
+static void survol(Object *carte, int x, int y, int dedans_page, int bouton)
+{
+    if (strcmp(val("tool"), "browse") || bouton) {
+        survole = NULL;
+        survole_carte = carte;
+        return;
+    }
+    if (carte != survole_carte) { survole = NULL; survole_carte = carte; }
+    Object *sous = NULL;
+    if (dedans_page) {
+        for (int i = carte->nparts - 1; i >= 0 && !sous; i--)
+            if (dedans(carte->parts[i], x, y)) sous = carte->parts[i];
+        if (carte->bg)
+            for (int i = carte->bg->nparts - 1; i >= 0 && !sous; i--)
+                if (dedans(carte->bg->parts[i], x, y)) sous = carte->bg->parts[i];
+    }
+    if (sous == survole) {
+        if (sous) hc_send(sous, "mouseWithin");
+        return;
+    }
+    Object *ancien = survole;
+    survole = sous;
+    if (ancien) hc_send(ancien, "mouseLeave");
+    /* survole relu : mouseLeave a pu supprimer l'objet qu'on allait saluer
+     * (disparu le remet alors à NULL), ou changer de carte. */
+    if (survole && hc_current_card() == carte) hc_send(survole, "mouseEnter");
+}
+
 EMSCRIPTEN_KEEPALIVE
-int hc_web_idle(void)
+int hc_web_idle(int x, int y, int dedans_page, int bouton)
 {
     Object *c = hc_current_card();
-    if (c && !hc_is_running()) hc_send(c, "idle");
+    if (c && !hc_is_running()) {
+        survol(c, x, y, dedans_page, bouton);
+        /* La carte a pu mourir ou changer dans un gestionnaire du survol. */
+        if (hc_object_is_live(c) && c == hc_current_card()) hc_send(c, "idle");
+    }
     int r = hc_take_visual_dirty() || a_montrer || peint_change;
     a_montrer = 0;
     peint_change = 0;
