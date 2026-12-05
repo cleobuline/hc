@@ -449,6 +449,18 @@ static void pose_reglage(const char *nom, const char *v)
     snprintf(r->val, sizeof r->val, "%s", v);
 }
 
+/* Ce que le noyau pose chez l'hôte : le verrou d'écran (plus bas), ou un
+ * réglage de peinture. */
+static void verrou_ecran(int ferme);
+static void global_pose(const char *nom, const char *v)
+{
+    if (nom && !strcasecmp(nom, "lockScreen")) {
+        verrou_ecran(v && (!strcasecmp(v, "true") || !strcmp(v, "1")));
+        return;
+    }
+    pose_reglage(nom, v);
+}
+
 /* Une couleur de peinture, pour la page. */
 static void ajoute_rgba(Tampon *t, const char *cle, const char *nom, int opaque)
 {
@@ -817,6 +829,34 @@ static void champ_change(Object *f)
     a_montrer = 1;
 }
 
+/* LE VERROU D'ÉCRAN, comme hcv_verrou_ecran dans HCview.m. Rapporté par
+ * l'utilisatrice le 5 décembre : « lockscreen n'a pas l'air de
+ * fonctionner », sur surfaces.stack. Le noyau prévient bien l'hôte
+ * (global_set « lockScreen »), mais l'hôte web le rangeait avec les
+ * réglages de peinture, où il n'existe pas : rien n'était retenu, et la
+ * carte se montrait soixante fois par seconde pendant le tracé.
+ *
+ * Verrouillé, l'hôte ne montre plus la carte : le changement attend le
+ * déverrouillage. Mais la peinture va droit aux toiles de la page, qui se
+ * voient dès que le navigateur reprend la main. Au premier souffle sous
+ * verrou, la page pose donc une PHOTOGRAPHIE de la carte par-dessus
+ * (Module.hcGel), et la retire au déverrouillage. Seulement à ce moment :
+ * un jeu qui verrouille, dessine et déverrouille sans rendre la main ne
+ * paie rien. Le noyau déverrouille de lui-même en fin de message. */
+EM_JS(void, web_gel, (int pose), {
+    if (Module.hcGel) Module.hcGel(pose);
+});
+static int ecran_verrouille, gel_pose;
+
+static void verrou_ecran(int ferme)
+{
+    ecran_verrouille = ferme;
+    if (!ferme) {
+        if (gel_pose) { gel_pose = 0; web_gel(0); }
+        a_montrer = 1;
+    }
+}
+
 static void souffle(void)
 {
     static double prochaine;
@@ -832,7 +872,9 @@ static void souffle(void)
     prochaine += 1000.0 / 60.0;
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
-    if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
+    if (ecran_verrouille) {
+        if (!gel_pose) { gel_pose = 1; web_gel(1); }
+    } else if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
     /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
      * à travers lui (modules.c). On dessine, sans plus. */
     if (!hc_module_actif()) web_souffle();
@@ -1706,7 +1748,7 @@ int hc_web_ouvre(const char *fichier)
         h.parle = parle;
         h.idle = souffle;
         h.global_get = monde;
-        h.global_set = pose_reglage;
+        h.global_set = global_pose;
         h.choose_tool = choisis;
         h.drag = glisse;
         h.click_at = clique;
