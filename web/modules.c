@@ -23,6 +23,16 @@
  * « stepfast » de MACCAM y fait un seul pas. Et Cmd-. n'arrête pas un
  * module qui boucle ; le navigateur, lui, propose d'arrêter la page.
  *
+ * DRAGGRAYRGN (l'XFCN FullDrag) tient la main sur Mac tant que la souris
+ * est enfoncée. Ici, un appel synchrone ne peut pas attendre la souris : au
+ * premier passage, le rappel NOTE la demande et interrompt le module ; le
+ * noyau, qui sait attendre (Asyncify), fait glisser le contour dans la page
+ * jusqu'au relâchement ; puis il relance l'externe sur une instance neuve,
+ * et le rappel rend aussitôt le déplacement mesuré. C'est juste pour un
+ * module qui, avant DragGrayRgn, ne fait que lire — FullDrag : la souris,
+ * le rect de la carte, la Majuscule. Un module qui écrirait avant le
+ * referait deux fois.
+ *
  * Pendant un appel, un rappel peut faire tourner du script
  * (SendCardMessage) ; celui-ci ne rend pas la main au navigateur — elle ne
  * peut pas repasser à travers le module : hc_web_peut_dormir le dit au
@@ -197,12 +207,22 @@ EM_ASYNC_JS(int, js_instancie, (int cle, char *pourquoi, int np), {
         },
         HMGetBalloons: () => Module._hc_web_mod_bulles(),
         HMShowBalloon: (p, g, h, d, b) => avec([chaine(p)], a => Module._hc_web_mod_bulle(a, g, h, d, b)),
+        // Le glisser se fait HORS de l'appel (voir en tête) : la demande
+        // notée, le module interrompu ; à la relance, le déplacement mesuré.
         DragGrayRgn: (p, taille, dh, dv, lg, lh, ld, lb, mg, mh, md, mb, axe) => {
+            if (Module.hcGlisserRendu !== undefined) {
+                const r = Module.hcGlisserRendu;
+                delete Module.hcGlisserRendu;
+                return r;
+            }
             const n = taille / 16 | 0;
             if (n <= 0 || n > 64) return 0;
-            const k = tampon(p, n * 16);
-            try { return Module._hc_web_mod_contour(k, n, dh, dv, lg, lh, ld, lb, mg, mh, md, mb, axe); }
-            finally { _free(k); }
+            borne(p, n * 16);
+            const v = new DataView(r.mem.buffer, p, n * 16), rects = [];
+            for (let i = 0; i < n * 4; i++) rects.push(v.getInt32(4 * i, true));
+            Module.hcGlisserDemande = { rects, n, depart: [dh, dv], limite: [lg, lh, ld, lb],
+                                        marge: [mg, mh, md, mb], axe };
+            throw new Error('hc-glisser');
         },
     };
     try {
@@ -260,7 +280,21 @@ EM_JS(int, js_chaine, (int cle, int adr, char *out, int n), {
 EM_JS(int, js_appelle, (int cle, const char *nom, int b), {
     const r = Module.hcMods[cle];
     try { r.inst.exports[UTF8ToString(nom)](b); return 1; }
-    catch (e) { r.faute = e.message || String(e); return 0; }
+    catch (e) {
+        if (e && e.message === 'hc-glisser') return 2;     /* DragGrayRgn : voir en tête */
+        r.faute = e.message || String(e); return 0;
+    }
+});
+/* Le glisser noté par DragGrayRgn, fait dans la page (Module.hcGlisse),
+ * jusqu'au relâchement ; son résultat attend la relance, à la façon du
+ * Toolbox : le vertical en haut, l'horizontal en bas, 0x80008000 hors de la
+ * marge. Sans page ou sans demande : un déplacement nul. */
+EM_ASYNC_JS(void, js_glisse, (int peut_attendre), {
+    const d = Module.hcGlisserDemande;
+    delete Module.hcGlisserDemande;
+    let r = 0;
+    if (d && peut_attendre && Module.hcGlisse) r = await Module.hcGlisse(d);
+    Module.hcGlisserRendu = r | 0;
 });
 EM_JS(void, js_faute, (int cle, char *out, int n), {
     const r = Module.hcMods && Module.hcMods[cle];
@@ -633,6 +667,18 @@ static int lance(struct HcModule *mo, const char *exact,
     free(a->rendu);
     a->rendu = NULL;
     g_profondeur--;
+
+    if (ok == 2) {
+        /* DragGrayRgn a interrompu le module (voir en tête) : son instance
+         * est jetée — la pile du module est restée en plan —, le glisser se
+         * fait dans la page, et l'externe repart sur une instance neuve.
+         * On n'attend la souris qu'au premier niveau : imbriqué dans
+         * l'appel d'un autre module, rien ne peut attendre, et le
+         * déplacement est nul. */
+        desinstancie(mo);
+        js_glisse(g_profondeur == 0);
+        return lance(mo, exact, argv, argc, ev, passe, res, nres, faute, nf);
+    }
 
     if (!ok) {
         char f[200];

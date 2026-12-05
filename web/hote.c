@@ -215,6 +215,25 @@ static int xw_fenetre(int id, const char *quoi, const char *prop,
     return code;
 }
 
+/* LA PEINTURE D'UNE COUCHE pour GetCardPicture d'un module — les carrés
+ * de dessin que MAC•CAM charge dans sa fenêtre CAM (« set the image7 of
+ * window "CAM" to the rect of bg btn "pln7" »). Comme cocoa_peinture : dans
+ * `rect`, un octet par point, 1 où l'encre est opaque et sombre, 0 ailleurs
+ * et hors de la carte. La page a la peinture — la toile où l'on a peint,
+ * l'image HCP1 décodée, ou le PNG affiché. Elle manquait : le module
+ * recevait « rien », et le carré restait vide (vu par l'utilisatrice le 5
+ * décembre). */
+EM_JS(int, web_noir, (int cle, int g, int h, int d, int b, unsigned char *noir), {
+    return Module.hcNoir ? Module.hcNoir(cle, g, h, d, b, noir) : 0;
+});
+static int peinture_couche(Object *couche, const int r[4], unsigned char *noir)
+{
+    if (!couche || r[2] <= r[0] || r[3] <= r[1]) return 0;
+    memset(noir, 0, (size_t)(r[2] - r[0]) * (size_t)(r[3] - r[1]));
+    web_noir((int)(intptr_t)couche, r[0], r[1], r[2], r[3], noir);
+    return 1;
+}
+
 /* LES BULLES D'AIDE (HMGetBalloons, HMShowBalloon), comme cocoa_bulles et
  * cocoa_bulle : allumées ou non par « Show Balloons », au menu Help ; la
  * bulle pointe sur la souris, et la page l'efface quand la souris sort de
@@ -1366,6 +1385,7 @@ int hc_web_ouvre(const char *fichier)
         h.xw_image = xw_image;
         h.xw_fenetre = xw_fenetre;
         h.bulles = bulles;
+        h.peinture = peinture_couche;
         h.bulle = bulle;
         h.selection_changed = selection_change;
         h.menus_changed = menus_change;
