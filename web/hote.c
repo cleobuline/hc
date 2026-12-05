@@ -478,6 +478,9 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
  * fourmis, ni ne déplace la sélection. */
 static int sel_active, sel_x1, sel_y1, sel_x2, sel_y2;
 
+/* L'objet choisi aux outils Bouton ou Champ (voir plus bas, l'édition). */
+static Object *objet_choisi;
+
 static void choisis(const char *nom)
 {
     if (!nom) return;
@@ -497,6 +500,7 @@ static void choisis(const char *nom)
     /* Changer d'outil abandonne un polygone commencé, pose le texte, et
      * lâche la sélection. */
     sel_active = 0;
+    objet_choisi = NULL;
     web_peint("{\"op\":\"choose\"}");
 }
 
@@ -789,6 +793,58 @@ static int style_peinture(const char *item)
     return 1;
 }
 
+/* ---- L'ÉDITION DES BOUTONS ET DES CHAMPS ----
+ *
+ * Comme l'appli Mac (HCview.m) : l'objet choisi aux outils Bouton ou Champ
+ * (gSelected), un objet neuf qui naît au milieu de la carte — 120 × 24 ou
+ * 200 × 100, « rectangle », le champ en Geneva 12 — sur la carte, ou sur le
+ * fond sous editBkgnd (hcv_part_neuve), et qui reçoit newButton ou
+ * newField. Taille, style et message : NON MESURÉS DANS HYPERCARD, comme
+ * sur Mac ; le Geneva 12, lui, l'est (11 octobre). */
+static int est_objet(Object *o)
+{
+    return o && hc_object_is_live(o);
+}
+
+static Object *part_neuve(int bouton, int x, int y, int w, int h)
+{
+    Object *c = hc_current_card();
+    if (!c) return NULL;
+    Object *owner = vrai("editBkgnd") && c->bg ? c->bg : c;
+    Object *o = bouton ? hc_new_button(owner, "New Button") : hc_new_field(owner, "New Field");
+    if (!o) return NULL;
+    if (!bouton) {
+        free(o->textfont);
+        o->textfont = strdup("Geneva");
+        o->textsize = 12;
+    }
+    Object *st = c->owner;
+    int cw = st && st->w > 0 ? st->w : 512, ch = st && st->h > 0 ? st->h : 342;
+    if (w > 0 && h > 0) { o->x = x; o->y = y; o->w = w; o->h = h; }
+    else { o->x = (cw - o->w) / 2; o->y = (ch - o->h) / 2; }
+    objet_choisi = o;
+    hc_send(o, bouton ? "newButton" : "newField");
+    return o;
+}
+
+static int article_objet(const char *item)
+{
+    if (!strcasecmp(item, "New Button") || !strcasecmp(item, "New Field")) {
+        int bouton = !strcasecmp(item, "New Button");
+        choisis(bouton ? "button" : "field");   /* avant : choisir défait la sélection */
+        part_neuve(bouton, 0, 0, 0, 0);
+        return 1;
+    }
+    if (!strcasecmp(item, "Bring Closer") || !strcasecmp(item, "Send Farther")) {
+        if (!est_objet(objet_choisi)) return 1;
+        int r = hc_part_number(objet_choisi);
+        if (r > 0) hc_set_part_number(objet_choisi, r + (strcasecmp(item, "Bring Closer") ? -1 : 1));
+        a_montrer = 1;
+        return 1;
+    }
+    return 0;
+}
+
 /* LES TRANSFORMATIONS DU MENU PAINT, comme paintOpTag: dans HCview.m :
  * Fill, Invert, Darken, Lighten, Trace Edges, Rotate, Flip, sur la
  * sélection — sans sélection, rien (l'appli Mac bipe). Les pixels de la
@@ -901,6 +957,7 @@ static void article_hote(const char *item)
         return;
     }
     if (transforme(item)) return;
+    if (article_objet(item)) return;
     /* Un article d'un menu créé par la pile, que personne n'a pris : rien.
      * Ce n'est pas un manque d'HC-Web. Ce que fait HyperCard d'un article
      * de script sans gestionnaire : NON MESURÉ. */
@@ -980,6 +1037,174 @@ const char *hc_web_reglages(void)
     ajoute_rgba(t, "back", val("backColor"), 1);
     ajoute(t, "}");
     return t->s;
+}
+
+/* ---- l'édition, côté page ----
+ *
+ * La page fait le geste (choisir, tirer, étirer, tracer un objet neuf), et
+ * l'hôte le pose dans le noyau. Les clés sont les adresses des objets, que
+ * la carte publie (« key ») ; une clé morte ne fait rien. */
+static Object *objet_de(int cle)
+{
+    Object *o = (Object *)(intptr_t)cle;
+    return est_objet(o) ? o : NULL;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_objet_choisi(int cle)
+{
+    Object *o = objet_de(cle);
+    objet_choisi = o && (o->type == OBJ_BUTTON || o->type == OBJ_FIELD) ? o : NULL;
+}
+
+/* Le rectangle d'un objet tiré ou étiré ; jamais moins de huit pixels de
+ * côté, comme sur Mac. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_objet_rect(int cle, int x, int y, int w, int h)
+{
+    Object *o = objet_de(cle);
+    if (!o || (o->type != OBJ_BUTTON && o->type != OBJ_FIELD)) return;
+    o->x = x; o->y = y;
+    o->w = w < 8 ? 8 : w;
+    o->h = h < 8 ? 8 : h;
+}
+
+/* Un objet tracé à la souris : il reçoit newButton ou newField (NON MESURÉ
+ * DANS HYPERCARD pour le tracé, comme sur Mac). Rend sa clé. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_objet_neuf(int bouton, int x, int y, int w, int h)
+{
+    if (w < 8 || h < 8) return 0;
+    Object *o = part_neuve(bouton, x, y, w, h);
+    return est_objet(o) ? (int)(intptr_t)o : 0;
+}
+
+/* Retour arrière sur l'objet choisi : le noyau envoie deleteButton ou
+ * deleteField, puis le retire. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_objet_supprime(int cle)
+{
+    Object *o = objet_de(cle);
+    if (!o || (o->type != OBJ_BUTTON && o->type != OBJ_FIELD)) return 0;
+    if (o == objet_choisi) objet_choisi = NULL;
+    return hc_delete_part(o);
+}
+
+/* LA FICHE INFO, en JSON : ce que montrent les panneaux de HCdialogs.m. */
+static Tampon info_json;
+static void info_bool(const char *nom, int v)
+{
+    char b[64];
+    snprintf(b, sizeof b, ",\"%s\":%s", nom, v ? "true" : "false");
+    ajoute(&info_json, b);
+}
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_info(int cle)
+{
+    Object *o = objet_de(cle);
+    Tampon *t = &info_json;
+    t->n = 0;
+    if (t->s) t->s[0] = 0;
+    if (!o) return "{}";
+    static const char *const TYPES[] = { [OBJ_STACK] = "stack", [OBJ_BACKGROUND] = "background",
+                                         [OBJ_CARD] = "card", [OBJ_BUTTON] = "button",
+                                         [OBJ_FIELD] = "field" };
+    ajoute(t, "{\"type\":");
+    ajoute_json(t, (unsigned)o->type < sizeof TYPES / sizeof *TYPES && TYPES[o->type] ? TYPES[o->type] : "");
+    ajoute(t, ",\"name\":");
+    ajoute_json(t, o->name ? o->name : "");
+    ajoutef(t, ",\"id\":%d", o->id);
+    if (o->type == OBJ_BUTTON || o->type == OBJ_FIELD) {
+        ajoute(t, ",\"style\":");
+        ajoute_json(t, o->style ? o->style : "");
+        ajoutef(t, ",\"number\":%d", hc_part_number(o));
+        info_bool("background", hc_owner_is_bg(o));
+    }
+    if (o->type == OBJ_BUTTON) {
+        info_bool("showName", o->showname);
+        info_bool("autoHilite", o->autohilite);
+        info_bool("enabled", o->enabled);
+        info_bool("sharedHilite", o->shared_hilite);
+        ajoutef(t, ",\"icon\":%d", o->icon);
+    } else if (o->type == OBJ_FIELD) {
+        info_bool("lockText", o->locktext);
+        info_bool("dontWrap", o->dont_wrap);
+        info_bool("autoTab", o->auto_tab);
+        info_bool("fixedLineHeight", o->fixed_lh);
+        info_bool("showLines", o->show_lines);
+        info_bool("wideMargins", o->wide_margins);
+        info_bool("autoSelect", o->auto_select);
+        info_bool("multipleLines", o->multiple_lines);
+        info_bool("dontSearch", o->dont_search);
+        info_bool("sharedText", o->shared_text);
+    }
+    ajoute(t, "}");
+    return t->s;
+}
+
+/* Une case ou une zone de la fiche, posée comme infoOK: et fldOK: le font
+ * (HCdialogs.m) : en direct, sauf ce qui a sa fonction dans le noyau —
+ * sharedText, qui déménage le texte, et le polygone neuf. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_info_pose(int cle, const char *nom, const char *v)
+{
+    Object *o = objet_de(cle);
+    if (!o || !nom || !v) return;
+    int b = !strcasecmp(v, "true");
+    if (!strcasecmp(nom, "name")) { free(o->name); o->name = strdup(v); }
+    else if (o->type != OBJ_BUTTON && o->type != OBJ_FIELD) return;
+    else if (!strcasecmp(nom, "style")) {
+        free(o->style); o->style = strdup(v);
+        if (o->type == OBJ_BUTTON) hc_polygone_par_defaut(o);
+    }
+    else if (o->type == OBJ_BUTTON) {
+        if (!strcasecmp(nom, "showName")) o->showname = b;
+        else if (!strcasecmp(nom, "autoHilite")) o->autohilite = b;
+        else if (!strcasecmp(nom, "enabled")) o->enabled = b;
+        else if (!strcasecmp(nom, "sharedHilite")) o->shared_hilite = b;
+        else if (!strcasecmp(nom, "icon")) o->icon = atoi(v);
+    } else {
+        if (!strcasecmp(nom, "lockText")) o->locktext = b;
+        else if (!strcasecmp(nom, "dontWrap")) o->dont_wrap = b;
+        else if (!strcasecmp(nom, "autoTab")) o->auto_tab = b;
+        else if (!strcasecmp(nom, "fixedLineHeight")) o->fixed_lh = b;
+        else if (!strcasecmp(nom, "showLines")) o->show_lines = b;
+        else if (!strcasecmp(nom, "wideMargins")) o->wide_margins = b;
+        else if (!strcasecmp(nom, "autoSelect")) { o->auto_select = b; if (b) o->locktext = 1; }
+        else if (!strcasecmp(nom, "multipleLines")) o->multiple_lines = b;
+        else if (!strcasecmp(nom, "dontSearch")) o->dont_search = b;
+        else if (!strcasecmp(nom, "sharedText") && hc_owner_is_bg(o)) hc_set_shared_text(o, b);
+    }
+    a_montrer = 1;
+}
+
+/* LE SCRIPT d'un objet, et l'écriture par l'éditeur : hc_set_script jette
+ * l'arbre analysé, qui décrirait sinon l'ancien texte. */
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_script(int cle)
+{
+    Object *o = objet_de(cle);
+    const char *s = o ? hc_script_of(o) : NULL;
+    return s ? s : "";
+}
+EMSCRIPTEN_KEEPALIVE
+void hc_web_script_pose(int cle, const char *texte)
+{
+    Object *o = objet_de(cle);
+    if (o && texte) hc_set_script(o, texte);
+}
+
+/* SAVE A COPY : la pile écrite dans le système de fichiers d'Emscripten, que
+ * la page fait télécharger. Une copie : la pile garde son adresse
+ * (hc_save_copie). Rend le chemin, ou "" si l'écriture a échoué. */
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_enregistre(void)
+{
+    Object *c = hc_current_card();
+    Object *st = c ? c->owner : NULL;
+    if (!st) return "";
+    static const char chemin[] = "/copie.stack";
+    return hc_save_copie(st, chemin) == 0 ? chemin : "";
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -1294,6 +1519,9 @@ const char *hc_web_carte(void)
     ajoute_json(&carte_json, c->name);
     ajoutef(&carte_json, ",\"bgKey\":%d", (int)(intptr_t)bg);
     ajoutef(&carte_json, ",\"cardKey\":%d", (int)(intptr_t)c);
+    ajoutef(&carte_json, ",\"stackKey\":%d", (int)(intptr_t)st);
+    if (est_objet(objet_choisi) && (!strcmp(val("tool"), "button") || !strcmp(val("tool"), "field")))
+        ajoutef(&carte_json, ",\"edit\":%d", (int)(intptr_t)objet_choisi);
     ajoutef(&carte_json, ",\"menus\":%d", version_menus);
     ajoute_peinture(&carte_json, "bgPaint", bg);
     ajoute_peinture(&carte_json, "cardPaint", c);

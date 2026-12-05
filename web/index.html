@@ -87,6 +87,31 @@
   #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+  /* L'ÉDITION : aux outils Bouton et Champ, chaque objet de ce genre
+     s'entoure de pointillés gris (draw_edit_outline, HCview.m) ; l'objet
+     choisi porte quatre poignées. */
+  #carte.edite-button .part.bouton, #carte.edite-button .part.popup,
+  #carte.edite-field .part.champ { outline:1px dashed #999; outline-offset:-1px; }
+  #carte .part.choisi { outline:1px solid #000 !important; }
+  #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
+  /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
+  .modale { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
+            background:rgba(0,0,0,.15); }
+  .modale[hidden] { display:none; }
+  .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
+                     max-height:92vh; overflow:auto; }
+  .modale label { display:flex; align-items:center; gap:6px; }
+  .modale .cases { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; }
+  .modale .ident { color:#444; }
+  .modale .boutons { display:flex; justify-content:flex-end; gap:8px; }
+  .modale button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
+                   padding:2px 10px; }
+  .modale button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+  .modale button.gauche { margin-right:auto; }
+  #editeur .fenetre { width:min(720px, 96vw); }
+  #editeur textarea { width:100%; box-sizing:border-box; height:min(60vh, 460px); resize:vertical;
+                      font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
+                      border:1px solid var(--ink); padding:6px; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
   #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
@@ -133,6 +158,22 @@
       <div class="boutons"><button id="st-annule">Cancel</button><button id="st-ok" class="defaut">OK</button></div>
     </div>
   </div>
+  <div id="fiche" class="modale" hidden role="dialog" aria-modal="true">
+    <div class="fenetre">
+      <div class="titre"><span id="fiche-titre">Info</span></div>
+      <div id="fiche-corps"></div>
+      <div class="boutons"><button id="fiche-script" class="gauche">Script…</button>
+        <button id="fiche-annule">Cancel</button><button id="fiche-ok" class="defaut">OK</button></div>
+    </div>
+  </div>
+  <div id="editeur" class="modale" hidden role="dialog" aria-modal="true">
+    <div class="fenetre">
+      <div class="titre"><span id="editeur-titre">Script</span></div>
+      <textarea id="editeur-texte" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      <div class="boutons"><button id="editeur-annule">Cancel</button><button id="editeur-ok" class="defaut">OK</button></div>
+    </div>
+  </div>
+  <input id="fichier" type="file" accept=".stack,text/plain" hidden>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
   <div id="msg"></div>
@@ -635,14 +676,13 @@
     // ---- LA BARRE DE MENUS (voir hote.c) ----
     // ---- LA PALETTE ET LE DESSIN À LA MAIN ----
     // Les dix-huit outils d'HyperCard, dans l'ordre de son menu Tools
-    // détaché. Bouton, champ et lasso sont grisés : HC-Web ne les a pas
-    // encore. Les dessins sont faits ici, en traits.
+    // détaché. Le lasso est grisé : HC-Web ne l'a pas encore. Les dessins sont faits ici, en traits.
     const ic = d => '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" ' +
                     'stroke-width="1.4" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
     const OUTILS = [
       { nom: 'browse', titre: 'Browse', svg: ic('<path d="M6 2v11l3-3 2.5 6 2-1-2.5-5.5H15z" fill="currentColor"/>') },
-      { nom: 'button', titre: 'Button', gris: true, svg: ic('<rect x="2.5" y="6" width="15" height="8" rx="4"/>') },
-      { nom: 'field', titre: 'Field', gris: true, svg: ic('<rect x="3" y="3.5" width="14" height="13"/><path d="M5.5 7.5h9M5.5 10.5h9M5.5 13.5h6"/>') },
+      { nom: 'button', titre: 'Button', svg: ic('<rect x="2.5" y="6" width="15" height="8" rx="4"/>') },
+      { nom: 'field', titre: 'Field', svg: ic('<rect x="3" y="3.5" width="14" height="13"/><path d="M5.5 7.5h9M5.5 10.5h9M5.5 13.5h6"/>') },
       { nom: 'select', titre: 'Select', svg: ic('<rect x="3" y="4" width="14" height="12" stroke-dasharray="2 2"/>') },
       { nom: 'lasso', titre: 'Lasso', gris: true, svg: ic('<ellipse cx="10" cy="8" rx="7" ry="5" stroke-dasharray="2 2"/><path d="M6 12q-2 4 2 6"/>') },
       { nom: 'pencil', titre: 'Pencil', svg: ic('<path d="M4 16l1.5-4L14 3.5l2.5 2.5L8 14.5z"/><path d="M12.5 5l2.5 2.5"/>') },
@@ -671,7 +711,9 @@
     function reglagesLus() {
       try { reglages = JSON.parse(reglagesJson()); } catch (e) { return; }
       carte.classList.toggle('peint', reglages.tool !== 'browse');
-      carte.style.cursor = reglages.tool === 'browse' ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair';
+      carte.classList.toggle('edite-button', reglages.tool === 'button');
+      carte.classList.toggle('edite-field', reglages.tool === 'field');
+      carte.style.cursor = reglages.tool === 'browse' || OUTILS_OBJET[reglages.tool] ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair';
       carte.style.touchAction = reglages.tool === 'browse' ? '' : 'none';
       for (const b of palette.querySelectorAll('.outils button')) b.classList.toggle('choisi', b.dataset.outil === reglages.tool);
       for (const b of palette.querySelectorAll('.traits button')) b.classList.toggle('choisi', +b.dataset.trait === reglages.lineSize);
@@ -696,6 +738,11 @@
       reglagesLus();
     }
     function montrePalette(oui) { palette.hidden = !oui; }
+    // Button Info… ou Field Info… : l'objet choisi s'il est de ce genre.
+    function objetInfo(genre) {
+      const c = derniereCarte, p = c && c.edit && c.parts.find(x => x.key === c.edit);
+      if (p && p.type === genre) ouvreFiche(p.key);
+    }
 
     // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
     // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
@@ -820,6 +867,262 @@
       });
     }
 
+    // ---- L'ÉDITION DES BOUTONS ET DES CHAMPS ----
+    // Comme HCview.m : aux outils Bouton et Champ, un clic choisit l'objet
+    // de ce genre sous la souris (la carte avant le fond, le plus haut
+    // d'abord), le glisser le déplace, une poignée l'étire (huit pixels au
+    // moins), un glisser dans le vide en trace un neuf, un double-clic ouvre
+    // sa fiche, Retour arrière le supprime. Les deux calques sont à portée,
+    // comme sur Mac.
+    let derniereCarte = null, geste_objet = null, dernierObjet = { t: 0, cle: 0 };
+    const OUTILS_OBJET = { button: 'button', field: 'field' };
+    function objetSous(x, y, genre) {
+      const parts = (derniereCarte && derniereCarte.parts) || [];
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        if (!p.visible || p.type !== genre) continue;
+        if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return p;
+      }
+      return null;
+    }
+    function objetDown(ev) {
+      const genre = OUTILS_OBJET[reglages.tool];
+      const [x, y] = ou(ev);
+      const coin = ev.target.closest('.poignee');
+      const choisi = derniereCarte && derniereCarte.edit &&
+                     derniereCarte.parts.find(p => p.key === derniereCarte.edit);
+      if (coin && choisi) {
+        geste_objet = { mode: 'etire', coin: +coin.dataset.coin, x0: x, y0: y, p: { ...choisi } };
+        return;
+      }
+      const p = objetSous(x, y, genre);
+      if (p) {
+        const t = performance.now();
+        if (t - dernierObjet.t < 400 && dernierObjet.cle === p.key) {
+          dernierObjet = { t: 0, cle: 0 };
+          ouvreFiche(p.key);
+          return;
+        }
+        dernierObjet = { t, cle: p.key };
+        m.ccall('hc_web_objet_choisi', null, ['number'], [p.key]);
+        geste_objet = { mode: 'tire', x0: x, y0: y, p: { ...p } };
+        dessine();
+        return;
+      }
+      m.ccall('hc_web_objet_choisi', null, ['number'], [0]);
+      geste_objet = { mode: 'trace', x0: x, y0: y };
+      dessine();
+    }
+    function rectDe(g, x, y) {
+      const dx = x - g.x0, dy = y - g.y0, p = g.p;
+      if (g.mode === 'tire') return [p.x + dx, p.y + dy, p.w, p.h];
+      let [rx, ry, rw, rh] = [p.x, p.y, p.w, p.h];
+      if (g.coin === 1) { rx += dx; ry += dy; rw -= dx; rh -= dy; }
+      if (g.coin === 2) { ry += dy; rw += dx; rh -= dy; }
+      if (g.coin === 3) { rx += dx; rw -= dx; rh += dy; }
+      if (g.coin === 4) { rw += dx; rh += dy; }
+      return [rx, ry, Math.max(8, rw), Math.max(8, rh)];
+    }
+    function objetMove(ev) {
+      const g = geste_objet;
+      if (!g) return;
+      const [x, y] = ou(ev);
+      if (g.mode === 'trace') {
+        actx.clearRect(0, 0, apercu.width, apercu.height);
+        actx.save(); actx.setLineDash([3, 2]); actx.strokeStyle = '#000';
+        actx.strokeRect(Math.min(g.x0, x) + .5, Math.min(g.y0, y) + .5, Math.abs(x - g.x0), Math.abs(y - g.y0));
+        actx.restore();
+        return;
+      }
+      m.ccall('hc_web_objet_rect', null, ['number', 'number', 'number', 'number', 'number'], [g.p.key, ...rectDe(g, x, y)]);
+      dessine();
+    }
+    function objetUp(ev) {
+      const g = geste_objet;
+      geste_objet = null;
+      if (!g || g.mode !== 'trace') return;
+      actx.clearRect(0, 0, apercu.width, apercu.height);
+      const [x, y] = ou(ev);
+      const r = [Math.min(g.x0, x), Math.min(g.y0, y), Math.abs(x - g.x0), Math.abs(y - g.y0)];
+      if (r[2] < 8 || r[3] < 8) return;
+      lance('hc_web_objet_neuf', ['number', 'number', 'number', 'number', 'number'],
+            [reglages.tool === 'button' ? 1 : 0, ...r]);
+    }
+
+    // LA FICHE INFO d'un bouton, d'un champ, d'une carte, d'un fond ou de la
+    // pile : ce que montrent les panneaux de HCdialogs.m. OK pose ce qui a
+    // changé, Script… ouvre l'éditeur après avoir posé.
+    const infoJson = m.cwrap('hc_web_info', 'string', ['number']);
+    const scriptDe = m.cwrap('hc_web_script', 'string', ['number']);
+    const fiche = document.getElementById('fiche'), ficheCorps = document.getElementById('fiche-corps');
+    const STYLES_BOUTON = ['transparent', 'opaque', 'rectangle', 'shadow', 'roundRect', 'checkBox',
+                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon'];
+    const STYLES_CHAMP = ['transparent', 'opaque', 'rectangle', 'shadow', 'scrolling'];
+    const CASES_BOUTON = [['showName', 'Show Name'], ['autoHilite', 'Auto Hilite'], ['enabled', 'Enabled'],
+                          ['sharedHilite', 'Shared Hilite']];
+    const CASES_CHAMP = [['lockText', 'Lock Text'], ['dontWrap', "Don't Wrap"], ['autoTab', 'Auto Tab'],
+                         ['fixedLineHeight', 'Fixed Line Height'], ['showLines', 'Show Lines'],
+                         ['wideMargins', 'Wide Margins'], ['autoSelect', 'Auto Select'],
+                         ['multipleLines', 'Multiple Lines'], ['dontSearch', "Don't Search"],
+                         ['sharedText', 'Shared Text']];
+    const NOMS_TYPE = { button: 'Button', field: 'Field', card: 'Card', background: 'Background', stack: 'Stack' };
+    let ficheCle = 0, ficheInfo = null;
+    function ouvreFiche(cle) {
+      if (!cle || occupe) return;
+      let info;
+      try { info = JSON.parse(infoJson(cle)); } catch (e) { return; }
+      if (!info.type) return;
+      ficheCle = cle; ficheInfo = info;
+      document.getElementById('fiche-titre').textContent = NOMS_TYPE[info.type] + ' Info';
+      ficheCorps.replaceChildren();
+      const ligne = (txt, el) => { const l = document.createElement('label'); l.append(txt, el); ficheCorps.appendChild(l); return el; };
+      const nom = document.createElement('input'); nom.value = info.name; nom.dataset.prop = 'name'; nom.size = 30;
+      ligne(NOMS_TYPE[info.type] + ' Name: ', nom);
+      const id = document.createElement('div'); id.className = 'ident';
+      id.textContent = (info.number ? (info.background ? 'Bkgnd' : 'Card') + ' part number: ' + info.number + ' · ' : '')
+                     + NOMS_TYPE[info.type] + ' ID: ' + info.id;
+      ficheCorps.appendChild(id);
+      if (info.type === 'button' || info.type === 'field') {
+        const sel = document.createElement('select'); sel.dataset.prop = 'style';
+        const liste = info.type === 'button' ? STYLES_BOUTON : STYLES_CHAMP;
+        for (const st of liste) sel.add(new Option(st, st));
+        const actuel = liste.find(st => st.toLowerCase() === (info.style || '').toLowerCase());
+        if (!actuel && info.style) sel.add(new Option(info.style, info.style));
+        sel.value = actuel || info.style || liste[2];
+        ligne('Style: ', sel);
+        const cases = document.createElement('div'); cases.className = 'cases';
+        for (const [prop, titre] of info.type === 'button' ? CASES_BOUTON : CASES_CHAMP) {
+          if ((prop === 'sharedText' || prop === 'sharedHilite') && !info.background) continue;
+          const l = document.createElement('label'), c = document.createElement('input');
+          c.type = 'checkbox'; c.checked = !!info[prop]; c.dataset.prop = prop;
+          l.append(c, titre); cases.appendChild(l);
+        }
+        ficheCorps.appendChild(cases);
+        if (info.type === 'button') {
+          const icone = document.createElement('input'); icone.type = 'number'; icone.value = info.icon;
+          icone.dataset.prop = 'icon'; icone.style.width = '7em';
+          ligne('Icon: ', icone);
+        }
+      }
+      fiche.hidden = false;
+      nom.focus(); nom.select();
+    }
+    function poseFiche() {
+      for (const el of ficheCorps.querySelectorAll('[data-prop]')) {
+        const prop = el.dataset.prop;
+        const v = el.type === 'checkbox' ? String(el.checked) : el.value;
+        const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop]) : String(ficheInfo[prop] ?? '');
+        if (v !== avant) m.ccall('hc_web_info_pose', null, ['number', 'string', 'string'], [ficheCle, prop, v]);
+      }
+    }
+    function fermeFiche(ok) {
+      fiche.hidden = true;
+      if (ok && !occupe) { poseFiche(); dessine(); }
+    }
+    document.getElementById('fiche-ok').addEventListener('click', () => fermeFiche(true));
+    document.getElementById('fiche-annule').addEventListener('click', () => fermeFiche(false));
+    document.getElementById('fiche-script').addEventListener('click', () => {
+      const cle = ficheCle;
+      fermeFiche(true);
+      ouvreEditeur(cle, null);       // relue : le nom vient peut-être de changer
+    });
+    fiche.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') fermeFiche(false);
+      else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); fermeFiche(true); }
+    });
+    fiche.addEventListener('keyup', ev => ev.stopPropagation());
+
+    // L'ÉDITEUR DE SCRIPTS : le texte du script, Tab qui indente de deux
+    // espaces, Retour qui garde l'indentation de la ligne. OK le pose par
+    // hc_set_script, qui jette l'arbre analysé.
+    const editeur = document.getElementById('editeur'), edTexte = document.getElementById('editeur-texte');
+    let edCle = 0;
+    function ouvreEditeur(cle, info) {
+      if (!cle || occupe) return;
+      if (!info) { try { info = JSON.parse(infoJson(cle)); } catch (e) { return; } }
+      edCle = cle;
+      const genre = info.number ? (info.background ? 'bkgnd ' : 'card ') : '';
+      document.getElementById('editeur-titre').textContent =
+        'Script of ' + genre + info.type + ' "' + info.name + '"';
+      edTexte.value = scriptDe(cle);
+      editeur.hidden = false;
+      edTexte.focus(); edTexte.setSelectionRange(0, 0); edTexte.scrollTop = 0;
+    }
+    // L'INDENTATION DU HYPERTALK, deux espaces par niveau : on, function,
+    // repeat, un « if … then » qui finit sa ligne et un « else » seul ouvrent
+    // un bloc ; end le ferme, et else recule d'un cran. Un « if … then
+    // action » sur une ligne n'ouvre rien.
+    function indente(texte) {
+      let n = 0;
+      return texte.split('\n').map(brute => {
+        const t = brute.trim(), b = t.toLowerCase().replace(/\s*--.*$/, '');
+        if (/^(end\b|else\b)/.test(b)) n = Math.max(0, n - 1);
+        const sortie = t ? '  '.repeat(n) + t : '';
+        if (/^(on|function)\s+\S/.test(b) || /^repeat\b/.test(b) ||
+            (/^(if|else\s+if)\b/.test(b) && /\bthen$/.test(b)) || /^else$/.test(b) || /^then$/.test(b)) n++;
+        return sortie;
+      }).join('\n');
+    }
+    function fermeEditeur(ok) {
+      editeur.hidden = true;
+      if (ok && !occupe) m.ccall('hc_web_script_pose', null, ['number', 'string'], [edCle, edTexte.value]);
+    }
+    document.getElementById('editeur-ok').addEventListener('click', () => fermeEditeur(true));
+    document.getElementById('editeur-annule').addEventListener('click', () => fermeEditeur(false));
+    edTexte.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      const v = edTexte.value, a = edTexte.selectionStart, z = edTexte.selectionEnd;
+      if (ev.key === 'Tab') {
+        ev.preventDefault();
+        edTexte.setRangeText('  ', a, z, 'end');
+      } else if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) {
+        ev.preventDefault(); fermeEditeur(true);
+      } else if (ev.key === 'Enter') {
+        // Retour coupe la ligne, puis tout le script se réindente, et le
+        // curseur se pose au début de la ligne neuve, à sa place.
+        ev.preventDefault();
+        const avant = v.slice(0, a) + '\n', apres = v.slice(z).replace(/^[ \t]+/, '');
+        const ligne = avant.split('\n').length - 1;
+        const lignes = indente(avant + apres).split('\n');
+        edTexte.value = lignes.join('\n');
+        let pos = 0;
+        for (let i = 0; i < ligne; i++) pos += lignes[i].length + 1;
+        pos += lignes[ligne].match(/^ */)[0].length;
+        edTexte.setSelectionRange(pos, pos);
+      } else if (ev.key === 'Escape') fermeEditeur(false);
+    });
+    editeur.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') fermeEditeur(false); });
+    editeur.addEventListener('keyup', ev => ev.stopPropagation());
+
+    // FILE : ouvrir une pile du disque, et emporter une copie de celle-ci.
+    const fichier = document.getElementById('fichier');
+    fichier.addEventListener('change', async () => {
+      const f = fichier.files[0];
+      fichier.value = '';
+      if (!f || occupe) return;
+      const nom = f.name.replace(/[\/\\]/g, '_');
+      m.FS.writeFile('/' + nom, new Uint8Array(await f.arrayBuffer()));
+      const ok = await lance('hc_web_ouvre', ['string'], [nom]);
+      if (!ok) document.getElementById('journal').textContent += 'Not a stack HC can open: ' + nom + '\n';
+    });
+    // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
+    // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.
+    async function enregistreCopie() {
+      if (occupe) return;
+      occupe = true;
+      let chemin = '';
+      try { chemin = await m.ccall('hc_web_enregistre', 'string', [], [], { async: true }); }
+      finally { occupe = false; }
+      if (!chemin) { document.getElementById('journal').textContent += 'Could not save a copy.\n'; return; }
+      const octets = m.FS.readFile(chemin);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([octets], { type: 'application/octet-stream' }));
+      a.download = ((derniereCarte && derniereCarte.stack) || 'Untitled') + '.stack';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    }
+
     // Les menus de HC qui ont un sens dans le navigateur, puis ceux que la
     // pile a créés (« create menu »). Tout article passe par hc_do_menu :
     // la pile reçoit doMenu, et peut le prendre.
@@ -831,6 +1134,10 @@
             'HC is free: https://github.com/cleobuline/hc') },
         { text: 'Get HC for your Mac', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
       ] },
+      { name: 'File', items: [
+        { text: 'Open Stack…', faire: () => fichier.click() },
+        { text: 'Save a Copy…', faire: enregistreCopie },
+      ] },
       { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
@@ -838,6 +1145,13 @@
         ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
           faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),
       ] },
+      { name: 'Objects', items: [
+        { text: 'Button Info…', faire: () => objetInfo('button') },
+        { text: 'Field Info…', faire: () => objetInfo('field') },
+        { text: 'Card Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.cardKey) },
+        { text: 'Bkgnd Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.bgKey) },
+        { text: 'Stack Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.stackKey) },
+        '-', 'Bring Closer', 'Send Farther', '-', 'New Button', 'New Field'] },
       { name: 'Paint', items: ['Select All', 'Clear Picture', '-', 'Fill', 'Invert', 'Darken', 'Lighten',
                                'Trace Edges', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
                                'Flip Horizontal', '-',
@@ -933,9 +1247,24 @@
         d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
         d.style.width = p.w + 'px'; d.style.height = p.h + 'px';
         habille(d, p);
+        d.dataset.part = p.key;
+        if (c.edit === p.key) d.classList.add('choisi');
         carte.appendChild(d);
       }
       if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      // Les poignées de l'objet choisi, aux quatre coins (1 haut-gauche,
+      // 2 haut-droite, 3 bas-gauche, 4 bas-droite, comme handle_at sur Mac).
+      derniereCarte = c;
+      carte.classList.toggle('edite-button', reglages.tool === 'button');
+      carte.classList.toggle('edite-field', reglages.tool === 'field');
+      const choisi = c.edit && c.parts.find(p => p.key === c.edit);
+      if (choisi) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j], k) => {
+        const h = document.createElement('div');
+        h.className = 'poignee'; h.dataset.coin = k + 1;
+        h.style.left = (choisi.x + i * choisi.w - 3) + 'px';
+        h.style.top = (choisi.y + j * choisi.h - 3) + 'px';
+        carte.appendChild(h);
+      });
       if (apercu.width !== c.width || apercu.height !== c.height) {
         apercu.width = c.width; apercu.height = c.height; fourmis();
       }
@@ -1043,6 +1372,7 @@
       ev.preventDefault();
       fermeMenus(); fermePopup();
       carte.setPointerCapture(ev.pointerId);
+      if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
       const [x, y] = ou(ev);
       trace = { x0: x, y0: y, x, y };
       if (MAIN_LEVEE.includes(outil)) {
@@ -1064,6 +1394,7 @@
     carte.addEventListener('pointermove', ev => {
       const outil = reglages.tool;
       if (outil === 'browse' || occupe) return;
+      if (OUTILS_OBJET[outil]) { objetMove(ev); return; }
       const [x, y] = ou(ev);
       if (!trace) {
         // Le polygone commencé suit la souris jusqu'au prochain sommet.
@@ -1075,6 +1406,7 @@
       trace.x = x; trace.y = y;
     });
     function lache(ev) {
+      if (OUTILS_OBJET[reglages.tool]) { objetUp(ev); return; }
       if (!trace) return;
       const t = trace; trace = null;
       if (t.jet) clearInterval(t.jet);
@@ -1120,6 +1452,12 @@
       if (!occupe && reglages.tool === 'text' && (ev.key.length === 1 || ev.key === 'Enter')) {
         ev.preventDefault();
         m.ccall('hc_web_tape', null, ['string'], [ev.key === 'Enter' ? '\n' : ev.key]);
+        return;
+      }
+      if (!occupe && OUTILS_OBJET[reglages.tool] && derniereCarte && derniereCarte.edit &&
+          (ev.key === 'Backspace' || ev.key === 'Delete')) {
+        ev.preventDefault();
+        lance('hc_web_objet_supprime', ['number'], [derniereCarte.edit]);
         return;
       }
       if (!occupe && reglages.selection && (ev.key === 'Backspace' || ev.key === 'Delete')) {
