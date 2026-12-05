@@ -1150,7 +1150,7 @@
         for (const e of n.childNodes) {
           if (e.nodeType === 3) { if (e.data) morceaux.push([e.data, attrs]); continue; }
           if (e.nodeType !== 1) continue;
-          if (e.tagName === 'BR') { morceaux.push(['\n', attrs]); continue; }
+          if (e.tagName === 'BR') { if (!e.dataset.fin) morceaux.push(['\n', attrs]); continue; }
           // Un bloc (DIV, P) que le navigateur aurait créé commence une ligne.
           if (/^(DIV|P)$/.test(e.tagName) && morceaux.length) morceaux.push(['\n', attrs]);
           marche(e, e.dataset && e.dataset.run ? JSON.parse(e.dataset.run) : attrs);
@@ -1216,6 +1216,40 @@
       }
       const s = getSelection(); s.removeAllRanges(); s.addRange(r);
     }
+    // LE SAUT DE LIGNE, posé par nous et non par le navigateur : chacun le
+    // fait à sa façon — Chromium des blocs <div><br></div>, que la relecture
+    // comptait double ; Firefox un saut au bout du texte qui ne s'affiche pas
+    // tant que rien ne le suit, d'où « deux Retour pour une ligne »,
+    // rapporté par l'utilisatrice. On insère le caractère à la place de la
+    // sélection, dans le morceau stylé où l'on est ; et un <br> témoin, en
+    // dernier, fait voir une dernière ligne vide. La relecture l'ignore.
+    function temoinFin(el) {
+      const der = el.lastChild;
+      if (der && der.nodeType === 1 && der.dataset.fin) return;
+      const br = document.createElement('br'); br.dataset.fin = '1';
+      el.appendChild(br);
+    }
+    function insereTexte(el, t) {
+      const s = getSelection();
+      if (!s.rangeCount || !el.contains(s.getRangeAt(0).startContainer)) return;
+      const r = s.getRangeAt(0);
+      r.deleteContents();
+      let n = r.startContainer, o = r.startOffset;
+      if (n.nodeType === 3) {
+        n.insertData(o, t);
+        o += t.length;
+      } else {
+        // Entre deux nœuds : avant le témoin s'il est là, jamais après.
+        const apres = n.childNodes[o] || null;
+        const tn = document.createTextNode(t);
+        n.insertBefore(tn, apres && apres.nodeType === 1 && apres.dataset && apres.dataset.fin ? apres : apres);
+        n = tn; o = t.length;
+      }
+      r.setStart(n, o); r.collapse(true);
+      s.removeAllRanges(); s.addRange(r);
+      temoinFin(el);
+      el.dispatchEvent(new Event('input'));
+    }
     function ouvreEdition(c, p) {
       const el = document.createElement('div');
       habille(el, p);
@@ -1223,6 +1257,7 @@
       el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
       el.style.width = p.w + 'px'; el.style.height = p.h + 'px';
       el.replaceChildren(...texteStyle(Array.from(p.text || ''), p.runs || [], null));
+      temoinFin(el);
       el.contentEditable = 'plaintext-only';
       if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
       el.spellcheck = false;
@@ -1231,7 +1266,7 @@
       el.addEventListener('paste', ev => {
         // Du texte seulement, comme un champ d'HyperCard.
         ev.preventDefault();
-        document.execCommand('insertText', false, ev.clipboardData.getData('text/plain'));
+        insereTexte(el, ev.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n'));
       });
       edition = { cle: p.key, el, p };
       carte.appendChild(el);
@@ -1286,7 +1321,7 @@
       if (!pris) {
         el.focus();
         if (r) { s.removeAllRanges(); s.addRange(r); }
-        document.execCommand('insertText', false, ev.key === 'Enter' ? '\n' : '\t');
+        insereTexte(el, ev.key === 'Enter' ? '\n' : '\t');
       }
       dessine();
     }
