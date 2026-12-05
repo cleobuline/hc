@@ -1055,7 +1055,8 @@ static int presse_derniere = PRESSE_RIEN;
 EM_JS(int, web_image, (const char *op, int cle, int x1, int y1, int x2, int y2), {
     return Module.hcImage ? Module.hcImage(UTF8ToString(op), cle, x1, y1, x2, y2) : 0;
 });
-/* Un morceau flotte-t-il, collé ou déplacé ? (voir plus haut) */
+/* Un morceau flotte-t-il, collé ou déplacé, ou un lasso est-il posé ? La
+ * page seule le sait (Module.hcFlotte). */
 EM_JS(int, web_flotte, (void), {
     return Module.hcFlotte ? Module.hcFlotte() : 0;
 });
@@ -1112,7 +1113,10 @@ static int article_edition(const char *item)
             return 1;
         }
         Object *l = couche();
-        if (l && !strcmp(val("tool"), "select") && (sel_active || web_flotte())) {
+        const char *outil = val("tool");
+        /* web_flotte : ce qui flotte, ou le lasso posé (la page). */
+        if (l && ((!strcmp(outil, "select") && (sel_active || web_flotte())) ||
+                  (!strcmp(outil, "lasso") && web_flotte()))) {
             peint("toile", 0, 0, 0, 0, NULL, NULL);     /* la toile existe, au besoin */
             if (web_image(couper ? "cut" : "copy", (int)(intptr_t)l,
                           sel_x1, sel_y1, sel_x2, sel_y2))
@@ -1319,6 +1323,11 @@ int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mod
          * HCview.m — sans doMenu, ce n'est pas un article de menu. */
         sel_active = 0;
         peint("clear", 0, 0, 1 << 15, 1 << 15, NULL, NULL);
+    }
+    else if (!strcmp(op, "lasso")) {
+        /* Un lasso commence (la page trace et retient ses points, comme
+         * gLassoPts) : sa couche, et sa toile au besoin. */
+        if (!strcmp(val("tool"), "lasso")) peint("lasso", x1, y1, x2, y2, mods, NULL);
     }
     else if (!strcmp(op, "lift")) {
         /* Tirer DANS la sélection la soulève : elle flotte et suit la
