@@ -103,6 +103,7 @@
   .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
   .modale[hidden] { display:none; }
+  #carte > .gel { position:absolute; inset:0; z-index:4500; pointer-events:none; overflow:hidden; }
   .cadre-fond { position:absolute; inset:2px; border:4px dashed rgb(153,102,51); pointer-events:none; z-index:3; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
                      max-height:92vh; overflow:auto; }
@@ -2273,6 +2274,30 @@
       else bm.focus();
     };
 
+    // LA PHOTOGRAPHIE DU VERROU D'ÉCRAN (hote.c, verrou_ecran) : une copie
+    // de la carte, toiles comprises, posée par-dessus tant que le script
+    // tient l'écran verrouillé. Les clics passent au travers.
+    m.hcGel = pose => {
+      const ancien = carte.querySelector(':scope > .gel');
+      if (ancien) ancien.remove();
+      if (!pose) return;
+      const gel = document.createElement('div');
+      gel.className = 'gel';
+      gel.style.background = getComputedStyle(carte).backgroundColor;
+      const defiles = [];
+      for (const n of carte.children) {
+        const k = n.cloneNode(true);
+        if (n.tagName === 'CANVAS') k.getContext('2d').drawImage(n, 0, 0);
+        else {
+          const a = n.querySelectorAll('canvas'), b = k.querySelectorAll('canvas');
+          a.forEach((cv, i) => b[i].getContext('2d').drawImage(cv, 0, 0));
+        }
+        if (n.scrollTop) defiles.push([k, n.scrollTop]);
+        gel.appendChild(k);
+      }
+      carte.appendChild(gel);
+      for (const [k, t] of defiles) k.scrollTop = t;   // une fois dans la page
+    };
     function dessineDepuis(c) {
       if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); }
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
@@ -2284,7 +2309,8 @@
       const menuOuvert = document.getElementById('menu-popup');
       // Tout s'efface, sauf la zone de saisie : la sortir du document lui
       // ferait perdre le focus et la sélection à chaque redessin.
-      for (const n of [...carte.childNodes]) if (!edition || n !== edition.el) n.remove();
+      for (const n of [...carte.childNodes])
+        if ((!edition || n !== edition.el) && !(n.classList && n.classList.contains('gel'))) n.remove();
       // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
       // la carte, parts de la carte.
       const fond = couche(c.bgKey, c.bgPaint); if (fond) carte.appendChild(fond);
