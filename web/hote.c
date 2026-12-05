@@ -848,12 +848,44 @@ EM_JS(void, web_gel, (int pose), {
 });
 static int ecran_verrouille, gel_pose;
 
+/* NE PAS REFAIRE UNE CARTE QUI N'A PAS CHANGÉ. Le noyau marque l'écran
+ * sale à chaque « drag », « click at » ou « set » : sur Mac, ce n'est
+ * qu'une invalidation. Ici, c'était la carte entière reconstruite dans la
+ * page jusqu'à soixante fois par seconde pendant un tracé, alors que seule
+ * la toile change — et elle est déjà dans la page. Mesuré DANS HC-Web par
+ * l'utilisatrice le 5 décembre, sur le tore de surfaces.stack : 69 et 400
+ * ticks selon le verrou, contre 14 à 23 dans le Chromium du conteneur.
+ *
+ * La description de la carte se compare donc à la dernière envoyée : même
+ * texte, rien à refaire. Une toile NEUVE oblige pourtant (montre_force) :
+ * la page doit la poser dans l'empilement, et la description, qui ne
+ * nomme la peinture que par sa clé, n'aurait pas changé. */
+static int montre_force;
+/* La dernière description servie à la page, PAR QUELQUE CHEMIN QUE CE
+ * SOIT : hc_web_carte la retient elle-même, et la page l'appelle pour
+ * chacun de ses redessins (fin d'un script, repos, geste). Comparer avec ce
+ * que l'hôte seul avait envoyé aurait pu croire la page à jour alors
+ * qu'elle montrait autre chose. */
+static char *derniere_carte;
+static void montre_si_change(void)
+{
+    char *avant = derniere_carte;
+    derniere_carte = NULL;
+    const char *json = hc_web_carte();          /* retient la nouvelle */
+    int pareil = avant && !strcmp(json, avant);
+    free(avant);
+    if (pareil && !montre_force) return;
+    montre_force = 0;
+    web_montre(json);
+}
+
 static void verrou_ecran(int ferme)
 {
     ecran_verrouille = ferme;
     if (!ferme) {
         if (gel_pose) { gel_pose = 0; web_gel(0); }
         a_montrer = 1;
+        montre_force = 1;
     }
 }
 
@@ -865,7 +897,8 @@ static void souffle(void)
      * garde même si le script ne demande the mouseClick que plus tard. */
     int xy[2];
     if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
-    if (hc_take_visual_dirty() || peint_change) { a_montrer = 1; peint_change = 0; }
+    if (hc_take_visual_dirty()) a_montrer = 1;
+    if (peint_change) { a_montrer = 1; montre_force = 1; peint_change = 0; }
 
     double t = emscripten_get_now();
     if (t < prochaine) return;
@@ -874,7 +907,7 @@ static void souffle(void)
 
     if (ecran_verrouille) {
         if (!gel_pose) { gel_pose = 1; web_gel(1); }
-    } else if (a_montrer) { a_montrer = 0; web_montre(hc_web_carte()); }
+    } else if (a_montrer) { a_montrer = 0; montre_si_change(); }
     /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
      * à travers lui (modules.c). On dessine, sans plus. */
     if (!hc_module_actif()) web_souffle();
@@ -2037,6 +2070,8 @@ const char *hc_web_carte(void)
         for (int i = 0; i < c->nparts; i++)
             ajoute_part(&carte_json, c->parts[i], 0, &premier);
     ajoute(&carte_json, "]}");
+    free(derniere_carte);                       /* voir montre_si_change */
+    derniere_carte = carte_json.s ? strdup(carte_json.s) : NULL;
     return carte_json.s ? carte_json.s : "{}";
 }
 
