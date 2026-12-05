@@ -52,6 +52,8 @@
   #menu-popup div { padding:1px 14px 1px 16px; white-space:pre; cursor:default; position:relative; }
   #menu-popup div:hover, #menu-popup div.actif { background:#000; color:#fff; }
   #menu-popup div.coche::before { content:'✓'; position:absolute; left:3px; }
+  #avis { max-width:560px; width:100%; margin:6px 0 6px; font-size:12px; color:#a01010; }
+  #avis[hidden] { display:none; }
   #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
              color:#b00; white-space:pre-wrap; margin-top:8px; }
   #boite { max-width:560px; width:100%; box-sizing:border-box; margin-top:10px; padding:4px 6px;
@@ -224,6 +226,8 @@
     </div>
   </div>
   <input id="fichier" type="file" accept=".stack,text/plain" hidden>
+  <div id="avis" hidden role="status">Your changes will be lost if you leave this page.
+    <b>File ▸ Save a Copy…</b> keeps them.</div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
   <div id="msg"></div>
@@ -519,6 +523,38 @@
       [0x10,0x20,0x54,0xAA,0xFF,0x02,0x04,0x08],
       [0x77,0x89,0x8F,0x8F,0x77,0x98,0xF8,0xF8],
       [0x00,0x08,0x14,0x2A,0x55,0x2A,0x14,0x08]];
+    // LES MODIFICATIONS NON ENREGISTRÉES. Demandé par l'utilisatrice le 5
+    // décembre (« l'avertissement, en précisant vos modifications seront
+    // perdues ») : quitter la page — fermer l'onglet, recharger, aller
+    // ailleurs — perdait en silence tout ce qu'on avait fait depuis le
+    // dernier Save a Copy.
+    //
+    // Le navigateur ne laisse plus une page écrire son propre texte dans ce
+    // dialogue : il y met le sien. La phrase voulue s'écrit donc DANS la
+    // page, sous la carte, dès la première modification.
+    //
+    // Ce qui compte, ce sont les gestes de l'utilisateur — peindre, poser
+    // ou déplacer un objet, un script, une fiche Info, du texte tapé dans
+    // un champ, un article d'Edit ou de Paint —, et non ce que font les
+    // scripts : l'empreinte du noyau (hc_empreinte, comme sur Mac)
+    // changerait après une partie de Tetris, qui écrit son score, et
+    // chaque visiteur se ferait arrêter en partant. Une commande de la
+    // boîte de message ne compte pas non plus. Save a Copy remet à zéro.
+    let modifie = false;
+    function touche() {
+      if (modifie) return;
+      modifie = true;
+      document.getElementById('avis').hidden = false;
+    }
+    function enregistre() {
+      modifie = false;
+      document.getElementById('avis').hidden = true;
+    }
+    window.addEventListener('beforeunload', ev => {
+      if (!modifie) return;
+      ev.preventDefault();
+      ev.returnValue = '';
+    });
     const toiles = new Map();
     const rgba = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
     let sommets = [], plume = null;
@@ -545,12 +581,19 @@
       return t;
     }
     // Le motif : l'encre sur ses points, le fond opaque ailleurs (graphics.m).
+    // LE MOTIF, comme fill_shape et brush_stamp dans HC/graphics.m : un
+    // point du motif prend l'encre ; un trou prend la couleur de fond en
+    // mode Opaque, et laisse le dessous intact en mode Transparent
+    // (gTransparentBg). Mesuré dans HC-Web le 5 décembre : la page peignait
+    // toujours en Opaque, quel que soit le mode.
     function motif(ctx, g) {
       const m = document.createElement('canvas'); m.width = m.height = 8;
       const c = m.getContext('2d'), rangs = MOTIFS[g.pattern] || MOTIFS[1];
       for (let y = 0; y < 8; y++)
         for (let x = 0; x < 8; x++) {
-          c.fillStyle = (rangs[y] >> (7 - x)) & 1 ? rgba(g.fore) : rgba(g.back);
+          const encre = (rangs[y] >> (7 - x)) & 1;
+          if (!encre && g.transparent) continue;
+          c.fillStyle = encre ? rgba(g.fore) : rgba(g.back);
           c.fillRect(x, y, 1, 1);
         }
       return ctx.createPattern(m, 'repeat');
@@ -615,8 +658,11 @@
         const i = (y * W + x) * 4;
         if (!pareil(i)) continue;
         vu[y * W + x] = 1;
-        const c = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? g.fore : g.back;
-        d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+        const encre = (rangs[y & 7] >> (7 - (x & 7))) & 1;
+        if (encre || !g.transparent) {     // Transparent : le trou reste intact
+          const c = encre ? g.fore : g.back;
+          d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = c[3];
+        }
         pile.push(x + 1, y, x - 1, y, x, y + 1, x, y - 1);
       }
       t.ctx.putImageData(img, 0, 0);
@@ -755,7 +801,7 @@
       if (efface) t.ctx.putImageData(img, q.x0, q.y0);
       return { cv, x: q.x0, y: q.y0, poly: lasso.pts.map(([x, y]) => [x - q.x0, y - q.y0]) };
     }
-    function effaceLasso() { prendLasso(true); lasso = null; fourmis(); }
+    function effaceLasso() { touche(); prendLasso(true); lasso = null; fourmis(); }
     function rectPeint(x1, y1, x2, y2, W, H) {
       const x = Math.max(0, Math.min(x1, x2)), y = Math.max(0, Math.min(y1, y2));
       const w = Math.min(W, Math.max(x1, x2)) - x, h = Math.min(H, Math.max(y1, y2)) - y;
@@ -769,11 +815,12 @@
     }
     function poseFlotte() {
       if (!flotte) return;
+      touche();
       const t = toiles.get(flotte.layer);
       if (t) t.ctx.drawImage(flotte.cv, flotte.x, flotte.y);
       flotte = null; selection = null; fourmis();
     }
-    function jetteFlotte() { flotte = null; selection = null; fourmis(); }
+    function jetteFlotte() { if (flotte) touche(); flotte = null; selection = null; fourmis(); }
     // LES POIGNÉES, septième pièce décidée par l'utilisatrice le 1er
     // décembre (gFloatPoignee dans HCview.m) : on en tire une, le coin
     // opposé reste en place, ⇧ garde les proportions. L'image se recalcule
@@ -1567,6 +1614,7 @@
         return;
       }
       m.ccall('hc_web_objet_rect', null, ['number', 'number', 'number', 'number', 'number'], [g.p.key, ...rectDe(g, x, y)]);
+      touche();
       dessine();
     }
     function objetUp(ev) {
@@ -1577,6 +1625,7 @@
       const [x, y] = ou(ev);
       const r = [Math.min(g.x0, x), Math.min(g.y0, y), Math.abs(x - g.x0), Math.abs(y - g.y0)];
       if (r[2] < 8 || r[3] < 8) return;
+      touche();
       lance('hc_web_objet_neuf', ['number', 'number', 'number', 'number', 'number'],
             [reglages.tool === 'button' ? 1 : 0, ...r]);
     }
@@ -1644,7 +1693,7 @@
         const prop = el.dataset.prop;
         const v = el.type === 'checkbox' ? String(el.checked) : el.value;
         const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop]) : String(ficheInfo[prop] ?? '');
-        if (v !== avant) m.ccall('hc_web_info_pose', null, ['number', 'string', 'string'], [ficheCle, prop, v]);
+        if (v !== avant) { m.ccall('hc_web_info_pose', null, ['number', 'string', 'string'], [ficheCle, prop, v]); touche(); }
       }
     }
     function fermeFiche(ok) {
@@ -1669,7 +1718,7 @@
     // espaces, Retour qui garde l'indentation de la ligne. OK le pose par
     // hc_set_script, qui jette l'arbre analysé.
     const editeur = document.getElementById('editeur'), edTexte = document.getElementById('editeur-texte');
-    let edCle = 0;
+    let edCle = 0, edAvant = '';
     function ouvreEditeur(cle, info) {
       if (!cle || occupe) return;
       if (!info) { try { info = JSON.parse(infoJson(cle)); } catch (e) { return; } }
@@ -1677,7 +1726,7 @@
       const genre = info.number ? (info.background ? 'bkgnd ' : 'card ') : '';
       document.getElementById('editeur-titre').textContent =
         'Script of ' + genre + info.type + ' "' + info.name + '"';
-      edTexte.value = scriptDe(cle);
+      edTexte.value = edAvant = scriptDe(cle);
       editeur.hidden = false;
       edTexte.focus(); edTexte.setSelectionRange(0, 0); edTexte.scrollTop = 0;
     }
@@ -1698,7 +1747,10 @@
     }
     function fermeEditeur(ok) {
       editeur.hidden = true;
-      if (ok && !occupe) m.ccall('hc_web_script_pose', null, ['number', 'string'], [edCle, edTexte.value]);
+      if (ok && !occupe && edTexte.value !== edAvant) {
+        m.ccall('hc_web_script_pose', null, ['number', 'string'], [edCle, edTexte.value]);
+        touche();
+      }
     }
     document.getElementById('editeur-ok').addEventListener('click', () => fermeEditeur(true));
     document.getElementById('editeur-annule').addEventListener('click', () => fermeEditeur(false));
@@ -1888,6 +1940,7 @@
       try { chemin = await m.ccall('hc_web_enregistre', 'string', [], [], { async: true }); }
       finally { occupe = false; }
       if (!chemin) { document.getElementById('journal').textContent += 'Could not save a copy.\n'; return; }
+      enregistre();
       const octets = m.FS.readFile(chemin);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([octets], { type: 'application/octet-stream' }));
@@ -2030,6 +2083,7 @@
         insereTexte(el, ev.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n'));
       });
       edition = { cle: p.key, el, p };
+      edition.avant = recolte().slice(0, 2).join('\u0000');   // pour savoir s'il a changé
       carte.appendChild(el);
       el.focus();
       if (c.editSel) poseSelection(el, c.editSel[0], c.editSel[1]);
@@ -2042,6 +2096,7 @@
     async function fermeEditionInterne() {
       if (!edition) return;
       const [t, r, sd, sl] = recolte(), cle = edition.cle;
+      if ([t, r].join('\u0000') !== edition.avant) touche();
       edition.el.remove();
       edition = null;
       await m.ccall('hc_web_champ_ferme', 'number', ['number', 'string', 'string', 'number', 'number'],
@@ -2190,7 +2245,10 @@
       mn.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ouvre(); } });
       barre.appendChild(mn);
     }
+    // Les articles qui changent la pile (Edit, Objects, Paint).
+    const ARTICLES_MODIFIANT = /^(cut|paste|clear|new card|delete card|cut card|paste card|new button|new field|bring closer|send farther|fill|invert|darken|lighten|trace edges|rotate|flip|dither selection)\b/i;
     function lanceArticle(a) {
+      if (a.menu === undefined && ARTICLES_MODIFIANT.test(a.text)) touche();
       if (/^(copy|cut)\b/i.test(a.text)) etranger = false;   // la dernière copie est d'ici
       if (a.menu !== undefined) lance('hc_web_menu_choisi', ['number', 'number'], [a.menu, a.rang]);
       else lance('hc_web_menu', ['string'], [a.text]).then(reglagesLus);
@@ -2391,6 +2449,8 @@
     let trace = null, dernierClic = { t: 0, x: -99, y: -99 };
     const MAIN_LEVEE = ['pencil', 'brush', 'eraser', 'spray', 'curve'];
     function geste(op, x1, y1, x2, y2, ev) {
+      // Tracer une sélection ou un lasso, ou un aperçu, ne change rien.
+      if (op !== 'preview' && op !== 'lasso' && !(op === 'drag' && reglages.tool === 'select')) touche();
       const mods = ev ? [ev.shiftKey && 'shift', ev.altKey && 'option'].filter(Boolean).join(',') : '';
       if (m.ccall('hc_web_geste', 'number',
                   ['string', 'number', 'number', 'number', 'number', 'string'],
@@ -2570,11 +2630,13 @@
       if (!occupe && reglages.tool === 'text' && (ev.key.length === 1 || ev.key === 'Enter')) {
         ev.preventDefault();
         m.ccall('hc_web_tape', null, ['string'], [ev.key === 'Enter' ? '\n' : ev.key]);
+        touche();
         return;
       }
       if (!occupe && OUTILS_OBJET[reglages.tool] && derniereCarte && derniereCarte.edit &&
           (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault();
+        touche();
         lance('hc_web_objet_supprime', ['number'], [derniereCarte.edit]);
         return;
       }

@@ -536,6 +536,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"line\":%d", entier("lineSize", 1, 8));
     ajoutef(&geste, ",\"pattern\":%d", entier("pattern", 1, 38) - 1);
     ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
+    ajoutef(&geste, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(&geste, ",\"centered\":%d", vrai("centered"));
     ajoutef(&geste, ",\"sides\":%d", entier("polySides", 3, 50));
     ajoutef(&geste, ",\"textSize\":%d", entier("textSize", 4, 96));
@@ -1268,9 +1269,11 @@ static void article_hote(const char *item)
         sel_active = 0;
         return;
     }
-    /* Opaque et Transparent posent le mode du fond des formes et du texte
-     * (gTransparentBg) ; la page ne le rend pas encore, elle peint comme en
-     * transparent. Le réglage est gardé, sans rien dire. */
+    /* Opaque et Transparent posent le mode du fond des motifs
+     * (gTransparentBg) : en Opaque, les trous du motif prennent la couleur
+     * de fond ; en Transparent, ils laissent voir le dessous. La page le
+     * rend (motif et seau, index.html), les transformations aussi
+     * (hcp_fond_pose, plus haut). */
     if (!strcasecmp(item, "Opaque") || !strcasecmp(item, "Transparent")) {
         snprintf(reglage("transparent")->val, sizeof reglage("transparent")->val,
                  "%s", strcasecmp(item, "Opaque") ? "true" : "false");
