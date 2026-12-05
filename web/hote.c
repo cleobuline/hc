@@ -1018,7 +1018,8 @@ static int transforme(const char *item)
 static void article_hote(const char *item)
 {
     if (!item) return;
-    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")) {
+    if (!strncasecmp(item, "Find", 4) || !strcasecmp(item, "Message")
+        || !strncasecmp(item, "New Stack", 9)) {
         web_article(item);
         return;
     }
@@ -1354,7 +1355,25 @@ const char *hc_web_menus(void)
 }
 
 /* ---- ouvrir une pile ---- */
+
+/* Ouvrir une pile sur sa carte : openStack, openBackground, openCard,
+ * chacun à la carte — l'ordre d'HyperCard 2.4.1, mesuré par Patrick Bores
+ * sous Basilisk II (docs/mesures/ouverture_fermeture.txt), et celui de
+ * l'appli Mac depuis #253 —, chacun seulement si la carte courante est
+ * encore à cette pile : un gestionnaire peut être allé ailleurs. */
 static Object *pile;
+static void ouvre_sur(Object *premiere)
+{
+    Object *st = premiere->owner;
+    hc_set_current_card(premiere);
+    hc_send(premiere, "openStack");
+    static const char *const SUITE[] = { "openBackground", "openCard" };
+    for (int i = 0; i < 2; i++) {
+        Object *c = hc_current_card();
+        if (!c || c->owner != st) break;
+        hc_send(c, SUITE[i]);
+    }
+}
 
 EMSCRIPTEN_KEEPALIVE
 int hc_web_ouvre(const char *fichier)
@@ -1399,22 +1418,31 @@ int hc_web_ouvre(const char *fichier)
     for (int i = 0; i < pile->nparts; i++)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
-    hc_set_current_card(premiere);
-    /* openStack, openBackground, openCard, chacun à la carte : l'ordre
-     * d'HyperCard 2.4.1, mesuré par Patrick Bores sous Basilisk II
-     * (docs/mesures/ouverture_fermeture.txt), et celui de l'appli Mac depuis
-     * #253. Chacun seulement si la carte courante est encore à cette pile :
-     * un gestionnaire peut être allé ailleurs. */
-    hc_send(premiere, "openStack");
-    static const char *const SUITE[] = { "openBackground", "openCard" };
-    for (int i = 0; i < 2; i++) {
-        Object *c = hc_current_card();
-        if (!c || c->owner != pile) break;
-        hc_send(c, SUITE[i]);
-    }
+    ouvre_sur(premiere);
     return 1;
 }
 
+/* NEW STACK, comme newStack: dans AppDelegate.m : une pile neuve du nom
+ * donné (« Untitled » à défaut), un fond et une carte, ouverte, puis le
+ * message newStack. La pile d'avant reste chargée dans la page : « go »
+ * y ramène. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_nouvelle(const char *nom)
+{
+    while (nom && *nom == ' ') nom++;
+    Object *st = hc_new_stack(nom && *nom ? nom : "Untitled");
+    if (!st) return 0;
+    Object *bg = hc_new_background(st, "");
+    Object *c = bg ? hc_new_card(st, bg, "") : NULL;
+    if (!c) { hc_free(st); return 0; }
+    hc_register_stack(st);
+    pile = st;
+    ouvre_sur(c);
+    if (hc_object_is_live(st)) hc_send(st, "newStack");
+    return 1;
+}
+
+/* (ouvre_sur est plus haut.) */
 /* Une ligne de la boîte de message : « go home », « put 1+1 ». */
 EMSCRIPTEN_KEEPALIVE
 int hc_web_do(const char *l)

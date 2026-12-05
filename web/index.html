@@ -207,6 +207,14 @@
     </div>
   </div>
   <div id="bulle" hidden role="tooltip"></div>
+  <div id="nouvelle" class="modale" hidden role="dialog" aria-modal="true" aria-label="New Stack">
+    <div class="fenetre">
+      <div class="titre"><span>New Stack</span></div>
+      <div>The open stack will be closed. Anything not saved will be lost.</div>
+      <label>Name: <input id="nouvelle-nom" value="Untitled" size="30" spellcheck="false"></label>
+      <div class="boutons"><button id="nouvelle-annule">Cancel</button><button id="nouvelle-ok" class="defaut">Create</button></div>
+    </div>
+  </div>
   <input id="fichier" type="file" accept=".stack,text/plain" hidden>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
          placeholder="Message box: type HyperTalk, e.g. go home, then Return" aria-label="Message box">
@@ -1436,6 +1444,32 @@
     editeur.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') fermeEditeur(false); });
     editeur.addEventListener('keyup', ev => ev.stopPropagation());
 
+    // NEW STACK, comme newStack: dans AppDelegate.m : le nom (« Untitled »),
+    // l'avertissement, Create ou Cancel. L'article est d'abord passé par
+    // doMenu : une pile peut le détourner. La pile neuve a un fond et une
+    // carte, et reçoit newStack ; Save a Copy l'emporte.
+    const nouvelle = document.getElementById('nouvelle'), nouvelleNom = document.getElementById('nouvelle-nom');
+    function ouvreNouvelle() {
+      nouvelleNom.value = 'Untitled';
+      nouvelle.hidden = false;
+      nouvelleNom.focus(); nouvelleNom.select();
+    }
+    function fermeNouvelle(ok) {
+      nouvelle.hidden = true;
+      if (!ok) return;
+      const nom = nouvelleNom.value.trim() || 'Untitled';
+      const va = () => occupe ? setTimeout(va, 30) : lance('hc_web_nouvelle', ['string'], [nom]);
+      va();
+    }
+    document.getElementById('nouvelle-ok').addEventListener('click', () => fermeNouvelle(true));
+    document.getElementById('nouvelle-annule').addEventListener('click', () => fermeNouvelle(false));
+    nouvelle.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') fermeNouvelle(false);
+      else if (ev.key === 'Enter') { ev.preventDefault(); fermeNouvelle(true); }
+    });
+    nouvelle.addEventListener('keyup', ev => ev.stopPropagation());
+
     // FILE : ouvrir une pile du disque, et emporter une copie de celle-ci.
     const fichier = document.getElementById('fichier');
     fichier.addEventListener('change', async () => {
@@ -1668,6 +1702,7 @@
         { text: 'Get HC for your Mac', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
       ] },
       { name: 'File', items: [
+        'New Stack…',
         { text: 'Open Stack…', faire: () => fichier.click() },
         { text: 'Save a Copy…', faire: enregistreCopie },
       ] },
@@ -1767,6 +1802,7 @@
     // Find… et Message, rendus par le noyau à l'hôte : la boîte de message,
     // avec « find "" » prêt à remplir, comme dans HyperCard.
     m.hcArticle = item => {
+      if (/^new stack/i.test(item)) { ouvreNouvelle(); return; }
       const bm = document.getElementById('boite');
       if (/^find/i.test(item)) { bm.value = 'find ""'; bm.focus(); bm.setSelectionRange(6, 6); }
       else bm.focus();
