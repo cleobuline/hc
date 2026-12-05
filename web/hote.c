@@ -690,9 +690,27 @@ static const char *monde(const char *nom)
  * appel où quelque chose avait changé : chaque forme d'un dessin coûtait
  * une image, et la rue — mille trente-neuf formes, quarante millisecondes
  * dans l'aperçu natif — prenait quatorze secondes. */
+/* Un changement noté par souffle et pas encore montré. Il doit pouvoir
+ * sortir AUSSI par hc_web_idle : souffle retire le drapeau du noyau pour le
+ * garder jusqu'à son prochain tour, et un script court — l'horloge de
+ * demo.stack, « put the long time into card field "compteur" » à chaque
+ * idle — n'en refait jamais : le changement restait en attente, hc_web_idle
+ * répondait « rien », et l'horloge ne bougeait qu'au premier geste dans la
+ * boîte de message. */
+static int a_montrer;
+
+/* LE TEXTE D'UN CHAMP qui change ne lève PAS le drapeau visuel du noyau : il
+ * le dit à l'hôte par field_changed (notify_field, hc_core.c). L'hôte web ne
+ * l'écoutait pas : l'horloge de demo.stack, mise à jour à chaque idle,
+ * restait figée, et ne bougeait qu'au geste suivant, qui redessinait tout. */
+static void champ_change(Object *f)
+{
+    (void)f;
+    a_montrer = 1;
+}
+
 static void souffle(void)
 {
-    static int a_montrer;
     static double prochaine;
     if (web_stop_demande()) hc_interrompre();
     /* Le clic arrivé pendant le script est pris ici, pour que clickLoc le
@@ -1037,6 +1055,7 @@ int hc_web_ouvre(const char *fichier)
         h.open_stack = ouvre_pile;
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
+        h.field_changed = champ_change;
         h.menus_changed = menus_change;
         hc_set_host(&h);
         hc_graine_hasard(web_graine());
@@ -1201,6 +1220,35 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
             ajoutef(t, ",\"sel\":[%d", c0);
             ajoutef(t, ",%d]", c1 - c0);
         }
+        /* LES PLAGES DE STYLE, comme field_attr_string_construit dans
+         * HCtext.m : début et longueur — en OCTETS dans le noyau, en
+         * caractères pour la page —, style, corps, police, et la couleur
+         * (-1 : celle du champ). Les sentinelles du style, du corps et de la
+         * police sont déjà résolues par le noyau. */
+        int nr = hc_run_count(o);
+        if (nr > 0) {
+            const char *tx = hc_field_text(o);
+            int n = (int)strlen(tx);
+            ajoute(t, ",\"runs\":[");
+            int premier = 1;
+            for (int i = 0; i < nr; i++) {
+                int a = 0, l = 0, st = 0, sz = 0, co = HC_COLOR_INHERIT;
+                const char *fn = NULL;
+                if (!hc_run_attrs_color(o, i, &a, &l, &st, &sz, &fn, &co) || l <= 0) continue;
+                if (a >= n) continue;
+                if (a + l > n) l = n - a;
+                int c0 = hct_utf8_compte_prefixe(tx, a);
+                int c1 = hct_utf8_compte_prefixe(tx, a + l);
+                if (c1 <= c0) continue;
+                char b[96];
+                snprintf(b, sizeof b, "%s[%d,%d,%d,%d,", premier ? "" : ",", c0, c1 - c0, st, sz);
+                ajoute(t, b);
+                ajoute_json(t, fn ? fn : "");
+                ajoutef(t, ",%d]", co == HC_COLOR_INHERIT ? -1 : co);
+                premier = 0;
+            }
+            ajoute(t, "]");
+        }
     }
     ajoute(t, "}");
 }
@@ -1315,7 +1363,10 @@ int hc_web_idle(void)
 {
     Object *c = hc_current_card();
     if (c && !hc_is_running()) hc_send(c, "idle");
-    return hc_take_visual_dirty();
+    int r = hc_take_visual_dirty() || a_montrer || peint_change;
+    a_montrer = 0;
+    peint_change = 0;
+    return r;
 }
 
 /* ---- le défilement d'un champ, à la molette ou au doigt ----

@@ -157,15 +157,10 @@
       if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
                                  d.style.border = '1px solid ' + (p.foreColor || '#000'); }
       if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
-      // Le texte, et la sélection en blanc sur noir comme dans HyperCard. Les
-      // bornes du noyau sont en caractères : Array.from compte comme lui.
-      const car = Array.from(p.text || '');
-      if (p.sel && p.sel[1] > 0) {
-        const [a, n] = p.sel, sp = document.createElement('span');
-        sp.className = 'selection';
-        sp.textContent = car.slice(a, a + n).join('');
-        d.append(car.slice(0, a).join(''), sp, car.slice(a + n).join(''));
-      } else d.textContent = car.join('');
+      // Le texte, découpé aux bornes de ses plages de style et de la
+      // sélection (blanc sur noir, comme dans HyperCard). Les bornes viennent
+      // de l'hôte en caractères : Array.from compte comme lui.
+      d.append(...texteStyle(Array.from(p.text || ''), p.runs || [], p.sel));
       // L'interligne de « the textHeight », et pas de marge en haut : un
       // script qui compte ses lignes par (v - top + scroll) div textHeight
       // tombe sur celle qu'on voit.
@@ -175,7 +170,7 @@
         d.dataset.scroll = p.scroll || 0;
         d.dataset.key = p.key;
       }
-      if (p.textFont) d.style.fontFamily = p.textFont + ', Geneva, Verdana, sans-serif';
+      if (p.textFont) d.style.fontFamily = famille(p.textFont);
       d.style.textAlign = ['left', 'center', 'right'][p.textAlign] || 'left';
     } else {
       d.className = 'part bouton';
@@ -238,9 +233,61 @@
       }
     }
     if (p.textSize) d.style.fontSize = p.textSize + 'px';
-    if (p.textStyle & 1) d.style.fontWeight = 'bold';
-    if (p.textStyle & 2) d.style.fontStyle = 'italic';
-    if (p.textStyle & 4) d.style.textDecoration = 'underline';
+    habilleStyle(d, p.textStyle, null);
+  }
+
+  // LE STYLE D'UN TEXTE, comme style_attrs dans HCtext.m : gras, italique,
+  // souligné ; le contour en lettres creuses ; l'ombre décalée d'un pixel, en
+  // gris ; condensé et étendu par l'approche (-1 et +1,5 px) ; « group » ne
+  // se voit pas. Les bits sont ceux de hc_core.h.
+  function habilleStyle(el, st, couleur) {
+    if (st & 1) el.style.fontWeight = 'bold';
+    if (st & 2) el.style.fontStyle = 'italic';
+    if (st & 4) el.style.textDecoration = 'underline';
+    if (st & 8) {
+      el.style.webkitTextStroke = (st & 1 ? 1.5 : 1) + 'px ' + (couleur || '#000');
+      el.style.color = 'transparent';
+    }
+    if (st & 16) el.style.textShadow = '1px 1px 0 #808080';
+    if (st & 32) el.style.letterSpacing = '-1px';
+    else if (st & 64) el.style.letterSpacing = '1.5px';
+  }
+  const hexa = c => '#' + c.toString(16).padStart(6, '0');
+  // Les polices du Mac classique, et de quoi les remplacer ailleurs.
+  const famille = f => JSON.stringify(f) + ', Geneva, Verdana, "DejaVu Sans", sans-serif';
+
+  // Le texte d'un champ en morceaux : une coupure à chaque bord de plage et
+  // de sélection, puis chaque morceau habillé par la DERNIÈRE plage qui le
+  // couvre (le noyau les rend triées et sans recouvrement). Ce qu'aucune
+  // plage ne couvre garde le style du champ. runs : [début, longueur,
+  // style, corps, police, couleur ou -1], en caractères.
+  function texteStyle(car, runs, sel) {
+    const n = car.length, bornes = new Set([0, n]);
+    for (const r of runs) { bornes.add(Math.min(n, r[0])); bornes.add(Math.min(n, r[0] + r[1])); }
+    if (sel && sel[1] > 0) { bornes.add(Math.min(n, sel[0])); bornes.add(Math.min(n, sel[0] + sel[1])); }
+    const b = [...bornes].sort((x, y) => x - y), morceaux = [];
+    for (let i = 0; i + 1 < b.length; i++) {
+      const a = b[i], z = b[i + 1];
+      if (z <= a) continue;
+      const t = car.slice(a, z).join('');
+      let r = null;
+      for (const x of runs) if (x[0] <= a && a < x[0] + x[1]) r = x;
+      const choisi = sel && sel[1] > 0 && a >= sel[0] && a < sel[0] + sel[1];
+      if (!r && !choisi) { morceaux.push(t); continue; }
+      const sp = document.createElement('span');
+      sp.textContent = t;
+      if (r) {
+        // Le style de la plage REMPLACE celui du champ (plain efface le gras).
+        sp.style.fontWeight = 'normal'; sp.style.fontStyle = 'normal'; sp.style.textDecoration = 'none';
+        if (r[3]) sp.style.fontSize = r[3] + 'px';
+        if (r[4]) sp.style.fontFamily = famille(r[4]);
+        if (r[5] >= 0) sp.style.color = hexa(r[5]);
+        habilleStyle(sp, r[2], r[5] >= 0 ? hexa(r[5]) : null);
+      }
+      if (choisi) sp.classList.add('selection');
+      morceaux.push(sp);
+    }
+    return morceaux;
   }
 
   // Les icônes, faites une fois par pile et par numéro (voir hote.c).
