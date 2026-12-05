@@ -581,6 +581,8 @@ static void tape(const char *texte, const char *mods)
  * même adresse hériterait du dessin. */
 /* L'objet sous la souris, et la carte où on l'a vu (voir survol, plus bas). */
 static Object *survole, *survole_carte;
+/* L'objet pressé, et la carte du clic (voir hc_web_appui). */
+static Object *presse, *presse_carte;
 
 static void disparu(Object *o)
 {
@@ -588,6 +590,8 @@ static void disparu(Object *o)
     /* Un objet qui meurt n'est plus survolé : lui envoyer mouseLeave serait
      * parler à un mort (cocoa_object_gone). On compare, sans déréférencer. */
     if (o == survole) survole = NULL;
+    if (o == presse) presse = NULL;
+    if (o == presse_carte) presse_carte = NULL;
     if (o == survole_carte) survole_carte = NULL;
     if (o == objet_choisi) objet_choisi = NULL;
     if (o == champ_edite) champ_edite = NULL;
@@ -1680,6 +1684,71 @@ static void clic_web(int x, int y, int depuis_script)
 EMSCRIPTEN_KEEPALIVE
 void hc_web_clic(int x, int y) { clic_web(x, y, 0); }
 
+/* ---- L'APPUI ET LE RELÂCHEMENT, séparés, comme mouseDown: et mouseUp:
+ * dans HCview.m ----
+ *
+ * L'appui envoie mouseDown, et allume un bouton autoHilite (ni case ni
+ * bouton radio) ; tant que le bouton de la souris reste enfoncé,
+ * mouseStillDown part au rythme de l'idle ; au relâchement, mouseUp part
+ * si l'on est encore sur l'objet pressé, puis hc_fin_de_clic éteint le
+ * bouton, fait basculer la case, allume le radio. Le clic d'un seul tenant
+ * (hc_web_clic) envoyait mouseDown et mouseUp à l'appui : un bouton
+ * autoHilite ne s'allumait jamais, et mouseStillDown ne partait pas —
+ * rapporté par l'utilisatrice le 5 décembre. L'objet pressé est déclaré
+ * plus haut, avec le survolé. */
+
+static Object *objet_sous(Object *c, int x, int y)
+{
+    for (int i = c->nparts - 1; i >= 0; i--)
+        if (dedans(c->parts[i], x, y)) return c->parts[i];
+    if (c->bg)
+        for (int i = c->bg->nparts - 1; i >= 0; i--)
+            if (dedans(c->bg->parts[i], x, y)) return c->bg->parts[i];
+    return NULL;
+}
+
+static int est_style(const Object *o, const char *a, const char *b)
+{
+    return o->style && (!strcasecmp(o->style, a) || (b && !strcasecmp(o->style, b)));
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_appui(int x, int y)
+{
+    Object *c = hc_current_card();
+    presse = presse_carte = NULL;
+    if (!c) return;
+    Object *cible = objet_sous(c, x, y);
+    clic_x = x;
+    clic_y = y;
+    if (!cible) cible = c;
+    /* Le popup s'ouvre dans la page ; le champ déverrouillé s'édite. */
+    if (cible->type == OBJ_BUTTON && est_style(cible, "popup", NULL)) return;
+    if (cible->type == OBJ_FIELD && !cible->locktext && !strcmp(val("tool"), "browse")) {
+        edit_sel_debut = -1;
+        ouvre_edition(cible);
+        return;
+    }
+    presse = cible;
+    presse_carte = c;
+    if (cible->type == OBJ_BUTTON && cible->autohilite
+        && !est_style(cible, "checkBox", NULL) && !est_style(cible, "radioButton", NULL))
+        hc_set_hilite(cible, c, 1);
+    hc_send(cible, "mouseDown");
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_relache(int x, int y)
+{
+    Object *p = presse, *carte = presse_carte;
+    presse = presse_carte = NULL;
+    if (!p || !hc_object_is_live(p)) return;
+    Object *c = hc_current_card();
+    Object *sous = c ? objet_sous(c, x, y) : NULL;
+    if (sous == p || (!sous && p == c)) hc_send(p, "mouseUp");
+    hc_fin_de_clic(p, carte);
+}
+
 /* Ce que la page rend : le texte, et ses plages, une par ligne —
  * « début longueur style corps couleur police », en OCTETS (la page les
  * compte par TextEncoder), corps 0 et couleur -1 pour « comme le champ »,
@@ -1868,6 +1937,10 @@ int hc_web_idle(int x, int y, int dedans_page, int bouton)
 {
     Object *c = hc_current_card();
     if (c && !hc_is_running()) {
+        /* Bouton de souris tenu sur un objet : mouseStillDown, comme le
+         * minuteur de HCview.m (startStillDownTimer). */
+        if (bouton && presse && hc_object_is_live(presse))
+            hc_send(presse, "mouseStillDown");
         survol(c, x, y, dedans_page, bouton);
         /* La carte a pu mourir ou changer dans un gestionnaire du survol. */
         if (hc_object_is_live(c) && c == hc_current_card()) hc_send(c, "idle");

@@ -442,7 +442,8 @@
       try {
         // Tout geste hors du champ en saisie le referme d'abord, comme
         // prepareForCardChange et mouseDown: sur Mac.
-        if (edition) await fermeEditionInterne();
+        // (Sauf le relâchement du clic qui vient de l'ouvrir.)
+        if (edition && nom !== 'hc_web_relache') await fermeEditionInterne();
         return await m.ccall(nom, 'number', types, args, { async: true });
       }
       catch (e) { document.getElementById('journal').textContent += String(e) + '\n'; }
@@ -1759,7 +1760,19 @@
     document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); });
     // La souris sortie de la page ne survole plus rien.
     document.documentElement.addEventListener('mouseleave', () => { etat.x = etat.y = -1; });
-    document.addEventListener('mouseup', () => { etat.bouton = false; });
+    // L'APPUI ET LE RELÂCHEMENT, séparés (hote.c, hc_web_appui) : le bouton
+    // autoHilite reste allumé tant qu'on tient, mouseStillDown part pendant
+    // ce temps, et mouseUp au relâchement — après le mouseDown, si un script
+    // tourne encore.
+    let appuye = false;
+    document.addEventListener('mouseup', ev => {
+      etat.bouton = false;
+      if (!appuye) return;
+      appuye = false;
+      const [x, y] = ou(ev);
+      const relache = () => occupe ? setTimeout(relache, 20) : lance('hc_web_relache', ['number', 'number'], [x, y]);
+      relache();
+    });
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
@@ -1775,7 +1788,8 @@
       if (ev.target.closest('#menu-popup')) return;
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
-      lance('hc_web_clic', ['number', 'number'], [etat.x, etat.y]);
+      appuye = true;
+      lance('hc_web_appui', ['number', 'number'], [etat.x, etat.y]);
     });
 
     // PEINDRE À LA MAIN, à la souris ou au doigt (pointer events). Les
