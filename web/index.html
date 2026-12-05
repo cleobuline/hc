@@ -115,6 +115,16 @@
   #editeur textarea { width:100%; box-sizing:border-box; height:min(60vh, 460px); resize:vertical;
                       font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
                       border:1px solid var(--ink); padding:6px; }
+  /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
+     six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
+  #cotes { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
+  #cotes[hidden] { display:none; }
+  #cotes .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #cotes .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                  background:var(--paper); cursor:default; padding:0; }
+  #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
+  #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
+  #cotes button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
   /* La fenêtre « Text Style », ouverte par un double-clic sur l'outil texte. */
   #styletexte { position:fixed; inset:0; z-index:30; display:flex; align-items:center; justify-content:center;
                 background:rgba(0,0,0,.15); }
@@ -149,6 +159,10 @@
       <label><span>Filled</span><input type="checkbox" id="plein"></label>
       <label><span>Transparent</span><input type="checkbox" id="transp"></label>
     </div>
+  </div>
+  <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
+    <div class="cases"></div>
   </div>
   <div id="styletexte" hidden role="dialog" aria-modal="true" aria-label="Text Style">
     <div class="fenetre">
@@ -759,6 +773,8 @@
       if (reglages.fore && document.activeElement !== encre) encre.value = hex(reglages.fore);
       if (reglages.back && document.activeElement !== fond) fond.value = hex(reglages.back);
       plein.checked = !!reglages.filled; transp.checked = !!reglages.transparent;
+      for (const b of document.querySelectorAll('#cotes button[data-cotes]'))
+        b.classList.toggle('choisi', +b.dataset.cotes === reglages.polySides);
     }
     // La palette parle à l'hôte directement, sans passer par un script, et
     // jamais pendant qu'un script tourne : il a la main sur les réglages.
@@ -782,6 +798,42 @@
       const c = derniereCarte, p = c && c.edit && c.parts.find(x => x.key === c.edit);
       if (p && p.type === genre) ouvreFiche(p.key);
     }
+
+    // LA PALETTE « POLYGON SIDES », comme PolySidesPalette (HCpalettes.m) :
+    // 3, 4, 5, 6, 8 ou 12 côtés, chaque polygone dessiné pointe en haut.
+    // Choisir un nombre choisit aussi l'outil, comme dans HyperCard. Elle
+    // s'ouvre par un double-clic sur l'outil, ou Options ▸ Polygon Sides….
+    const POLYCHOIX = [3, 4, 5, 6, 8, 12];
+    const cotes = document.getElementById('cotes');
+    {
+      const cases = cotes.querySelector('.cases');
+      for (const n of POLYCHOIX) {
+        const b = document.createElement('button');
+        b.dataset.cotes = n; b.title = n + ' sides'; b.setAttribute('aria-label', n + ' sides');
+        const pts = [];
+        for (let k = 0; k < n; k++) {
+          const a = -Math.PI / 2 + 2 * Math.PI * k / n;
+          pts.push((23 + 16 * Math.cos(a)).toFixed(2) + ',' + (23 + 16 * Math.sin(a)).toFixed(2));
+        }
+        b.innerHTML = `<svg width="44" height="44" viewBox="1 1 44 44" aria-hidden="true"><polygon points="${pts.join(' ')}" fill="none" stroke="#000"/></svg>`;
+        b.addEventListener('click', () => { regle('polySides', n); choisisOutil('regular polygon'); });
+        cases.appendChild(b);
+      }
+      cotes.querySelector('.ferme').addEventListener('click', () => { cotes.hidden = true; });
+      const titre = cotes.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = cotes.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          cotes.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          cotes.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+    }
+    function montreCotes() { cotes.hidden = false; reglagesLus(); }
 
     // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
     // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
@@ -859,6 +911,7 @@
         b.addEventListener('dblclick', () => {
           if (occupe) return;
           if (o.nom === 'text') ouvreStyleTexte();
+          else if (o.nom === 'regular polygon') montreCotes();
           else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
         });
         outils.appendChild(b);
@@ -1388,6 +1441,10 @@
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
                                { text: 'Transparent', coche: () => !!reglages.transparent }] },
+      { name: 'Options', items: [
+        { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
+        { text: 'Polygon Sides…', faire: montreCotes },
+      ] },
       { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
     ];
     const menusJson = m.cwrap('hc_web_menus', 'string', []);
