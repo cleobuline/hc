@@ -18,6 +18,12 @@
 
 Native macOS app, universal binary, macOS 10.13 and later.
 
+**Try it without installing anything: [hc-web.labynet.fr](https://hc-web.labynet.fr).**
+HC-Web is HC's real kernel compiled to WebAssembly, in your browser, on any
+machine. You'll find games, the paint palette, button, field and script
+editing, the message box, and MAC•CAM Workshop. It's a showcase: the Mac
+app does more.
+
 https://github.com/user-attachments/assets/3f2150d7-665b-4b79-8978-b6f2b3017958
 
 *The demo pinball, written in plain HyperTalk with polygon buttons and
@@ -49,6 +55,8 @@ On a Mac, with Xcode:
 ```sh
 xcodebuild -project HC.xcodeproj -target HC -configuration Release build
 ```
+
+HC-Web, on Linux or macOS, with Emscripten: see [`web/README.md`](web/README.md).
 
 ## Testing on Linux
 

@@ -19,6 +19,13 @@
 
 Application macOS native, binaire universel, macOS 10.13 et plus.
 
+**L'essayer sans rien installer : [hc-web.labynet.fr](https://hc-web.labynet.fr).**
+HC-Web, c'est le vrai noyau de HC compilé en WebAssembly, dans votre
+navigateur, sur n'importe quelle machine. Vous y trouverez des jeux, la
+palette de peinture, l'édition des boutons, des champs et des scripts, la
+boîte de message, et MAC•CAM Workshop. C'est une vitrine : l'application
+Mac en fait davantage.
+
 https://github.com/user-attachments/assets/3f2150d7-665b-4b79-8978-b6f2b3017958
 
 *Le flipper de démonstration, écrit en HyperTalk pur avec des boutons
@@ -50,6 +57,8 @@ Sur Mac, avec Xcode :
 ```sh
 xcodebuild -project HC.xcodeproj -target HC -configuration Release build
 ```
+
+HC-Web, sous Linux ou macOS, avec Emscripten : voir [`web/LISEZMOI.md`](web/LISEZMOI.md).
 
 ## Tester sous Linux
 
