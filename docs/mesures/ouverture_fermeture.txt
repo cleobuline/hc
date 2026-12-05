@@ -125,6 +125,8 @@ celui d'HyperCard : startUp, openStack, openBackground, openCard.
 ÉCARTS RELEVÉS, NON CORRIGÉS ICI
 --------------------------------
 
+Corrigés tous deux le 4 décembre : voir docs/mesures/go_fenetres.txt.
+
     « go to stack "X" » vers une pile qui n'est pas ouverte : dans HC (main
       comme ici), la pile d'arrivée reçoit openStack, closeCard, openCard —
       un closeCard qui ne lui revient pas, et pas d'openBackground. La

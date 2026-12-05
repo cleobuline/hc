@@ -1,0 +1,136 @@
+MESURE — « go » VERS UNE AUTRE FENÊTRE, ET QUITTER : LA PILE QU'ON QUITTE NE REÇOIT QUE suspendStack
+==================================================================================================
+
+Le 4 décembre 2026, dans HyperCard puis dans HC. Les deux écarts relevés dans
+docs/mesures/ouverture_fermeture.txt.
+
+DANS HYPERCARD 2.4.1, SOUS BASILISK II
+--------------------------------------
+
+the long version « 02418000 », the systemVersion « 7.53 », userLevel 5.
+
+La pile sonde « Sonde » (docs/mesures/ouverture_fermeture.txt) et une copie,
+« Sonde2 », faite par « save this stack as ». Le journal est une globale
+commune aux deux piles ; chaque ligne dit la pile et the target.
+
+N1. Sonde devant, Sonde2 pas encore ouverte :
+    go to stack "Sonde2" in new window
+
+       1539260 suspendStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       1539260 openStack | card: card id 3055 | stack: Sonde2 | target: card id 3055
+       1539261 openBackground | card: card id 3055 | stack: Sonde2 | target: card id 3055
+       1539261 openCard | card: card id 3055 | stack: Sonde2 | target: card id 3055
+
+N2. Sonde2 devant, Sonde déjà ouverte dans l'autre fenêtre, sur sa carte :
+    go to stack "Sonde"
+
+       1540754 suspendStack | card: card id 3055 | stack: Sonde2 | target: card id 3055
+       1540755 resumeStack | card: card id 3055 | stack: Sonde | target: card id 3055
+
+N3. Sonde2 a reçu une seconde carte (doMenu "New Card", card id 3697) et
+    montre la première ; Sonde devant :
+    go to card 2 of stack "Sonde2"
+
+       1548695 suspendStack | card: card id 3055 | stack: Sonde | target: card id 3055
+       1548696 resumeStack | card: card id 3055 | stack: Sonde2 | target: card id 3055
+       1548696 closeCard | card: card id 3055 | stack: Sonde2 | target: card id 3055
+       1548696 openCard | card: card id 3697 | stack: Sonde2 | target: card id 3697
+
+Et, le 3 décembre (ouverture_fermeture.txt, G) : quitter HyperCard, Sonde
+devant, donne closeCard, closeBackground, closeStack, sans suspendStack.
+
+MESURÉ :
+
+    La pile qu'on quitte pour une autre fenêtre ne reçoit que suspendStack :
+      ni closeCard, ni closeBackground.
+    Une pile qu'on ouvre ainsi : openStack, openBackground, openCard.
+    Une pile déjà ouverte : resumeStack, puis un changement de carte
+      ordinaire depuis la carte que montrait sa fenêtre — rien si c'est
+      déjà la bonne.
+
+DANS HC, AVANT LA CORRECTION (main, 3b66d47)
+--------------------------------------------
+
+Piles sondes au format de HC ; SondeJ fait « go to stack "SondeM" » dans son
+openStack.
+
+    N1, SondeM pas encore ouverte :
+        suspendStack SondeJ ; openStack, closeCard, openCard SondeM
+    N2, SondeM déjà ouverte, sur sa carte :
+        closeCard, closeBackground, suspendStack SondeJ ;
+        resumeStack, openBackground, openCard SondeM
+    Quitter, trois fenêtres dont « Untitled » qui demande « Save changes? » :
+        suspendStack à la pile de devant quand la question passe devant,
+        puis les messages de fermeture
+
+Les causes :
+
+    N1 : v3_va_pile demandait à l'hôte d'ouvrir la pile AVANT de retenir la
+      carte quittée. La fenêtre neuve rend sa propre carte courante
+      (setCurrent), et le go la prenait pour la carte quittée : même pile,
+      donc closeCard à l'arrivée, et pas d'openBackground.
+    N2 : avec une fenêtre par pile, change_de_carte envoyait quand même
+      closeCard et closeBackground à la carte quittée, et openBackground,
+      openCard à l'arrivée en la comparant à la pile quittée.
+    Quitter : demandeSiModifie met devant la fenêtre de la pile modifiée,
+      et windowDidResignMain: envoyait suspendStack à celle de devant.
+
+LA CORRECTION
+-------------
+
+hc_core.c. v3_va_pile retient la carte quittée avant d'appeler l'hôte, et dit
+si l'hôte vient d'ouvrir la pile (`neuve`). change_de_carte, quand chaque pile
+a sa fenêtre (`fenetres`) :
+
+    rien à la pile quittée (suspendStack vient de l'hôte) ;
+    stack_changed, qui passe la fenêtre devant ;
+    pile neuve : openBackground, openCard (openStack vient de l'hôte) ;
+    pile déjà ouverte : depuis la carte que montre sa fenêtre, closeCard,
+      closeBackground s'il change, openBackground s'il change, openCard ;
+      rien si c'est déjà la carte visée.
+
+Sans fenêtres (les harnais, un hôte sans stack_changed) : inchangé.
+
+Hcdocument.m et AppDelegate.m. Pendant applicationShouldTerminate:
+(setEnSortie:), windowDidResignMain: et windowDidBecomeMain: n'envoient ni
+suspendStack ni resumeStack. Si l'on annule, la fenêtre de devant reprend sa
+place, sans message non plus.
+
+Le harnais fenetrepile, qui figeait N3 tel que HC le faisait, est corrigé
+(cas 1), et gagne N1 (cas 3) et N2 (cas 4). Sur le noyau d'avant, il échoue.
+
+Vérifié dans HC :
+
+    N1                                 suspendStack SondeJ ; openStack,
+                                       openBackground, openCard SondeM
+    N2                                 suspendStack SondeJ ; resumeStack
+                                       SondeM ; rien d'autre
+    quitter avec « Save changes? »     pas de suspendStack ; closeCard,
+                                       closeBackground, closeStack à chacune
+    annuler la question                la fenêtre de devant reprend sa place,
+                                       sans message ; les passages d'une
+                                       fenêtre à l'autre envoient de nouveau
+                                       suspendStack et resumeStack
+    lancement, ouverture, fermeture,   inchangés
+      les dix cas de suspendstack.txt
+    Palette Magic 2.1                  s'ouvre sans dialogue
+
+NON MESURÉ
+----------
+
+    « go to stack "X" » sans « in new window » vers une pile pas encore
+      ouverte : HyperCard la met dans la MÊME fenêtre (closeCard,
+      closeBackground, closeStack à la quittée : ouverture_fermeture.txt, B) ;
+      HC lui donne une fenêtre, et suit donc N1. C'est le choix des
+      fenêtres de HC, pas une mesure.
+    « go to stack "X" » vers une pile ouverte sur une autre carte que la
+      première : HC va à la première carte ; HyperCard, non mesuré.
+    N3 avec un autre fond que celui de la carte montrée.
+    Annuler « Save changes? » : HyperCard ne pose pas la question.
+    D'autres versions de System ou de HyperCard.
+
+À DÉCIDER, NON CORRIGÉ ICI
+--------------------------
+
+    La pile « Untitled » du lancement, intacte, demande « Save changes? »
+      en quittant, quand une autre pile a été ouverte dans sa propre fenêtre.
