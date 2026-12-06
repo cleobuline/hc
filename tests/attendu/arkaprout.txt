@@ -72,11 +72,14 @@
    score 0 · lives 0 · level 1 · left 60 · ball 300,331 speed 0,3 · paddle 190±25 · held false · capsule  · over true
    champ Etat : Game over! Score: 0
 
-== 14. le clavier : Q D Z, espace, ou les flèches ==
+== 14. le clavier : Q D Z, espace, ou les flèches, et A W du QWERTY ==
    rien de tenu : raquette 190, posée true
    q : à gauche : raquette 185, posée true
    D majuscule : à droite : raquette 190, posée true
    flèche gauche : raquette 185, posée true
+   a (QWERTY) : à gauche : raquette 180, posée true
+   d : à droite : raquette 185, posée true
+   w (QWERTY) : lance : raquette 185, posée false
    espace : lance : raquette 185, posée false
 
 == 15. un robot joue, et l'écran suit l'état ==

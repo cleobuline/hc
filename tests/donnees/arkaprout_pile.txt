@@ -241,11 +241,16 @@ function tenue lesCodes
   return false
 end tenue
 
+-- Les lettres aux MÊMES PLACES sur un clavier français et sur un clavier
+-- américain : la pile lit des lettres, pas des touches. Q (AZERTY) et A
+-- (QWERTY) sont la touche de gauche ; Z (AZERTY) et W (QWERTY) celle du
+-- lancer ; D est à la même place sur les deux. Rapporté le 6 décembre :
+-- sur le clavier QWERTY de HC-Web, A ne bougeait rien.
 on clavier
   global gPx, gColle
-  if tenue("65361/113/81") then raquetteEn gPx - 5
+  if tenue("65361/113/81/97/65") then raquetteEn gPx - 5
   if tenue("65363/100/68") then raquetteEn gPx + 5
-  if gColle and tenue("32/122/90/65362") then lance
+  if gColle and tenue("32/122/90/119/87/65362") then lance
 end clavier
 
 -- ─── la raquette ────────────────────────────────────────────────────
