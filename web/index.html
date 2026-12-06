@@ -1488,6 +1488,25 @@
           edition.el.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: maj, bubbles: true, cancelable: true }));
           return;
         }
+        // Une zone de texte qui a le focus — la boîte de message, un
+        // dialogue : comme le vrai clavier, les touches s'y écrivent.
+        // Rapporté par l'utilisatrice le 6 décembre : la palette jouait à
+        // la carte pendant qu'elle tapait dans la boîte de message.
+        const zt = document.activeElement;
+        if (zt && (zt.tagName === 'TEXTAREA' || (zt.tagName === 'INPUT' && /^(text|search|)$/.test(zt.type)))) {
+          if (type !== 'keydown') return;
+          const a = zt.selectionStart ?? zt.value.length, z = zt.selectionEnd ?? a;
+          if (key.length === 1) zt.setRangeText(key, a, z, 'end');
+          else if (key === 'Backspace') {
+            if (a !== z) zt.setRangeText('', a, z, 'end');
+            else if (a > 0) zt.setRangeText('', a - 1, a, 'end');
+          }
+          else if (key === 'ArrowLeft') zt.setSelectionRange(Math.max(0, a - 1), Math.max(0, a - 1));
+          else if (key === 'ArrowRight') zt.setSelectionRange(z + 1, z + 1);
+          else zt.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: maj, bubbles: true, cancelable: true }));
+          zt.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
         document.dispatchEvent(new KeyboardEvent(type, { key, code: 'Ecran' + cle, shiftKey: maj,
                                                          bubbles: true, cancelable: true }));
       };
