@@ -2274,6 +2274,24 @@
       else bm.focus();
     };
 
+    // LE SON SE RÉVEILLE AU PREMIER GESTE. Un navigateur garde le son
+    // suspendu tant qu'on n'a pas touché la page, et ne le laisse reprendre
+    // que DANS un geste : un resume() lancé plus tard, au bout d'un script,
+    // est refusé par Firefox et Safari. Rapporté par l'utilisatrice le 6
+    // décembre : demo.stack, ouverte au chargement, crée le lecteur avant
+    // tout geste, et « send openStack to this stack » jouait ensuite sa
+    // mélodie dans un lecteur muet. Le lecteur se crée donc, ou se réveille,
+    // ici, à chaque clic et à chaque touche (hote.c, web_joue_pcm).
+    const reveilleSon = () => {
+      m.hcGeste = true;
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!m.hcAudio && C) m.hcAudio = new C();
+        if (m.hcAudio && m.hcAudio.state === 'suspended') m.hcAudio.resume();
+      } catch (e) {}
+    };
+    for (const t of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(t, reveilleSon, true);
+
     // LA PHOTOGRAPHIE DU VERROU D'ÉCRAN (hote.c, verrou_ecran) : une copie
     // de la carte, toiles comprises, posée par-dessus tant que le script
     // tient l'écran verrouillé. Les clics passent au travers.

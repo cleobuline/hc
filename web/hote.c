@@ -176,6 +176,15 @@ EM_ASYNC_JS(float *, web_echantillon, (const char *nom, int *lon, int *frequence
 EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequence), {
     var a = Module.hcAudio;
     if (!a || n <= 0) return;
+    /* Avant tout geste de l'utilisateur, le navigateur garde le son
+     * suspendu : la mélodie de l'openStack d'une pile qui s'ouvre au
+     * chargement de la page. La laisser en attente la ferait partir d'un
+     * coup au premier clic, hors de propos ; elle se perd, comme un son
+     * que le navigateur refuse. Après un geste, la page a réveillé le son
+     * (index.html) : s'il est encore suspendu, c'est que le réveil est en
+     * route, et la mélodie part avec lui. */
+    var geste = navigator.userActivation ? navigator.userActivation.hasBeenActive : Module.hcGeste;
+    if (a.state !== "running" && !geste && !Module.hcGeste) return;
     if (a.state === "suspended") a.resume();
     var b = a.createBuffer(1, n, frequence);
     b.copyToChannel(HEAPF32.slice(pcm >> 2, (pcm >> 2) + n), 0);
