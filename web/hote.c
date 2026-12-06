@@ -125,9 +125,77 @@ EM_JS(void, web_son, (const char *nom), {
      * du serveur sont ceux de HC/sounds. Un son absent (« Basso », un son
      * du système macOS) se tait, sans erreur dans la page. */
     try {
-        var a = new Audio("sounds/" + UTF8ToString(nom).toLowerCase() + ".wav");
-        var p = a.play(); if (p && p.catch) p.catch(function () {});
+        var n = UTF8ToString(nom);
+        var a = new Audio("sounds/" + n.toLowerCase() + ".wav");
+        /* « the sound » : ce son joue jusqu'à sa fin (ou son échec). */
+        Module.hcSons = Module.hcSons || [];
+        Module.hcSons.push(a); Module.hcSonNom = n;
+        var fini = function () { var i = Module.hcSons.indexOf(a); if (i >= 0) Module.hcSons.splice(i, 1); };
+        a.onended = fini; a.onerror = fini;
+        var p = a.play(); if (p && p.catch) p.catch(fini);
     } catch (e) {}
+});
+
+/* LES NOTES DE « play », comme cocoa_play_notes dans HCview.m. Rapporté par
+ * l'utilisatrice le 6 décembre : dans HC-Web, « play "piano" tempo 216 air »
+ * ne jouait que la PREMIÈRE note. L'hôte web n'avait pas le crochet
+ * play_notes, et le noyau retombait sur play_sound : l'échantillon, une
+ * fois.
+ *
+ * La mélodie se rend ici par hc_notes_rends, le C même de l'appli Mac :
+ * l'échantillon relu plus vite ou plus lentement pour chaque note (il est
+ * tenu pour un do4, hc_notes.h), un court fondu entre deux notes. La page
+ * ne fait que charger l'échantillon (web_echantillon, une fois par son) et
+ * jouer le résultat (web_joue_pcm).
+ *
+ * Le chargement est asynchrone : le script attend, la première fois, le
+ * temps de le décoder. Au milieu de l'appel d'un module, on ne peut pas
+ * attendre (modules.c) : le son se joue alors une fois, comme avant. */
+EM_ASYNC_JS(float *, web_echantillon, (const char *nom, int *lon, int *frequence), {
+    var n = UTF8ToString(nom).toLowerCase();
+    Module.hcEchantillons = Module.hcEchantillons || {};
+    var e = Module.hcEchantillons[n];
+    if (e === undefined) {
+        try {
+            var C = window.AudioContext || window.webkitAudioContext;
+            Module.hcAudio = Module.hcAudio || new C();
+            var r = await fetch("sounds/" + n + ".wav");
+            e = r.ok ? await Module.hcAudio.decodeAudioData(await r.arrayBuffer()) : null;
+        } catch (x) { e = null; }
+        Module.hcEchantillons[n] = e;
+    }
+    if (!e) return 0;
+    var c = e.getChannelData(0);
+    var p = _malloc(c.length * 4);
+    if (!p) return 0;
+    HEAPF32.set(c, p >> 2);
+    HEAP32[lon >> 2] = c.length;
+    HEAP32[frequence >> 2] = e.sampleRate;
+    return p;
+});
+EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequence), {
+    var a = Module.hcAudio;
+    if (!a || n <= 0) return;
+    if (a.state === "suspended") a.resume();
+    var b = a.createBuffer(1, n, frequence);
+    b.copyToChannel(HEAPF32.slice(pcm >> 2, (pcm >> 2) + n), 0);
+    var s = a.createBufferSource();
+    s.buffer = b; s.connect(a.destination);
+    Module.hcSons = Module.hcSons || [];
+    Module.hcSons.push(s); Module.hcSonNom = UTF8ToString(nom);
+    s.onended = function () { var i = Module.hcSons.indexOf(s); if (i >= 0) Module.hcSons.splice(i, 1); };
+    s.start();
+});
+/* « play stop » : tout ce qui joue se tait. */
+EM_JS(void, web_son_stop, (void), {
+    (Module.hcSons || []).splice(0).forEach(function (s) {
+        try { if (s.stop) s.stop(); else { s.pause(); s.currentTime = 0; } } catch (e) {}
+    });
+});
+/* « the sound » : le nom du son qui joue, ou rien (le noyau dit « done »). */
+EM_JS(char *, web_son_en_cours, (void), {
+    var l = Module.hcSons || [];
+    return stringToNewUTF8(l.length ? (Module.hcSonNom || "") : "");
 });
 EM_JS(void, web_parle, (const char *t, const char *voix), {
     if (!window.speechSynthesis) return;
@@ -157,6 +225,28 @@ static const char *repond(const char *q, const char *b1, const char *b2,
     return bouton ? bouton : (b1 ? b1 : "OK");
 }
 static void joue(const char *nom) { if (nom && *nom) web_son(nom); }
+
+/* Une mélodie de plus de tant de secondes est coupée là, comme sur Mac
+ * (HCV_MELODIE_MAX) : une borne de mémoire. */
+#define MELODIE_MAX 120.0
+static void joue_notes(const char *nom, const HcNote *notes, int n)
+{
+    if (!nom || !*nom) return;
+    if (!notes || n <= 0 || hc_module_actif()) { joue(nom); return; }
+    int lon = 0, fe = 0;
+    float *src = web_echantillon(nom, &lon, &fe);
+    if (!src) return;                   /* son introuvable : il se tait */
+    double duree = hc_notes_duree(notes, n);
+    if (duree > MELODIE_MAX) duree = MELODIE_MAX;
+    long ndst = (long)(duree * fe + 0.5);
+    float *dst = ndst > 0 ? malloc((size_t)ndst * sizeof *dst) : NULL;
+    if (dst) {
+        hc_notes_rends(src, lon, fe, notes, n, dst, ndst);
+        web_joue_pcm(nom, dst, (int)ndst, fe);
+    }
+    free(dst);
+    free(src);
+}
 static void parle(const char *t, const char *voix, const char *genre)
 {
     (void)genre;
@@ -776,6 +866,12 @@ static const char *monde(const char *nom)
         int eu = clic_eu;
         clic_eu = 0;
         return eu ? "true" : "false";
+    }
+    if (!strcasecmp(nom, "sound")) {
+        char *r = web_son_en_cours();
+        snprintf(glob, sizeof glob, "%s", r ? r : "");
+        free(r);
+        return glob;
     }
     if (strcasecmp(nom, "clickLoc") == 0) {
         snprintf(glob, sizeof glob, "%d,%d", clic_x, clic_y); return glob;
@@ -1778,6 +1874,8 @@ int hc_web_ouvre(const char *fichier)
         h.ask = demande;
         h.answer = repond;
         h.play_sound = joue;
+        h.play_notes = joue_notes;
+        h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
         h.global_get = monde;
