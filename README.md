@@ -50,6 +50,10 @@ n'avez rien d'autre à faire qu'accepter son ouverture au premier lancement.
 Un mot à dire, une pile à montrer, une question ? Le livre d'or est sur
 [hc.labynet.fr/commentaires.php](https://hc.labynet.fr/commentaires.php).
 
+HC est gratuit, et le restera. S'il a redonné vie à l'une de vos vieilles
+piles, vous pouvez soutenir son autrice :
+[un don par PayPal](https://www.paypal.com/ncp/payment/V7F3MJJ2NRZ6L).
+
 ## Construire
 
 Sur Mac, avec Xcode :

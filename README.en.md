@@ -48,6 +48,10 @@ do is accept the prompt the first time you open it.
 Something to say, a stack to show, a question? Leave a word on the
 [comments page](https://hc.labynet.fr/commentaires.php).
 
+HC is free, and will stay free. If it brought one of your old stacks back to
+life, you can support its author:
+[donate with PayPal](https://www.paypal.com/ncp/payment/V7F3MJJ2NRZ6L).
+
 ## Building
 
 On a Mac, with Xcode:
