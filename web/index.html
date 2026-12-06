@@ -103,6 +103,7 @@
   .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
   .modale[hidden] { display:none; }
+  .modale .liens { margin:0; padding-left:20px; display:grid; gap:4px; }
   #carte > .gel { position:absolute; inset:0; z-index:4500; pointer-events:none; overflow:hidden; }
   .cadre-fond { position:absolute; inset:2px; border:4px dashed rgb(153,102,51); pointer-events:none; z-index:3; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
@@ -237,6 +238,20 @@
       <div class="boutons"><button id="nouvelle-annule">Cancel</button><button id="nouvelle-ok" class="defaut">Create</button></div>
     </div>
   </div>
+  <div id="apropos" class="modale" hidden role="dialog" aria-modal="true" aria-label="About HC-Web">
+    <div class="fenetre">
+      <div class="titre"><span>About HC-Web</span></div>
+      <div>HyperCard stacks in your browser, on the real kernel of HC, a free
+        HyperCard for today's Mac, compiled to WebAssembly.</div>
+      <div>Get HC for your Mac:</div>
+      <ul class="liens">
+        <li><a href="https://hc.labynet.fr" target="_blank" rel="noopener">hc.labynet.fr</a>: the home of HC</li>
+        <li><a href="https://apps.apple.com/app/hc/id6827783201" target="_blank" rel="noopener">Mac App Store</a>: install in one click</li>
+        <li><a href="https://github.com/cleobuline/hc" target="_blank" rel="noopener">GitHub</a>: the DMG, the source code, and the issues</li>
+      </ul>
+      <div class="boutons"><button id="apropos-ok" class="defaut">OK</button></div>
+    </div>
+  </div>
   <div id="alerte" class="modale" hidden role="alertdialog" aria-modal="true" aria-labelledby="alerte-titre">
     <div class="fenetre">
       <div class="titre"><span id="alerte-titre"></span></div>
@@ -252,7 +267,7 @@
   <div id="msg"></div>
   <div id="journal"></div>
   <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
-  to WebAssembly. Click the buttons. Made with <a href="https://github.com/cleobuline/hc">HC</a>,
+  to WebAssembly. Click the buttons. Made with <a href="https://hc.labynet.fr">HC</a>,
   free for your Mac.</p>
   <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
   ⌘-. stops a script.</p>
@@ -1995,6 +2010,16 @@
     alerte.addEventListener('keyup', ev => ev.stopPropagation());
     m.hcAlerte = (titre, texte) => { dialogue(titre, texte); };
 
+    // ABOUT HC-WEB : ce qu'est HC-Web, et les trois portes vers HC.
+    const apropos = document.getElementById('apropos');
+    function ouvreApropos() { apropos.hidden = false; document.getElementById('apropos-ok').focus(); }
+    document.getElementById('apropos-ok').addEventListener('click', () => { apropos.hidden = true; });
+    apropos.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape' || ev.key === 'Enter') { ev.preventDefault(); apropos.hidden = true; }
+    });
+    apropos.addEventListener('keyup', ev => ev.stopPropagation());
+
     // LE MENU EDIT (voir hote.c, article_edition). Le texte d'un champ en
     // saisie est celui du navigateur ; le reste — objet choisi, sélection
     // de peinture, ce qui flotte, cartes — passe par le noyau.
@@ -2307,11 +2332,14 @@
     // la pile reçoit doMenu, et peut le prendre.
     const MENUS_HC = [
       { name: 'HC', items: [
-        { text: 'About HC-Web', faire: () => window.alert(
-            'HC-Web\n\nHyperCard stacks in your browser, on the real kernel of HC, ' +
-            'a clone of HyperCard for macOS, compiled to WebAssembly.\n\n' +
-            'HC is free: https://github.com/cleobuline/hc') },
-        { text: 'Get HC for your Mac', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
+        // Trois portes vers HC, une par public (demandé par l'utilisatrice
+        // le 6 décembre) : le site pour les novices, l'App Store pour
+        // installer en un clic, GitHub pour les confirmés.
+        { text: 'About HC-Web…', faire: ouvreApropos },
+        '-',
+        { text: 'HC Home Page', faire: () => window.open('https://hc.labynet.fr', '_blank', 'noopener') },
+        { text: 'Get HC on the Mac App Store', faire: () => window.open('https://apps.apple.com/app/hc/id6827783201', '_blank', 'noopener') },
+        { text: 'HC on GitHub', faire: () => window.open('https://github.com/cleobuline/hc', '_blank', 'noopener') },
       ] },
       { name: 'File', items: [
         'New Stack…',
