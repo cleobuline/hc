@@ -120,7 +120,8 @@
                       font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
                       border:1px solid var(--ink); padding:6px; }
   /* LE CLAVIER À L'ÉCRAN, pour les tablettes et les téléphones. */
-  #clavier { position:fixed; z-index:17; user-select:none; -webkit-user-select:none; touch-action:none; }
+  #clavier { position:fixed; z-index:17; user-select:none; -webkit-user-select:none; touch-action:none;
+             -webkit-touch-callout:none; }
   #clavier[hidden] { display:none; }
   #clavier .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   #clavier .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
@@ -1505,6 +1506,10 @@
         }
         zone.appendChild(r);
       }
+      // Un doigt tenu longtemps ouvrirait le menu contextuel ou la loupe du
+      // téléphone, qui annulerait le toucher : la touche serait relâchée
+      // aussitôt, et une raquette d'Arka-prout ne bougerait que d'un pas.
+      clavier.addEventListener('contextmenu', ev => ev.preventDefault());
       clavier.querySelector('.ferme').addEventListener('click', () => { clavier.hidden = true; });
       const titre = clavier.querySelector('.titre');
       titre.addEventListener('pointerdown', ev => {
