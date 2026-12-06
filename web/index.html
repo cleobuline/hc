@@ -119,6 +119,20 @@
   #editeur textarea { width:100%; box-sizing:border-box; height:min(60vh, 460px); resize:vertical;
                       font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
                       border:1px solid var(--ink); padding:6px; }
+  /* LE CLAVIER À L'ÉCRAN, pour les tablettes et les téléphones. */
+  #clavier { position:fixed; z-index:17; user-select:none; -webkit-user-select:none; touch-action:none;
+             -webkit-touch-callout:none; }
+  #clavier[hidden] { display:none; }
+  #clavier .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #clavier .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+                    background:var(--paper); cursor:default; padding:0; }
+  #clavier .touches { display:grid; gap:4px; padding:6px; background:#e6e6e6; }
+  #clavier .rang { display:flex; gap:4px; }
+  #clavier .touches button { flex:1 1 0; min-width:28px; height:38px; padding:0 2px; font:14px Geneva, Verdana, sans-serif;
+                    border:1px solid var(--ink); border-radius:4px; background:var(--paper); color:var(--ink);
+                    box-shadow:1px 1px 0 var(--ink); touch-action:none; }
+  #clavier .touches button.large { flex-grow:2.2; }
+  #clavier .touches button.tenue, #clavier .touches button.enclenchee { background:var(--ink); color:var(--paper); }
   /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
      six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
   #cotes { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
@@ -183,6 +197,10 @@
   <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
     <div class="cases"></div>
+  </div>
+  <div id="clavier" class="fenetre" hidden role="group" aria-label="Keyboard">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close keyboard"></button><span>Keyboard</span></div>
+    <div class="touches"></div>
   </div>
   <div id="styletexte" hidden role="dialog" aria-modal="true" aria-label="Text Style">
     <div class="fenetre">
@@ -1239,6 +1257,7 @@
     const auPremierPlan = w => w.addEventListener('pointerdown', () => { w.style.zIndex = ++dessus; }, true);
     auPremierPlan(palette);
     auPremierPlan(document.getElementById('cotes'));
+    auPremierPlan(document.getElementById('clavier'));
 
     // LES FENÊTRES DES MODULES, comme cocoa_xw_… dans HCview.m : une
     // fenêtre flottante, le rectangle de CONTENU en coordonnées de la page
@@ -1422,6 +1441,101 @@
       });
     }
     function montreCotes() { cotes.hidden = false; reglagesLus(); }
+
+    // LE CLAVIER À L'ÉCRAN. Demandé par l'utilisatrice le 6 décembre : sur
+    // un téléphone ou une tablette, le clavier du système ne s'ouvre que
+    // pour une zone de texte, et cache la moitié de l'écran — Tetris,
+    // Arka-prout ou la souris xylophoniste ne pouvaient pas se jouer. Chaque
+    // touche envoie au document le MÊME événement que la vraie : keyDown,
+    // arrowKey, returnKey…, et « the keysDown » tant que le doigt la tient
+    // (l'écouteur du clavier, plus bas, ne fait pas la différence). Les
+    // piles n'ont rien à changer. Maj s'enclenche, et vaut pour les touches
+    // suivantes jusqu'à ce qu'on la relâche. Un champ en saisie reçoit les
+    // lettres. Rangées AZERTY.
+    const clavier = document.getElementById('clavier');
+    {
+      const RANGS = [
+        'a z e r t y u i o p'.split(' '),
+        'q s d f g h j k l m'.split(' '),
+        ['Shift', ...'w x c v b n , ;'.split(' '), 'Backspace'],
+        ['Escape', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', ' ', 'Enter'],
+      ];
+      const ETIQUETTES = { Shift: '⇧', Backspace: '⌫', Escape: 'esc', ArrowLeft: '←', ArrowUp: '↑',
+                           ArrowDown: '↓', ArrowRight: '→', ' ': 'space', Enter: '↵' };
+      let maj = false;
+      const zone = clavier.querySelector('.touches');
+      const envoie = (type, cle, b) => {
+        const key = cle.length === 1 && maj ? cle.toUpperCase() : cle;
+        // Un champ en saisie : les lettres s'y écrivent ; Retour, les
+        // flèches et Retour arrière passent par sa propre écoute.
+        if (edition && type === 'keydown') {
+          edition.el.focus();
+          if (key.length === 1) { insereTexte(edition.el, key); return; }
+          if (key === 'Backspace') { document.execCommand('delete'); return; }
+          edition.el.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: maj, bubbles: true, cancelable: true }));
+          return;
+        }
+        document.dispatchEvent(new KeyboardEvent(type, { key, code: 'Ecran' + cle, shiftKey: maj,
+                                                         bubbles: true, cancelable: true }));
+      };
+      for (const rang of RANGS) {
+        const r = document.createElement('div'); r.className = 'rang';
+        for (const cle of rang) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = ETIQUETTES[cle] || cle;
+          b.setAttribute('aria-label', cle === ' ' ? 'Space' : cle);
+          if (cle === ' ' ) b.classList.add('large');
+          b.addEventListener('pointerdown', ev => {
+            ev.preventDefault();              // le focus reste où il était
+            if (cle === 'Shift') {
+              maj = !maj; b.classList.toggle('enclenchee', maj); etat.maj = maj;
+              return;
+            }
+            b.setPointerCapture(ev.pointerId);
+            b.classList.add('tenue');
+            envoie('keydown', cle, b);
+          });
+          const lache = () => {
+            if (!b.classList.contains('tenue')) return;
+            b.classList.remove('tenue');
+            envoie('keyup', cle, b);
+          };
+          b.addEventListener('pointerup', lache);
+          b.addEventListener('pointercancel', lache);
+          r.appendChild(b);
+        }
+        zone.appendChild(r);
+      }
+      // Un doigt tenu longtemps ouvrirait le menu contextuel ou la loupe du
+      // téléphone, qui annulerait le toucher : la touche serait relâchée
+      // aussitôt, et une raquette d'Arka-prout ne bougerait que d'un pas.
+      clavier.addEventListener('contextmenu', ev => ev.preventDefault());
+      clavier.querySelector('.ferme').addEventListener('click', () => { clavier.hidden = true; });
+      const titre = clavier.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = clavier.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          clavier.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          clavier.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+    }
+    // La première fois, en bas de l'écran, au milieu.
+    function montreClavier(oui) {
+      const premiere = clavier.hidden && !clavier.style.left;
+      clavier.hidden = !oui;
+      if (oui && premiere) {
+        const w = Math.min(460, innerWidth - 8);
+        clavier.style.width = w + 'px';
+        const h = clavier.getBoundingClientRect().height;
+        clavier.style.left = Math.max(0, (innerWidth - w) / 2) + 'px';
+        clavier.style.top = Math.max(0, innerHeight - h - 8) + 'px';
+      }
+    }
 
     // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
     // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
@@ -2169,6 +2283,7 @@
       { name: 'Go', items: ['Back', 'Home', '-', 'First', 'Prev', 'Next', 'Last', '-', 'Find…', 'Message'] },
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
+        { text: 'Show Keyboard', faire: () => montreClavier(clavier.hidden), coche: () => !clavier.hidden },
         '-',
         ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
           faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),
@@ -2273,6 +2388,24 @@
       if (/^find/i.test(item)) { bm.value = 'find ""'; bm.focus(); bm.setSelectionRange(6, 6); }
       else bm.focus();
     };
+
+    // LE SON SE RÉVEILLE AU PREMIER GESTE. Un navigateur garde le son
+    // suspendu tant qu'on n'a pas touché la page, et ne le laisse reprendre
+    // que DANS un geste : un resume() lancé plus tard, au bout d'un script,
+    // est refusé par Firefox et Safari. Rapporté par l'utilisatrice le 6
+    // décembre : demo.stack, ouverte au chargement, crée le lecteur avant
+    // tout geste, et « send openStack to this stack » jouait ensuite sa
+    // mélodie dans un lecteur muet. Le lecteur se crée donc, ou se réveille,
+    // ici, à chaque clic et à chaque touche (hote.c, web_joue_pcm).
+    const reveilleSon = () => {
+      m.hcGeste = true;
+      try {
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!m.hcAudio && C) m.hcAudio = new C();
+        if (m.hcAudio && m.hcAudio.state === 'suspended') m.hcAudio.resume();
+      } catch (e) {}
+    };
+    for (const t of ['pointerdown', 'keydown', 'touchend']) document.addEventListener(t, reveilleSon, true);
 
     // LA PHOTOGRAPHIE DU VERROU D'ÉCRAN (hote.c, verrou_ecran) : une copie
     // de la carte, toiles comprises, posée par-dessus tant que le script
