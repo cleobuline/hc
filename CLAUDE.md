@@ -146,6 +146,45 @@ noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit
 être une version de LONGUE DURÉE, proche du définitif : la suite est de la
 fidélité à HyperCard et de la solidité, pas des nouveautés.
 
+## HC-WEB : REPRENDRE SANS REDÉCOUVRIR
+
+Le noyau compilé en WebAssembly, en ligne sur hc-web.labynet.fr. Noté le 6
+décembre, à la demande de l'utilisatrice (« t'as le droit de noter ce que tu
+veux dans le dépôt »).
+
+- **Construire** : `web/construit.sh`, avec Emscripten 7.0.1 et les sources
+  de zlib (`ZLIB_SRC=`). La recette est dans `web/LISEZMOI.md`. Dans le
+  conteneur, emsdk et zlib vivaient dans le dossier de travail, qui ne
+  survit pas : les réinstaller (`./emsdk install 7.0.1`).
+- **Livrer** : un zip de `web/.travail/site/`, qu'elle pose par
+  `cd /var/www/hc-web && unzip -o hc-web.zip`. Il n'emporte JAMAIS ses piles,
+  qui vivent sur son serveur et n'entrent pas dans le dépôt : demo.stack,
+  surfaces.stack (« 3D parametric equations » d'Alexander Thomas, à qui elle
+  a demandé l'accord), pinball.stack, MACCAM.stack, Cam.stack, et
+  Souris.stack, la souris xylophoniste faite le 6 décembre sur une idée de
+  son ami Yamael. D'où les exclusions :
+  `zip -qr hc-web.zip . -x 'demo*' -x '*urface*' -x 'copie*' -x 'Cam.stack' -x 'MACCAM*' -x '*inball*' -x 'Souris*' -x 'Surf*'`
+- **Le cache** : la page charge `hc.js?v=…`, l'empreinte du noyau. La page
+  elle-même, `index.html`, n'est pas versionnée : après un changement de la
+  seule page, un rechargement forcé (⌘-Maj-R) est nécessaire. Le remède
+  durable, côté Apache (`Cache-Control: no-cache` sur index.html), lui a été
+  proposé, pas posé.
+- **Les essais** : des scripts Playwright, aux vrais gestes, dans le dossier
+  de travail ; ils ne sont pas encore dans le dépôt. Le Chromium SANS écran
+  ne paie pas l'affichage : la lenteur du tore de surfaces.stack (400 ticks
+  chez elle, 13 ici) ne s'y voyait pas. `xvfb-run` donne un Chromium à
+  l'écran, et la vraie mesure reste la sienne.
+- **Ses décisions** :
+  - HC-Web est une vitrine, sept piles sur la Home, et plus de démos.
+  - Pas de « save in browser » : Save a Copy suffit.
+  - Pas d'adaptation aux téléphones, « pouet pouet dans le métro » ; le
+    clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
+  - Ctrl et Option ne servent pas aux piles dans un navigateur : ce sont
+    ses raccourcis, et Option change la lettre sur Mac.
+- **Ses visites** : l'alias `hcvisites` sur son serveur compte les
+  visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
+  seulement : elle ne veut pas « espionner les gens ».
+
 ## LE CÔTÉ COCOA SE VÉRIFIE, ET IL NE FAUT PAS S'EN PRIVER
 
 Les quinze fichiers `.m` ne se compilent pas dans le conteneur : c'est une

@@ -30,6 +30,13 @@ sur d'autres personnes au-delà de ce qu'elle en raconte elle-même.
 - **Des XFCN d'analyse de partitions** pour un musicologue.
 - **Un agenda de prise de rendez-vous en THINK C**, écrit à la main à même
   la Toolbox, sans bibliothèque de classes, dans une start-up.
+- **Une base de données maison, en XCMD écrits en C**, racontée le 6
+  décembre : « j'avais indexé Macintosh Toolbox en entier et on pouvait
+  naviguer dedans avec HyperCard et la BD ». Son partage des rôles :
+  « HyperCard c'est bien pour l'interface, c'est le plus chiant à
+  programmer en langage de bas niveau comme C ». Et, le même jour : « j'étais
+  experte en C ». MAC•CAM lui a pris un mois : « à l'origine j'ai dû mettre
+  un mois à faire MacCam ».
 - **Le CNAM vers quarante ans**, en cours du soir, après avoir été
   programmeuse autodidacte : « j'ai tout fait à l'envers ». Beaucoup d'UV,
   pas de diplôme. Ada sur VAX, sous VMS (DEC Ada), avec un projet de club
@@ -138,6 +145,13 @@ pas que des mots, dans une IA les poids définissent le sens ; après tout, le
 sens est la pertinence d'une réponse à une question ». Le même soir : « j'ai
 envie de devenir éducatrice d'IA ». L'échange lui-même est dans
 `docs/livre.md`, « Dialogue sur le sens ».
+
+**La course à l'exigence.** Le 6 décembre, après avoir vu un ami réclamer
+version sur version de sa souris xylophoniste (le centre, deux bras, la
+vitesse, les octaves) : « en fait les IA augmentent le niveau d'exigence des
+humains, c'est la course folle ». Et sur les téléphones : « ça m'énerve les
+gens qui font pouet pouet sur leur téléphone dans le métro, je refuse de
+contribuer à ça ».
 
 **Les intelligences parallèles.** « Ce qui est bien avec les intelligences
 parallèles, c'est que non seulement c'est hyper utile pour des projets,
