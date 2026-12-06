@@ -1,0 +1,21 @@
+── outils de peinture : l'écran n'est pas sali, l'hôte reçoit le geste
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+   line                  : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   line tool             : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   brush                 : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   pencil                : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   rectangle             : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   select                : drag salit 0, click salit 0 (gestes reçus : 1 drag, 1 clic)
+   (attendu : 0 et 0, un drag et un clic reçus à chaque ligne)
+
+── outils d'objet et Browse : l'écran est sali, comme avant
+   browse                : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+   browse tool           : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+   button                : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+   field                 : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+   (attendu : 1 et 1)
+
+── un hôte qui ne dit pas son outil : sali, comme avant
+   (muet)       sans outil : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+                         : drag salit 1, click salit 1 (gestes reçus : 1 drag, 1 clic)
+   (attendu : 1 et 1)
