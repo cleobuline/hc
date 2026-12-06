@@ -15952,6 +15952,32 @@ static int v3_point_lisible(const char *p, const char *verbe)
     return 0;
 }
 
+/* UN OUTIL DE PEINTURE EN MAIN : ni Browse, ni Bouton, ni Champ.
+ *
+ * Avec lui, « drag » et « click at » ne touchent que la peinture, et c'est
+ * l'hôte qui la dessine ET qui marque la zone peinte : l'appli Mac invalide
+ * le rectangle du trait (hcv_invalide, HCview.m), HC-Web peint droit dans
+ * sa toile. Marquer en plus TOUT l'écran (g_visual_dirty) faisait refaire
+ * la carte entière — boutons, champs, images — jusqu'à soixante fois par
+ * seconde pendant un tracé. MESURÉ par l'utilisatrice le 6 décembre, sur
+ * le tore de surfaces.stack : DANS HC (l'application), 33 ticks sous
+ * « lock screen » et 256 sans ; DANS HC-Web, 69 et 400 avant que l'hôte
+ * web ne compare ses descriptions, 33 et 33 après.
+ *
+ * L'outil se lit chez l'hôte : « line » sur Mac, « line tool » sur le
+ * web ; on compare le premier mot. Sans réponse de l'hôte, on marque,
+ * comme avant. */
+static int outil_peint_en_main(void)
+{
+    const char *t = host_global("tool");
+    if (!t || !*t) return 0;
+    t = skip_spaces(t);
+    static const char *const OBJETS[] = { "browse", "button", "field" };
+    for (size_t k = 0; k < sizeof OBJETS / sizeof *OBJETS; k++)
+        if (ci_word(t, OBJETS[k])) return 0;
+    return 1;
+}
+
 static int v3_cmd_drag(HctContexte *ctx, const HctNoeud *n)
 {
     int ito = v3_indice_motcle(n, "to", 0);
@@ -15974,7 +16000,7 @@ static int v3_cmd_drag(HctContexte *ctx, const HctNoeud *n)
     if (c1) y1 = coord_champ(c1 + 1, 0);
     if (c2) y2 = coord_champ(c2 + 1, 0);
 
-    g_visual_dirty = 1;
+    if (!outil_peint_en_main()) g_visual_dirty = 1;
     { const char *t = host_global("tool");
       emit(HC_TRACE, "   ✎ drag %d,%d -> %d,%d (%s)",
            x1, y1, x2, y2, t ? t : "?"); }
@@ -16009,7 +16035,7 @@ static int v3_cmd_click(HctContexte *ctx, const HctNoeud *n)
     const char *c = strchr(pt, ',');
     if (c) y = coord_champ(c + 1, 0);
 
-    g_visual_dirty = 1;
+    if (!outil_peint_en_main()) g_visual_dirty = 1;
     { const char *t = host_global("tool");
       emit(HC_TRACE, "   ✎ click %sat %d,%d (%s)", deux ? "twice " : "",
            x, y, t ? t : "?"); }
