@@ -135,7 +135,7 @@ static Object *monte(const char *script)
     pose_champ("Niveau", 434, 116, 72, 20, 12, HC_BOLD);
     pose_champ("Etat", 382, 140, 124, 36, 11, HC_ITALIC);
     hc_set_field_text(pose_champ("Aide", 382, 178, 124, 112, 10, 0),
-        "Q / D: move\nZ or space: launch\nEsc: stop\n"
+        "Q or A / D: move\nZ, W or space: launch\nEsc: stop\n"
         "(arrow keys work too)\n\nCapsules:\nblue: wide paddle\n"
         "green: slow ball\nred: extra life");
     Object *n = pose_bouton("New game", "roundRect", 382, 296, 124, 26);
@@ -427,7 +427,7 @@ int main(int argc, char **argv)
     rapport();
     g_dernier[0] = 0; hc_do("put card field \"Etat\""); printf("   champ Etat : %s\n", g_dernier);
 
-    puts("\n== 14. le clavier : Q D Z, espace, ou les flèches ==");
+    puts("\n== 14. le clavier : Q D Z, espace, ou les flèches, et A W du QWERTY ==");
     h.global_get = glob_lit; hc_set_host(&h);
     envoie("nouvellePartie", "essai");
     static const struct { const char *tenues, *quoi; } tours[] = {
@@ -435,6 +435,9 @@ int main(int argc, char **argv)
         { "113",    "q : à gauche" },
         { "68",     "D majuscule : à droite" },
         { "65361",  "flèche gauche" },
+        { "97",     "a (QWERTY) : à gauche" },
+        { "100",    "d : à droite" },
+        { "119",    "w (QWERTY) : lance" },
         { "32",     "espace : lance" },
     };
     for (size_t i = 0; i < sizeof tours / sizeof *tours; i++) {
