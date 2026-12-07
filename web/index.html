@@ -1832,6 +1832,26 @@
       edition.selCar = [a, z];
       touche();
     }
+    // Une police : sur le texte choisi pendant la frappe, ou sur le texte
+    // peint avec l'outil texte. Ailleurs, rien.
+    function articlePolice(f) {
+      if (edition) { styleEdition({ police: f }); return; }
+      if (reglages.tool === 'text' && !occupe) {
+        m.ccall('hc_web_reglage', null, ['string', 'string'], ['textFont', f]);
+        m.ccall('hc_web_tape', null, ['string'], ['']);
+        reglagesLus();
+      }
+    }
+    function policeCochee(f) {
+      if (edition && edition.selCar && edition.selCar[1] > edition.selCar[0]) {
+        const [a, z] = edition.selCar, [, attr] = caracteresEdition();
+        for (let i = a; i < z && i < attr.length; i++)
+          if ((attr[i][2] || '').toLowerCase() !== f.toLowerCase()) return false;
+        return true;
+      }
+      if (!edition && reglages.tool === 'text') return (reglages.textFont || '').toLowerCase() === f.toLowerCase();
+      return false;
+    }
     function articleStyle(t) {
       if (edition) {
         if (t === 'Other…') {
@@ -2680,6 +2700,12 @@
         '-',
         { text: 'Other…', faire: () => articleStyle('Other…') },
       ] },
+      // FONT : les polices standard, d'un coup d'œil. Voulu par
+      // l'utilisatrice le 7 décembre (« je vois pas fontes dans le menu »).
+      // L'appli Mac les donne par le panneau des polices du système ; la
+      // fenêtre Text Style (Other…) les montre aussi.
+      { name: 'Font', items: POLICES.map(f => ({ text: f, faire: () => articlePolice(f),
+                                                 coche: () => policeCochee(f) })) },
       // HELP : « Show Balloons », l'article du menu des bulles de System 7 —
       // voulu par l'utilisatrice le 17 octobre pour l'appli Mac ; il dit ce
       // qu'il fera.
