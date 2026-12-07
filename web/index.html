@@ -99,6 +99,9 @@
   #carte .part.edition { outline:none; cursor:text; z-index:5; }
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
+  #carte .sommet { position:absolute; width:7px; height:7px; box-sizing:border-box; border:1px solid #000;
+                   background:#fff; z-index:7; pointer-events:none; }
+  #carte .sommet.plein { background:#000; }
   /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
   .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
@@ -2037,6 +2040,9 @@
     // comme sur Mac.
     let derniereCarte = null, geste_objet = null, dernierObjet = { t: 0, cle: 0 };
     const OUTILS_OBJET = { button: 'button', field: 'field' };
+    const sommetsDe = m.cwrap('hc_web_sommets', 'string', ['number']);
+    const estPolygone = p => (p.style || '').toLowerCase() === 'polygon';
+    let sommetChoisi = null;          // { cle, i } : celui que Delete ôterait
     function objetSous(x, y, genre) {
       const parts = (derniereCarte && derniereCarte.parts) || [];
       for (let i = parts.length - 1; i >= 0; i--) {
@@ -2052,6 +2058,21 @@
       const coin = ev.target.closest('.poignee');
       const choisi = derniereCarte && derniereCarte.edit &&
                      derniereCarte.parts.find(p => p.key === derniereCarte.edit);
+      // L'ÉDITEUR DE POLYGONE, comme mouseDown: dans HCview.m : avec l'outil
+      // Bouton, sur le polygone choisi, un sommet sous la souris se tire ;
+      // sinon un côté reçoit un sommet neuf, qui se tire aussitôt. Avant les
+      // coins, qu'un triangle recouvre souvent.
+      if (choisi && reglages.tool === 'button' && estPolygone(choisi)) {
+        const i = m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                          [choisi.key, 0, 0, x, y]);
+        if (i >= 0) {
+          sommetChoisi = { cle: choisi.key, i };
+          geste_objet = { mode: 'sommet', cle: choisi.key, i };
+          touche();
+          dessine();
+          return;
+        }
+      }
       if (coin && choisi) {
         geste_objet = { mode: 'etire', coin: +coin.dataset.coin, x0: x, y0: y, p: { ...choisi } };
         return;
@@ -2088,6 +2109,12 @@
       const g = geste_objet;
       if (!g) return;
       const [x, y] = ou(ev);
+      if (g.mode === 'sommet') {
+        m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                [g.cle, 1, g.i, x, y]);
+        dessine();
+        return;
+      }
       if (g.mode === 'trace') {
         actx.clearRect(0, 0, apercu.width, apercu.height);
         actx.save(); actx.setLineDash([3, 2]); actx.strokeStyle = '#000';
@@ -2901,6 +2928,19 @@
       carte.classList.toggle('edite-button', reglages.tool === 'button');
       carte.classList.toggle('edite-field', reglages.tool === 'field');
       const choisi = c.edit && c.parts.find(p => p.key === c.edit);
+      // Les sommets du polygone choisi, à l'outil Bouton : un carré creux
+      // chacun, plein pour le sommet choisi (celui que Delete ôterait).
+      if (choisi && reglages.tool === 'button' && estPolygone(choisi)) {
+        let xy = [];
+        try { xy = JSON.parse(sommetsDe(choisi.key)); } catch (e) {}
+        for (let i = 0; i + 1 < xy.length; i += 2) {
+          const h = document.createElement('div');
+          h.className = 'sommet';
+          if (sommetChoisi && sommetChoisi.cle === choisi.key && sommetChoisi.i === i / 2) h.classList.add('plein');
+          h.style.left = (xy[i] - 3) + 'px'; h.style.top = (xy[i + 1] - 3) + 'px';
+          carte.appendChild(h);
+        }
+      }
       if (choisi) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j], k) => {
         const h = document.createElement('div');
         h.className = 'poignee'; h.dataset.coin = k + 1;
@@ -3262,6 +3302,22 @@
       if (!occupe && OUTILS_OBJET[reglages.tool] && derniereCarte && derniereCarte.edit &&
           (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault();
+        // Un polygone : Delete ôte le sommet choisi, s'il en reste plus de
+        // trois, et JAMAIS le bouton — décidé par l'utilisatrice le 2
+        // octobre (« faudra pas faire disparaître tout le bouton avec la
+        // touche Delete ! », docs/mesures/polygone.txt). Le bouton entier
+        // s'enlève par Cut.
+        const pc = derniereCarte.parts.find(p => p.key === derniereCarte.edit);
+        if (reglages.tool === 'button' && pc && estPolygone(pc)) {
+          if (sommetChoisi && sommetChoisi.cle === pc.key &&
+              m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                      [pc.key, 2, sommetChoisi.i, 0, 0]) > 0) {
+            sommetChoisi = null;
+            touche();
+            dessine();
+          }
+          return;
+        }
         touche();
         lance('hc_web_objet_supprime', ['number'], [derniereCarte.edit]);
         return;

@@ -1714,6 +1714,47 @@ void hc_web_objet_rect(int cle, int x, int y, int w, int h)
     o->h = h < 8 ? 8 : h;
 }
 
+/* L'ÉDITEUR DE POLYGONE, comme HCview.m (docs/mesures/polygone.txt) : les
+ * sommets d'un bouton polygone en coordonnées de carte, et les gestes sur
+ * eux, par les fonctions du noyau. Rapporté par l'utilisatrice le 7
+ * décembre : HC-Web créait des polygones sans pouvoir éditer leurs points. */
+static Tampon sommets_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_sommets(int cle)
+{
+    Object *o = objet_de(cle);
+    sommets_json.n = 0;
+    ajoute(&sommets_json, "[");
+    if (o && o->type == OBJ_BUTTON && hc_est_polygone(o) && o->npoints > 0) {
+        static int xy[2 * HC_SOMMETS_MAX];
+        int n = hc_bouton_sommets(o, xy, HC_SOMMETS_MAX);
+        for (int i = 0; i < 2 * n; i++) ajoutef(&sommets_json, i ? ",%d" : "%d", xy[i]);
+    }
+    ajoute(&sommets_json, "]");
+    return sommets_json.s;
+}
+/* op 0 : le sommet sous (x, y), ou un sommet neuf sur le côté sous (x, y),
+ *        -1 sinon (mouseDown: de HCview.m) ;
+ * op 1 : pose le sommet i en (x, y) ;
+ * op 2 : ôte le sommet i, refusé (0) sous le triangle. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_sommet(int cle, int op, int i, int x, int y)
+{
+    Object *o = objet_de(cle);
+    if (!o || o->type != OBJ_BUTTON || !hc_est_polygone(o)) return -1;
+    int r = -1;
+    if (op == 0) {
+        r = hc_sommet_proche(o, x, y, 5);
+        if (r < 0) {
+            int c = hc_cote_proche(o, x, y, 4);
+            if (c >= 0) r = hc_sommet_insere(o, c, x, y);
+        }
+    } else if (op == 1) r = hc_sommet_deplace(o, i, x, y);
+    else if (op == 2) r = hc_sommet_ote(o, i);
+    a_montrer = 1;
+    return r;
+}
+
 /* Un objet tracé à la souris : il reçoit newButton ou newField (NON MESURÉ
  * DANS HYPERCARD pour le tracé, comme sur Mac). Rend sa clé. */
 EMSCRIPTEN_KEEPALIVE
