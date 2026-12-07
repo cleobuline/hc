@@ -2661,21 +2661,31 @@
     // Le caractère sous le point dans un champ, compté comme le noyau compte
     // (un caractère par point de code, les sauts de ligne compris) : -1 si
     // le point ne tombe pas sur du texte de ce champ.
+    // Le caractère sous le clic, en caractères depuis le début du champ.
+    // Mesuré par nous, caractère par caractère (Range.getClientRects), et
+    // non par caretPositionFromPoint : celui-ci change d'un navigateur à
+    // l'autre, et peut ne rien rendre sur un texte non sélectionnable. Le
+    // clic dans la liste de HyperCard Help, qui marchait dans Chromium, ne
+    // marchait pas chez l'utilisatrice (le 7 décembre). Un clic à droite
+    // d'une ligne tombe sur sa fin, comme sur Mac ; hors de toute ligne : -1.
     function caractereSous(el, ev) {
-      let noeud, decal;
-      if (document.caretPositionFromPoint) {
-        const p = document.caretPositionFromPoint(ev.clientX, ev.clientY);
-        if (!p) return -1; noeud = p.offsetNode; decal = p.offset;
-      } else if (document.caretRangeFromPoint) {
-        const r = document.caretRangeFromPoint(ev.clientX, ev.clientY);
-        if (!r) return -1; noeud = r.startContainer; decal = r.startOffset;
-      } else return -1;
-      if (!noeud || !el.contains(noeud)) return -1;
-      try {
-        const r = document.createRange();
-        r.setStart(el, 0); r.setEnd(noeud, decal);
-        return Array.from(r.toString()).length;
-      } catch (e) { return -1; }
+      const x = ev.clientX, y = ev.clientY, r = document.createRange();
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n = 0, proche = -1, ecart = Infinity;
+      for (let t; (t = w.nextNode());) {
+        let i = 0;
+        for (const ch of t.data) {
+          r.setStart(t, i); r.setEnd(t, i + ch.length);
+          for (const b of r.getClientRects()) {
+            if (y < b.top || y >= b.bottom) continue;
+            if (x >= b.left && x < b.right) return n;
+            const d = x < b.left ? b.left - x : x - b.right;
+            if (d < ecart) { ecart = d; proche = x < b.left ? n : n + 1; }
+          }
+          i += ch.length; n++;
+        }
+      }
+      return proche;
     }
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
