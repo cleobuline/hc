@@ -2658,6 +2658,25 @@
       const relache = () => occupe ? setTimeout(relache, 20) : lance('hc_web_relache', ['number', 'number'], [x, y]);
       relache();
     });
+    // Le caractère sous le point dans un champ, compté comme le noyau compte
+    // (un caractère par point de code, les sauts de ligne compris) : -1 si
+    // le point ne tombe pas sur du texte de ce champ.
+    function caractereSous(el, ev) {
+      let noeud, decal;
+      if (document.caretPositionFromPoint) {
+        const p = document.caretPositionFromPoint(ev.clientX, ev.clientY);
+        if (!p) return -1; noeud = p.offsetNode; decal = p.offset;
+      } else if (document.caretRangeFromPoint) {
+        const r = document.caretRangeFromPoint(ev.clientX, ev.clientY);
+        if (!r) return -1; noeud = r.startContainer; decal = r.startOffset;
+      } else return -1;
+      if (!noeud || !el.contains(noeud)) return -1;
+      try {
+        const r = document.createRange();
+        r.setStart(el, 0); r.setEnd(noeud, decal);
+        return Array.from(r.toString()).length;
+      } catch (e) { return -1; }
+    }
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
@@ -2671,6 +2690,13 @@
           !carte.contains(document.activeElement)) document.activeElement.blur();
       clicEdition = [ev.clientX, ev.clientY];
       if (ev.target.closest('#menu-popup')) return;
+      // Le caractère cliqué dans un champ, pour clickLine, clickChunk,
+      // clickText et autoSelect (hote.c, hc_web_clic_champ).
+      {
+        const champ = ev.target.closest('.champ[data-part]');
+        m.ccall('hc_web_clic_champ', null, ['number', 'number'],
+                [champ ? +champ.dataset.part : 0, champ ? caractereSous(champ, ev) : -1]);
+      }
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
       appuye = true;
