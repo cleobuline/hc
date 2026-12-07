@@ -41,6 +41,7 @@
 - (void)styleFont:(id)sender;
 - (void)styleAlign:(id)sender;
 - (void)autoSelectToggled:(id)sender;
+- (void)showLinesToggled:(id)sender;
 @end
 
 /* État de l'édition d'icône, pour la validation de « Coller ». Défini avec le
@@ -734,6 +735,8 @@ static void info_pose_corps(NSTextField *tf, Object *o)
     [gFldMultiple setEnabled:(obj->auto_select != 0)];
     [gFldAutoSel setTarget:self];
     [gFldAutoSel setAction:@selector(autoSelectToggled:)];
+    [gFldLines setTarget:self];
+    [gFldLines setAction:@selector(showLinesToggled:)];
 
     // --- taille de texte ---
     NSTextField *tl = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 178, 70, 18)];
@@ -793,6 +796,20 @@ static void info_pose_corps(NSTextField *tf, Object *o)
     /* Auto Select impose le verrouillage : la case se coche d'elle-même, pour
      * que l'utilisateur voie tout de suite ce qu'implique son choix. */
     if (on) [gFldLock setState:NSControlStateValueOn];
+}
+
+/* « Show Lines » coche « Fixed Line Height ». Les pointillés vont d'un pas
+ * fixe, et le texte doit suivre le même pas pour reposer dessus. MESURÉ par
+ * l'utilisatrice le 7 décembre DANS HYPERCARD (Basilisk II) : cocher Show
+ * Lines dans la boîte du champ coche Fixed Line Height d'elle-même. Sa
+ * capture le montre : avec des corps mélangés, pointillés et texte vont au
+ * même pas de 16 pixels. Décocher Show Lines laisse Fixed Line Height tel
+ * quel : non mesuré, on n'y touche pas. « set the showLines » par script :
+ * non mesuré non plus. */
+- (void)showLinesToggled:(id)sender {
+    (void)sender;
+    if ([gFldLines state] == NSControlStateValueOn)
+        [gFldFixed setState:NSControlStateValueOn];
 }
 
 /* Un seul alignement à la fois. Voir la note de la construction : l'exclusion
