@@ -32,6 +32,11 @@ NSAttributedString *field_attr_string(Object *o, NSString *s, NSDictionary *at);
  * que la plage de glyphes réellement visible. Voir HCtext.m. */
 NSLayoutManager *field_layout(Object *o, NSString *s, NSDictionary *at,
                               CGFloat largeur, NSTextContainer **conteneur);
+/* Le pas d'un champ à interligne fixe (0 sinon), et sa pose sur une mise en
+ * page : chaque ligne à ce pas, le texte sur le bas de sa ligne. Voir
+ * HCtext.m. L'affichage, les clics et l'éditeur passent tous par là. */
+CGFloat champ_pas_fixe(Object *o, NSAttributedString *as);
+void    champ_pose_pas(NSLayoutManager *lm, Object *o, NSAttributedString *as);
 int                 style_bits_from_attrs(NSDictionary *a);
 
 /* ---- Le menu Style, sur l'éditeur de champ. Voir HCtext.m ---- */

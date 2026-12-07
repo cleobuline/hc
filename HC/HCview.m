@@ -1689,29 +1689,76 @@ static void draw_part(Object *o) {
         NSRect tr = field_text_rect(o);
 
         if (o->show_lines) {
-            CGFloat lh;
-            if (o->fixed_lh) {
-                lh = hc_text_height(o);
-            } else {
+            /* LES POINTILLÉS DE « showLines », sous les lignes DU TEXTE.
+             *
+             * Ils allaient à pas régulier, calculé une fois sur la police du
+             * champ : dès qu'une ligne était plus grande, texte et pointillés
+             * se croisaient. Décidé par l'utilisatrice le 7 décembre, sur deux
+             * captures DANS HYPERCARD (Basilisk II) : un pointillé sous chaque
+             * ligne, à sa hauteur à elle, comme HyperCard les montre pendant
+             * la frappe — et non au pas fixe, où HyperCard fait chevaucher
+             * tout. Le bas de chaque ligne vient de la mise en page du champ,
+             * celle du dessin et des clics (field_layout) ; avec un interligne
+             * fixe, ses lignes vont toutes au pas du champ (champ_pose_pas).
+             * Sous la dernière ligne, les pointillés continuent au pas d'une
+             * ligne du champ jusqu'en bas. */
+            const char *tx0 = hc_field_text(o);
+            NSString *s0 = hcv_texte(tx0 ? tx0 : "");
+            NSTextContainer *tc0 = nil;
+            NSLayoutManager *lm0 = field_layout(o, s0, at, tr.size.width, &tc0);
+
+            CGFloat lh = champ_pas_fixe(o, [lm0 textStorage]);
+            if (lh <= 0) {
                 NSFont *fb = obj_base_font(o, 12);
-                NSAttributedString *une =
-                    [[NSAttributedString alloc] initWithString:@"Mg"
-                                                    attributes:@{NSFontAttributeName: fb}];
-                lh = [une boundingRectWithSize:NSMakeSize(10000, CGFLOAT_MAX)
-                                       options:NSStringDrawingUsesLineFragmentOrigin
-                      ].size.height;
+                lh = fb ? [lm0 defaultLineHeightForFont:fb] : 12;
             }
             if (lh < 4) lh = 12;
+
+            CGFloat haut = tr.origin.y - o->scroll;   /* le haut du texte */
+            CGFloat bas_ecran = body.origin.y + body.size.height - 2;
             [[NSColor colorWithWhite:0.6 alpha:1.0] setStroke];
-            for (CGFloat y = tr.origin.y + lh - o->scroll;
-                 y < body.origin.y + body.size.height - 2; y += lh) {
-                if (y < body.origin.y) continue;
+            void (^trait)(CGFloat) = ^(CGFloat y) {
+                if (y < body.origin.y || y >= bas_ecran) return;
                 NSBezierPath *ln = [NSBezierPath bezierPath];
                 [ln moveToPoint:NSMakePoint(tr.origin.x, floor(y) + 0.5)];
                 [ln lineToPoint:NSMakePoint(tr.origin.x + tr.size.width, floor(y) + 0.5)];
                 [ln setLineWidth:1];
                 [ln stroke];
+            };
+
+            /* Les lignes du texte visibles, et elles seules : la mise en page
+             * reste paresseuse. */
+            __block CGFloat dernier = 0;     /* bas de la dernière ligne vue */
+            if ([s0 length] > 0) {
+                NSRect vu = NSMakeRect(0, o->scroll, tr.size.width,
+                                       bas_ecran - haut - o->scroll);
+                NSRange g = [lm0 glyphRangeForBoundingRect:vu inTextContainer:tc0];
+                if (g.length > 0)
+                    [lm0 enumerateLineFragmentsForGlyphRange:g
+                                                  usingBlock:^(NSRect r, NSRect u,
+                                                               NSTextContainer *c,
+                                                               NSRange gr, BOOL *stop) {
+                        (void)u; (void)c; (void)gr;
+                        CGFloat b = r.origin.y + r.size.height;
+                        trait(haut + b);
+                        if (b > dernier) dernier = b;
+                        if (haut + b >= bas_ecran) *stop = YES;
+                    }];
+                /* Le texte entier au-dessus de ce qu'on voit : on part de son
+                 * bas. Une dernière ligne vide (un retour final) compte. */
+                if (dernier == 0 || NSMaxRange(g) >= [lm0 numberOfGlyphs]) {
+                    NSRect u = [lm0 usedRectForTextContainer:tc0];
+                    NSRect x = [lm0 extraLineFragmentRect];
+                    CGFloat fin = u.origin.y + u.size.height;
+                    if (!NSIsEmptyRect(x)) {
+                        trait(haut + x.origin.y + x.size.height);
+                        fin = x.origin.y + x.size.height;
+                    }
+                    if (fin > dernier) dernier = fin;
+                }
             }
+            for (CGFloat y = haut + dernier + lh; y < bas_ecran; y += lh)
+                trait(y);
         }
 
         const char *tx = hc_field_text(o);
@@ -3490,6 +3537,8 @@ static void cocoa_field_changed(Object *field)
             [[gFieldEditor textStorage]
                 setAttributedString:field_attr_string(field, noyau, base)];
             gForEditor = NO;
+            champ_pose_pas([gFieldEditor layoutManager], field,
+                           [gFieldEditor textStorage]);
 
             NSUInteger n = [[gFieldEditor string] length];
             if (sel.location > n) sel.location = n;
@@ -12081,14 +12130,21 @@ static NSTextField  *gSprayDensityLabel = nil;
     [gFieldEditor setDrawsBackground:NO];
     [gFieldEditor setDelegate:self];
 
-    /* Alignement typographique classique Cocoa */
+    /* LES RÈGLES DE MISE EN PAGE DE L'AFFICHAGE, à l'identique.
+     *
+     * Le champ affiché se compose dans field_layout (HCtext.m) :
+     * NSLayoutManager, interligne de police DÉSACTIVÉ, compositeur par
+     * défaut. L'éditeur prenait l'interligne de police et le compositeur de
+     * Mac OS X 10.2 : chaque ligne y était plus haute, d'autant plus que la
+     * police recommande d'interligne. MESURÉ par l'utilisatrice le 7
+     * décembre DANS HC (l'application), huit lignes : en édition, 1 pixel de
+     * plus par ligne en Helvetica, 2 en Times, et le texte sautait en
+     * passant d'un mode à l'autre. Mêmes règles, même hauteur de ligne. */
     NSLayoutManager *lm = [gFieldEditor layoutManager];
-    [lm setUsesFontLeading:YES];
-    [lm setTypesetterBehavior:NSTypesetterBehavior_10_2_WithCompatibility];
+    [lm setUsesFontLeading:NO];
 
-    /* Annule les variations de baseline de la première ligne selon les polices (Geneva vs Times) */
-        [gFieldEditor setDisplaysLinkToolTips:NO];
-        [lm setBackgroundLayoutEnabled:NO];
+    [gFieldEditor setDisplaysLinkToolTips:NO];
+    [lm setBackgroundLayoutEnabled:NO];
     
     [gFieldEditor setRichText:YES];
     [gFieldEditor setImportsGraphics:NO];
@@ -12105,19 +12161,19 @@ static NSTextField  *gSprayDensityLabel = nil;
 
     gForEditor = YES;
     [[gFieldEditor textStorage] setAttributedString:field_attr_string(field, str, base)];
-    gForEditor = NO;
+    /* Le même pas que l'affichage, ligne par ligne (champ_pose_pas). */
+    champ_pose_pas([gFieldEditor layoutManager], field, [gFieldEditor textStorage]);
 
-    /* Application stricte de la hauteur de ligne pour correspondre au mode Browse */
+    /* Ce qu'on tape prend le paragraphe de l'affichage : alignement et
+     * interligne compris. La saisie imposait textHeight en hauteur minimale
+     * ET maximale, même sans « Fixed Line Height » : un texte tapé dans un
+     * champ vide n'avait pas l'interligne qu'il aurait une fois affiché. */
     NSMutableDictionary *tattr = [base mutableCopy];
-    NSMutableParagraphStyle *ps = [[tattr objectForKey:NSParagraphStyleAttributeName] mutableCopy];
-    if (!ps) ps = [[NSMutableParagraphStyle alloc] init];
-
-    CGFloat lh = hc_text_height(field);
-    if (lh > 0) {
-        [ps setMinimumLineHeight:lh];
-        [ps setMaximumLineHeight:lh];
-    }
-    tattr[NSParagraphStyleAttributeName] = ps;
+    NSAttributedString *modele = field_attr_string(field, @" ", base);
+    NSParagraphStyle *ps = [modele attribute:NSParagraphStyleAttributeName
+                                     atIndex:0 effectiveRange:NULL];
+    if (ps) tattr[NSParagraphStyleAttributeName] = ps;
+    gForEditor = NO;
     [gFieldEditor setTypingAttributes:tattr];
 
     [gFieldScroll setDocumentView:gFieldEditor];

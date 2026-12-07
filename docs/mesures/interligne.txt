@@ -78,3 +78,48 @@ DEUX CHOSES NE SONT PAS MESURÉES, et il ne faut pas les confondre :
 La correction de la formule ci-dessus ne règle PAS ce cas : le champ « Body »
 porte un `textHeight` explicite, donc la formule par défaut ne le concerne pas.
 Les deux points sont voisins, ils ne sont pas le même.
+
+
+L'ÉDITION ET L'AFFICHAGE, SHOWLINES, FIXED LINE HEIGHT (7 décembre)
+-------------------------------------------------------------------
+
+Tout ceci est côté Cocoa (HCtext.m, HCview.m) ; le noyau ne change pas.
+
+L'ÉCART ENTRE L'ÉDITION ET L'AFFICHAGE. MESURÉ par l'utilisatrice DANS HC
+(l'application), huit lignes en 12 points, une capture affichée puis une en
+édition, relevées au pixel :
+
+    Helvetica : +1 pixel par ligne en édition, +7 à la ligne 8, départ égal
+    Times     : +2 pixels par ligne en édition, +15 à la ligne 8, départ +1
+
+L'écart dépend de la police : c'était l'interligne recommandé par la police,
+que l'éditeur prenait (usesFontLeading YES, compositeur de 10.2, hauteur
+minimale tirée de -boundingRectWithSize:) et que l'affichage ignore
+(field_layout, usesFontLeading NO). L'éditeur prend désormais les règles de
+l'affichage. Vérifié par elle : « ça bouge pas », polices, corps et styles
+mélangés.
+
+SHOWLINES. MESURÉ par elle DANS HYPERCARD (Basilisk II), deux captures :
+  - pendant la frappe, un pointillé sous chaque ligne, à sa hauteur à elle,
+    2 pixels sous la ligne de base (Geneva 12) ;
+  - au pas fixe, tout au pas de textHeight (16), et les grands corps
+    chevauchent les lignes voisines : « hypercard foire complètement ».
+  - Cocher Show Lines dans la boîte du champ y coche Fixed Line Height.
+
+DÉCIDÉ par elle le même jour, et c'est un ÉCART VOULU avec HyperCard :
+  - Show Lines trace un pointillé sous le bas de chaque ligne de texte (le
+    comportement d'HyperCard pendant la frappe), puis au pas d'une ligne
+    jusqu'en bas du champ ;
+  - Fixed Line Height prend le pas de la plus grande police : textHeight,
+    plus ce que la plus haute police demande de plus que celle du champ
+    (champ_pas_fixe). Un champ d'une seule police garde EXACTEMENT son
+    textHeight : aucune pile d'époque à corps unique ne change ;
+  - la boîte du champ ne coche plus Fixed Line Height d'elle-même.
+Vérifié par elle DANS HC (l'application), affichage et édition : « rien ne
+bouge, on a amélioré par rapport à HyperCard ».
+
+Non mesuré :
+  - la place exacte du pointillé (HC : bas de la ligne ; HyperCard : 2 pixels
+    sous la ligne de base en Geneva 12) ;
+  - « set the showLines » par script, dans HyperCard ;
+  - HC-Web, le site jumeau, pas encore regardé.

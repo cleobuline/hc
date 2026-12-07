@@ -1,5 +1,6 @@
 #import "HCtext.h"
 #import "HCview.h"   /* hcv_texte : une chaîne pour AppKit, jamais nil */
+#import <objc/runtime.h>   /* le délégué du pas, attaché à son disposeur */
 #include <stdlib.h>   /* getenv, pour la trace HC_RUNS_DEBUG */
 #include <math.h>     /* floor, pour l'avance des fontes a chasse fixe.
                        * Declare plutot que compte sur un include transitif de
@@ -573,36 +574,13 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
      * interroge la mise en page réelle plutôt que de diviser par une hauteur
      * supposée : c'est précisément ce que cette correction préserve. */
     if (o->fixed_lh) {
-        CGFloat lh = hc_text_height(o);
-        if (lh < 1) lh = 12;
-        [ps setMinimumLineHeight:lh];
-        [ps setMaximumLineHeight:lh];
-
-        /* Poser le texte SUR sa ligne, et non sous le trait du dessus.
-         *
-         * AppKit agrandit une ligne contrainte vers le bas, en laissant la
-         * ligne de base là où elle serait sans contrainte : le texte se
-         * retrouve collé en haut, avec tout le vide dessous. HyperCard fait
-         * l'inverse — le texte repose sur la ligne, comme sur du papier
-         * réglé, et l'espace supplémentaire va au-dessus.
-         *
-         * On décale donc la ligne de base de ce que la contrainte a ajouté.
-         * L'écart peut être nul ou négatif si l'interligne demandé est plus
-         * court que la police, auquel cas on ne décale rien : mieux vaut un
-         * texte rogné qu'un texte remonté hors de sa ligne. */
-        NSFont *fb = obj_base_font(o, 12);
-        if (fb) {
-            NSAttributedString *une =
-                [[NSAttributedString alloc] initWithString:@"Mg"
-                                                attributes:@{NSFontAttributeName: fb}];
-            CGFloat nat = [une boundingRectWithSize:NSMakeSize(10000, CGFLOAT_MAX)
-                                            options:NSStringDrawingUsesLineFragmentOrigin
-                          ].size.height;
-            CGFloat sup = lh - nat;
-            if (sup > 0) [as addAttribute:NSBaselineOffsetAttributeName
-                                    value:@(-sup)
-                                    range:NSMakeRange(0, [as length])];
-        }
+        /* L'interligne fixe ne se pose PLUS ici, mais dans la mise en page
+         * elle-même : champ_pose_pas, plus bas, règle chaque ligne au pas du
+         * champ et pose son texte sur le bas de la ligne, comme sur du papier
+         * réglé. Un style de paragraphe ne savait faire ni l'un ni l'autre
+         * ligne par ligne : la hauteur maximale écrasait les grandes polices,
+         * et le décalage de ligne de base, posé sur tout le texte, valait
+         * pour la police du champ et pas pour les autres. */
     } else {
         /* Interligne variable, mais consigne EXPLICITE quand même.
          *
@@ -616,54 +594,22 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
         [ps setParagraphSpacing:0.0];
         [ps setParagraphSpacingBefore:0.0];
 
-        /* L'interligne que -drawInRect: ajoute et que la NSTextView omet.
+        /* Aucun interligne ajouté, et AUCUNE hauteur imposée à l'éditeur.
          *
-         * Mesuré : 112 pixels au dessin contre 105 en édition pour sept
-         * lignes, soit exactement un pixel par ligne. C'est le « leading » de
-         * la police — l'espace qu'elle recommande entre deux lignes. On le
-         * rend explicite, ce qui accorde les deux moteurs sans contraindre la
-         * hauteur des lignes : chacune garde celle que sa police lui donne.
+         * L'affichage se compose avec NSLayoutManager, interligne de police
+         * désactivé (field_layout) ; l'éditeur, depuis le 7 décembre, avec
+         * les mêmes règles (HCview.m). Les deux donnent donc la même hauteur
+         * à chaque ligne, par construction.
          *
-         * On le demande à la police du champ, plutôt que de coder 1 en dur :
-         * une police de titre en recommande davantage qu'une police de
-         * labeur, et l'écart suivrait. */
+         * Avant, l'éditeur recevait ici une hauteur minimale mesurée par
+         * -boundingRectWithSize:, pour rattraper -drawInRect:, l'ancien
+         * moteur de l'affichage, qui arrondissait ses lignes. L'affichage a
+         * quitté -drawInRect: le 27 octobre ; le rattrapage, lui, était
+         * resté, et faisait l'écart au lieu de le combler. MESURÉ par
+         * l'utilisatrice DANS HC (l'application), huit lignes en 12 points :
+         * en édition, 1 pixel de plus par ligne en Helvetica (7 à la ligne
+         * 8), 2 en Times (15 à la ligne 8). */
         [ps setLineSpacing:0.0];
-
-        if (gForEditor) {
-            /* Imposer à l'éditeur la hauteur de ligne du DESSIN.
-             *
-             * Mesuré sur sept lignes de 12 points : 112 pixels au dessin
-             * contre 105 en édition, soit 16 contre 15. Un pixel par ligne.
-             *
-             * D'où vient-il ? Pas du « leading » de la police, qui vaut zéro
-             * ici — je l'ai cru et le réglage n'a rien changé. C'est
-             * -drawInRect: qui arrondit la hauteur de ligne vers le haut, là
-             * où le gestionnaire de mise en page garde la valeur exacte.
-             *
-             * On demande donc à l'éditeur la même hauteur, calculée sur la
-             * police : ascendante + descendante, arrondie au pixel supérieur,
-             * comme le fait le dessin. Chaque ligne garde alors la hauteur que
-             * sa police lui donne — l'interligne reste variable — mais les
-             * deux moteurs l'arrondissent pareil. */
-            /* La hauteur de ligne du dessin, MESURÉE et non reconstituée.
-             *
-             * Deux tentatives ont échoué avant celle-ci : le « leading » de la
-             * police vaut zéro, et « ascendante - descendante » arrondie donne
-             * 15 là où le dessin en fait 16. Plutôt que de deviner une
-             * troisième formule, on demande au dessin lui-même : une ligne de
-             * texte, mesurée par -boundingRectWithSize:, rend exactement la
-             * hauteur qu'il emploiera. */
-            NSFont *fb = obj_base_font(o, 12);
-            if (fb) {
-                NSAttributedString *une =
-                    [[NSAttributedString alloc] initWithString:@"Mg"
-                                                    attributes:@{NSFontAttributeName: fb}];
-                CGFloat h = [une boundingRectWithSize:NSMakeSize(10000, CGFLOAT_MAX)
-                                              options:NSStringDrawingUsesLineFragmentOrigin
-                            ].size.height;
-                if (h > 0) [ps setMinimumLineHeight:h];
-            }
-        }
     }
 
     /* Alignement et retour à la ligne, posés au même endroit que l'interligne
@@ -976,6 +922,99 @@ int byte_from_utf16(NSString *s, NSUInteger u16)
  *
  * La largeur entre dans la clé, comme pour la hauteur : la changer replie
  * le texte autrement. */
+/* ═══ LE PAS D'UN CHAMP À INTERLIGNE FIXE ══════════════════════════════
+ *
+ * Décidé par l'utilisatrice le 7 décembre : « Fixed Line Height » s'ajuste
+ * sur la plus grande police du champ. HyperCard gardait le pas de textHeight
+ * et laissait les grandes polices déborder sur les lignes voisines : MESURÉ
+ * par elle DANS HYPERCARD (Basilisk II), un « test » en gros corps y
+ * chevauche la ligne du dessus, pointillés de showLines compris.
+ *
+ * Le pas est textHeight, augmenté de ce que la plus haute police du champ
+ * demande DE PLUS que celle du champ. Un champ d'une seule police garde
+ * donc exactement son textHeight, même serré : aucune pile d'époque à
+ * corps unique ne change, et un script qui compte ses lignes par
+ * (v - top) div textHeight compte toujours juste. */
+CGFloat champ_pas_fixe(Object *o, NSAttributedString *as)
+{
+    if (!o || !o->fixed_lh) return 0;
+    CGFloat lh = hc_text_height(o);
+    if (lh < 1) lh = 12;
+
+    /* Les hauteurs naturelles se mesurent avec les réglages des mises en
+     * page du champ : sans l'interligne de police. Seule leur DIFFÉRENCE
+     * compte. */
+    static NSLayoutManager *mesure = nil;
+    if (!mesure) {
+        mesure = [[NSLayoutManager alloc] init];
+        [mesure setUsesFontLeading:NO];
+    }
+    NSFont *fb = obj_base_font(o, 12);
+    CGFloat base = fb ? [mesure defaultLineHeightForFont:fb] : lh;
+    __block CGFloat haute = base;
+    if ([as length] > 0)
+        [as enumerateAttribute:NSFontAttributeName
+                       inRange:NSMakeRange(0, [as length])
+                       options:0
+                    usingBlock:^(id f, NSRange r, BOOL *stop) {
+            (void)r; (void)stop;
+            if (![f isKindOfClass:[NSFont class]]) return;
+            CGFloat h = [mesure defaultLineHeightForFont:(NSFont *)f];
+            if (h > haute) haute = h;
+        }];
+    return lh + (haute > base ? ceil(haute - base) : 0);
+}
+
+/* Le délégué qui règle chaque ligne au pas. Le texte repose sur le BAS de sa
+ * ligne : la ligne de base descend de ce que le pas ajoute à la hauteur
+ * naturelle. Si le pas est plus court (un textHeight serré), on ne remonte
+ * rien : mieux vaut un texte rogné qu'un texte sorti de sa ligne. */
+@interface HCPasFixe : NSObject <NSLayoutManagerDelegate>
+@property (nonatomic) CGFloat pas;
+@end
+
+@implementation HCPasFixe
+- (BOOL)layoutManager:(NSLayoutManager *)layoutManager
+    shouldSetLineFragmentRect:(inout NSRect *)lineFragmentRect
+         lineFragmentUsedRect:(inout NSRect *)lineFragmentUsedRect
+               baselineOffset:(inout CGFloat *)baselineOffset
+              inTextContainer:(NSTextContainer *)textContainer
+                forGlyphRange:(NSRange)glyphRange
+{
+    (void)layoutManager; (void)textContainer; (void)glyphRange;
+    if (self.pas <= 0) return NO;
+    CGFloat plus = self.pas - lineFragmentRect->size.height;
+    if (plus > 0) *baselineOffset += plus;
+    lineFragmentRect->size.height = self.pas;
+    lineFragmentUsedRect->size.height = self.pas;
+    return YES;
+}
+@end
+
+static char cle_pas_fixe;
+
+void champ_pose_pas(NSLayoutManager *lm, Object *o, NSAttributedString *as)
+{
+    if (!lm) return;
+    CGFloat pas = champ_pas_fixe(o, as);
+    HCPasFixe *d = objc_getAssociatedObject(lm, &cle_pas_fixe);
+    if (pas <= 0) {
+        if (d) { d.pas = 0; [lm setDelegate:nil]; }
+        return;
+    }
+    if (!d) {
+        d = [[HCPasFixe alloc] init];
+        /* Le disposeur ne retient pas son délégué : on le lui attache. */
+        objc_setAssociatedObject(lm, &cle_pas_fixe, d, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (d.pas != pas) {
+        d.pas = pas;
+        [lm setDelegate:d];
+        [lm invalidateLayoutForCharacterRange:NSMakeRange(0, [[lm textStorage] length])
+                         actualCharacterRange:NULL];
+    } else [lm setDelegate:d];
+}
+
 NSLayoutManager *field_layout(Object *o, NSString *s, NSDictionary *at,
                               CGFloat largeur, NSTextContainer **conteneur)
 {
@@ -1022,6 +1061,7 @@ NSLayoutManager *field_layout(Object *o, NSString *s, NSDictionary *at,
 
     [lm addTextContainer:tc];
     [ts addLayoutManager:lm];
+    champ_pose_pas(lm, o, ts);
 
     /* Les trois sont retenus ensemble : le disposeur ne garde qu'une
      * référence faible sur son magasin, qui disparaîtrait sinon. */
@@ -1068,11 +1108,13 @@ CGFloat field_text_height(Object *o, NSRect tr) {
     }
 
     NSDictionary *at = obj_attrs(o, 12, [NSColor blackColor]);
-    /* Mesurer sur le texte attribué : du gras occupe plus de place, et un
-     * champ défilant se tromperait de hauteur. */
-    NSAttributedString *as = field_attr_string(o, s, at);
-    NSRect b = [as boundingRectWithSize:NSMakeSize(tr.size.width, CGFLOAT_MAX)
-                                options:NSStringDrawingUsesLineFragmentOrigin];
+    /* Mesurer sur la MISE EN PAGE du champ, celle du dessin et des clics :
+     * le pas d'un interligne fixe ne vit que là (champ_pose_pas), et
+     * -boundingRectWithSize: ne le connaîtrait pas. */
+    NSTextContainer *tc = nil;
+    NSLayoutManager *lm = field_layout(o, s, at, tr.size.width, &tc);
+    [lm ensureLayoutForTextContainer:tc];
+    NSRect b = [lm usedRectForTextContainer:tc];
 
     [memo insertObject:@{ @"sig"     : sig,
                           @"largeur" : larg,
