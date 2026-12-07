@@ -185,6 +185,16 @@ veux dans le dépôt »).
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
 
+## HC DESKTOP : PAS DE MA PROPRE INITIATIVE
+
+Dit par l'utilisatrice le 7 décembre, après un correctif de l'appli Mac
+qu'elle n'avait pas demandé : « touche plus à HC desktop de ta propre
+initiative, faut pas chercher à améliorer un truc qui marche ». Un défaut
+vu côté Mac se signale et se propose ; on n'y code que si ELLE le demande.
+Et quand elle rapporte un bug, d'abord lui demander sur quelle version
+elle a compilé (main ou la branche) : ce jour-là, le bug n'était pas sur
+main.
+
 ## LE CÔTÉ COCOA SE VÉRIFIE, ET IL NE FAUT PAS S'EN PRIVER
 
 Les quinze fichiers `.m` ne se compilent pas dans le conteneur : c'est une
