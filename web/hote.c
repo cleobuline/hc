@@ -1748,6 +1748,27 @@ static void info_bool(const char *nom, int v)
     snprintf(b, sizeof b, ",\"%s\":%s", nom, v ? "true" : "false");
     ajoute(&info_json, b);
 }
+/* Une couleur de la fiche, comme les puits de HCdialogs.m : « #rrggbb,a »,
+ * l'opacité de 0 à 255, ou "" si rien n'est posé (HC_COUL_POSEE absent). */
+static void info_couleur(const char *nom, int c, int a)
+{
+    char b[80];
+    if (!(c & HC_COUL_POSEE)) snprintf(b, sizeof b, ",\"%s\":\"\"", nom);
+    else snprintf(b, sizeof b, ",\"%s\":\"#%06x,%d\"", nom, HC_COUL_RVB(c),
+                  (a & HC_ALPHA_POSE) ? (a & 0xFF) : 255);
+    ajoute(&info_json, b);
+}
+/* Et l'inverse, pour hc_web_info_pose : "" efface, « #rrggbb,a » pose. */
+static void pose_couleur(const char *v, int *c, int *a)
+{
+    unsigned rvb = 0;
+    int al = 255;
+    if (!*v || *v != '#' || sscanf(v + 1, "%6x,%d", &rvb, &al) < 1) { *c = 0; *a = 0; return; }
+    if (al < 0) al = 0;
+    if (al > 255) al = 255;
+    *c = HC_COUL_POSEE | (int)(rvb & 0xFFFFFF);
+    *a = al < 255 ? (HC_ALPHA_POSE | al) : 0;
+}
 EMSCRIPTEN_KEEPALIVE
 const char *hc_web_info(int cle)
 {
@@ -1776,6 +1797,9 @@ const char *hc_web_info(int cle)
         info_bool("enabled", o->enabled);
         info_bool("sharedHilite", o->shared_hilite);
         ajoutef(t, ",\"icon\":%d", o->icon);
+        info_couleur("backColor", o->backcolor, o->backalpha);
+        info_couleur("foreColor", o->forecolor, o->forealpha);
+        info_couleur("hiliteColor", o->hilitecolor, o->hilitealpha);
     } else if (o->type == OBJ_FIELD) {
         info_bool("lockText", o->locktext);
         info_bool("dontWrap", o->dont_wrap);
@@ -1787,6 +1811,8 @@ const char *hc_web_info(int cle)
         info_bool("multipleLines", o->multiple_lines);
         info_bool("dontSearch", o->dont_search);
         info_bool("sharedText", o->shared_text);
+        info_couleur("backColor", o->backcolor, o->backalpha);
+        info_couleur("foreColor", o->forecolor, o->forealpha);
     }
     ajoute(t, "}");
     return t->s;
@@ -1807,6 +1833,12 @@ void hc_web_info_pose(int cle, const char *nom, const char *v)
         free(o->style); o->style = strdup(v);
         if (o->type == OBJ_BUTTON) hc_polygone_par_defaut(o);
     }
+    /* Les couleurs (l'extension de HC, CLAUDE.md) : celles d'un bouton, et
+     * le fond et le cadre d'un champ, comme les puits de HCdialogs.m. */
+    else if (!strcasecmp(nom, "backColor")) pose_couleur(v, &o->backcolor, &o->backalpha);
+    else if (!strcasecmp(nom, "foreColor")) pose_couleur(v, &o->forecolor, &o->forealpha);
+    else if (!strcasecmp(nom, "hiliteColor") && o->type == OBJ_BUTTON)
+        pose_couleur(v, &o->hilitecolor, &o->hilitealpha);
     else if (o->type == OBJ_BUTTON) {
         if (!strcasecmp(nom, "showName")) o->showname = b;
         else if (!strcasecmp(nom, "autoHilite")) o->autohilite = b;

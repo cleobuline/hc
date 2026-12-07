@@ -110,6 +110,8 @@
                      max-height:92vh; overflow:auto; }
   .modale label { display:flex; align-items:center; gap:6px; }
   .modale .cases { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; }
+  .modale .couleurs { display:flex; flex-direction:column; gap:2px; margin-top:6px; }
+  .modale .couleurs label { display:flex; align-items:center; gap:4px; }
   .modale .ident { color:#444; }
   .modale .boutons { display:flex; justify-content:flex-end; gap:8px; }
   .modale button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
@@ -2164,6 +2166,32 @@
           icone.dataset.prop = 'icon'; icone.style.width = '7em';
           ligne('Icon: ', icone);
         }
+        // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
+        // case par couleur (décochée, rien de posé : l'objet se dessine comme
+        // dans HyperCard), la couleur, et son opacité. L'extension de HC
+        // (CLAUDE.md) : la page n'avait rien pour les choisir, rapporté par
+        // l'utilisatrice le 7 décembre.
+        const couleurs = document.createElement('div'); couleurs.className = 'couleurs';
+        const LES_COULEURS = info.type === 'button'
+          ? [['backColor', 'Back', '#ffffff'], ['foreColor', 'Fore', '#000000'], ['hiliteColor', 'Hilite', '#000000']]
+          : [['backColor', 'Back', '#ffffff'], ['foreColor', 'Fore', '#000000']];
+        for (const [prop, titre, dflt] of LES_COULEURS) {
+          const [hex, al] = (info[prop] || '').split(',');
+          const l = document.createElement('label');
+          const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!info[prop];
+          const coul = document.createElement('input'); coul.type = 'color'; coul.value = hex || dflt;
+          const op = document.createElement('input'); op.type = 'range'; op.min = 0; op.max = 255;
+          op.value = al !== undefined ? al : 255; op.title = 'Opacity'; op.style.width = '5em';
+          const v = document.createElement('input'); v.type = 'hidden'; v.dataset.prop = prop;
+          const lis = () => { v.value = c.checked ? coul.value + ',' + op.value : ''; };
+          coul.addEventListener('input', () => { c.checked = true; lis(); });
+          op.addEventListener('input', () => { c.checked = true; lis(); });
+          c.addEventListener('change', lis);
+          lis();
+          l.append(c, titre + ' ', coul, ' ', op, v);
+          couleurs.appendChild(l);
+        }
+        ficheCorps.appendChild(couleurs);
       }
       fiche.hidden = false;
       nom.focus(); nom.select();
