@@ -616,54 +616,22 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
         [ps setParagraphSpacing:0.0];
         [ps setParagraphSpacingBefore:0.0];
 
-        /* L'interligne que -drawInRect: ajoute et que la NSTextView omet.
+        /* Aucun interligne ajouté, et AUCUNE hauteur imposée à l'éditeur.
          *
-         * Mesuré : 112 pixels au dessin contre 105 en édition pour sept
-         * lignes, soit exactement un pixel par ligne. C'est le « leading » de
-         * la police — l'espace qu'elle recommande entre deux lignes. On le
-         * rend explicite, ce qui accorde les deux moteurs sans contraindre la
-         * hauteur des lignes : chacune garde celle que sa police lui donne.
+         * L'affichage se compose avec NSLayoutManager, interligne de police
+         * désactivé (field_layout) ; l'éditeur, depuis le 7 décembre, avec
+         * les mêmes règles (HCview.m). Les deux donnent donc la même hauteur
+         * à chaque ligne, par construction.
          *
-         * On le demande à la police du champ, plutôt que de coder 1 en dur :
-         * une police de titre en recommande davantage qu'une police de
-         * labeur, et l'écart suivrait. */
+         * Avant, l'éditeur recevait ici une hauteur minimale mesurée par
+         * -boundingRectWithSize:, pour rattraper -drawInRect:, l'ancien
+         * moteur de l'affichage, qui arrondissait ses lignes. L'affichage a
+         * quitté -drawInRect: le 27 octobre ; le rattrapage, lui, était
+         * resté, et faisait l'écart au lieu de le combler. MESURÉ par
+         * l'utilisatrice DANS HC (l'application), huit lignes en 12 points :
+         * en édition, 1 pixel de plus par ligne en Helvetica (7 à la ligne
+         * 8), 2 en Times (15 à la ligne 8). */
         [ps setLineSpacing:0.0];
-
-        if (gForEditor) {
-            /* Imposer à l'éditeur la hauteur de ligne du DESSIN.
-             *
-             * Mesuré sur sept lignes de 12 points : 112 pixels au dessin
-             * contre 105 en édition, soit 16 contre 15. Un pixel par ligne.
-             *
-             * D'où vient-il ? Pas du « leading » de la police, qui vaut zéro
-             * ici — je l'ai cru et le réglage n'a rien changé. C'est
-             * -drawInRect: qui arrondit la hauteur de ligne vers le haut, là
-             * où le gestionnaire de mise en page garde la valeur exacte.
-             *
-             * On demande donc à l'éditeur la même hauteur, calculée sur la
-             * police : ascendante + descendante, arrondie au pixel supérieur,
-             * comme le fait le dessin. Chaque ligne garde alors la hauteur que
-             * sa police lui donne — l'interligne reste variable — mais les
-             * deux moteurs l'arrondissent pareil. */
-            /* La hauteur de ligne du dessin, MESURÉE et non reconstituée.
-             *
-             * Deux tentatives ont échoué avant celle-ci : le « leading » de la
-             * police vaut zéro, et « ascendante - descendante » arrondie donne
-             * 15 là où le dessin en fait 16. Plutôt que de deviner une
-             * troisième formule, on demande au dessin lui-même : une ligne de
-             * texte, mesurée par -boundingRectWithSize:, rend exactement la
-             * hauteur qu'il emploiera. */
-            NSFont *fb = obj_base_font(o, 12);
-            if (fb) {
-                NSAttributedString *une =
-                    [[NSAttributedString alloc] initWithString:@"Mg"
-                                                    attributes:@{NSFontAttributeName: fb}];
-                CGFloat h = [une boundingRectWithSize:NSMakeSize(10000, CGFLOAT_MAX)
-                                              options:NSStringDrawingUsesLineFragmentOrigin
-                            ].size.height;
-                if (h > 0) [ps setMinimumLineHeight:h];
-            }
-        }
     }
 
     /* Alignement et retour à la ligne, posés au même endroit que l'interligne

@@ -12081,14 +12081,21 @@ static NSTextField  *gSprayDensityLabel = nil;
     [gFieldEditor setDrawsBackground:NO];
     [gFieldEditor setDelegate:self];
 
-    /* Alignement typographique classique Cocoa */
+    /* LES RÈGLES DE MISE EN PAGE DE L'AFFICHAGE, à l'identique.
+     *
+     * Le champ affiché se compose dans field_layout (HCtext.m) :
+     * NSLayoutManager, interligne de police DÉSACTIVÉ, compositeur par
+     * défaut. L'éditeur prenait l'interligne de police et le compositeur de
+     * Mac OS X 10.2 : chaque ligne y était plus haute, d'autant plus que la
+     * police recommande d'interligne. MESURÉ par l'utilisatrice le 7
+     * décembre DANS HC (l'application), huit lignes : en édition, 1 pixel de
+     * plus par ligne en Helvetica, 2 en Times, et le texte sautait en
+     * passant d'un mode à l'autre. Mêmes règles, même hauteur de ligne. */
     NSLayoutManager *lm = [gFieldEditor layoutManager];
-    [lm setUsesFontLeading:YES];
-    [lm setTypesetterBehavior:NSTypesetterBehavior_10_2_WithCompatibility];
+    [lm setUsesFontLeading:NO];
 
-    /* Annule les variations de baseline de la première ligne selon les polices (Geneva vs Times) */
-        [gFieldEditor setDisplaysLinkToolTips:NO];
-        [lm setBackgroundLayoutEnabled:NO];
+    [gFieldEditor setDisplaysLinkToolTips:NO];
+    [lm setBackgroundLayoutEnabled:NO];
     
     [gFieldEditor setRichText:YES];
     [gFieldEditor setImportsGraphics:NO];
