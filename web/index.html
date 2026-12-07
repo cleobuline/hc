@@ -421,14 +421,24 @@
         if (n.nodeType === 3 && n.data) {
           const sp = document.createElement('span'); n.replaceWith(sp); sp.appendChild(n);
         }
+      // Le pas de la plus grande police AVEC Show Lines seulement ; sans,
+      // celui d'HyperCard, textHeight (HCtext.m, champ_pas_fixe : HyperCard
+      // Help s'espaçait).
       let haut = base;
-      for (const sp of el.querySelectorAll('span')) haut = Math.max(haut, corpsDe(sp, base));
+      if (p.showLines)
+        for (const sp of el.querySelectorAll('span')) haut = Math.max(haut, corpsDe(sp, base));
       const pas = th + Math.max(0, hauteurCorps(haut) - hauteurCorps(base));
       el.style.lineHeight = pas + 'px';
       el.dataset.pas = pas;
       for (const sp of el.querySelectorAll('span')) {
-        sp.style.lineHeight = Math.min(hauteurCorps(corpsDe(sp, base)), pas) + 'px';
+        const h = hauteurCorps(corpsDe(sp, base));
+        sp.style.lineHeight = Math.min(h, pas) + 'px';
         sp.style.verticalAlign = 'bottom';
+        // Plus haute que le pas (sans Show Lines) : la police déborde VERS
+        // LE HAUT, comme sur la capture d'HyperCard, et non à moitié sur la
+        // ligne du dessous. Un décalage relatif ne change pas les lignes.
+        sp.style.position = h > pas ? 'relative' : '';
+        sp.style.top = h > pas ? -Math.round((h - pas) / 2) + 'px' : '';
       }
     } else {
       delete el.dataset.pas;
@@ -436,6 +446,7 @@
         const c = corpsDe(sp, base);
         sp.style.lineHeight = c > base ? hauteurCorps(c) + 'px' : '';
         sp.style.verticalAlign = '';
+        sp.style.position = ''; sp.style.top = '';
       }
     }
     if (p.showLines) requestAnimationFrame(() => traceLignes(el, p));
