@@ -110,10 +110,15 @@ DÉCIDÉ par elle le même jour, et c'est un ÉCART VOULU avec HyperCard :
   - Show Lines trace un pointillé sous le bas de chaque ligne de texte (le
     comportement d'HyperCard pendant la frappe), puis au pas d'une ligne
     jusqu'en bas du champ ;
-  - Fixed Line Height prend le pas de la plus grande police : textHeight,
-    plus ce que la plus haute police demande de plus que celle du champ
-    (champ_pas_fixe). Un champ d'une seule police garde EXACTEMENT son
-    textHeight : aucune pile d'époque à corps unique ne change ;
+  - Fixed Line Height AVEC Show Lines prend le pas de la plus grande
+    police : textHeight, plus ce que la plus haute police demande de plus
+    que celle du champ (champ_pas_fixe). Un champ d'une seule police garde
+    EXACTEMENT son textHeight ;
+  - Fixed Line Height SANS Show Lines garde le pas d'HyperCard, textHeight.
+    Repris le même jour : la première version ajustait toujours, et le texte
+    des sujets de HyperCard Help (Fixed Line Height, textHeight 15, un
+    premier mot en 18) passait tout entier au pas de 23, vu DANS HC-Web.
+    Choix de l'utilisatrice : « show lines de toute façon est peu utilisé » ;
   - la boîte du champ ne coche plus Fixed Line Height d'elle-même.
 Vérifié par elle DANS HC (l'application), affichage et édition : « rien ne
 bouge, on a amélioré par rapport à HyperCard ».
@@ -122,4 +127,12 @@ Non mesuré :
   - la place exacte du pointillé (HC : bas de la ligne ; HyperCard : 2 pixels
     sous la ligne de base en Geneva 12) ;
   - « set the showLines » par script, dans HyperCard ;
-  - HC-Web, le site jumeau, pas encore regardé.
+  - une grande police au pas d'HyperCard : l'appli Mac garde la ligne de
+    base naturelle (le texte déborde vers le bas), HC-Web pose le texte sur
+    le bas de sa ligne (il déborde vers le haut, comme sur la capture
+    d'HyperCard). L'écart entre les deux n'est pas mesuré.
+
+HC-WEB, LE SITE JUMEAU, fait le même jour (index.html : regleLignes,
+traceLignes). MESURÉ ici DANS HC-Web (Chromium, Playwright), six lignes dont
+une en 32 et une en 18 : affichage et édition au même pixel, avec et sans
+Fixed Line Height ; les corps gardés après l'édition.

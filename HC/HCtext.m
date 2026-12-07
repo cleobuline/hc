@@ -924,22 +924,28 @@ int byte_from_utf16(NSString *s, NSUInteger u16)
  * le texte autrement. */
 /* ═══ LE PAS D'UN CHAMP À INTERLIGNE FIXE ══════════════════════════════
  *
- * Décidé par l'utilisatrice le 7 décembre : « Fixed Line Height » s'ajuste
- * sur la plus grande police du champ. HyperCard gardait le pas de textHeight
- * et laissait les grandes polices déborder sur les lignes voisines : MESURÉ
- * par elle DANS HYPERCARD (Basilisk II), un « test » en gros corps y
- * chevauche la ligne du dessus, pointillés de showLines compris.
+ * HyperCard garde le pas de textHeight et laisse une grande police déborder
+ * sur la ligne du dessus : MESURÉ par l'utilisatrice DANS HYPERCARD
+ * (Basilisk II) le 7 décembre, un « test » en gros corps y chevauche la
+ * ligne voisine, pointillés de showLines compris.
  *
- * Le pas est textHeight, augmenté de ce que la plus haute police du champ
- * demande DE PLUS que celle du champ. Un champ d'une seule police garde
- * donc exactement son textHeight, même serré : aucune pile d'époque à
- * corps unique ne change, et un script qui compte ses lignes par
- * (v - top) div textHeight compte toujours juste. */
+ * Décidé par elle le même jour : AVEC Show Lines, le pas s'ajuste sur la
+ * plus grande police du champ — textHeight, augmenté de ce que la plus haute
+ * police demande DE PLUS que celle du champ. SANS Show Lines, c'est le pas
+ * d'HyperCard, textHeight, débordements compris. La première version
+ * ajustait toujours, et HyperCard Help s'espaçait : le texte de ses sujets
+ * est en Fixed Line Height, textHeight 15, et son premier mot en 18 faisait
+ * passer tout le champ au pas de 23 (vu DANS HC-Web). Show Lines est rare
+ * dans les piles d'époque ; aucune ne change ainsi.
+ *
+ * Un champ d'une seule police garde toujours exactement son textHeight : un
+ * script qui compte ses lignes par (v - top) div textHeight compte juste. */
 CGFloat champ_pas_fixe(Object *o, NSAttributedString *as)
 {
     if (!o || !o->fixed_lh) return 0;
     CGFloat lh = hc_text_height(o);
     if (lh < 1) lh = 12;
+    if (!o->show_lines) return lh;
 
     /* Les hauteurs naturelles se mesurent avec les réglages des mises en
      * page du champ : sans l'interligne de police. Seule leur DIFFÉRENCE
@@ -967,8 +973,10 @@ CGFloat champ_pas_fixe(Object *o, NSAttributedString *as)
 
 /* Le délégué qui règle chaque ligne au pas. Le texte repose sur le BAS de sa
  * ligne : la ligne de base descend de ce que le pas ajoute à la hauteur
- * naturelle. Si le pas est plus court (un textHeight serré), on ne remonte
- * rien : mieux vaut un texte rogné qu'un texte sorti de sa ligne. */
+ * naturelle. Si le pas est plus court — une grande police au pas
+ * d'HyperCard —, on ne remonte rien : le texte garde sa ligne de base
+ * naturelle et la ligne est rognée au pas, comme le faisait le style de
+ * paragraphe avant le 7 décembre. */
 @interface HCPasFixe : NSObject <NSLayoutManagerDelegate>
 @property (nonatomic) CGFloat pas;
 @end

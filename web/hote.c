@@ -2197,6 +2197,8 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
          * demo.stack calcule la ligne cliquée sur les trois — vu DANS
          * HC-WEB par l'utilisatrice le 4 décembre : rien ne s'allumait. */
         ajoutef(t, ",\"lineHeight\":%d", hc_text_height(o));
+        ajoutef(t, ",\"fixedLineHeight\":%d", o->fixed_lh ? 1 : 0);
+        ajoutef(t, ",\"showLines\":%d", o->show_lines ? 1 : 0);
         ajoutef(t, ",\"scroll\":%d", o->scroll);
         Object *sf = NULL;
         int sd = 0, sl = 0;
