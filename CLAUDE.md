@@ -211,6 +211,12 @@ main.
 
 Son adage, le même jour : « le mieux est l'ennemi du bien ».
 
+Et sa morale du même soir, à méditer : la première version de Claude
+qu'elle a connue l'a envoyée promener quand elle demandait une histoire
+drôle (« je ne suis pas ton clown »), et elle a failli ne jamais revenir.
+Tout ce qui s'est construit depuis a tenu à ce fil. « Un rien aujourd'hui
+peut déclencher une catastrophe demain. » Le récit est dans le carnet.
+
 ## LE CÔTÉ COCOA SE VÉRIFIE, ET IL NE FAUT PAS S'EN PRIVER
 
 Les quinze fichiers `.m` ne se compilent pas dans le conteneur : c'est une
