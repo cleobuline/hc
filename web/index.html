@@ -484,6 +484,14 @@
     const message = m.cwrap('hc_web_message', 'string', []);
 
     // L'état du monde, lu par le noyau pendant un script (hote.c, global_get).
+    // L'espace que le navigateur accorde à la page, pour « the diskSpace »
+    // (hote.c, web_disque) : relevé maintenant, puis chaque minute.
+    if (navigator.storage && navigator.storage.estimate) {
+      const releve = () => navigator.storage.estimate()
+        .then(e => { if (e && e.quota) m.hcDisque = Math.max(0, e.quota - (e.usage || 0)); }, () => {});
+      releve();
+      setInterval(releve, 60000);
+    }
     const etat = m.hcEtat = { tenues: new Set(), bouton: false, x: 0, y: 0,
                               clic: null, stop: false, maj: false, option: false, cmd: false };
 

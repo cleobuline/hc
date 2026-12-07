@@ -866,9 +866,26 @@ static char glob[512];
 
 const char *hc_web_carte(void);
 
+/* « the diskSpace », comme cocoa_global_get sur Mac : une VRAIE réponse ou
+ * aucune (hc_core.c, V3_GLOBALES_HOTE). Dans un navigateur, l'espace où la
+ * page peut écrire est celui que le navigateur lui accorde : son quota moins
+ * ce qu'elle occupe déjà (navigator.storage.estimate), relevé par la page au
+ * chargement puis chaque minute. Inconnu : -1, et le noyau dit qu'il ne sait
+ * pas. Rapporté par l'utilisatrice le 7 décembre : la pile HyperCard Help
+ * s'arrêtait dans son checkDiskSpace. */
+EM_JS(double, web_disque, (void), {
+    return typeof Module.hcDisque === "number" ? Module.hcDisque : -1;
+});
+
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "diskSpace")) {
+        double d = web_disque();
+        if (d < 0) return NULL;
+        snprintf(glob, sizeof glob, "%.0f", d);
+        return glob;
+    }
     if (strcasecmp(nom, "mouseClick") == 0) {
         int xy[2];
         if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
