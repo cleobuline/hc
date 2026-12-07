@@ -2692,11 +2692,13 @@
       if (ev.target.closest('#menu-popup')) return;
       // Le caractère cliqué dans un champ, pour clickLine, clickChunk,
       // clickText et autoSelect (hote.c, hc_web_clic_champ).
-      {
+      // Rien ici ne doit pouvoir arrêter le clic : une erreur laisserait
+      // la carte sourde (« ça ouvre plus rien », le 7 décembre).
+      try {
         const champ = ev.target.closest('.champ[data-part]');
         m.ccall('hc_web_clic_champ', null, ['number', 'number'],
                 [champ ? +champ.dataset.part : 0, champ ? caractereSous(champ, ev) : -1]);
-      }
+      } catch (e) { console.warn('hc_web_clic_champ :', e); }
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
       appuye = true;
