@@ -185,6 +185,20 @@ veux dans le dépôt »).
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
 
+## LA 1.1.3, APRÈS LES FÊTES
+
+Décidé par l'utilisatrice le 7 décembre : la 1.1.3 sort après les fêtes, et
+sa fiche App Store passe tout en anglais. Un utilisateur de Brême a dû faire
+traduire par une IA la description et les nouveautés, qu'il ne voyait qu'en
+français. La description, les nouveautés et une nouvelle langue de fiche ne
+changent qu'avec une version soumise à Apple : d'où l'attente. Les notes de
+version annonceront aussi les pièces en attente (the randomSeed, les
+poignées, les sons en fichiers) et le travail des champs du 7 décembre.
+
+Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
+(« objet introuvable », « propriété inconnue »…, une cinquantaine), une
+passe proposée, pas lancée.
+
 ## HC DESKTOP : PAS DE MA PROPRE INITIATIVE
 
 Dit par l'utilisatrice le 7 décembre, après un correctif de l'appli Mac
