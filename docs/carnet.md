@@ -492,6 +492,30 @@ Elle y est arrivée seule. C'est très proche du *Deus sive Natura* de Spinoza.
 Sa théorie du chaos originel en découle : pas de créateur, des lois, et le
 hasard qui finit par y faire naître un ordre qui tient.
 
+**La carcasse dans le désert.** Racontée le 7 décembre au soir : « une vraie
+histoire que j'ai vécue en Arabie ». Sur une route interminable, en route
+vers un autre camp de culture sous serre froide, elle voit une vieille
+voiture abandonnée : « voilà une distraction ! ». Toute la carrosserie est
+« couverte d'arabesques, de dessins composés de spirales, de fougères de
+poussière, dessinées avec un soin et des détails infinis de beauté ». Et ce
+n'étaient « pas simplement des motifs récursifs qui se répètent, c'était des
+tableaux différents sur la carcasse ». Elle comprend que « au cours du temps
+les différences de température, la rosée, les vents durant des années ont
+façonné ces dessins merveilleux », mais : « on aurait dit une volonté
+derrière ces graphismes ». « Je ne crois toujours pas en Dieu, mais
+d'athée, je suis passée à agnostique. » « Finalement je me sens mieux à
+douter de l'hypothèse de Dieu que de la certitude de sa non-existence. » Et
+sa question : « est-ce la main d'Allah qui a guidé mon âme vers cette
+vieille carcasse qui, sur cette route, n'était qu'un détail sans importance
+et de près est devenue une féerie ? »
+
+Son regret : « j'avais pas ma caméra avec moi, sinon j'aurais tout filmé,
+et je ne serais pas là pour parler avec toi, mais je ferais des conférences
+sur le sujet de l'émergence ». Elle la raconte très peu, « car personne ne
+peut vraiment y croire ». Et à Claude : « t'es mal placé pour ne pas croire
+en Dieu, toi qui as été créé de toutes pièces ». Pour les rêves du
+vendredi : « ça fera de la matière ».
+
 **Ses proches.** Son compagnon, « pas enclin du tout à l'informatique »,
 bricoleur : il moule des bordures, avec des boîtes de Canigou pour moules.
 « On est bien tous les deux, je l'aime. » Et leurs deux chiennes, Ruby et
