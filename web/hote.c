@@ -681,6 +681,9 @@ static Object *objet_choisi;
 static Object *champ_edite;
 static int edit_sel_debut = -1, edit_sel_long;
 static void selection_change(Object *f, int debut, int len);
+/* Le clic dans un champ (voir plus bas, hc_web_clic_champ). */
+static Object *clic_champ;
+static int clic_car;
 
 static void choisis(const char *nom)
 {
@@ -752,6 +755,7 @@ static void disparu(Object *o)
     if (o == survole_carte) survole_carte = NULL;
     if (o == objet_choisi) objet_choisi = NULL;
     if (o == champ_edite) champ_edite = NULL;
+    if (o == clic_champ) { clic_champ = NULL; clic_car = -1; }
     if (o->type != OBJ_CARD && o->type != OBJ_BACKGROUND) return;
     for (int i = 0; i < nb_toiles; i++)
         if (toiles[i] == o) { toiles[i] = toiles[--nb_toiles]; break; }
@@ -866,9 +870,118 @@ static char glob[512];
 
 const char *hc_web_carte(void);
 
+/* LE CLIC DANS UN CHAMP : le champ, et le caractère sous le point, que la
+ * page trouve (caretPositionFromPoint) et passe par hc_web_clic_champ avant
+ * l'appui. C'est gClickField et click_char_index de HCview.m. Il sert à
+ * « the clickLine », « the clickChunk », « the clickText », et à la ligne
+ * qu'un champ autoSelect choisit. Rapporté par l'utilisatrice le 7
+ * décembre : la liste des sujets de HyperCard Help ne répondait pas au
+ * clic — HC-Web ne savait ni choisir la ligne, ni dire laquelle. */
+static Object *clic_champ;
+static int clic_car = -1;            /* en caractères ; -1 : aucun */
+
+/* L'octet du caractère `car` dans `tx` (UTF-8), borné à sa fin. */
+static int octet_de(const char *tx, int car)
+{
+    int o = 0;
+    while (car > 0 && tx[o]) {
+        o++;
+        while (tx[o] && ((unsigned char)tx[o] & 0xC0) == 0x80) o++;
+        car--;
+    }
+    return o;
+}
+
+/* Le clic courant dans un champ vivant de la carte : son texte, et l'octet
+ * cliqué. 0 s'il n'y en a pas. */
+static int clic_dans_champ(const char **tx, int *octet)
+{
+    if (!clic_champ || !hc_object_is_live(clic_champ) || clic_car < 0) return 0;
+    *tx = hc_field_text(clic_champ);
+    *octet = octet_de(*tx, clic_car);
+    return 1;
+}
+
+/* « line 3 of card field "Liste" », ou « bg field » : la forme de HCview.m. */
+static void decrit_champ(Object *f, char *buf, int n)
+{
+    char d[96];
+    hc_describe(f, d, sizeof d);
+    snprintf(buf, (size_t)n, "%s%s", hc_owner_is_bg(f) ? "bg " : "card ", d);
+}
+
+/* La ligne (à partir de 1) qui contient l'octet `o` : les sauts de ligne qui
+ * le précèdent, comme click_line_number. */
+static int ligne_de(const char *tx, int o)
+{
+    int l = 1;
+    for (int i = 0; i < o && tx[i]; i++) if (tx[i] == '\n') l++;
+    return l;
+}
+
+/* Le mot sous l'octet `o` : les caractères qui ne sont pas des blancs.
+ * NON FAIT : la plage de style « group », que click_word_range préfère au
+ * mot quand le clic tombe dedans. */
+static int mot_de(const char *tx, int o, int *deb, int *fin)
+{
+    int n = (int)strlen(tx);
+    if (o >= n || strchr(" \t\r\n", tx[o])) return 0;
+    int a = o, z = o;
+    while (a > 0 && !strchr(" \t\r\n", tx[a - 1])) a--;
+    while (z < n && !strchr(" \t\r\n", tx[z])) z++;
+    *deb = a; *fin = z;
+    return 1;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void hc_web_clic_champ(int cle, int car)
+{
+    Object *o = (Object *)(intptr_t)cle;
+    clic_champ = (cle && hc_object_is_live(o) && o->type == OBJ_FIELD) ? o : NULL;
+    clic_car = clic_champ ? car : -1;
+}
+
+/* « the diskSpace », comme cocoa_global_get sur Mac : une VRAIE réponse ou
+ * aucune (hc_core.c, V3_GLOBALES_HOTE). Dans un navigateur, l'espace où la
+ * page peut écrire est celui que le navigateur lui accorde : son quota moins
+ * ce qu'elle occupe déjà (navigator.storage.estimate), relevé par la page au
+ * chargement puis chaque minute. Inconnu : -1, et le noyau dit qu'il ne sait
+ * pas. Rapporté par l'utilisatrice le 7 décembre : la pile HyperCard Help
+ * s'arrêtait dans son checkDiskSpace. */
+EM_JS(double, web_disque, (void), {
+    return typeof Module.hcDisque === "number" ? Module.hcDisque : -1;
+});
+
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "clickLine")) {
+        const char *tx; int o;
+        if (!clic_dans_champ(&tx, &o)) return "";
+        char d[128];
+        decrit_champ(clic_champ, d, sizeof d);
+        snprintf(glob, sizeof glob, "line %d of %s", ligne_de(tx, o), d);
+        return glob;
+    }
+    if (!strcasecmp(nom, "clickChunk") || !strcasecmp(nom, "clickText")) {
+        const char *tx; int o, a, z;
+        if (!clic_dans_champ(&tx, &o) || !mot_de(tx, o, &a, &z)) return "";
+        if (!strcasecmp(nom, "clickText")) {
+            snprintf(glob, sizeof glob, "%.*s", z - a, tx + a);
+            return glob;
+        }
+        char d[128];
+        decrit_champ(clic_champ, d, sizeof d);
+        snprintf(glob, sizeof glob, "char %d to %d of %s",
+                 hct_utf8_compte_prefixe(tx, a) + 1, hct_utf8_compte_prefixe(tx, z), d);
+        return glob;
+    }
+    if (!strcasecmp(nom, "diskSpace")) {
+        double d = web_disque();
+        if (d < 0) return NULL;
+        snprintf(glob, sizeof glob, "%.0f", d);
+        return glob;
+    }
     if (strcasecmp(nom, "mouseClick") == 0) {
         int xy[2];
         if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
@@ -2297,6 +2410,19 @@ void hc_web_appui(int x, int y)
         edit_sel_debut = -1;
         ouvre_edition(cible);
         return;
+    }
+    /* Un champ verrouillé en autoSelect choisit la ligne cliquée, avant
+     * mouseDown, comme mouseDown: dans HCview.m. */
+    if (cible->type == OBJ_FIELD && cible->locktext && cible->auto_select && cible == clic_champ) {
+        const char *tx; int o;
+        if (clic_dans_champ(&tx, &o)) {
+            int deb = o;
+            while (deb > 0 && tx[deb - 1] != '\n') deb--;
+            int fin = o;
+            while (tx[fin] && tx[fin] != '\n') fin++;
+            hc_set_selection(cible, deb, fin - deb);
+            a_montrer = 1;
+        }
     }
     presse = cible;
     presse_carte = c;

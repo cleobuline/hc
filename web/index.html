@@ -484,6 +484,14 @@
     const message = m.cwrap('hc_web_message', 'string', []);
 
     // L'état du monde, lu par le noyau pendant un script (hote.c, global_get).
+    // L'espace que le navigateur accorde à la page, pour « the diskSpace »
+    // (hote.c, web_disque) : relevé maintenant, puis chaque minute.
+    if (navigator.storage && navigator.storage.estimate) {
+      const releve = () => navigator.storage.estimate()
+        .then(e => { if (e && e.quota) m.hcDisque = Math.max(0, e.quota - (e.usage || 0)); }, () => {});
+      releve();
+      setInterval(releve, 60000);
+    }
     const etat = m.hcEtat = { tenues: new Set(), bouton: false, x: 0, y: 0,
                               clic: null, stop: false, maj: false, option: false, cmd: false };
 
@@ -2650,6 +2658,35 @@
       const relache = () => occupe ? setTimeout(relache, 20) : lance('hc_web_relache', ['number', 'number'], [x, y]);
       relache();
     });
+    // Le caractère sous le point dans un champ, compté comme le noyau compte
+    // (un caractère par point de code, les sauts de ligne compris) : -1 si
+    // le point ne tombe pas sur du texte de ce champ.
+    // Le caractère sous le clic, en caractères depuis le début du champ.
+    // Mesuré par nous, caractère par caractère (Range.getClientRects), et
+    // non par caretPositionFromPoint : celui-ci change d'un navigateur à
+    // l'autre, et peut ne rien rendre sur un texte non sélectionnable. Le
+    // clic dans la liste de HyperCard Help, qui marchait dans Chromium, ne
+    // marchait pas chez l'utilisatrice (le 7 décembre). Un clic à droite
+    // d'une ligne tombe sur sa fin, comme sur Mac ; hors de toute ligne : -1.
+    function caractereSous(el, ev) {
+      const x = ev.clientX, y = ev.clientY, r = document.createRange();
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n = 0, proche = -1, ecart = Infinity;
+      for (let t; (t = w.nextNode());) {
+        let i = 0;
+        for (const ch of t.data) {
+          r.setStart(t, i); r.setEnd(t, i + ch.length);
+          for (const b of r.getClientRects()) {
+            if (y < b.top || y >= b.bottom) continue;
+            if (x >= b.left && x < b.right) return n;
+            const d = x < b.left ? b.left - x : x - b.right;
+            if (d < ecart) { ecart = d; proche = x < b.left ? n : n + 1; }
+          }
+          i += ch.length; n++;
+        }
+      }
+      return proche;
+    }
     carte.addEventListener('mousedown', ev => {
       etat.bouton = true;
       [etat.x, etat.y] = ou(ev);
@@ -2663,6 +2700,15 @@
           !carte.contains(document.activeElement)) document.activeElement.blur();
       clicEdition = [ev.clientX, ev.clientY];
       if (ev.target.closest('#menu-popup')) return;
+      // Le caractère cliqué dans un champ, pour clickLine, clickChunk,
+      // clickText et autoSelect (hote.c, hc_web_clic_champ).
+      // Rien ici ne doit pouvoir arrêter le clic : une erreur laisserait
+      // la carte sourde (« ça ouvre plus rien », le 7 décembre).
+      try {
+        const champ = ev.target.closest('.champ[data-part]');
+        m.ccall('hc_web_clic_champ', null, ['number', 'number'],
+                [champ ? +champ.dataset.part : 0, champ ? caractereSous(champ, ev) : -1]);
+      } catch (e) { console.warn('hc_web_clic_champ :', e); }
       const pop = ev.target.closest('[data-popup]');
       if (pop) { ouvrePopup(pop); return; }
       appuye = true;
