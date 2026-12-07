@@ -525,7 +525,15 @@
   }
   const hexa = c => '#' + c.toString(16).padStart(6, '0');
   // Les polices du Mac classique, et de quoi les remplacer ailleurs.
-  const famille = f => JSON.stringify(f) + ', Geneva, Verdana, "DejaVu Sans", sans-serif';
+  // Le remplaçant est de la MÊME famille : une police à empattements pour
+  // Times, à chasse fixe pour Courier. Il était toujours sans empattements,
+  // et un Times devenait une Verdana là où Times manque (Linux, Windows).
+  const POLICES_SERIF = /^(times|times new roman|georgia|palatino|palatino linotype|new york|book antiqua|garamond)$/i;
+  const POLICES_FIXES = /^(courier|courier new|monaco|menlo|consolas|lucida console)$/i;
+  const famille = f => JSON.stringify(f) + (
+    POLICES_SERIF.test(f) ? ', Georgia, "Times New Roman", Times, serif' :
+    POLICES_FIXES.test(f) ? ', "Courier New", Menlo, Monaco, monospace' :
+    ', Geneva, Verdana, "DejaVu Sans", sans-serif');
 
   // Le texte d'un champ en morceaux : une coupure à chaque bord de plage et
   // de sélection, puis chaque morceau habillé par la DERNIÈRE plage qui le
@@ -1723,13 +1731,153 @@
       }
     }
 
+    // LE MENU STYLE SUR LE TEXTE EN FRAPPE. Le texte d'un champ en saisie
+    // vit dans la page ; le style s'y pose donc directement : chaque
+    // caractère choisi reçoit ses nouveaux attributs, et le texte se
+    // recompose par texteStyle, comme à l'ouverture. La relecture
+    // (recolte) en tire les plages à la fermeture. Les bits de hc_core.h.
+    const BITS_STYLE = { bold: 1, italic: 2, underline: 4, outline: 8, shadow: 16,
+                         condense: 32, extend: 64, group: 128 };
+    let styleCible = null;
+    // La sélection, en caractères, gardée à chaque changement : un clic dans
+    // la barre des menus peut la faire perdre au navigateur.
+    document.addEventListener('selectionchange', () => {
+      if (!edition) return;
+      const s = getSelection();
+      if (!s.rangeCount) return;
+      const r = s.getRangeAt(0);
+      if (!edition.el.contains(r.startContainer) || !edition.el.contains(r.endContainer)) return;
+      const compte = (n, o) => {
+        const a = document.createRange(); a.setStart(edition.el, 0); a.setEnd(n, o);
+        return Array.from(a.cloneContents().textContent).length;
+      };
+      edition.selCar = [compte(r.startContainer, r.startOffset), compte(r.endContainer, r.endOffset)];
+    });
+    // Les caractères du champ en saisie, et les attributs de chacun :
+    // [bits, corps, police, couleur], ceux du champ hors plage.
+    function caracteresEdition() {
+      const p = edition.p, car = [], attr = [];
+      const dflt = [p.textStyle || 0, p.textSize || 12, p.textFont || '', -1];
+      const w = document.createTreeWalker(edition.el, NodeFilter.SHOW_TEXT);
+      for (let t; (t = w.nextNode());) {
+        const sp = t.parentElement && t.parentElement.closest('[data-run]');
+        let a = dflt;
+        if (sp && edition.el.contains(sp)) {
+          try {
+            const r = JSON.parse(sp.dataset.run);
+            a = [r[0], r[1] || dflt[1], r[2] || dflt[2], r[3] >= 0 ? r[3] : -1];
+          } catch (e) {}
+        }
+        for (const ch of t.data) { car.push(ch); attr.push(a); }
+      }
+      return [car, attr];
+    }
+    // Les bits communs à tout le texte choisi, et son corps s'il est le même
+    // partout : de quoi cocher le menu, comme validateMenuItem sur Mac.
+    function styleChoisi() {
+      if (!edition || !edition.selCar) return null;
+      const [a, z] = edition.selCar, [, attr] = caracteresEdition();
+      if (z <= a) return null;
+      let bits = 0xFF, corps = attr[a] ? attr[a][1] : 0;
+      for (let i = a; i < z && i < attr.length; i++) {
+        bits &= attr[i][0];
+        if (attr[i][1] !== corps) corps = 0;
+      }
+      return { bits, corps };
+    }
+    function styleCoche(t) {
+      const c = styleChoisi();
+      if (!c) return false;
+      if (t === 'Plain') return c.bits === 0;
+      if (/^\d+$/.test(t)) return c.corps === +t;
+      return !!(c.bits & BITS_STYLE[t.toLowerCase()]);
+    }
+    // Poser un style sur le texte choisi : un style bascule (retiré s'il est
+    // partout, posé sinon), Plain les ôte tous, un corps se pose, et la
+    // fenêtre Text Style pose police, corps et styles d'un coup. Sans texte
+    // choisi, rien : NON FAIT, le style de la frappe à venir, que l'appli
+    // Mac pose sur ses attributs de saisie.
+    function styleEdition(op) {
+      const el = edition.el, p = edition.p;
+      const [a, z] = edition.selCar || [0, 0];
+      el.focus();
+      if (!op || z <= a) { if (z > a) poseSelection(el, a, z - a); return; }
+      const [car, attr] = caracteresEdition();
+      const commun = attr.slice(a, z).reduce((b, x) => b & x[0], 0xFF);
+      for (let i = a; i < z && i < car.length; i++) {
+        let [bits, corps, police, couleur] = attr[i];
+        if (op.plain) bits = 0;
+        if (op.bit) bits = (commun & op.bit) ? bits & ~op.bit : bits | op.bit;
+        if (op.corps) corps = op.corps;
+        if (op.police) police = op.police;
+        if (op.bits !== undefined) bits = (bits & BITS_STYLE.group) | op.bits;
+        attr[i] = [bits, corps, police, couleur];
+      }
+      // Les plages : chaque suite de caractères aux mêmes attributs, quand
+      // ils diffèrent de ceux du champ.
+      const runs = [], base = [p.textStyle || 0, p.textSize || 12, p.textFont || ''];
+      for (let i = 0; i < car.length;) {
+        let j = i + 1;
+        while (j < car.length && attr[j].join('\u0000') === attr[i].join('\u0000')) j++;
+        const [bits, corps, police, couleur] = attr[i];
+        if (bits !== base[0] || corps !== base[1] || police !== base[2] || couleur >= 0)
+          runs.push([i, j - i, bits, corps !== base[1] ? corps : 0,
+                     police !== base[2] ? police : '', couleur]);
+        i = j;
+      }
+      el.replaceChildren(...texteStyle(car, runs, null));
+      temoinFin(el);
+      regleLignes(el, p);
+      poseSelection(el, a, z - a);
+      edition.selCar = [a, z];
+      touche();
+    }
+    function articleStyle(t) {
+      if (edition) {
+        if (t === 'Other…') {
+          const c = styleChoisi(), [car, attr] = caracteresEdition();
+          const a0 = edition.selCar ? attr[edition.selCar[0]] : null;
+          const p = edition.p, police = (a0 && a0[2]) || p.textFont || 'Geneva';
+          if (!POLICES.includes(police) && ![...stPolice.options].some(o => o.value === police))
+            stPolice.add(new Option(police, police));
+          stPolice.value = police;
+          const corps = (a0 && a0[1]) || p.textSize || 12;
+          if (![...stTaille.options].some(o => +o.value === corps))
+            stTaille.add(new Option(corps, corps), [...stTaille.options].find(o => +o.value > corps) || null);
+          stTaille.value = corps;
+          const bits = c ? c.bits : (p.textStyle || 0);
+          for (const x of stStyles.querySelectorAll('input')) x.checked = !!(bits & BITS_STYLE[x.value]);
+          void car;
+          exemple();
+          styleCible = 'edition';
+          fenStyle.hidden = false;
+          document.getElementById('st-ok').focus();
+          return;
+        }
+        if (t === 'Plain') styleEdition({ plain: true });
+        else if (/^\d+$/.test(t)) styleEdition({ corps: +t });
+        else styleEdition({ bit: BITS_STYLE[t.toLowerCase()] });
+        return;
+      }
+      if (t === 'Other…') {
+        if (reglages.tool === 'text') ouvreStyleTexte();
+        return;
+      }
+      lanceArticle({ text: t });
+    }
+
     // LA FENÊTRE « TEXT STYLE » du texte peint : police, style, corps.
     // MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 4 décembre :
     // c'est le double-clic sur l'outil texte qui l'ouvre, et non un menu.
     // OK pose les réglages (les mêmes que « set the textFont »…) et
     // redessine le texte en cours de frappe.
-    const POLICES = ['Geneva', 'Chicago', 'New York', 'Monaco', 'Times', 'Helvetica', 'Courier', 'Palatino'];
-    const STYLES = ['Bold', 'Italic', 'Underline', 'Outline', 'Shadow'];
+    // Des polices que tout le monde a, ou dont la famille se remplace
+    // partout (famille) : décidé par l'utilisatrice le 7 décembre, « ne
+    // soyons pas plus royaliste que le roi ». Chicago et New York n'existent
+    // plus sur un Mac d'aujourd'hui : on ne les propose plus, et une pile
+    // qui les nomme garde son nom.
+    const POLICES = ['Geneva', 'Helvetica', 'Arial', 'Verdana', 'Times', 'Georgia', 'Palatino', 'Courier', 'Monaco'];
+    const STYLES = ['Bold', 'Italic', 'Underline', 'Outline', 'Shadow', 'Condense', 'Extend'];
     const TAILLES = [9, 10, 12, 14, 18, 24, 36, 48];
     const fenStyle = document.getElementById('styletexte');
     const stPolice = document.getElementById('st-police'), stTaille = document.getElementById('st-taille');
@@ -1743,7 +1891,7 @@
     }
     function exemple() {
       const st = [...stStyles.querySelectorAll('input:checked')].map(c => c.value);
-      stExemple.style.fontFamily = JSON.stringify(stPolice.value) + ', Geneva, Verdana, sans-serif';
+      stExemple.style.fontFamily = famille(stPolice.value);
       stExemple.style.fontSize = Math.min(+stTaille.value || 12, 36) + 'px';
       stExemple.style.fontWeight = st.includes('bold') ? 'bold' : 'normal';
       stExemple.style.fontStyle = st.includes('italic') ? 'italic' : 'normal';
@@ -1771,6 +1919,17 @@
     }
     function fermeStyleTexte(ok) {
       fenStyle.hidden = true;
+      if (styleCible === 'edition') {
+        styleCible = null;
+        if (!edition) return;
+        if (ok) {
+          let bits = 0;
+          for (const c of stStyles.querySelectorAll('input:checked'))
+            bits |= BITS_STYLE[c.value] || 0;
+          styleEdition({ police: stPolice.value, corps: +stTaille.value || 12, bits });
+        } else styleEdition(null);
+        return;
+      }
       if (!ok || occupe) return;
       const st = [...stStyles.querySelectorAll('input:checked')].map(c => c.value).join(',') || 'plain';
       for (const [n, v] of [['textFont', stPolice.value], ['textSize', stTaille.value], ['textStyle', st]])
@@ -2505,7 +2664,22 @@
         { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },
-      { name: 'Style', items: ['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow'] },
+      // STYLE : celui de l'appli Mac (AppDelegate.m), relevé dans HyperCard
+      // 2.4.1 : neuf styles, six corps, « Other… ». Pendant la frappe dans
+      // un champ, il agit sur le texte choisi (styleEdition) ; avec l'outil
+      // texte, sur le texte peint ; sinon, le noyau l'applique à la
+      // sélection d'un champ. Other… ouvre la fenêtre Text Style, où l'on
+      // choisit aussi la police — l'appli Mac le fait par le panneau des
+      // polices du système, que le navigateur n'a pas.
+      { name: 'Style', items: [
+        ...['Plain', 'Bold', 'Italic', 'Underline', 'Outline', 'Shadow', 'Condense', 'Extend', 'Group']
+          .map(t => ({ text: t, faire: () => articleStyle(t), coche: () => styleCoche(t) })),
+        '-',
+        ...[9, 10, 12, 14, 18, 24].map(n => ({ text: String(n), faire: () => articleStyle(String(n)),
+                                              coche: () => styleCoche(String(n)) })),
+        '-',
+        { text: 'Other…', faire: () => articleStyle('Other…') },
+      ] },
       // HELP : « Show Balloons », l'article du menu des bulles de System 7 —
       // voulu par l'utilisatrice le 17 octobre pour l'appli Mac ; il dit ce
       // qu'il fera.
