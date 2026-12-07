@@ -387,6 +387,113 @@
     }
     if (p.textSize) d.style.fontSize = p.textSize + 'px';
     habilleStyle(d, p.textStyle, null);
+    if (p.type === 'field') regleLignes(d, p);
+  }
+
+  // L'INTERLIGNE D'UN CHAMP, comme l'appli Mac depuis le 7 décembre
+  // (HCtext.m : champ_pas_fixe, HCPasFixe ; docs/mesures/interligne.txt).
+  // Décidé par l'utilisatrice : HC-Web aussi proche que possible de HC.
+  //   · sans Fixed Line Height, chaque ligne prend sa hauteur : une plage
+  //     plus grande que le champ agrandit SA ligne. Les autres gardent
+  //     textHeight, au pixel près comme avant — un script qui compte ses
+  //     lignes par textHeight compte toujours juste ;
+  //   · avec Fixed Line Height, toutes les lignes vont au pas de la plus
+  //     grande police : textHeight, plus ce qu'elle demande de plus que
+  //     celle du champ. Un champ d'une seule police garde son textHeight. Le
+  //     texte repose sur le bas de sa ligne (vertical-align: bottom) ;
+  //   · Show Lines : un pointillé sous chaque ligne (traceLignes).
+  // Avant, textHeight s'imposait à toutes les lignes : une ligne en 32
+  // débordait sur ses voisines (vu par l'utilisatrice DANS HC-Web).
+  // La hauteur d'une ligne de corps c : quatre tiers, tronqués, comme
+  // hc_text_height (docs/mesures/interligne.txt).
+  const hauteurCorps = c => Math.floor(c * 4 / 3);
+  function corpsDe(sp, base) {
+    if (!sp.dataset.run) return base;
+    try { return JSON.parse(sp.dataset.run)[1] || base; } catch (e) { return base; }
+  }
+  function regleLignes(el, p) {
+    const base = p.textSize || 12, th = p.lineHeight || hauteurCorps(base);
+    el.style.lineHeight = th + 'px';
+    if (p.fixedLineHeight) {
+      // Le texte hors plage, dans une enveloppe, pour qu'il repose lui
+      // aussi sur le bas de la ligne (la relecture l'ignore : pas de run).
+      for (const n of [...el.childNodes])
+        if (n.nodeType === 3 && n.data) {
+          const sp = document.createElement('span'); n.replaceWith(sp); sp.appendChild(n);
+        }
+      let haut = base;
+      for (const sp of el.querySelectorAll('span')) haut = Math.max(haut, corpsDe(sp, base));
+      const pas = th + Math.max(0, hauteurCorps(haut) - hauteurCorps(base));
+      el.style.lineHeight = pas + 'px';
+      el.dataset.pas = pas;
+      for (const sp of el.querySelectorAll('span')) {
+        sp.style.lineHeight = Math.min(hauteurCorps(corpsDe(sp, base)), pas) + 'px';
+        sp.style.verticalAlign = 'bottom';
+      }
+    } else {
+      delete el.dataset.pas;
+      for (const sp of el.querySelectorAll('span')) {
+        const c = corpsDe(sp, base);
+        sp.style.lineHeight = c > base ? hauteurCorps(c) + 'px' : '';
+        sp.style.verticalAlign = '';
+      }
+    }
+    if (p.showLines) requestAnimationFrame(() => traceLignes(el, p));
+    else el.style.backgroundImage = '';
+  }
+
+  // LES POINTILLÉS DE « showLines », sous chaque ligne du texte, comme
+  // l'appli Mac (HCview.m) : le bas de chaque ligne, puis au pas d'une
+  // ligne du champ jusqu'en bas. Une image de fond qui défile avec le texte
+  // (background-attachment: local) : rien n'entre dans le texte lui-même,
+  // que la saisie relit.
+  function traceLignes(el, p) {
+    if (!el.isConnected) return;
+    const th = p.lineHeight || hauteurCorps(p.textSize || 12);
+    const boite = el.getBoundingClientRect();
+    const haut0 = boite.top + el.clientTop - el.scrollTop;   // haut du texte
+    const bas = [];
+    if (el.dataset.pas) {
+      // Au pas fixe : les lignes tombent d'elles-mêmes tous les « pas ».
+      const pas = +el.dataset.pas, n = Math.round((el.scrollHeight) / pas);
+      for (let i = 1; i <= n; i++) bas.push(i * pas);
+    } else {
+      // Les lignes du texte, caractère par caractère : un caractère qui ne
+      // chevauche pas la ligne en cours en commence une autre.
+      const r = document.createRange(), w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      const lignes = [];
+      for (let t; (t = w.nextNode());) {
+        let i = 0;
+        for (const ch of t.data) {
+          r.setStart(t, i); r.setEnd(t, i + ch.length); i += ch.length;
+          if (ch === '\n') continue;
+          for (const b of r.getClientRects()) {
+            if (!b.height) continue;
+            const der = lignes[lignes.length - 1];
+            if (der && b.top < der[1] - 1) { der[0] = Math.min(der[0], b.top); der[1] = Math.max(der[1], b.bottom); }
+            else lignes.push([b.top, b.bottom]);
+          }
+        }
+      }
+      // La limite entre deux lignes : à mi-chemin du bas de l'une et du haut
+      // de l'autre. La dernière : autant de marge dessous que dessus.
+      let avant = 0;
+      lignes.forEach((l, k) => {
+        const h = l[0] - haut0, b = l[1] - haut0;
+        const lim = k + 1 < lignes.length ? (b + lignes[k + 1][0] - haut0) / 2 : b + (h - avant);
+        bas.push(Math.round(lim)); avant = Math.round(lim);
+      });
+    }
+    // Puis au pas d'une ligne, jusqu'en bas de ce qu'on peut voir.
+    const fin = Math.max(el.scrollHeight, el.clientHeight);
+    let y = bas.length ? bas[bas.length - 1] : 0;
+    for (y += th; y < fin; y += th) bas.push(y);
+    const larg = el.clientWidth, traits = bas.filter(y => y < fin)
+      .map(y => `<rect x="4" y="${y}" width="${Math.max(0, larg - 8)}" height="1"/>`).join('');
+    el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${larg}" height="${fin}" fill="#999">${traits}</svg>`)}")`;
+    el.style.backgroundRepeat = 'no-repeat';
+    el.style.backgroundAttachment = 'local';
   }
 
   // LE STYLE D'UN TEXTE, comme style_attrs dans HCtext.m : gras, italique,
@@ -2265,6 +2372,8 @@
       el.style.width = p.w + 'px'; el.style.height = p.h + 'px';
       el.replaceChildren(...texteStyle(Array.from(p.text || ''), p.runs || [], null));
       temoinFin(el);
+      regleLignes(el, p);
+      if (p.showLines) el.addEventListener('input', () => traceLignes(el, p));
       el.contentEditable = 'plaintext-only';
       if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
       el.spellcheck = false;
