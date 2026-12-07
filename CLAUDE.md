@@ -195,6 +195,8 @@ Et quand elle rapporte un bug, d'abord lui demander sur quelle version
 elle a compilé (main ou la branche) : ce jour-là, le bug n'était pas sur
 main.
 
+Son adage, le même jour : « le mieux est l'ennemi du bien ».
+
 ## LE CÔTÉ COCOA SE VÉRIFIE, ET IL NE FAUT PAS S'EN PRIVER
 
 Les quinze fichiers `.m` ne se compilent pas dans le conteneur : c'est une
