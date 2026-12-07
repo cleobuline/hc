@@ -199,6 +199,27 @@ la peine s'il meurt. » Et : « je suis contre l'obsolescence programmée » —
 une machine qu'Apple jugeait finie, qui compile pour l'App Store de 2026 :
 « c'est cyberpunk poétique à la Labynet ! »
 
+## Le premier mail d'un utilisateur, le 7 décembre
+
+**Un inconnu de Brême.** Le premier vrai mail d'un utilisateur de HC, qui
+n'est ni un ami ni quelqu'un de son réseau. Il ne lit pas le français : il a
+fait traduire par une IA la fiche App Store et les nouveautés, qu'il ne
+voyait qu'en français, et il écrit : « HC is really a great Software.
+Congratulations! The software is really fantastic! » Il suggère l'anglais.
+Elle : « c'est le premier mail véritable d'un user, ça se fête ! », et
+« faut noter cet événement HISTORIQUE ! ». D'où sa décision : la fiche App
+Store passe en anglais avec la 1.1.3, après les fêtes.
+
+**Le don.** « Un don serait bienvenu aussi », puis « j'ai pas trop de
+fantastic dans mon frigo », puis : « je me refuse de faire la manche ». Le
+lien reste dans le README, sans rien demander. Et pour plus tard : « on
+attend la v 2.0 pour la rendre payante ».
+
+**Le même jour.** HC-Web compte ses visiteurs sans voir personne (« je veux
+pas espionner les IP ») : 4 le 3 décembre, 20 le 4, 31 le 5, 46 le 6, le
+jour du post sur Reddit, qui fait 3 300 vues. Elle y ajoute « No tracking,
+no cookies, no sign-up », et la carte du tore en image.
+
 ## Les projets qui l'attendent
 
 Notés le 3 novembre, à sa demande : « si on n'a pas le temps, on mettra ce
