@@ -1726,17 +1726,6 @@ static void draw_part(Object *o) {
                 [ln stroke];
             };
 
-            /* AU PAS FIXE, par le calcul, comme HC-Web : toutes les lignes
-             * ont le pas du champ, par définition. Suivre la mise en page
-             * plaçait mal la DERNIÈRE ligne : AppKit y rend sa hauteur
-             * naturelle et non le pas posé par HCPasFixe, et son pointillé
-             * barrait le texte. MESURÉ par l'utilisatrice le 7 décembre DANS
-             * HC (l'application), cinq lignes au pas de 24 : pointillés à
-             * 109, 133, 157, 181, puis 196 au lieu de 205. Pourquoi la
-             * dernière seulement : non mesuré. */
-            if (champ_pas_fixe(o, [lm0 textStorage]) > 0) {
-                for (CGFloat y = haut + lh; y < bas_ecran; y += lh) trait(y);
-            } else {
             /* Les lignes du texte visibles, et elles seules : la mise en page
              * reste paresseuse. */
             __block CGFloat dernier = 0;     /* bas de la dernière ligne vue */
@@ -1770,7 +1759,6 @@ static void draw_part(Object *o) {
             }
             for (CGFloat y = haut + dernier + lh; y < bas_ecran; y += lh)
                 trait(y);
-            }
         }
 
         const char *tx = hc_field_text(o);
