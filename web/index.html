@@ -349,12 +349,22 @@
         d.dataset.contents = p.contents || '';
         d.dataset.selected = p.selectedLine || 0;
       } else if (p.icon) {
-        // L'icône en haut, centrée, et le nom dessous.
+        // L'icône, comme draw_part dans HCview.m : si le nom s'affiche et que
+        // le bouton a plus de 36 points de haut, elle se centre dans les 36
+        // du haut, le nom dessous ; sinon elle se centre dans TOUT le bouton,
+        // et le nom ne s'affiche pas. HC-Web la calait toujours en haut :
+        // vu par l'utilisatrice le 8 décembre sur pinball.stack, les icônes
+        // des ronds et de l'étoile remontaient par rapport à l'appli Mac.
+        const avecNom = p.showName && p.h > 36;
         d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
         const i = document.createElement('img'); i.src = icone(p.icon);
-        i.width = i.height = 32; i.style.marginTop = '2px'; i.draggable = false;
+        i.width = i.height = 32; i.draggable = false;
+        // Compté depuis le bord EXTÉRIEUR, comme o->y sur Mac : le cadre
+        // déjà posé décale le contenu d'autant.
+        const bord = parseFloat(d.style.borderTopWidth) || 0;
+        i.style.marginTop = (Math.floor(((avecNom ? 36 : p.h) - 32) / 2) - bord) + 'px';
         d.appendChild(i);
-        if (p.showName) { const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); }
+        if (avecNom) { const n = document.createElement('div'); n.textContent = p.name; d.appendChild(n); }
       } else if (s === 'checkbox' || s === 'radiobutton') {
         // LA CASE ET LE BOUTON RADIO, comme draw_part dans HCview.m : une
         // marque de 14 pixels à 2 du bord, centrée en hauteur — un carré, ou
