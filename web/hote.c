@@ -2371,9 +2371,17 @@ const char *hc_web_carte(void)
 }
 
 /* ---- un clic ---- */
+/* Un polygone ne se clique que dans sa FORME, comme part_at_layer à
+ * l'outil Browse dans HCview.m : rapporté par l'utilisatrice le 8 décembre,
+ * HC-Web prenait le rectangle englobant, et un clic à côté de la forme
+ * allumait le bouton. À l'outil Bouton, la page choisit elle-même par le
+ * rectangle, comme l'appli Mac, pour qu'une forme mince s'attrape. */
 static int dedans(Object *o, int x, int y)
 {
-    return o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h;
+    if (!(o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h))
+        return 0;
+    if (o->type == OBJ_BUTTON && hc_est_polygone(o) && !hc_dans_forme(o, x, y)) return 0;
+    return 1;
 }
 
 /* ---- LA SAISIE DANS UN CHAMP ----
