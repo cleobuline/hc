@@ -78,7 +78,7 @@
                             justify-content:center; color:var(--ink); }
   #palette .outils button:disabled svg { opacity:.3; }
   #palette .outils button.choisi { background:var(--ink); color:var(--paper); }
-  #palette .traits { grid-template-columns:repeat(6, 1fr); border-bottom:1px solid var(--ink); }
+  #palette .traits { grid-template-columns:repeat(7, 1fr); border-bottom:1px solid var(--ink); }
   #palette .traits button { height:18px; border:0; background:var(--paper); padding:0 2px; display:flex;
                             align-items:center; }
   #palette .traits button span { display:block; width:100%; background:var(--ink); }
@@ -796,13 +796,16 @@
     function forme(ctx, g) {
       if (!chemin(ctx, g)) return;
       if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-      ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke();
+      // Épaisseur 0 : pas de bord du tout (un lineWidth de 0 serait ignoré
+      // par le canevas, qui garderait l'ancienne épaisseur).
+      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
     }
     // Le cadre d'une forme PLEINE prend la backColor, opaque ; celui d'une
     // forme vide, l'encre. MESURÉ DANS HC (l'application) par l'utilisatrice
     // le 24 novembre (docs/mesures/polygone.txt).
     const cadre = g => g.filled ? rgba(g.back) : rgba(g.fore);
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
+      if (!(largeur > 0)) return;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
       ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
     }
@@ -891,7 +894,7 @@
         if (!sommets.length) return;
         actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
         actx.lineTo(g.x2, g.y2);
-        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line; actx.lineJoin = 'round'; actx.stroke();
+        if (g.line > 0) { actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line; actx.lineJoin = 'round'; actx.stroke(); }
         return;
       }
       forme(actx, g);
@@ -1204,7 +1207,7 @@
           if (g.op === 'twice' && sommets.length >= 2) {
             ctx.beginPath(); sommets.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
             if (g.filled) { ctx.closePath(); ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-            ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke();
+            if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
             sommets = [];
           }
           return;
@@ -1989,10 +1992,15 @@
         outils.appendChild(b);
       }
       const traits = palette.querySelector('.traits');
-      for (const n of [1, 2, 3, 4, 6, 8]) {
+      // Le 0 : une forme sans bord, comme la palette Line Size de l'appli Mac
+      // (WidthPalette, HCpalettes.m). Demandé par l'utilisatrice le 8
+      // décembre : un rectangle tramé sans bord était impossible dans HC-Web.
+      for (const n of [0, 1, 2, 3, 4, 6, 8]) {
         const b = document.createElement('button');
         b.dataset.trait = n; b.title = 'Line size ' + n; b.setAttribute('aria-label', 'Line size ' + n);
-        const sp = document.createElement('span'); sp.style.height = Math.max(1, Math.round(n * .75)) + 'px';
+        const sp = document.createElement('span');
+        if (n) sp.style.height = Math.max(1, Math.round(n * .75)) + 'px';
+        else { sp.textContent = '0'; sp.style.background = 'none'; sp.style.fontSize = '9px'; sp.style.lineHeight = '1'; }
         b.appendChild(sp);
         b.addEventListener('click', () => regle('lineSize', n));
         traits.appendChild(b);

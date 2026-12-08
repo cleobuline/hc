@@ -644,7 +644,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"y1\":%d", y1);
     ajoutef(&geste, ",\"x2\":%d", x2);
     ajoutef(&geste, ",\"y2\":%d", y2);
-    ajoutef(&geste, ",\"line\":%d", entier("lineSize", 1, 8));
+    ajoutef(&geste, ",\"line\":%d", entier("lineSize", 0, 8));
     ajoutef(&geste, ",\"pattern\":%d", entier("pattern", 1, 38) - 1);
     ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
     ajoutef(&geste, ",\"transparent\":%d", vrai("transparent"));
@@ -1667,7 +1667,7 @@ const char *hc_web_reglages(void)
     ajoute(t, "{\"tool\":");
     ajoute_json(t, val("tool"));
     ajoutef(t, ",\"pattern\":%d", entier("pattern", 1, 38));
-    ajoutef(t, ",\"lineSize\":%d", entier("lineSize", 1, 8));
+    ajoutef(t, ",\"lineSize\":%d", entier("lineSize", 0, 8));
     ajoutef(t, ",\"filled\":%d", vrai("filled"));
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
