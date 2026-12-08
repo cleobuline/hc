@@ -185,6 +185,38 @@ veux dans le dépôt »).
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
 
+## LA 1.1.3, APRÈS LES FÊTES
+
+Décidé par l'utilisatrice le 7 décembre : la 1.1.3 sort après les fêtes, et
+sa fiche App Store passe tout en anglais. Un utilisateur de Brême a dû faire
+traduire par une IA la description et les nouveautés, qu'il ne voyait qu'en
+français. La description, les nouveautés et une nouvelle langue de fiche ne
+changent qu'avec une version soumise à Apple : d'où l'attente. Les notes de
+version annonceront aussi les pièces en attente (the randomSeed, les
+poignées, les sons en fichiers) et le travail des champs du 7 décembre.
+
+Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
+(« objet introuvable », « propriété inconnue »…, une cinquantaine), une
+passe proposée, pas lancée.
+
+## HC DESKTOP : PAS DE MA PROPRE INITIATIVE
+
+Dit par l'utilisatrice le 7 décembre, après un correctif de l'appli Mac
+qu'elle n'avait pas demandé : « touche plus à HC desktop de ta propre
+initiative, faut pas chercher à améliorer un truc qui marche ». Un défaut
+vu côté Mac se signale et se propose ; on n'y code que si ELLE le demande.
+Et quand elle rapporte un bug, d'abord lui demander sur quelle version
+elle a compilé (main ou la branche) : ce jour-là, le bug n'était pas sur
+main.
+
+Son adage, le même jour : « le mieux est l'ennemi du bien ».
+
+Et sa morale du même soir, à méditer : la première version de Claude
+qu'elle a connue l'a envoyée promener quand elle demandait une histoire
+drôle (« je ne suis pas ton clown »), et elle a failli ne jamais revenir.
+Tout ce qui s'est construit depuis a tenu à ce fil. « Un rien aujourd'hui
+peut déclencher une catastrophe demain. » Le récit est dans le carnet.
+
 ## LE CÔTÉ COCOA SE VÉRIFIE, ET IL NE FAUT PAS S'EN PRIVER
 
 Les quinze fichiers `.m` ne se compilent pas dans le conteneur : c'est une

@@ -1714,6 +1714,47 @@ void hc_web_objet_rect(int cle, int x, int y, int w, int h)
     o->h = h < 8 ? 8 : h;
 }
 
+/* L'ÉDITEUR DE POLYGONE, comme HCview.m (docs/mesures/polygone.txt) : les
+ * sommets d'un bouton polygone en coordonnées de carte, et les gestes sur
+ * eux, par les fonctions du noyau. Rapporté par l'utilisatrice le 7
+ * décembre : HC-Web créait des polygones sans pouvoir éditer leurs points. */
+static Tampon sommets_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_sommets(int cle)
+{
+    Object *o = objet_de(cle);
+    sommets_json.n = 0;
+    ajoute(&sommets_json, "[");
+    if (o && o->type == OBJ_BUTTON && hc_est_polygone(o) && o->npoints > 0) {
+        static int xy[2 * HC_SOMMETS_MAX];
+        int n = hc_bouton_sommets(o, xy, HC_SOMMETS_MAX);
+        for (int i = 0; i < 2 * n; i++) ajoutef(&sommets_json, i ? ",%d" : "%d", xy[i]);
+    }
+    ajoute(&sommets_json, "]");
+    return sommets_json.s;
+}
+/* op 0 : le sommet sous (x, y), ou un sommet neuf sur le côté sous (x, y),
+ *        -1 sinon (mouseDown: de HCview.m) ;
+ * op 1 : pose le sommet i en (x, y) ;
+ * op 2 : ôte le sommet i, refusé (0) sous le triangle. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_sommet(int cle, int op, int i, int x, int y)
+{
+    Object *o = objet_de(cle);
+    if (!o || o->type != OBJ_BUTTON || !hc_est_polygone(o)) return -1;
+    int r = -1;
+    if (op == 0) {
+        r = hc_sommet_proche(o, x, y, 5);
+        if (r < 0) {
+            int c = hc_cote_proche(o, x, y, 4);
+            if (c >= 0) r = hc_sommet_insere(o, c, x, y);
+        }
+    } else if (op == 1) r = hc_sommet_deplace(o, i, x, y);
+    else if (op == 2) r = hc_sommet_ote(o, i);
+    a_montrer = 1;
+    return r;
+}
+
 /* Un objet tracé à la souris : il reçoit newButton ou newField (NON MESURÉ
  * DANS HYPERCARD pour le tracé, comme sur Mac). Rend sa clé. */
 EMSCRIPTEN_KEEPALIVE
@@ -1748,6 +1789,27 @@ static void info_bool(const char *nom, int v)
     snprintf(b, sizeof b, ",\"%s\":%s", nom, v ? "true" : "false");
     ajoute(&info_json, b);
 }
+/* Une couleur de la fiche, comme les puits de HCdialogs.m : « #rrggbb,a »,
+ * l'opacité de 0 à 255, ou "" si rien n'est posé (HC_COUL_POSEE absent). */
+static void info_couleur(const char *nom, int c, int a)
+{
+    char b[80];
+    if (!(c & HC_COUL_POSEE)) snprintf(b, sizeof b, ",\"%s\":\"\"", nom);
+    else snprintf(b, sizeof b, ",\"%s\":\"#%06x,%d\"", nom, HC_COUL_RVB(c),
+                  (a & HC_ALPHA_POSE) ? (a & 0xFF) : 255);
+    ajoute(&info_json, b);
+}
+/* Et l'inverse, pour hc_web_info_pose : "" efface, « #rrggbb,a » pose. */
+static void pose_couleur(const char *v, int *c, int *a)
+{
+    unsigned rvb = 0;
+    int al = 255;
+    if (!*v || *v != '#' || sscanf(v + 1, "%6x,%d", &rvb, &al) < 1) { *c = 0; *a = 0; return; }
+    if (al < 0) al = 0;
+    if (al > 255) al = 255;
+    *c = HC_COUL_POSEE | (int)(rvb & 0xFFFFFF);
+    *a = al < 255 ? (HC_ALPHA_POSE | al) : 0;
+}
 EMSCRIPTEN_KEEPALIVE
 const char *hc_web_info(int cle)
 {
@@ -1776,6 +1838,9 @@ const char *hc_web_info(int cle)
         info_bool("enabled", o->enabled);
         info_bool("sharedHilite", o->shared_hilite);
         ajoutef(t, ",\"icon\":%d", o->icon);
+        info_couleur("backColor", o->backcolor, o->backalpha);
+        info_couleur("foreColor", o->forecolor, o->forealpha);
+        info_couleur("hiliteColor", o->hilitecolor, o->hilitealpha);
     } else if (o->type == OBJ_FIELD) {
         info_bool("lockText", o->locktext);
         info_bool("dontWrap", o->dont_wrap);
@@ -1787,6 +1852,8 @@ const char *hc_web_info(int cle)
         info_bool("multipleLines", o->multiple_lines);
         info_bool("dontSearch", o->dont_search);
         info_bool("sharedText", o->shared_text);
+        info_couleur("backColor", o->backcolor, o->backalpha);
+        info_couleur("foreColor", o->forecolor, o->forealpha);
     }
     ajoute(t, "}");
     return t->s;
@@ -1807,6 +1874,12 @@ void hc_web_info_pose(int cle, const char *nom, const char *v)
         free(o->style); o->style = strdup(v);
         if (o->type == OBJ_BUTTON) hc_polygone_par_defaut(o);
     }
+    /* Les couleurs (l'extension de HC, CLAUDE.md) : celles d'un bouton, et
+     * le fond et le cadre d'un champ, comme les puits de HCdialogs.m. */
+    else if (!strcasecmp(nom, "backColor")) pose_couleur(v, &o->backcolor, &o->backalpha);
+    else if (!strcasecmp(nom, "foreColor")) pose_couleur(v, &o->forecolor, &o->forealpha);
+    else if (!strcasecmp(nom, "hiliteColor") && o->type == OBJ_BUTTON)
+        pose_couleur(v, &o->hilitecolor, &o->hilitealpha);
     else if (o->type == OBJ_BUTTON) {
         if (!strcasecmp(nom, "showName")) o->showname = b;
         else if (!strcasecmp(nom, "autoHilite")) o->autohilite = b;
@@ -2179,6 +2252,13 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
             ajoutef(t, "%d", o->points[i]);
         }
         ajoute(t, "]");
+        /* La taille qu'avait le bouton quand on a posé ses sommets : ils
+         * s'étirent avec lui (hc_bouton_sommets). Sans elle, la page les
+         * plaçait en proportion de la taille ACTUELLE, et un polygone
+         * étiré ne tombait plus sous ses poignées (vu par l'utilisatrice
+         * le 8 décembre). */
+        ajoutef(t, ",\"pointsw\":%d", o->pointsw);
+        ajoutef(t, ",\"pointsh\":%d", o->pointsh);
     }
     if (o->type == OBJ_BUTTON && o->icon) ajoute_icone(t, o);
     if (o->type == OBJ_BUTTON && o->style && !strcmp(o->style, "popup")) {
@@ -2298,9 +2378,17 @@ const char *hc_web_carte(void)
 }
 
 /* ---- un clic ---- */
+/* Un polygone ne se clique que dans sa FORME, comme part_at_layer à
+ * l'outil Browse dans HCview.m : rapporté par l'utilisatrice le 8 décembre,
+ * HC-Web prenait le rectangle englobant, et un clic à côté de la forme
+ * allumait le bouton. À l'outil Bouton, la page choisit elle-même par le
+ * rectangle, comme l'appli Mac, pour qu'une forme mince s'attrape. */
 static int dedans(Object *o, int x, int y)
 {
-    return o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h;
+    if (!(o->visible && x >= o->x && x < o->x + o->w && y >= o->y && y < o->y + o->h))
+        return 0;
+    if (o->type == OBJ_BUTTON && hc_est_polygone(o) && !hc_dans_forme(o, x, y)) return 0;
+    return 1;
 }
 
 /* ---- LA SAISIE DANS UN CHAMP ----

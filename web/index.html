@@ -99,6 +99,9 @@
   #carte .part.edition { outline:none; cursor:text; z-index:5; }
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
+  #carte .sommet { position:absolute; width:7px; height:7px; box-sizing:border-box; border:1px solid #000;
+                   background:#fff; z-index:7; pointer-events:none; }
+  #carte .sommet.plein { background:#000; }
   /* Les fiches Info et l'éditeur de scripts, comme la fenêtre Text Style. */
   .modale { position:fixed; inset:0; z-index:6000; display:flex; align-items:center; justify-content:center;
             background:rgba(0,0,0,.15); }
@@ -110,6 +113,8 @@
                      max-height:92vh; overflow:auto; }
   .modale label { display:flex; align-items:center; gap:6px; }
   .modale .cases { display:grid; grid-template-columns:1fr 1fr; gap:2px 12px; }
+  .modale .couleurs { display:flex; flex-direction:column; gap:2px; margin-top:6px; }
+  .modale .couleurs label { display:flex; align-items:center; gap:4px; }
   .modale .ident { color:#444; }
   .modale .boutons { display:flex; justify-content:flex-end; gap:8px; }
   .modale button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
@@ -379,7 +384,7 @@
       if (p.points && p.points.length >= 6) {   // bouton polygone
         const pts = [];
         for (let i = 0; i < p.points.length; i += 2)
-          pts.push((p.points[i] * 100 / p.w) + '% ' + (p.points[i + 1] * 100 / p.h) + '%');
+          pts.push((p.points[i] * 100 / (p.pointsw || p.w)) + '% ' + (p.points[i + 1] * 100 / (p.pointsh || p.h)) + '%');
         d.style.clipPath = 'polygon(' + pts.join(',') + ')';
         d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
         d.style.background = p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000');
@@ -2035,6 +2040,9 @@
     // comme sur Mac.
     let derniereCarte = null, geste_objet = null, dernierObjet = { t: 0, cle: 0 };
     const OUTILS_OBJET = { button: 'button', field: 'field' };
+    const sommetsDe = m.cwrap('hc_web_sommets', 'string', ['number']);
+    const estPolygone = p => (p.style || '').toLowerCase() === 'polygon';
+    let sommetChoisi = null;          // { cle, i } : celui que Delete ôterait
     function objetSous(x, y, genre) {
       const parts = (derniereCarte && derniereCarte.parts) || [];
       for (let i = parts.length - 1; i >= 0; i--) {
@@ -2050,6 +2058,21 @@
       const coin = ev.target.closest('.poignee');
       const choisi = derniereCarte && derniereCarte.edit &&
                      derniereCarte.parts.find(p => p.key === derniereCarte.edit);
+      // L'ÉDITEUR DE POLYGONE, comme mouseDown: dans HCview.m : avec l'outil
+      // Bouton, sur le polygone choisi, un sommet sous la souris se tire ;
+      // sinon un côté reçoit un sommet neuf, qui se tire aussitôt. Avant les
+      // coins, qu'un triangle recouvre souvent.
+      if (choisi && reglages.tool === 'button' && estPolygone(choisi)) {
+        const i = m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                          [choisi.key, 0, 0, x, y]);
+        if (i >= 0) {
+          sommetChoisi = { cle: choisi.key, i };
+          geste_objet = { mode: 'sommet', cle: choisi.key, i };
+          touche();
+          dessine();
+          return;
+        }
+      }
       if (coin && choisi) {
         geste_objet = { mode: 'etire', coin: +coin.dataset.coin, x0: x, y0: y, p: { ...choisi } };
         return;
@@ -2086,6 +2109,12 @@
       const g = geste_objet;
       if (!g) return;
       const [x, y] = ou(ev);
+      if (g.mode === 'sommet') {
+        m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                [g.cle, 1, g.i, x, y]);
+        dessine();
+        return;
+      }
       if (g.mode === 'trace') {
         actx.clearRect(0, 0, apercu.width, apercu.height);
         actx.save(); actx.setLineDash([3, 2]); actx.strokeStyle = '#000';
@@ -2164,6 +2193,32 @@
           icone.dataset.prop = 'icon'; icone.style.width = '7em';
           ligne('Icon: ', icone);
         }
+        // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
+        // case par couleur (décochée, rien de posé : l'objet se dessine comme
+        // dans HyperCard), la couleur, et son opacité. L'extension de HC
+        // (CLAUDE.md) : la page n'avait rien pour les choisir, rapporté par
+        // l'utilisatrice le 7 décembre.
+        const couleurs = document.createElement('div'); couleurs.className = 'couleurs';
+        const LES_COULEURS = info.type === 'button'
+          ? [['backColor', 'Back', '#ffffff'], ['foreColor', 'Fore', '#000000'], ['hiliteColor', 'Hilite', '#000000']]
+          : [['backColor', 'Back', '#ffffff'], ['foreColor', 'Fore', '#000000']];
+        for (const [prop, titre, dflt] of LES_COULEURS) {
+          const [hex, al] = (info[prop] || '').split(',');
+          const l = document.createElement('label');
+          const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!info[prop];
+          const coul = document.createElement('input'); coul.type = 'color'; coul.value = hex || dflt;
+          const op = document.createElement('input'); op.type = 'range'; op.min = 0; op.max = 255;
+          op.value = al !== undefined ? al : 255; op.title = 'Opacity'; op.style.width = '5em';
+          const v = document.createElement('input'); v.type = 'hidden'; v.dataset.prop = prop;
+          const lis = () => { v.value = c.checked ? coul.value + ',' + op.value : ''; };
+          coul.addEventListener('input', () => { c.checked = true; lis(); });
+          op.addEventListener('input', () => { c.checked = true; lis(); });
+          c.addEventListener('change', lis);
+          lis();
+          l.append(c, titre + ' ', coul, ' ', op, v);
+          couleurs.appendChild(l);
+        }
+        ficheCorps.appendChild(couleurs);
       }
       fiche.hidden = false;
       nom.focus(); nom.select();
@@ -2873,6 +2928,19 @@
       carte.classList.toggle('edite-button', reglages.tool === 'button');
       carte.classList.toggle('edite-field', reglages.tool === 'field');
       const choisi = c.edit && c.parts.find(p => p.key === c.edit);
+      // Les sommets du polygone choisi, à l'outil Bouton : un carré creux
+      // chacun, plein pour le sommet choisi (celui que Delete ôterait).
+      if (choisi && reglages.tool === 'button' && estPolygone(choisi)) {
+        let xy = [];
+        try { xy = JSON.parse(sommetsDe(choisi.key)); } catch (e) {}
+        for (let i = 0; i + 1 < xy.length; i += 2) {
+          const h = document.createElement('div');
+          h.className = 'sommet';
+          if (sommetChoisi && sommetChoisi.cle === choisi.key && sommetChoisi.i === i / 2) h.classList.add('plein');
+          h.style.left = (xy[i] - 3) + 'px'; h.style.top = (xy[i + 1] - 3) + 'px';
+          carte.appendChild(h);
+        }
+      }
       if (choisi) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j], k) => {
         const h = document.createElement('div');
         h.className = 'poignee'; h.dataset.coin = k + 1;
@@ -3234,6 +3302,22 @@
       if (!occupe && OUTILS_OBJET[reglages.tool] && derniereCarte && derniereCarte.edit &&
           (ev.key === 'Backspace' || ev.key === 'Delete')) {
         ev.preventDefault();
+        // Un polygone : Delete ôte le sommet choisi, s'il en reste plus de
+        // trois, et JAMAIS le bouton — décidé par l'utilisatrice le 2
+        // octobre (« faudra pas faire disparaître tout le bouton avec la
+        // touche Delete ! », docs/mesures/polygone.txt). Le bouton entier
+        // s'enlève par Cut.
+        const pc = derniereCarte.parts.find(p => p.key === derniereCarte.edit);
+        if (reglages.tool === 'button' && pc && estPolygone(pc)) {
+          if (sommetChoisi && sommetChoisi.cle === pc.key &&
+              m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
+                      [pc.key, 2, sommetChoisi.i, 0, 0]) > 0) {
+            sommetChoisi = null;
+            touche();
+            dessine();
+          }
+          return;
+        }
         touche();
         lance('hc_web_objet_supprime', ['number'], [derniereCarte.edit]);
         return;
