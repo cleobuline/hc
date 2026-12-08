@@ -185,6 +185,9 @@ veux dans le dépôt »).
   l'écran, et la vraie mesure reste la sienne.
 - **Ses décisions** :
   - HC-Web est une vitrine, sept piles sur la Home, et plus de démos.
+  - Le 8 décembre, la suite décidée par elle : une NOUVELLE Home, avec
+    beaucoup de piles, sur plusieurs lignes ou plusieurs pages, et Alien
+    Musk mis en avant, en avant-première.
   - Pas de « save in browser » : Save a Copy suffit.
   - Pas d'adaptation aux téléphones, « pouet pouet dans le métro » ; le
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
