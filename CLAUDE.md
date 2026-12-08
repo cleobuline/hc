@@ -190,6 +190,15 @@ veux dans le dépôt »).
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
   - Ctrl et Option ne servent pas aux piles dans un navigateur : ce sont
     ses raccourcis, et Option change la lettre sur Mac.
+- **Le prochain chantier, décidé pour vendredi 12 décembre** : ouvrir dans
+  HC-Web les piles au format d'APPLE. Le lecteur (hc_origine.c) et
+  l'importateur (hc_importe.c) sont déjà compilés dans le wasm, mais
+  personne ne les appelle : HC-Web n'ouvre que les piles au format de HC.
+  Recopier dans l'hôte la chaîne d'AppDelegate.m (hc_origine_lit,
+  hc_importe_pile, hc_importe_icones). Le piège : un navigateur n'envoie
+  que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
+  ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
+  hc_origine.c sait déjà déballer.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
