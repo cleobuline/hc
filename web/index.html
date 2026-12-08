@@ -1202,8 +1202,9 @@
       const outil = g.tool;
       if (outil !== 'text') plume = null;
       if (g.op === 'twice' && outil === 'curve') {
-        // Fermer la dernière courbe : le dedans d'abord, au motif, puis le
-        // trait du tour entier, comme fill_freeform puis paint_freeform.
+        // Fermer la dernière courbe : au lâcher avec Filled, le dedans au
+        // motif puis le tour entier, comme fill_freeform puis
+        // paint_freeform ; au double-clic sans Filled, le trait seul.
         if (courbe.length >= 3) {
           ctx.beginPath(); courbe.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath();
           if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
@@ -3194,11 +3195,13 @@
         geste('lasso', x, y, x, y, ev);
         return;
       }
-      // LA COURBE : le lâcher la laisse ouverte, un double-clic, n'importe
-      // où, ferme la dernière (et la remplit si Filled est coché). Décidé
-      // par l'utilisatrice le 8 décembre : l'appli Mac la refermait à chaque
-      // lâcher, « filled ou pas », et ce n'était « pas normal ». Le double-
-      // clic passe par le noyau (« click twice at »), comme pour le polygone.
+      // LA COURBE, comme l'appli Mac (HCview.m, gCourbePts). MESURÉ par
+      // l'utilisatrice DANS HYPERCARD (Basilisk II) le 8 décembre : avec
+      // Filled, elle se ferme et se remplit d'office au lâcher ; sans, elle
+      // reste ouverte. Décidé par elle en plus : sans Filled, un double-clic,
+      // n'importe où, la ferme au trait (« une patate au trait »). Le double-
+      // clic, comme la fermeture d'office, passe par le noyau (« click twice
+      // at »), comme pour le polygone.
       if (outil === 'curve') {
         const t = performance.now();
         if (t - dernierClic.t < 400 && Math.abs(x - dernierClic.x) < 5 && Math.abs(y - dernierClic.y) < 5) {
@@ -3275,7 +3278,11 @@
         return;
       }
       if (t.jet) clearInterval(t.jet);
-      if (t.courbe && t.courbe.length >= 2) courbe = t.courbe;
+      if (t.courbe && t.courbe.length >= 2) {
+        courbe = t.courbe;
+        // Filled : fermée et remplie d'office au lâcher, comme HyperCard.
+        if (reglages.filled && courbe.length >= 3) geste('twice', t.x, t.y, t.x, t.y, ev);
+      }
       if (MAIN_LEVEE.includes(reglages.tool)) return;
       const [x, y] = ou(ev);
       actx.clearRect(0, 0, apercu.width, apercu.height);
