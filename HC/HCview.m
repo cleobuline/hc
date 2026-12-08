@@ -270,6 +270,15 @@ static CGFloat gScrollGrab, gScrollGH, gScrollKH, gScrollGY, gScrollMax;
 static NSPoint gFreePts[4096];
 static int gFreeCount = 0;
 static BOOL gFreeDrawing = NO;
+/* LA COURBE (TOOL_FREEFORM), le 8 décembre. MESURÉ par l'utilisatrice DANS
+ * HYPERCARD (Basilisk II) : avec Filled, la courbe se ferme et se remplit
+ * d'office au lâcher ; sans Filled, elle reste ouverte, et le double-clic
+ * ne la ferme pas. HC la refermait à chaque lâcher, Filled ou pas.
+ * Décidé par elle : comme HyperCard, PLUS un double-clic qui ferme au
+ * trait la dernière courbe ouverte, sans la remplir, « pour dessiner une
+ * patate au trait ». Celle-ci est gardée ici jusqu'à ce double-clic. */
+static NSPoint gCourbePts[4096];
+static int gCourbeCount = 0;
 
 /* ═══ LA LIGNE BRISÉE ══════════════════════════════════════════════════
  *
@@ -10686,6 +10695,25 @@ static BOOL      gSansMessageChamp = NO;
     }
 
     if (gTool == TOOL_FREEFORM) {
+        /* Le double-clic ferme au trait la dernière courbe OUVERTE, sans la
+         * remplir. Le premier clic du double-clic n'a rien tracé (un seul
+         * point) : la courbe gardée est bien la dernière dessinée. */
+        if ([event clickCount] >= 2) {
+            gFreeDrawing = NO;
+            gFreeCount = 0;
+            if (gCourbeCount >= 3) {
+                Object *card = hc_current_card();
+                Object *layer = gEditBackground ? card->bg : card;
+                if (!layer) layer = card;
+                NSBitmapImageRep *rep = paint_bitmap(layer, (int)[self bounds].size.width,
+                                                     (int)[self bounds].size.height);
+                hcv_peinture_touchee();
+                paint_freeform(rep, gCourbePts, gCourbeCount, gLineWidth, 1);
+            }
+            gCourbeCount = 0;
+            [self setNeedsDisplay:YES];
+            return;
+        }
         gFreeCount = 0;
         gFreePts[gFreeCount++] = p;
         gFreeDrawing = YES;
@@ -11198,9 +11226,18 @@ static BOOL      gSansMessageChamp = NO;
             if (!layer) layer = card;
             NSBitmapImageRep *rep = paint_bitmap(layer, (int)[self bounds].size.width, (int)[self bounds].size.height);
             hcv_peinture_touchee();   /* voir hcv_peinture_touchee */
-            if (gShapeFilled && gFreeCount >= 3)
+            /* Avec Filled, fermée et remplie d'office, comme HyperCard.
+             * Sans, OUVERTE, et gardée pour le double-clic qui la ferme
+             * au trait (mouseDown:, plus haut). */
+            if (gShapeFilled && gFreeCount >= 3) {
                 fill_freeform(rep, gFreePts, gFreeCount);
-            paint_freeform(rep, gFreePts, gFreeCount, gLineWidth, 1);
+                paint_freeform(rep, gFreePts, gFreeCount, gLineWidth, 1);
+                gCourbeCount = 0;
+            } else {
+                paint_freeform(rep, gFreePts, gFreeCount, gLineWidth, 0);
+                gCourbeCount = gFreeCount;
+                memcpy(gCourbePts, gFreePts, sizeof(NSPoint) * (size_t)gFreeCount);
+            }
         }
         gFreeCount = 0;
         [self setNeedsDisplay:YES];

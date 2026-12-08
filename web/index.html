@@ -1201,6 +1201,18 @@
       }
       const outil = g.tool;
       if (outil !== 'text') plume = null;
+      if (g.op === 'twice' && outil === 'curve') {
+        // Fermer la dernière courbe : au lâcher avec Filled, le dedans au
+        // motif puis le tour entier, comme fill_freeform puis
+        // paint_freeform ; au double-clic sans Filled, le trait seul.
+        if (courbe.length >= 3) {
+          ctx.beginPath(); courbe.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath();
+          if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
+          if (g.line > 0) { ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+        }
+        courbe = [];
+        return;
+      }
       if (g.op === 'click' || g.op === 'twice') {
         if (outil === 'polygon') {
           sommets.push([g.x1, g.y1]);
@@ -3121,6 +3133,7 @@
     //     et un double-clic le ferme (« twice »).
     // Pas encore : Maj qui contraint, déplacer une sélection, le lasso.
     let trace = null, dernierClic = { t: 0, x: -99, y: -99 };
+    let courbe = [];                  // les points de la dernière courbe
     const MAIN_LEVEE = ['pencil', 'brush', 'eraser', 'spray', 'curve'];
     function geste(op, x1, y1, x2, y2, ev) {
       // Tracer une sélection ou un lasso, ou un aperçu, ne change rien.
@@ -3182,8 +3195,29 @@
         geste('lasso', x, y, x, y, ev);
         return;
       }
+      // LA COURBE, comme l'appli Mac (HCview.m, gCourbePts). MESURÉ par
+      // l'utilisatrice DANS HYPERCARD (Basilisk II) le 8 décembre : avec
+      // Filled, elle se ferme et se remplit d'office au lâcher ; sans, elle
+      // reste ouverte. Décidé par elle en plus : sans Filled, un double-clic,
+      // n'importe où, la ferme au trait (« une patate au trait »). Le double-
+      // clic, comme la fermeture d'office, passe par le noyau (« click twice
+      // at »), comme pour le polygone.
+      if (outil === 'curve') {
+        const t = performance.now();
+        if (t - dernierClic.t < 400 && Math.abs(x - dernierClic.x) < 5 && Math.abs(y - dernierClic.y) < 5) {
+          dernierClic = { t: 0, x: -99, y: -99 };
+          geste('twice', x, y, x, y, ev);
+          trace = null;
+          return;
+        }
+        dernierClic = { t, x, y };
+      }
       trace = { x0: x, y0: y, x, y };
-      if (MAIN_LEVEE.includes(outil)) {
+      // Une courbe ne remplace la précédente qu'une fois tracée (lache), et
+      // un simple clic n'en dessine rien, comme sur Mac : sinon le premier
+      // clic du double-clic effaçait la courbe à fermer.
+      if (outil === 'curve') trace.courbe = [[x, y]];
+      else if (MAIN_LEVEE.includes(outil)) {
         geste('drag', x, y, x, y, ev);
         // L'aérographe crache aussi quand la main ne bouge pas.
         if (outil === 'spray') trace.jet = setInterval(() => geste('drag', trace.x, trace.y, trace.x, trace.y), 40);
@@ -3229,6 +3263,7 @@
       }
       if (MAIN_LEVEE.includes(outil)) geste('drag', trace.x, trace.y, x, y, ev);
       else geste('preview', trace.x0, trace.y0, x, y, ev);
+      if (trace.courbe) trace.courbe.push([x, y]);
       trace.x = x; trace.y = y;
     });
     function lache(ev) {
@@ -3243,6 +3278,11 @@
         return;
       }
       if (t.jet) clearInterval(t.jet);
+      if (t.courbe && t.courbe.length >= 2) {
+        courbe = t.courbe;
+        // Filled : fermée et remplie d'office au lâcher, comme HyperCard.
+        if (reglages.filled && courbe.length >= 3) geste('twice', t.x, t.y, t.x, t.y, ev);
+      }
       if (MAIN_LEVEE.includes(reglages.tool)) return;
       const [x, y] = ou(ev);
       actx.clearRect(0, 0, apercu.width, apercu.height);

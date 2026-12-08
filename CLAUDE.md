@@ -140,6 +140,15 @@ sous-dossier « sounds » (son idée), avant les sons de HC et du système
 (hcv_chemin_son dans HCview.m). Mesurée par elle dans HC le même jour.
 Aucun mot ne change de sens. Elle s'annonce dans les notes de version.
 
+LE 8 DÉCEMBRE, un petit geste de l'éditeur, décidé par elle : la COURBE
+FERMÉE AU DOUBLE-CLIC. MESURÉ par elle DANS HYPERCARD (Basilisk II) : avec
+Filled, la courbe se ferme et se remplit d'office au lâcher ; sans Filled,
+elle reste ouverte, et le double-clic ne fait rien. HC suit HyperCard, et
+ajoute, sans Filled, un double-clic qui ferme au trait la dernière courbe
+(« ça permet de dessiner une patate au trait », « on peut dessiner des
+auto-patates, c'est un petit plus à nous »). Dans l'appli (gCourbePts,
+HCview.m) et dans HC-Web. Rien en HyperTalk.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit
