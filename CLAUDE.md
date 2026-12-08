@@ -231,11 +231,12 @@ veux dans le dépôt »).
   Et le bouton « Contents… » du dialogue Button Info (le contenu d'un
   bouton, celui des popups), absent de HC-Web, rapporté par elle le même
   soir. Non regardé encore.
-  Et dans la peinture : le contour du Freeform (courbe) prend bien la
-  couleur d'encre, mais celui du rectangle, du rectangle arrondi, du
-  polygone et de l'ovale prend la couleur de FOND (back) au lieu de
-  l'encre (ink). Rapporté
-  par elle le même soir, DANS HC-Web. Non regardé encore.
+  Et dans la peinture, avec FILLED seulement : le contour du rectangle,
+  du rectangle arrondi, du polygone et de l'ovale prend la couleur de
+  FOND (back) au lieu de l'encre (ink). Son exemple : ink vert, back
+  rouge ; le rectangle creux est vert (juste), le rectangle plein a un
+  bord rouge (faux : bord vert, intérieur rouge). Le Freeform est juste.
+  Rapporté par elle le même soir, DANS HC-Web. Non regardé encore.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
