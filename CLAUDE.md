@@ -188,6 +188,8 @@ veux dans le dépôt »).
   - Le 8 décembre, la suite décidée par elle : une NOUVELLE Home, avec
     beaucoup de piles, sur plusieurs lignes ou plusieurs pages, et Alien
     Musk mis en avant, en avant-première.
+    Et Souris.stack, la souris xylophoniste, qui n'est pas sur la Home
+    actuelle : elle doit y entrer, voulu par elle le 8 décembre.
   - Pas de « save in browser » : Save a Copy suffit.
   - Pas d'adaptation aux téléphones, « pouet pouet dans le métro » ; le
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
