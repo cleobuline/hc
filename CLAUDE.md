@@ -217,6 +217,8 @@ veux dans le dépôt »).
   Elle l'avait écrit il y a plus de trente ans en assembleur 6502 sur son
   Commodore 64. Une dédicace humoristique à Elon Musk, sans logo ni marque
   (ni X, ni SpaceX, ni Tesla), sans laisser croire qu'il y est mêlé.
+  Les aliens auront sa tête, en icônes : une CARICATURE dessinée au
+  pixel, voulue par elle le 8 décembre, jamais une photo.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
