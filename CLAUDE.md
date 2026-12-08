@@ -219,6 +219,13 @@ changent qu'avec une version soumise à Apple : d'où l'attente. Les notes de
 version annonceront aussi les pièces en attente (the randomSeed, les
 poignées, les sons en fichiers) et le travail des champs du 7 décembre.
 
+Décidé le 8 décembre : la 1.1.3 sort d'abord sur GITHUB (le DMG, avec ses
+notes de version), dès vendredi 12 décembre ; l'App Store suit après les
+fêtes. Elle porte, en plus des pièces en attente, les PR #284 à #290 :
+HyperCard Help dans HC-Web, les champs, Show Lines, les menus Style et Font
+de HC-Web, les couleurs et l'éditeur de polygone de HC-Web, l'épaisseur 0,
+la courbe et l'auto-patate, les icônes centrées.
+
 Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
 (« objet introuvable », « propriété inconnue »…, une cinquantaine), une
 passe proposée, pas lancée.
