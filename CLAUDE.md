@@ -231,6 +231,10 @@ veux dans le dépôt »).
   Et le bouton « Contents… » du dialogue Button Info (le contenu d'un
   bouton, celui des popups), absent de HC-Web, rapporté par elle le même
   soir. Non regardé encore.
+  Et dans la peinture : le contour du Freeform (courbe) prend bien la
+  couleur d'encre, mais celui du rectangle, du rectangle arrondi, du
+  polygone et de l'ovale reste NOIR au lieu de prendre l'encre. Rapporté
+  par elle le même soir, DANS HC-Web. Non regardé encore.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
