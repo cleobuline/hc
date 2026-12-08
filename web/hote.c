@@ -2252,6 +2252,13 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
             ajoutef(t, "%d", o->points[i]);
         }
         ajoute(t, "]");
+        /* La taille qu'avait le bouton quand on a posé ses sommets : ils
+         * s'étirent avec lui (hc_bouton_sommets). Sans elle, la page les
+         * plaçait en proportion de la taille ACTUELLE, et un polygone
+         * étiré ne tombait plus sous ses poignées (vu par l'utilisatrice
+         * le 8 décembre). */
+        ajoutef(t, ",\"pointsw\":%d", o->pointsw);
+        ajoutef(t, ",\"pointsh\":%d", o->pointsh);
     }
     if (o->type == OBJ_BUTTON && o->icon) ajoute_icone(t, o);
     if (o->type == OBJ_BUTTON && o->style && !strcmp(o->style, "popup")) {

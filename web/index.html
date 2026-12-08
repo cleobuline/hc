@@ -384,7 +384,7 @@
       if (p.points && p.points.length >= 6) {   // bouton polygone
         const pts = [];
         for (let i = 0; i < p.points.length; i += 2)
-          pts.push((p.points[i] * 100 / p.w) + '% ' + (p.points[i + 1] * 100 / p.h) + '%');
+          pts.push((p.points[i] * 100 / (p.pointsw || p.w)) + '% ' + (p.points[i + 1] * 100 / (p.pointsh || p.h)) + '%');
         d.style.clipPath = 'polygon(' + pts.join(',') + ')';
         d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
         d.style.background = p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000');
