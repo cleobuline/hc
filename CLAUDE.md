@@ -223,6 +223,9 @@ veux dans le dépôt »).
   surfaces.stack, en cadeau à son auteur, Alexander Thomas. Décidé par
   elle le 8 décembre. Les surfaces en polygones pleins, ombrés, au lieu
   du fil de fer. La pile reste hors du dépôt.
+- **À faire, rapporté par elle le 8 décembre** : il manque dans HC-Web
+  le dialogue de TAILLE et de DENSITÉ de l'aérographe (Spray), que
+  l'appli Mac a. Le recopier de l'appli, non regardé encore.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
