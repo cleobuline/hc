@@ -199,6 +199,12 @@ veux dans le dépôt »).
   que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
   ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
   hc_origine.c sait déjà déballer.
+- **Et le même vendredi, un jeu** : « Alien Musk », son nom, choisi le 8
+  décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
+  qui monte et descend et tire, des aliens qui arrivent par la droite.
+  Elle l'avait écrit il y a plus de trente ans en assembleur 6502 sur son
+  Commodore 64. Une dédicace humoristique à Elon Musk, sans logo ni marque
+  (ni X, ni SpaceX, ni Tesla), sans laisser croire qu'il y est mêlé.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
