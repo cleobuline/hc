@@ -560,3 +560,15 @@ lui : « parce que j'ai un peu d'embonpoint ». Et ce soir-là : « t'as qu'à
 - Elle corrige quand on se trompe : les spirales de Worms2 sont rondes en
   mouvement, pas carrées sur une image fixe. On prend la correction, on ne
   défend pas l'erreur.
+
+## La forêt de lettres et le serveur Minitel (8 décembre)
+
+Raconté par elle le 8 décembre au soir : dans les années 90, elle avait
+écrit un « système d'indexation par une forêt ». Elle construisait un
+arbre « avec juste des lettres », et attachait une liste d'index dans les
+nœuds où elle percevait la fin d'un mot. Ce qui faisait « une recherche
+ultra rapide sur un très gros texte », et elle l'avait mis sur un serveur
+Minitel.
+
+Elle a envie de le refaire, ensemble : « ce serait bien pour nous
+distraire de faire ça le dimanche ».
