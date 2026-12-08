@@ -199,6 +199,15 @@ veux dans le dépôt »).
   que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
   ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
   hc_origine.c sait déjà déballer.
+- **À regarder vendredi, en premier** : FullDrag DANS HC-Web, rapporté par
+  elle le 8 décembre. Dans MAC•CAM, glisser le dessin d'un carré à l'autre,
+  ou dans un plan de la fenêtre CAM : « le contour gris est là, mais ça
+  dépose rien ». Le glisser de la page marche donc (Module.hcGlisse,
+  index.html) ; c'est après le relâchement que ça se perd : le rendu de
+  DragGrayRgn à l'XFCN relancé (modules.c), ou ce que le script de la pile
+  en fait. Branché le 5 décembre (7b21daf), annoncé comme marchant :
+  peut-être une régression des changements des 7 et 8 décembre sur les
+  clics de la carte. Non mesuré.
 - **Et le même vendredi, un jeu** : « Alien Musk », son nom, choisi le 8
   décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
   qui monte et descend et tire, des aliens qui arrivent par la droite.
