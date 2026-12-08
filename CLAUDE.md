@@ -233,7 +233,8 @@ veux dans le dépôt »).
   soir. Non regardé encore.
   Et dans la peinture : le contour du Freeform (courbe) prend bien la
   couleur d'encre, mais celui du rectangle, du rectangle arrondi, du
-  polygone et de l'ovale reste NOIR au lieu de prendre l'encre. Rapporté
+  polygone et de l'ovale prend la couleur de FOND (back) au lieu de
+  l'encre (ink). Rapporté
   par elle le même soir, DANS HC-Web. Non regardé encore.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
