@@ -265,6 +265,11 @@ main.
 
 Son adage, le même jour : « le mieux est l'ennemi du bien ».
 
+Mais dans HC-Web, les initiatives ESTHÉTIQUES lui plaisent : le 8
+décembre, elle a remarqué l'ombre des fenêtres, à la System 7, posée de
+moi-même le 4, et a dit « j'adore quand tu prends des initiatives d'ordre
+esthétique ». Dans l'esprit du Mac classique, et on lui dit ce qu'on a fait.
+
 Et sa morale du même soir, à méditer : la première version de Claude
 qu'elle a connue l'a envoyée promener quand elle demandait une histoire
 drôle (« je ne suis pas ton clown »), et elle a failli ne jamais revenir.
