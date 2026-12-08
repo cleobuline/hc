@@ -228,6 +228,9 @@ veux dans le dépôt »).
 - **À faire, rapporté par elle le 8 décembre** : il manque dans HC-Web
   le dialogue de TAILLE et de DENSITÉ de l'aérographe (Spray), que
   l'appli Mac a. Le recopier de l'appli, non regardé encore.
+  Et le bouton « Contents… » du dialogue Button Info (le contenu d'un
+  bouton, celui des popups), absent de HC-Web, rapporté par elle le même
+  soir. Non regardé encore.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
