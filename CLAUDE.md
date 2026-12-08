@@ -219,6 +219,10 @@ veux dans le dépôt »).
   (ni X, ni SpaceX, ni Tesla), sans laisser croire qu'il y est mêlé.
   Les aliens auront sa tête, en icônes : une CARICATURE dessinée au
   pixel, voulue par elle le 8 décembre, jamais une photo.
+- **Après Alien Musk, pour Noël** : une version À FACETTES de la pile
+  surfaces.stack, en cadeau à son auteur, Alexander Thomas. Décidé par
+  elle le 8 décembre. Les surfaces en polygones pleins, ombrés, au lieu
+  du fil de fer. La pile reste hors du dépôt.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
