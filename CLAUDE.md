@@ -237,6 +237,10 @@ veux dans le dépôt »).
   rouge ; le rectangle creux est vert (juste), le rectangle plein a un
   bord rouge (faux : bord vert, intérieur rouge). Le Freeform est juste.
   Rapporté par elle le même soir, DANS HC-Web. Non regardé encore.
+  Et avec l'épaisseur 0 et Filled : pendant le tracé, rien ne se voit à
+  l'écran. Montrer quand même un trait fin PENDANT le geste, pour que
+  l'on voie ce qu'on dessine ; la forme posée reste sans trait. Voulu
+  par elle le 9 décembre, DANS HC-Web.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
