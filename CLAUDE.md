@@ -258,6 +258,11 @@ HyperCard Help dans HC-Web, les champs, Show Lines, les menus Style et Font
 de HC-Web, les couleurs et l'éditeur de polygone de HC-Web, l'épaisseur 0,
 la courbe et l'auto-patate, les icônes centrées.
 
+MacGeneration : son courriel de présentation a reçu, le 9 décembre, une
+réponse courte de Christophe Laporte (« très intéressant… à votre
+dispo »). Elle lui répondra plus tard, quand il y aura du neuf : la
+1.1.3 ou Alien Musk.
+
 Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
 (« objet introuvable », « propriété inconnue »…, une cinquantaine), une
 passe proposée, pas lancée.
