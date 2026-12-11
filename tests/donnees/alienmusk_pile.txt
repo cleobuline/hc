@@ -1,0 +1,359 @@
+-- ════════════════════════════════════════════════════════════════════
+--  ALIEN MUSK — LE SCRIPT DE LA PILE (Objects > Stack Info... > Script)
+--
+--  Un shoot'em up horizontal, voulu par l'utilisatrice le 8 décembre et
+--  fait le 11. Elle l'avait écrit il y a plus de trente ans en assembleur
+--  6502 sur son Commodore 64. Une fusée à gauche, qui monte, descend et
+--  tire ; des aliens qui arrivent par la droite. Ils ont la tête d'Elon
+--  Musk : une caricature dessinée au point, dédicace humoristique, sans
+--  logo ni marque, et sans laisser croire qu'il y est mêlé.
+--
+--  Un alien qui passe coûte 50 points ; un alien qui touche la fusée, une
+--  vie. Tous les quinze aliens abattus, un niveau de plus : ils arrivent
+--  plus nombreux et plus vite.
+--
+--  Clavier : Z, W ou flèche haut pour monter ; S ou flèche bas pour
+--  descendre ; espace pour tirer ; Echap pour arrêter.
+--  Les textes du jeu sont en anglais, comme tout ce que HC affiche.
+-- ════════════════════════════════════════════════════════════════════
+
+on openCard
+  global gScore
+  if gScore is empty then preparePartie
+  pass openCard
+end openCard
+
+-- Les flèches sont lues par « the keysDown » dans la boucle : on avale
+-- leur message, sinon HyperCard changerait de carte à chaque appui.
+on arrowKey
+end arrowKey
+
+-- L'espace va de 12 à 370 en largeur, de 26 à 316 en hauteur ; la fusée
+-- vit à la colonne 40.
+function gauche
+  return 12
+end gauche
+function droite
+  return 370
+end droite
+function haut
+  return 26
+end haut
+function bas
+  return 316
+end bas
+function colFusee
+  return 40
+end colFusee
+
+-- Une partie neuve. « essai » coupe le hasard des arrivées et la boucle :
+-- les essais jouent les tours un à un.
+on nouvellePartie essai
+  preparePartie essai
+  if essai is empty then boucle
+end nouvellePartie
+
+on preparePartie essai
+  global gScore, gVies, gNiveau, gFini, gEssai, gY, gTues
+  global gAvie, gAx, gAy, gAb, gAv, gTvie, gTx, gTy, gRepos, gBoum
+  global gEx, gEy, gEv
+  put (essai is not empty) into gEssai
+  put 0 into gScore
+  put 3 into gVies
+  put 1 into gNiveau
+  put 0 into gTues
+  put false into gFini
+  put 0 into gRepos
+  put 0 into gBoum
+  put (bas() + haut()) div 2 into gY
+  put "0,0,0,0,0,0" into gAvie
+  put "0,0,0,0,0,0" into gAx
+  put "0,0,0,0,0,0" into gAy
+  put "0,0,0,0,0,0" into gAb
+  put "0,0,0,0,0,0" into gAv
+  put "0,0,0" into gTvie
+  put "0,0,0" into gTx
+  put "0,0,0" into gTy
+  lock screen
+  repeat with i = 1 to 6
+    hide button ("A" & i)
+  end repeat
+  repeat with i = 1 to 3
+    hide button ("T" & i)
+  end repeat
+  hide button "Boum"
+  show button "Fusee"
+  set the loc of button "Fusee" to colFusee(), gY
+  -- Les étoiles, semées une fois ; elles filent vers la gauche, les
+  -- lointaines moins vite que les proches.
+  put empty into gEx
+  put empty into gEy
+  put empty into gEv
+  repeat with i = 1 to 10
+    put gauche() + random(droite() - gauche() - 4) into item i of gEx
+    put haut() + random(bas() - haut() - 4) into item i of gEy
+    put 1 + (i mod 3) into item i of gEv
+    set the loc of button ("E" & i) to item i of gEx, item i of gEy
+    show button ("E" & i)
+  end repeat
+  put empty into card field "Etat"
+  unlock screen
+  montreScore
+end preparePartie
+
+on montreScore
+  global gScore, gVies, gNiveau
+  put gScore into card field "Score"
+  put gVies into card field "Vies"
+  put gNiveau into card field "Niveau"
+end montreScore
+
+on boucle
+  global gFini
+  repeat until gFini
+    -- Echap vaut 65307 dans « the keysDown », comme dans LiveCode.
+    if tenue(65307) then
+      put true into gFini
+      put "Game stopped." into card field "Etat"
+      exit repeat
+    end if
+    -- Un clic sur « New game » pendant la partie : on arrête, et le clic
+    -- resté dans la file arrive au bouton, qui en lance une neuve (comme
+    -- dans Arka-prout).
+    if the mouseClick then
+      if the clickLoc is within the rect of button "New game" then
+        put true into gFini
+        exit repeat
+      end if
+    end if
+    tour
+    wait 1 tick
+  end repeat
+end boucle
+
+-- Un tour de jeu : le clavier, les tirs, les aliens, les étoiles, et
+-- l'explosion qui s'éteint.
+on tour
+  global gFini, gEssai, gBoum
+  clavier
+  bougeTirs
+  bougeAliens
+  if gFini then exit tour
+  bougeEtoiles
+  if gBoum > 0 then
+    subtract 1 from gBoum
+    if gBoum = 0 then hide button "Boum"
+  end if
+  if not gEssai then arrivee
+end tour
+
+function tenue lesCodes
+  -- Sans toucher à l'itemDelimiter : dans HyperCard il ne revient à la
+  -- virgule qu'à l'idle, et l'appelant lirait ses items de travers.
+  put "," & the keysDown & "," into tenues
+  repeat while lesCodes is not empty
+    put offset("/", lesCodes) into o
+    if o = 0 then put lesCodes into c
+    else put char 1 to o - 1 of lesCodes into c
+    if ("," & c & ",") is in tenues then return true
+    if o = 0 then exit repeat
+    delete char 1 to o of lesCodes
+  end repeat
+  return false
+end tenue
+
+-- Monter, descendre, tirer : chaque geste a plusieurs touches, séparées
+-- par « / » — la flèche, les lettres AZERTY et QWERTY, leurs majuscules.
+on clavier
+  global gRepos
+  if tenue("65362/122/90/119/87") then bougeFusee -4
+  if tenue("65364/115/83") then bougeFusee 4
+  if gRepos > 0 then subtract 1 from gRepos
+  else if tenue("32") then tire
+end clavier
+
+on bougeFusee d
+  global gY
+  put max(haut() + 16, min(bas() - 16, gY + d)) into y
+  if y is not gY then
+    put y into gY
+    set the loc of button "Fusee" to colFusee(), gY
+  end if
+end bougeFusee
+
+-- ─── les tirs ───────────────────────────────────────────────────────
+
+-- Trois tirs au plus à l'écran, un tous les huit tours.
+on tire
+  global gTvie, gTx, gTy, gY, gRepos
+  repeat with i = 1 to 3
+    if item i of gTvie is 0 then
+      put 1 into item i of gTvie
+      put colFusee() + 20 into item i of gTx
+      put gY into item i of gTy
+      set the loc of button ("T" & i) to item i of gTx, gY
+      show button ("T" & i)
+      put 8 into gRepos
+      play "tik"
+      exit tire
+    end if
+  end repeat
+end tire
+
+-- Dix points par tour : un alien en fait trente-deux de large, le tir ne
+-- peut pas le sauter.
+on bougeTirs
+  global gTvie, gTx, gTy
+  repeat with i = 1 to 3
+    if item i of gTvie is 0 then next repeat
+    put item i of gTx + 10 into x
+    put item i of gTy into y
+    if x > droite() - 6 then
+      finTir i
+      next repeat
+    end if
+    put x into item i of gTx
+    put alienEn(x, y) into a
+    if a > 0 then
+      finTir i
+      abats a
+      next repeat
+    end if
+    set the loc of button ("T" & i) to x, y
+  end repeat
+end bougeTirs
+
+on finTir i
+  global gTvie
+  put 0 into item i of gTvie
+  hide button ("T" & i)
+end finTir
+
+-- Le numéro de l'alien vivant sous ce point, ou 0.
+function alienEn x, y
+  global gAvie, gAx, gAy
+  repeat with a = 1 to 6
+    if item a of gAvie is 1 then
+      if abs(x - item a of gAx) < 15 and abs(y - item a of gAy) < 15 then return a
+    end if
+  end repeat
+  return 0
+end alienEn
+
+-- ─── les aliens ─────────────────────────────────────────────────────
+
+-- Une arrivée de temps en temps, plus souvent aux niveaux suivants.
+on arrivee
+  global gNiveau
+  if random(60) <= 1 + gNiveau then nouvelAlien random(bas() - haut() - 60) + haut() + 30
+end arrivee
+
+-- Un alien entre par la droite, à la hauteur donnée, dans la première
+-- place libre. Il ondule autour de cette hauteur en avançant.
+on nouvelAlien y
+  global gAvie, gAx, gAy, gAb, gAv, gNiveau
+  repeat with a = 1 to 6
+    if item a of gAvie is 0 then
+      put 1 into item a of gAvie
+      put droite() - 18 into item a of gAx
+      put y into item a of gAb
+      put y into item a of gAy
+      put 1 + random(2) + (gNiveau - 1) div 2 into item a of gAv
+      set the loc of button ("A" & a) to item a of gAx, y
+      show button ("A" & a)
+      exit nouvelAlien
+    end if
+  end repeat
+end nouvelAlien
+
+on bougeAliens
+  global gAvie, gAx, gAy, gAb, gAv, gY, gFini
+  repeat with a = 1 to 6
+    if item a of gAvie is 0 then next repeat
+    put item a of gAx - item a of gAv into x
+    put item a of gAb + round(14 * sin(x / 18)) into y
+    put x into item a of gAx
+    put y into item a of gAy
+    if x < gauche() + 16 then
+      passe a
+      next repeat
+    end if
+    if abs(x - colFusee()) < 26 and abs(y - gY) < 24 then
+      percute a
+      if gFini then exit bougeAliens
+      next repeat
+    end if
+    set the loc of button ("A" & a) to x, y
+  end repeat
+end bougeAliens
+
+on finAlien a
+  global gAvie
+  put 0 into item a of gAvie
+  hide button ("A" & a)
+end finAlien
+
+on boum x, y
+  global gBoum
+  set the loc of button "Boum" to x, y
+  show button "Boum"
+  put 8 into gBoum
+end boum
+
+-- Abattu : cent points, et un niveau de plus tous les quinze.
+on abats a
+  global gAx, gAy, gScore, gTues, gNiveau
+  boum item a of gAx, item a of gAy
+  finAlien a
+  add 100 to gScore
+  add 1 to gTues
+  play "shtak"
+  if gTues mod 15 = 0 then
+    add 1 to gNiveau
+    put "Level" && gNiveau & ": here they come again!" into card field "Etat"
+    play "cling"
+  end if
+  montreScore
+end abats
+
+-- Il est passé : cinquante points de moins.
+on passe a
+  global gScore
+  finAlien a
+  put max(0, gScore - 50) into gScore
+  put "One got through... he's buying Earth!" into card field "Etat"
+  montreScore
+end passe
+
+-- Il a touché la fusée : une vie de moins.
+on percute a
+  global gAx, gAy, gVies, gFini
+  boum item a of gAx, item a of gAy
+  finAlien a
+  subtract 1 from gVies
+  play "boing"
+  montreScore
+  if gVies <= 0 then
+    put true into gFini
+    hide button "Fusee"
+    put "Game over. Mars will have to wait." into card field "Etat"
+    play "canard"
+  else
+    put "Ouch! Lives left:" && gVies into card field "Etat"
+  end if
+end percute
+
+-- ─── les étoiles ────────────────────────────────────────────────────
+
+on bougeEtoiles
+  global gEx, gEy, gEv
+  repeat with i = 1 to 10
+    put item i of gEx - item i of gEv into x
+    if x < gauche() + 2 then
+      put droite() - 3 into x
+      put haut() + random(bas() - haut() - 4) into item i of gEy
+    end if
+    put x into item i of gEx
+    set the loc of button ("E" & i) to x, item i of gEy
+  end repeat
+end bougeEtoiles

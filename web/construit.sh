@@ -88,5 +88,11 @@ for jeu in pendu:Pendu tetris:Tetris arkaprout:Arkaprout; do
        -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
   node "$TRAVAIL/$h.js" "$DONNEES/${h}_pile.txt" "$TRAVAIL/site/$nom.stack" > "$TRAVAIL/$h.log"
 done
+# ALIEN MUSK, voulu par l'utilisatrice le 8 décembre : son harnais prend aussi
+# ses icônes, dessinées au point (tests/donnees/alienmusk_icones.txt).
+emcc $CFLAGS -o "$TRAVAIL/alienmusk.js" "$ICI/../tests/harnais/alienmusk.c" "$ICI/modules.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
+     -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
+node "$TRAVAIL/alienmusk.js" "$DONNEES/alienmusk_pile.txt" "$DONNEES/alienmusk_icones.txt" \
+     "$TRAVAIL/site/AlienMusk.stack" > "$TRAVAIL/alienmusk.log"
 mkdir -p "$TRAVAIL/site/sounds" && cp "$HC"/sounds/*.wav "$TRAVAIL/site/sounds/"
 echo "construit : $TRAVAIL/site/ ($(wc -c < "$TRAVAIL/site/hc.wasm") octets de wasm)" >&2

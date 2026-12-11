@@ -1,0 +1,21 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 0. les icônes : 3 ==
+== 1. à l'ouverture ==
+   score 0 · vies 3 · niveau 1 · abattus 0
+   aliens 0,0,0,0,0,0 · tirs 0,0,0 · état «  »
+== 2. un alien à la hauteur de la fusée, un tir : abattu ==
+   score changé au tour 24
+   score 100 · vies 3 · niveau 1 · abattus 1
+   aliens 0,0,0,0,0,0 · tirs 0,0,0 · état «  »
+== 3. un alien percute la fusée : une vie de moins ==
+   vies changées au tour 144
+   score 100 · vies 2 · niveau 1 · abattus 1
+   aliens 0,0,0,0,0,0 · tirs 0,0,0 · état « Ouch! Lives left: 2 »
+== 4. un alien loin de la fusée passe : cinquante points de moins ==
+   score changé au tour 109
+   score 50 · vies 2 · niveau 1 · abattus 1
+   aliens 0,0,0,0,0,0 · tirs 0,0,0 · état « One got through... he's buying Earth! »
+== 5. trois percutes : la partie est finie ==
+   score 50 · vies 0 · niveau 1 · abattus 1
+   aliens 0,0,0,0,0,0 · tirs 0,0,0 · état « Game over. Mars will have to wait. »
+   fini : true
