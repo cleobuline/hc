@@ -927,7 +927,7 @@
     function apercuDessine(g) {
       actx.clearRect(0, 0, apercu.width, apercu.height);
       if (g.tool === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); selection = null; return; }
-      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line); return; }
+      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
         actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
@@ -1288,7 +1288,12 @@
         trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
       }
       else if (outil === 'spray') aerographe(ctx, g);
-      else if (outil === 'line' || outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
+      // La ligne au bout CARRÉ, comme le crayon de QuickDraw : deux traits
+      // épais qui se rejoignent ferment leur coin. Au bout rond, le coin
+      // restait ouvert — un point blanc en haut à gauche des rectangles de
+      // Mondrian, rapporté par l'utilisatrice le 11 décembre.
+      else if (outil === 'line') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square');
+      else if (outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
     m.hcOublie = cle => { toiles.delete(cle); decodees.delete(cle); };
