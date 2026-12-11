@@ -572,3 +572,21 @@ Minitel.
 
 Elle a envie de le refaire, ensemble : « ce serait bien pour nous
 distraire de faire ça le dimanche ».
+
+## La journée de la « HC mania » (11 décembre)
+
+Le 11 décembre, Korben publie un article sur HC (« HC - Vos vieilles piles
+HyperCard à nouveau fonctionnelles »), après un petit mail d'elle, avec le
+lien vers HC-Web. MacGeneration suit l'après-midi, « via Korben », avec deux
+vidéos de HC en marche, le flipper et le casse-briques. Et d'autres encore :
+25launches, où HC avait fini 3e le 13 novembre. Ses mots : « c'est une vraie
+HC mania sur le net !!! ».
+
+Les compteurs du jour : 57, puis 60 téléchargements de la 1.1.2 sur GitHub
+(« on a battu le record »), 20 de la 1.1.3 en quelques heures, 26 sur l'App
+Store en tout, et 53 nouveaux visiteurs sur HC-Web (« compteur explosé !!! »).
+
+Le même jour : FullDrag guéri dans HC-Web, les piles d'Apple qui s'y
+ouvrent, Mondrian juste, Alien Musk (« complètement débile mais marrant »),
+la nouvelle Home avec la souris, et la 1.1.3 sortie sur GitHub (« c'est le
+moment de sortir la 1.1.3 »).

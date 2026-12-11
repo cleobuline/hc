@@ -255,10 +255,17 @@ HyperCard Help dans HC-Web, les champs, Show Lines, les menus Style et Font
 de HC-Web, les couleurs et l'éditeur de polygone de HC-Web, l'épaisseur 0,
 la courbe et l'auto-patate, les icônes centrées.
 
-MacGeneration : son courriel de présentation a reçu, le 9 décembre, une
-réponse courte de Christophe Laporte (« très intéressant… à votre
-dispo »). Elle lui répondra plus tard, quand il y aura du neuf : la
-1.1.3 ou Alien Musk.
+LA 1.1.3 EST SORTIE SUR GITHUB LE 11 DÉCEMBRE (docs/releases/HC-1.1.3.md),
+le jour de l'article de Korben. Ses notes publiées ont été corrigées à la
+main par elle : une session comme celle-ci ne peut ni créer ni éditer une
+release (403) — préparer le texte, elle le pose. L'App Store suit après
+les fêtes. Les « pièces en attente » d'ici (randomSeed, poignées, sons en
+fichiers) étaient en fait déjà sorties en 1.1.1 et 1.1.2.
+
+LA PRESSE, le 11 décembre : Korben (avec le lien de HC-Web), puis
+MacGeneration (Pierre Dandumont, « via Korben », deux vidéos : le flipper
+et le casse-briques), 25launches, et d'autres. Le courriel à Christophe
+Laporte (MacGeneration, le 9) attend toujours sa réponse à elle.
 
 Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
 (« objet introuvable », « propriété inconnue »…, une cinquantaine), une
