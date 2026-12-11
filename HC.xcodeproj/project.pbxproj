@@ -702,8 +702,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				CURRENT_PROJECT_VERSION = 4;
-				MARKETING_VERSION = 1.1.2;
+				CURRENT_PROJECT_VERSION = 5;
+				MARKETING_VERSION = 1.1.3;
 				SYSTEM_HEADER_SEARCH_PATHS = "$(SRCROOT)/HC/tiers/wamr/core/iwasm/include";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.labynet.HC;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -725,8 +725,8 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 10.13;
-				CURRENT_PROJECT_VERSION = 4;
-				MARKETING_VERSION = 1.1.2;
+				CURRENT_PROJECT_VERSION = 5;
+				MARKETING_VERSION = 1.1.3;
 				SYSTEM_HEADER_SEARCH_PATHS = "$(SRCROOT)/HC/tiers/wamr/core/iwasm/include";
 				PRODUCT_BUNDLE_IDENTIFIER = fr.labynet.HC;
 				PRODUCT_NAME = "$(TARGET_NAME)";
