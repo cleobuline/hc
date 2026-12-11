@@ -228,7 +228,10 @@ veux dans le dépôt »).
   décidé par elle le même jour (« reste les bords pour les formes ») : HC
   desktop garde le bord en couleur de fond (MESURÉ DANS HC le 24 novembre,
   sur Mondrian, docs/mesures/polygone.txt) ; les deux divergent, et Mondrian
-  perdrait ses bords noirs dans HC-Web. HyperCard non mesuré.
+  perdrait ses bords noirs dans HC-Web. HyperCard non mesuré. Pour que
+  Mondrian reste juste dans HC-Web (« c'est guéri ! », le 11), la page
+  trace comme QuickDraw : le cadre DANS la boîte (rectangle, rectangle
+  arrondi, ovale), la ligne au bout CARRÉ, le rectangle aux coins VIFS.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
