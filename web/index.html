@@ -141,10 +141,14 @@
   #clavier .touches button.tenue, #clavier .touches button.enclenchee { background:var(--ink); color:var(--paper); }
   /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
      six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
-  #cotes { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
-  #cotes[hidden] { display:none; }
-  #cotes .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
-  #cotes .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+  #cotes, #spray { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
+  #cotes[hidden], #spray[hidden] { display:none; }
+  #cotes .titre, #spray .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #spray .reglage { display:grid; grid-template-columns:56px 150px 30px; align-items:center; gap:4px;
+                    padding:6px 8px; background:#e6e6e6; font-size:12px; }
+  #spray .reglage span:last-child { text-align:right; }
+  #spray canvas { display:block; background:#fff; border-top:1px solid #999; }
+  #cotes .ferme, #spray .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
                   background:var(--paper); cursor:default; padding:0; }
   #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
   #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
@@ -203,6 +207,14 @@
   <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
     <div class="cases"></div>
+  </div>
+  <div id="spray" class="fenetre" hidden role="dialog" aria-label="Spray">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Spray</span></div>
+    <canvas width="244" height="56" aria-hidden="true"></canvas>
+    <div class="reglage">
+      <span>Radius</span><input type="range" min="1" max="32" step="1" data-spray="rayon"><span></span>
+      <span>Density</span><input type="range" min="1" max="120" step="1" data-spray="densite"><span></span>
+    </div>
   </div>
   <div id="clavier" class="fenetre" hidden role="group" aria-label="Keyboard">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close keyboard"></button><span>Keyboard</span></div>
@@ -819,13 +831,18 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
       ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
     }
+    // La taille du nuage et le nombre de points par passe, comme gSprayRadius
+    // et gSprayDensity dans l'appli Mac (graphics.m : 8 et 30) ; réglés dans
+    // la fenêtre Spray, ouverte d'un double-clic sur l'outil. Demandé par
+    // l'utilisatrice le 8 décembre.
+    const spray = { rayon: 8, densite: 30 };
     function aerographe(ctx, g) {
       const d = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), n = Math.max(1, Math.floor(d / 2));
       ctx.fillStyle = rgba(g.fore);
       for (let i = 0; i <= n; i++) {
         const cx = g.x1 + (g.x2 - g.x1) * i / n, cy = g.y1 + (g.y2 - g.y1) * i / n;
-        for (let k = 0; k < 30; k++) {
-          const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * 8;
+        for (let k = 0; k < spray.densite; k++) {
+          const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * spray.rayon;
           ctx.fillRect(Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), 1, 1);
         }
       }
@@ -904,10 +921,17 @@
         if (!sommets.length) return;
         actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
         actx.lineTo(g.x2, g.y2);
-        if (g.line > 0) { actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line; actx.lineJoin = 'round'; actx.stroke(); }
+        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line > 0 ? g.line : 1; actx.lineJoin = 'round';
+        actx.stroke();
         return;
       }
       forme(actx, g);
+      // Épaisseur 0 : la forme posée n'aura pas de bord, mais PENDANT le
+      // geste un trait fin la montre, sans quoi l'on ne voit rien et l'on
+      // croit l'outil cassé. Voulu par l'utilisatrice le 9 décembre.
+      if (!(g.line > 0) && chemin(actx, g)) {
+        actx.strokeStyle = rgba(g.fore); actx.lineWidth = 1; actx.lineJoin = 'round'; actx.stroke();
+      }
     }
     // Les pixels d'une toile, pour les transformations du menu Paint, qui se
     // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
@@ -1626,6 +1650,38 @@
     }
     function montreCotes() { cotes.hidden = false; reglagesLus(); }
 
+    // LA FENÊTRE SPRAY, comme showSprayPalette dans l'appli Mac : la taille
+    // du nuage et sa densité, avec un aperçu du nuage.
+    const fenSpray = document.getElementById('spray');
+    {
+      const cv = fenSpray.querySelector('canvas'), c = cv.getContext('2d');
+      const montre = () => {
+        for (const r of fenSpray.querySelectorAll('input')) {
+          r.value = spray[r.dataset.spray];
+          r.nextElementSibling.textContent = r.value;
+        }
+        c.clearRect(0, 0, cv.width, cv.height);
+        aerographe(c, { x1: 40, y1: 28, x2: cv.width - 40, y2: 28, fore: [0, 0, 0, 255] });
+      };
+      for (const r of fenSpray.querySelectorAll('input'))
+        r.addEventListener('input', () => { spray[r.dataset.spray] = +r.value; montre(); });
+      fenSpray.querySelector('.ferme').addEventListener('click', () => { fenSpray.hidden = true; });
+      const titre = fenSpray.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = fenSpray.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          fenSpray.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          fenSpray.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+      window.montreSpray = () => { fenSpray.hidden = false; montre(); };
+    }
+    const montreSpray = () => window.montreSpray();
+
     // LE CLAVIER À L'ÉCRAN. Demandé par l'utilisatrice le 6 décembre : sur
     // un téléphone ou une tablette, le clavier du système ne s'ouvre que
     // pour une zone de texte, et cache la moitié de l'écran — Tetris,
@@ -2015,6 +2071,7 @@
           if (o.nom === 'text') ouvreStyleTexte();
           else if (o.nom === 'regular polygon') montreCotes();
           else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
+          else if (o.nom === 'spray') montreSpray();
         });
         outils.appendChild(b);
       }
@@ -2227,6 +2284,16 @@
           const icone = document.createElement('input'); icone.type = 'number'; icone.value = info.icon;
           icone.dataset.prop = 'icon'; icone.style.width = '7em';
           ligne('Icon: ', icone);
+          // CONTENTS…, comme infoContents: dans HCdialogs.m : le texte du
+          // bouton, une ligne par article d'un popup. Rapporté manquant par
+          // l'utilisatrice le 8 décembre.
+          const contenu = document.createElement('textarea');
+          contenu.value = (info.contents || '').replace(/\r\n?/g, '\n');
+          contenu.dataset.prop = 'contents'; contenu.rows = 4; contenu.cols = 30; contenu.hidden = true;
+          contenu.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.stopPropagation(); });
+          const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = 'Contents…';
+          bc.addEventListener('click', () => { contenu.hidden = !contenu.hidden; if (!contenu.hidden) contenu.focus(); });
+          ficheCorps.append(bc, contenu);
         }
         // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
         // case par couleur (décochée, rien de posé : l'objet se dessine comme
@@ -2262,7 +2329,9 @@
       for (const el of ficheCorps.querySelectorAll('[data-prop]')) {
         const prop = el.dataset.prop;
         const v = el.type === 'checkbox' ? String(el.checked) : el.value;
-        const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop]) : String(ficheInfo[prop] ?? '');
+        const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop])
+                    : prop === 'contents' ? (ficheInfo.contents || '').replace(/\r\n?/g, '\n')
+                    : String(ficheInfo[prop] ?? '');
         if (v !== avant) { m.ccall('hc_web_info_pose', null, ['number', 'string', 'string'], [ficheCle, prop, v]); touche(); }
       }
     }

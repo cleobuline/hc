@@ -204,15 +204,11 @@ veux dans le dépôt »).
   que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
   ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
   hc_origine.c sait déjà déballer.
-- **À regarder vendredi, en premier** : FullDrag DANS HC-Web, rapporté par
-  elle le 8 décembre. Dans MAC•CAM, glisser le dessin d'un carré à l'autre,
-  ou dans un plan de la fenêtre CAM : « le contour gris est là, mais ça
-  dépose rien ». Le glisser de la page marche donc (Module.hcGlisse,
-  index.html) ; c'est après le relâchement que ça se perd : le rendu de
-  DragGrayRgn à l'XFCN relancé (modules.c), ou ce que le script de la pile
-  en fait. Branché le 5 décembre (7b21daf), annoncé comme marchant :
-  peut-être une régression des changements des 7 et 8 décembre sur les
-  clics de la carte. Non mesuré.
+- **FullDrag DANS HC-Web, GUÉRI le 11 décembre** (« c'est guéri ! ») : ce
+  n'était pas FullDrag, mais le « drag … with optionkey » de script qui
+  suit, à l'outil Select, depuis la sélection : HC-Web n'avait jamais su la
+  soulever et la déplacer (glisse, web/hote.c). Le dépôt dans un plan de la
+  fenêtre CAM n'est pas mesuré à part.
 - **Et le même vendredi, un jeu** : « Alien Musk », son nom, choisi le 8
   décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
   qui monte et descend et tire, des aliens qui arrivent par la droite.
@@ -225,22 +221,14 @@ veux dans le dépôt »).
   surfaces.stack, en cadeau à son auteur, Alexander Thomas. Décidé par
   elle le 8 décembre. Les surfaces en polygones pleins, ombrés, au lieu
   du fil de fer. La pile reste hors du dépôt.
-- **À faire, rapporté par elle le 8 décembre** : il manque dans HC-Web
-  le dialogue de TAILLE et de DENSITÉ de l'aérographe (Spray), que
-  l'appli Mac a. Le recopier de l'appli, non regardé encore.
-  Et le bouton « Contents… » du dialogue Button Info (le contenu d'un
-  bouton, celui des popups), absent de HC-Web, rapporté par elle le même
-  soir. Non regardé encore.
-  Et dans la peinture, avec FILLED seulement : le contour du rectangle,
-  du rectangle arrondi, du polygone et de l'ovale prend la couleur de
-  FOND (back) au lieu de l'encre (ink). Son exemple : ink vert, back
-  rouge ; le rectangle creux est vert (juste), le rectangle plein a un
-  bord rouge (faux : bord vert, intérieur rouge). Le Freeform est juste.
-  Rapporté par elle le même soir, DANS HC-Web. Non regardé encore.
-  Et avec l'épaisseur 0 et Filled : pendant le tracé, rien ne se voit à
-  l'écran. Montrer quand même un trait fin PENDANT le geste, pour que
-  l'on voie ce qu'on dessine ; la forme posée reste sans trait. Voulu
-  par elle le 9 décembre, DANS HC-Web.
+- **Le petit lot de HC-Web, fait le 11 décembre** : la fenêtre SPRAY (double-
+  clic sur l'aérographe : Radius 1-32, Density 1-120, comme l'appli Mac) ;
+  « Contents… » dans Button Info ; un trait fin PENDANT le geste à
+  l'épaisseur 0. RESTE EN SUSPENS, à sa décision : le bord des formes
+  PLEINES, en couleur de fond dans HC-Web comme dans HC desktop — MESURÉ par
+  elle DANS HC le 24 novembre sur Mondrian (docs/mesures/polygone.txt), qui
+  en dépend. Elle le trouve illogique (ink vert, back rouge : bord rouge) ;
+  trois voies lui ont été proposées le 11 décembre. HyperCard non mesuré.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».

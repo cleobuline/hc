@@ -1861,6 +1861,9 @@ const char *hc_web_info(int cle)
         info_bool("enabled", o->enabled);
         info_bool("sharedHilite", o->shared_hilite);
         ajoutef(t, ",\"icon\":%d", o->icon);
+        /* Le contenu, les lignes d'un popup : « Contents… » de HCdialogs.m. */
+        ajoute(t, ",\"contents\":");
+        ajoute_json(t, hc_field_text(o) ? hc_field_text(o) : "");
         info_couleur("backColor", o->backcolor, o->backalpha);
         info_couleur("foreColor", o->forecolor, o->forealpha);
         info_couleur("hiliteColor", o->hilitecolor, o->hilitealpha);
@@ -1909,6 +1912,7 @@ void hc_web_info_pose(int cle, const char *nom, const char *v)
         else if (!strcasecmp(nom, "enabled")) o->enabled = b;
         else if (!strcasecmp(nom, "sharedHilite")) o->shared_hilite = b;
         else if (!strcasecmp(nom, "icon")) o->icon = atoi(v);
+        else if (!strcasecmp(nom, "contents")) hc_set_field_text(o, v);
     } else {
         if (!strcasecmp(nom, "lockText")) o->locktext = b;
         else if (!strcasecmp(nom, "dontWrap")) o->dont_wrap = b;
