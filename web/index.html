@@ -276,7 +276,7 @@
       <div class="boutons"><button id="alerte-annule">Cancel</button><button id="alerte-ok" class="defaut">OK</button></div>
     </div>
   </div>
-  <input id="fichier" type="file" accept=".stack,text/plain" hidden>
+  <input id="fichier" type="file" hidden>
   <div id="avis" hidden role="status">Your changes will be lost if you leave this page.
     <b>File ▸ Save a Copy…</b> keeps them.</div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
@@ -2582,7 +2582,11 @@
       const nom = f.name.replace(/[\/\\]/g, '_');
       m.FS.writeFile('/' + nom, new Uint8Array(await f.arrayBuffer()));
       const ok = await lance('hc_web_ouvre', ['string'], [nom]);
-      if (!ok) document.getElementById('journal').textContent += 'Not a stack HC can open: ' + nom + '\n';
+      // Une pile au format d'Apple : ce qu'il faut savoir, ou pourquoi elle
+      // ne s'ouvre pas (hote.c, importe_apple).
+      const mot = m.ccall('hc_web_import_mot', 'string', [], []);
+      if (!ok) document.getElementById('journal').textContent += (mot || 'Not a stack HC can open: ' + nom) + '\n';
+      else if (mot) document.getElementById('journal').textContent += nom + ': ' + mot + '\n';
     });
     // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
     // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.

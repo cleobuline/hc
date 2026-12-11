@@ -195,15 +195,13 @@ veux dans le dépôt »).
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
   - Ctrl et Option ne servent pas aux piles dans un navigateur : ce sont
     ses raccourcis, et Option change la lettre sur Mac.
-- **Le prochain chantier, décidé pour vendredi 12 décembre** : ouvrir dans
-  HC-Web les piles au format d'APPLE. Le lecteur (hc_origine.c) et
-  l'importateur (hc_importe.c) sont déjà compilés dans le wasm, mais
-  personne ne les appelle : HC-Web n'ouvre que les piles au format de HC.
-  Recopier dans l'hôte la chaîne d'AppDelegate.m (hc_origine_lit,
-  hc_importe_pile, hc_importe_icones). Le piège : un navigateur n'envoie
-  que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
-  ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
-  hc_origine.c sait déjà déballer.
+- **Les piles au format d'APPLE s'ouvrent dans HC-Web, depuis le 11
+  décembre** (importe_apple, web/hote.c) : une pile HyperCard nue, ou un
+  MacBinary (.bin) qui porte aussi sa ressource, donc ses ICÔNES — la
+  chaîne d'AppDelegate.m. Sans .bin, le navigateur n'envoie que la fourche
+  de données : la page le dit. File ▸ Open Stack accepte tout fichier.
+  Essayé dans Chromium sur des piles SYNTHÉTIQUES des harnais (origine.c,
+  macbinaire.c) ; sur une vraie pile d'Apple, NON MESURÉ.
 - **FullDrag DANS HC-Web, GUÉRI le 11 décembre** (« c'est guéri ! ») : ce
   n'était pas FullDrag, mais le « drag … with optionkey » de script qui
   suit, à l'outil Select, depuis la sélection : HC-Web n'avait jamais su la
