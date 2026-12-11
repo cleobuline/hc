@@ -187,9 +187,9 @@ veux dans le dépôt »).
   - HC-Web est une vitrine, sept piles sur la Home, et plus de démos.
   - Le 8 décembre, la suite décidée par elle : une NOUVELLE Home, avec
     beaucoup de piles, sur plusieurs lignes ou plusieurs pages, et Alien
-    Musk mis en avant, en avant-première.
-    Et Souris.stack, la souris xylophoniste, qui n'est pas sur la Home
-    actuelle : elle doit y entrer, voulu par elle le 8 décembre.
+    Musk mis en avant, en avant-première, avec Souris.stack. FAITE le 11
+    (web/piles.c) : un encadré d'avant-première pour Alien Musk, neuf
+    icônes sur deux rangées, la souris (« Mouse ») comprise.
   - Pas de « save in browser » : Save a Copy suffit.
   - Pas d'adaptation aux téléphones, « pouet pouet dans le métro » ; le
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
@@ -210,8 +210,7 @@ veux dans le dépôt »).
 - **ALIEN MUSK EST FAIT, le 11 décembre** (« complètement débile mais
   marrant ») : tests/harnais/alienmusk.c, alienmusk_pile.txt,
   alienmusk_icones.txt ; construit.sh en fait AlienMusk.stack, livré dans
-  le zip (il est à nous). Reste : la nouvelle Home, où il ira en
-  avant-première.
+  le zip (il est à nous), et en avant-première sur la Home.
 - **Le jeu, tel que voulu** : « Alien Musk », son nom, choisi le 8
   décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
   qui monte et descend et tire, des aliens qui arrivent par la droite.
