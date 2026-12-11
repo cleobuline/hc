@@ -39,6 +39,8 @@
  * l'enregistrement — rien de ce qu'on change ne survit à la page. */
 #include "hc_core.h"
 #include "hc_file.h"
+#include "hc_origine.h"
+#include "hc_importe.h"
 #include "hct_chunk.h"
 #include <emscripten.h>
 #include <stdio.h>
@@ -510,6 +512,10 @@ static Reglage reglages[] = {
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
     { "multiSpace", "1" }, { "transparent", "false" },
+    /* L'interligne du texte peint : vide, la taille plus 3, comme gTextHeight
+     * dans HCview.m. Graph Maker lit « the textHeight » pour placer sa
+     * légende ; la page ne le connaissait pas (le 11 décembre). */
+    { "textHeight", "" },
 };
 #define NB_REGLAGES (int)(sizeof reglages / sizeof *reglages)
 
@@ -617,6 +623,10 @@ static int toile_connue(Object *l)
     return 0;
 }
 
+/* La sélection soulevée par un script (voir glisse), qui flotte dans la
+ * page jusqu'au geste suivant. */
+static int sel_flotte;
+
 /* Un APERÇU : la forme qu'on étire à la souris, dessinée sur le calque
  * d'aperçu de la page et non sur la toile. */
 static int apercu;
@@ -627,6 +637,8 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     Object *l = couche();
     Object *st = hc_current_card() ? hc_current_card()->owner : NULL;
     if (!l) return;
+    /* Tout autre geste pose, dans la page, la sélection qui flottait. */
+    if (strcmp(op, "lift") && strcmp(op, "move") && strcmp(op, "preview")) sel_flotte = 0;
     geste.n = 0;
     if (geste.s) geste.s[0] = 0;
     ajoute(&geste, "{\"op\":");
@@ -669,8 +681,8 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
 /* LA SÉLECTION RECTANGULAIRE, comme gSelStart/gSelEnd dans HCview.m : un
  * glissement à l'outil select ne dessine pas, il sélectionne ; « Select
  * All » prend la carte entière ; « Clear Picture » efface la sélection, ou
- * tout le calque s'il n'y en a pas. La page ne montre pas encore les
- * fourmis, ni ne déplace la sélection. */
+ * tout le calque s'il n'y en a pas. Tirer depuis la sélection la soulève
+ * et la déplace (voir glisse). */
 static int sel_active, sel_x1, sel_y1, sel_x2, sel_y2;
 
 /* L'objet choisi aux outils Bouton ou Champ (voir plus bas, l'édition). */
@@ -704,6 +716,7 @@ static void choisis(const char *nom)
     /* Changer d'outil abandonne un polygone commencé, pose le texte, et
      * lâche la sélection. */
     sel_active = 0;
+    sel_flotte = 0;
     objet_choisi = NULL;
     web_peint("{\"op\":\"choose\"}");
 }
@@ -712,6 +725,22 @@ static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!strcmp(val("tool"), "browse")) return;
     if (!strcmp(val("tool"), "select")) {
+        /* Tiré DEPUIS la sélection, comme à la main (hc_web_geste, « lift ») :
+         * elle se soulève — Option : une copie —, suit le geste, et se pose
+         * au geste suivant. Ce que fait MAC•CAM pour copier un dessin d'un
+         * carré à l'autre : « drag from the loc of the target to the loc of
+         * bg btn bt with optionkey ». Rapporté par l'utilisatrice le
+         * 8 décembre : « le contour gris est là, mais ça dépose rien ». */
+        int g = sel_x1 < sel_x2 ? sel_x1 : sel_x2, d = sel_x1 < sel_x2 ? sel_x2 : sel_x1;
+        int h = sel_y1 < sel_y2 ? sel_y1 : sel_y2, b = sel_y1 < sel_y2 ? sel_y2 : sel_y1;
+        if (sel_active && x1 >= g && x1 < d && y1 >= h && y1 < b) {
+            if (!sel_flotte) peint("lift", sel_x1, sel_y1, sel_x2, sel_y2, mods, NULL);
+            sel_flotte = 1;
+            peint("move", x1, y1, x2, y2, NULL, NULL);
+            sel_x1 += x2 - x1; sel_x2 += x2 - x1;
+            sel_y1 += y2 - y1; sel_y2 += y2 - y1;
+            return;
+        }
         sel_x1 = x1; sel_y1 = y1; sel_x2 = x2; sel_y2 = y2;
         sel_active = 1;
         peint("select", x1, y1, x2, y2, NULL, NULL);   /* les fourmis */
@@ -779,6 +808,116 @@ EM_ASYNC_JS(int, web_va_chercher, (const char *fichier), {
     } catch (e) { return 0; }
 });
 
+/* LES PILES AU FORMAT D'APPLE, comme importeAuFormatHyperCard: dans
+ * AppDelegate.m : une pile HyperCard nue, ou un MacBinary (.bin) qui porte
+ * aussi sa ressource, donc ses icônes. Le format se RECONNAÎT
+ * (hc_origine_reconnait, hc_macbinaire), il ne se demande pas. Un
+ * navigateur n'envoie que la fourche de DONNÉES d'un fichier du Mac : sans
+ * .bin, les icônes manquent, et on le dit. Le motif d'un refus, ou ce qu'il
+ * faut savoir d'une pile lue, attend la page dans `import_mot`
+ * (hc_web_import_mot), en anglais comme tout ce que HC affiche. */
+static char import_mot[400];
+
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_import_mot(void) { return import_mot; }
+
+static unsigned char *lis_tout(const char *chemin, size_t *n)
+{
+    FILE *f = fopen(chemin, "rb");
+    if (!f) return NULL;
+    size_t cap = 1 << 16, k = 0;
+    unsigned char *b = malloc(cap);
+    for (size_t r; b && (r = fread(b + k, 1, cap - k, f)) > 0;) {
+        k += r;
+        if (k == cap) { unsigned char *nb = realloc(b, cap *= 2); if (!nb) { free(b); b = NULL; } else b = nb; }
+    }
+    fclose(f);
+    *n = k;
+    return b;
+}
+
+/* Rend la pile importée ; NULL si ce n'est pas une pile d'Apple (*refus
+ * reste 0 : le lecteur de HC essaiera), ou si elle ne se lit pas (*refus
+ * vaut 1, et import_mot dit pourquoi). */
+static Object *importe_apple(const char *chemin, const char *fichier, int *refus)
+{
+    *refus = 0;
+    size_t n = 0;
+    unsigned char *tout = lis_tout(chemin, &n);
+    if (!tout) return NULL;
+    const unsigned char *octets = tout, *ressource = NULL;
+    size_t noctets = n, nressource = 0;
+    char nom[128];
+    snprintf(nom, sizeof nom, "%s", fichier);
+    char *point = strrchr(nom, '.');
+    if (point && point != nom) *point = '\0';
+    HcMacBinaire mb;
+    if (!hc_origine_reconnait(octets, noctets)) {
+        if (!(n >= 128 && tout[0] == 0 && tout[1] >= 1 && tout[1] <= 63 && hc_macbinaire(tout, n, &mb))) {
+            free(tout);
+            return NULL;
+        }
+        if (!hc_origine_reconnait(mb.donnees, mb.ndonnees)) {
+            snprintf(import_mot, sizeof import_mot, "This MacBinary file does not hold a stack: "
+                     "its type is \"%s\", and a HyperCard stack is of type \"STAK\".", mb.type);
+            *refus = 1;
+            free(tout);
+            return NULL;
+        }
+        octets = mb.donnees;       noctets = mb.ndonnees;
+        ressource = mb.ressources; nressource = mb.nressources;
+        char *u = hc_origine_utf8((const unsigned char *)mb.nom, strlen(mb.nom));
+        if (u && *u) {
+            snprintf(nom, sizeof nom, "%s", u);
+            point = strrchr(nom, '.');
+            if (point && point != nom && !strcasecmp(point, ".stack")) *point = '\0';
+        }
+        free(u);
+    }
+    HcOrigPile orig;
+    char pourquoi[200];
+    if (hc_origine_lit(octets, noctets, &orig, pourquoi, sizeof pourquoi) != 0) {
+        snprintf(import_mot, sizeof import_mot, "This HyperCard stack cannot be read: %s", pourquoi);
+        *refus = 1;
+        free(tout);
+        return NULL;
+    }
+    Object *st = hc_importe_pile(&orig, nom);
+    int anomalies = orig.anomalies, perdus = orig.perdus, ordre_lu = orig.ordre_lu;
+    hc_origine_libere(&orig);
+    if (!st) {
+        snprintf(import_mot, sizeof import_mot, "The stack could not be converted.");
+        *refus = 1;
+        free(tout);
+        return NULL;
+    }
+    int icones = 0;
+    char pourquoi_r[200] = "";
+    if (ressource) {
+        HcOrigRessources res;
+        if (hc_origine_ressources(ressource, nressource, &res, pourquoi_r, sizeof pourquoi_r) == 0) {
+            if (hc_importe_icones(&res, st) < 0) snprintf(pourquoi_r, sizeof pourquoi_r, "out of memory");
+            else icones = res.nicones;
+        }
+        hc_origine_ressources_libere(&res);
+    }
+    free(tout);
+    /* On ne parle que s'il y a quelque chose à dire, comme l'appli Mac ; plus
+     * l'absence de ressource, propre au navigateur. */
+    import_mot[0] = '\0';
+    size_t k = 0;
+    #define DIS(...) do { if (k < sizeof import_mot) k += (size_t)snprintf(import_mot + k, sizeof import_mot - k, __VA_ARGS__); } while (0)
+    if (!ordre_lu) DIS("The order of the cards could not be checked: they are in the order of the file. ");
+    if (perdus > 0) DIS("%d part%s could not be read and %s left out. ", perdus, perdus == 1 ? "" : "s", perdus == 1 ? "was" : "were");
+    if (pourquoi_r[0]) DIS("Its icons could not be read: %s. ", pourquoi_r);
+    else if (!ressource) DIS("Opened without its resources: icons, sounds and XCMDs live there, and a browser sends "
+                             "only the data fork. A MacBinary (.bin) of the stack keeps them. ");
+    else if (icones) DIS("%d icon%s read from its resources. ", icones, icones == 1 ? "" : "s");
+    #undef DIS
+    (void)anomalies;
+    return st;
+}
+
 typedef struct { char fichier[128]; Object *pile; } PileOuverte;
 static PileOuverte ouvertes[32];
 static int nb_ouvertes;
@@ -793,7 +932,11 @@ static Object *charge(const char *fichier)
     FILE *f = fopen(chemin, "rb");
     if (f) fclose(f);
     else if (!web_va_chercher(fichier)) return NULL;
-    Object *p = hc_load(chemin);
+    import_mot[0] = '\0';
+    int refus = 0;
+    Object *p = importe_apple(chemin, fichier, &refus);
+    if (!p && refus) return NULL;
+    if (!p) p = hc_load(chemin);
     if (!p) return NULL;
     hc_register_stack(p);
     if (nb_ouvertes < (int)(sizeof ouvertes / sizeof *ouvertes)) {
@@ -955,6 +1098,10 @@ EM_JS(double, web_disque, (void), {
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "textHeight") && !*val("textHeight")) {
+        snprintf(glob, sizeof glob, "%d", entier("textSize", 1, 4096) + 3);
+        return glob;
+    }
     if (!strcasecmp(nom, "clickLine")) {
         const char *tx; int o;
         if (!clic_dans_champ(&tx, &o)) return "";
@@ -1838,6 +1985,9 @@ const char *hc_web_info(int cle)
         info_bool("enabled", o->enabled);
         info_bool("sharedHilite", o->shared_hilite);
         ajoutef(t, ",\"icon\":%d", o->icon);
+        /* Le contenu, les lignes d'un popup : « Contents… » de HCdialogs.m. */
+        ajoute(t, ",\"contents\":");
+        ajoute_json(t, hc_field_text(o) ? hc_field_text(o) : "");
         info_couleur("backColor", o->backcolor, o->backalpha);
         info_couleur("foreColor", o->forecolor, o->forealpha);
         info_couleur("hiliteColor", o->hilitecolor, o->hilitealpha);
@@ -1886,6 +2036,7 @@ void hc_web_info_pose(int cle, const char *nom, const char *v)
         else if (!strcasecmp(nom, "enabled")) o->enabled = b;
         else if (!strcasecmp(nom, "sharedHilite")) o->shared_hilite = b;
         else if (!strcasecmp(nom, "icon")) o->icon = atoi(v);
+        else if (!strcasecmp(nom, "contents")) hc_set_field_text(o, v);
     } else {
         if (!strcasecmp(nom, "lockText")) o->locktext = b;
         else if (!strcasecmp(nom, "dontWrap")) o->dont_wrap = b;

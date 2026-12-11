@@ -185,20 +185,55 @@ veux dans le dépôt »).
   l'écran, et la vraie mesure reste la sienne.
 - **Ses décisions** :
   - HC-Web est une vitrine, sept piles sur la Home, et plus de démos.
+  - Le 8 décembre, la suite décidée par elle : une NOUVELLE Home, avec
+    beaucoup de piles, sur plusieurs lignes ou plusieurs pages, et Alien
+    Musk mis en avant, en avant-première, avec Souris.stack. FAITE le 11
+    (web/piles.c) : un encadré d'avant-première pour Alien Musk, neuf
+    icônes sur deux rangées, la souris (« Mouse ») comprise.
   - Pas de « save in browser » : Save a Copy suffit.
   - Pas d'adaptation aux téléphones, « pouet pouet dans le métro » ; le
     clavier à l'écran (Tools ▸ Show Keyboard, AZERTY) sert aux tablettes.
   - Ctrl et Option ne servent pas aux piles dans un navigateur : ce sont
     ses raccourcis, et Option change la lettre sur Mac.
-- **Le prochain chantier, décidé pour vendredi 12 décembre** : ouvrir dans
-  HC-Web les piles au format d'APPLE. Le lecteur (hc_origine.c) et
-  l'importateur (hc_importe.c) sont déjà compilés dans le wasm, mais
-  personne ne les appelle : HC-Web n'ouvre que les piles au format de HC.
-  Recopier dans l'hôte la chaîne d'AppDelegate.m (hc_origine_lit,
-  hc_importe_pile, hc_importe_icones). Le piège : un navigateur n'envoie
-  que la fourche de DONNÉES ; icônes, sons et XCMD vivent dans les
-  ressources, qu'on ne retrouve que dans un MacBinary (.bin), que
-  hc_origine.c sait déjà déballer.
+- **Les piles au format d'APPLE s'ouvrent dans HC-Web, depuis le 11
+  décembre** (importe_apple, web/hote.c) : une pile HyperCard nue, ou un
+  MacBinary (.bin) qui porte aussi sa ressource, donc ses ICÔNES — la
+  chaîne d'AppDelegate.m. Sans .bin, le navigateur n'envoie que la fourche
+  de données : la page le dit. File ▸ Open Stack accepte tout fichier.
+  Essayé dans Chromium sur des piles SYNTHÉTIQUES des harnais (origine.c,
+  macbinaire.c) ; sur une vraie pile d'Apple, NON MESURÉ.
+- **FullDrag DANS HC-Web, GUÉRI le 11 décembre** (« c'est guéri ! ») : ce
+  n'était pas FullDrag, mais le « drag … with optionkey » de script qui
+  suit, à l'outil Select, depuis la sélection : HC-Web n'avait jamais su la
+  soulever et la déplacer (glisse, web/hote.c). Le dépôt dans un plan de la
+  fenêtre CAM n'est pas mesuré à part.
+- **ALIEN MUSK EST FAIT, le 11 décembre** (« complètement débile mais
+  marrant ») : tests/harnais/alienmusk.c, alienmusk_pile.txt,
+  alienmusk_icones.txt ; construit.sh en fait AlienMusk.stack, livré dans
+  le zip (il est à nous), et en avant-première sur la Home.
+- **Le jeu, tel que voulu** : « Alien Musk », son nom, choisi le 8
+  décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
+  qui monte et descend et tire, des aliens qui arrivent par la droite.
+  Elle l'avait écrit il y a plus de trente ans en assembleur 6502 sur son
+  Commodore 64. Une dédicace humoristique à Elon Musk, sans logo ni marque
+  (ni X, ni SpaceX, ni Tesla), sans laisser croire qu'il y est mêlé.
+  Les aliens auront sa tête, en icônes : une CARICATURE dessinée au
+  pixel, voulue par elle le 8 décembre, jamais une photo.
+- **Après Alien Musk, pour Noël** : une version À FACETTES de la pile
+  surfaces.stack, en cadeau à son auteur, Alexander Thomas. Décidé par
+  elle le 8 décembre. Les surfaces en polygones pleins, ombrés, au lieu
+  du fil de fer. La pile reste hors du dépôt.
+- **Le petit lot de HC-Web, fait le 11 décembre** : la fenêtre SPRAY (double-
+  clic sur l'aérographe : Radius 1-32, Density 1-120, comme l'appli Mac) ;
+  « Contents… » dans Button Info ; un trait fin PENDANT le geste à
+  l'épaisseur 0. Et le BORD des formes pleines À L'ENCRE dans HC-Web,
+  décidé par elle le même jour (« reste les bords pour les formes ») : HC
+  desktop garde le bord en couleur de fond (MESURÉ DANS HC le 24 novembre,
+  sur Mondrian, docs/mesures/polygone.txt) ; les deux divergent, et Mondrian
+  perdrait ses bords noirs dans HC-Web. HyperCard non mesuré. Pour que
+  Mondrian reste juste dans HC-Web (« c'est guéri ! », le 11), la page
+  trace comme QuickDraw : le cadre DANS la boîte (rectangle, rectangle
+  arrondi, ovale), la ligne au bout CARRÉ, le rectangle aux coins VIFS.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
@@ -212,6 +247,18 @@ français. La description, les nouveautés et une nouvelle langue de fiche ne
 changent qu'avec une version soumise à Apple : d'où l'attente. Les notes de
 version annonceront aussi les pièces en attente (the randomSeed, les
 poignées, les sons en fichiers) et le travail des champs du 7 décembre.
+
+Décidé le 8 décembre : la 1.1.3 sort d'abord sur GITHUB (le DMG, avec ses
+notes de version), dès vendredi 12 décembre ; l'App Store suit après les
+fêtes. Elle porte, en plus des pièces en attente, les PR #284 à #290 :
+HyperCard Help dans HC-Web, les champs, Show Lines, les menus Style et Font
+de HC-Web, les couleurs et l'éditeur de polygone de HC-Web, l'épaisseur 0,
+la courbe et l'auto-patate, les icônes centrées.
+
+MacGeneration : son courriel de présentation a reçu, le 9 décembre, une
+réponse courte de Christophe Laporte (« très intéressant… à votre
+dispo »). Elle lui répondra plus tard, quand il y aura du neuf : la
+1.1.3 ou Alien Musk.
 
 Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
 (« objet introuvable », « propriété inconnue »…, une cinquantaine), une
@@ -228,6 +275,11 @@ elle a compilé (main ou la branche) : ce jour-là, le bug n'était pas sur
 main.
 
 Son adage, le même jour : « le mieux est l'ennemi du bien ».
+
+Mais dans HC-Web, les initiatives ESTHÉTIQUES lui plaisent : le 8
+décembre, elle a remarqué l'ombre des fenêtres, à la System 7, posée de
+moi-même le 4, et a dit « j'adore quand tu prends des initiatives d'ordre
+esthétique ». Dans l'esprit du Mac classique, et on lui dit ce qu'on a fait.
 
 Et sa morale du même soir, à méditer : la première version de Claude
 qu'elle a connue l'a envoyée promener quand elle demandait une histoire

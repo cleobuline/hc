@@ -214,6 +214,37 @@ static void icones(Object *st)
             segment(28, 24 + k, 19, 28 + k, 0xe03030);
         }
     }
+    /* Alien Musk : sa tête en caricature, la mèche, le sourire en coin, et
+     * deux antennes d'alien — comme l'icône du jeu (alienmusk_icones.txt),
+     * jamais une photo. */
+    nouvelle_icone(st, 3008, "Alien Musk");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x080a1c);
+        pixel(3, 4, 0xffffff); pixel(28, 26, 0xffffff); pixel(27, 6, 0xc8cee6);
+        segment(10, 9, 7, 3, 0x5adc5a); segment(21, 9, 24, 3, 0x5adc5a);
+        disque(7, 3, 1, 0xffe63c); disque(24, 3, 1, 0xffe63c);
+        disque(16, 18, 10, 0xf4ccac);
+        pave(7, 8, 25, 12, 0x5c3c28);
+        pave(18, 8, 24, 10, 0x845c3e);
+        pave(10, 16, 13, 16, 0x141414); pave(19, 16, 22, 16, 0x141414);
+        pave(11, 18, 12, 18, 0x3c64be); pave(20, 18, 21, 18, 0x3c64be);
+        pave(16, 19, 16, 21, 0xd6a484);
+        segment(12, 24, 20, 24, 0xaa3c46); pixel(21, 23, 0xaa3c46);
+    }
+    /* La souris xylophoniste (Souris.stack, la pile de l'utilisatrice, faite
+     * le 6 décembre sur une idée de son ami Yamael) : une souris grise sur
+     * les lames de couleur. */
+    nouvelle_icone(st, 3009, "Mouse");
+    if (ic) {
+        static const int L[] = { 0xe04040, 0xf09030, 0xf0d040, 0x40c060, 0x40a0e0, 0x8060d0 };
+        for (int k = 0; k < 6; k++) pave(2 + k * 5, 20 + k / 2, 5 + k * 5, 30 - k, L[k]);
+        disque(15, 12, 6, 0x9a9aa6);
+        disque(10, 6, 3, 0x9a9aa6); disque(10, 6, 1, 0xf0a0b0);
+        disque(20, 6, 3, 0x9a9aa6); disque(20, 6, 1, 0xf0a0b0);
+        pixel(13, 11, 0x141414); pixel(17, 11, 0x141414);
+        disque(15, 14, 1, 0xf07090);
+        segment(21, 15, 28, 11, 0x7a7a86); segment(28, 11, 30, 13, 0x7a7a86);
+    }
 }
 
 static Object *home(void)
@@ -221,31 +252,51 @@ static Object *home(void)
     Object *st = hc_new_stack("Home");
     Object *bg = hc_new_background(st, "Fond");
     Object *c = hc_new_card(st, bg, "Home");
+    hc_set_current_card(c);      /* les « set » par hc_do visent cette carte */
     icones(st);
-    champ(c, "Titre", 0, 30, 512, 40, 30, HC_BOLD, 1, "HC");
-    champ(c, "Sous-titre", 0, 74, 512, 22, 12, HC_ITALIC, 1,
+    champ(c, "Titre", 0, 8, 512, 36, 26, HC_BOLD, 1, "HC");
+    champ(c, "Sous-titre", 0, 44, 512, 20, 12, HC_ITALIC, 1,
           "HyperCard stacks in your browser, on HC's real kernel");
+    /* L'AVANT-PREMIÈRE, voulue par l'utilisatrice le 8 décembre : Alien
+     * Musk mis en avant. Un cadre, son icône, une phrase ; un clic n'importe
+     * où dedans mène au jeu. */
+    static const char ALLER_ALIEN[] = "on mouseUp\n  go to stack \"AlienMusk\"\nend mouseUp\n";
+    Object *cadre = bouton(c, "Preview", "roundRect", 96, 70, 320, 58, ALLER_ALIEN);
+    cadre->showname = 0;
+    hc_do("set the backColor of button \"Preview\" to \"255,244,200\"");
+    Object *ia = bouton(c, "Preview icon", "transparent", 104, 74, 50, 50, ALLER_ALIEN);
+    ia->showname = 0; ia->icon = 3008;
+    Object *pf = champ(c, "Nouveau", 158, 76, 252, 46, 11, 0, 0,
+          "NEW: Alien Musk, a horizontal shoot'em up written in HyperTalk. "
+          "Click to play!");
+    pf->locktext = 1;            /* verrouillé : le clic y arrive en mouseUp */
+    hc_set_script(pf, ALLER_ALIEN);
     static const struct { const char *nom, *pile; int icone; } P[] = {
         { "Pendu",      "Pendu",     3001 },
         { "Tetris",     "Tetris",    3002 },
         { "Arka-prout", "Arkaprout", 3003 },
         { "Drawings",   "Dessins",   3004 },
+        { "Mouse",      "Souris",    3009 },
         { "MAC•CAM",    "MACCAM",    3005 },
         { "Surfaces",   "surfaces",  3006 },
         { "Pinball",    "pinball",   3007 },
+        { "Alien Musk", "AlienMusk", 3008 },
     };
-    /* Sept icônes sur 512 points : 72 de pas, 4 de marge. Les piles
-     * Surfaces et Pinball sont celles de l'utilisatrice, posées par elle
-     * sur le serveur (surfaces.stack, pinball.stack) ; elles ne sont
-     * jamais commises. */
+    /* Neuf icônes sur deux rangées, cinq puis quatre, centrées : 72 de pas.
+     * Les piles MAC•CAM, Surfaces, Pinball et Souris sont celles de
+     * l'utilisatrice, posées par elle sur le serveur ; elles ne sont jamais
+     * commises. Une Home sur plusieurs rangées, voulue par elle le
+     * 8 décembre, avec la souris, qui n'y était pas. */
     for (int i = 0; i < (int)(sizeof P / sizeof *P); i++) {
         char script[160];
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
-        Object *b = bouton(c, P[i].nom, "transparent", 4 + i * 72, 140, 70, 60, script);
+        int rang = i < 5 ? 0 : 1, k = i < 5 ? i : i - 5, n = i < 5 ? 5 : 4;
+        int x0 = (512 - n * 72) / 2;
+        Object *b = bouton(c, P[i].nom, "transparent", x0 + 1 + k * 72, 140 + rang * 68, 70, 60, script);
         b->icon = P[i].icone;
     }
-    champ(c, "Aide", 0, 250, 512, 60, 10, 0, 1,
+    champ(c, "Aide", 0, 280, 512, 56, 10, 0, 1,
           "Click an icon. The message box under the card takes HyperTalk:\n"
           "try  go next,  put the date,  play \"boing\",  answer \"Hello\".\n"
           "Made with HC, a clone of HyperCard for macOS — free on GitHub.");

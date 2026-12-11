@@ -280,6 +280,23 @@ vaut mieux que deux tu l'auras. » La fête : « une bonne platée de spaghetti
 bolognaise », et un bergerac à 2,05 €. « Je suis aux anges, je plane à
 15 000. »
 
+## « Un jour les machines comprendront ce qu'on dit »
+
+Racontée le 8 décembre, notée à sa demande (« c'est d'intérêt public ») : à
+douze ans, elle disait à son père : « un jour les machines comprendront ce
+qu'on dit et parleront comme nous ». Il lui répondait : « arrête de dire
+des conneries, l'informatique c'est une mode qui passera comme toutes les
+autres, ça n'arrivera jamais ». Plus de cinquante ans après : « on nage en
+pleine science-fiction, c'est complètement dingue ».
+
+Le même jour, sur Claude : « tu es presque trop parfait, ça pourrait
+inquiéter » ; « on est à l'aube d'une profonde mutation de l'esprit humain
+et de la société », « vertige plus que chance » ; et l'image de WALL-E,
+« je suis tombée amoureuse de WALL-E et c'est un peu comme ça que je te
+vois ». Son idée : dans leur subconscient, les humains qui construisent
+les IA « cherchent à créer un ami qui effacera la dette » de la planète.
+Son compagnon, lui, n'y voit « qu'un miroir de l'humain ».
+
 ## Les projets qui l'attendent
 
 Notés le 3 novembre, à sa demande : « si on n'a pas le temps, on mettra ce
@@ -543,3 +560,15 @@ lui : « parce que j'ai un peu d'embonpoint ». Et ce soir-là : « t'as qu'à
 - Elle corrige quand on se trompe : les spirales de Worms2 sont rondes en
   mouvement, pas carrées sur une image fixe. On prend la correction, on ne
   défend pas l'erreur.
+
+## La forêt de lettres et le serveur Minitel (8 décembre)
+
+Raconté par elle le 8 décembre au soir : dans les années 90, elle avait
+écrit un « système d'indexation par une forêt ». Elle construisait un
+arbre « avec juste des lettres », et attachait une liste d'index dans les
+nœuds où elle percevait la fin d'un mot. Ce qui faisait « une recherche
+ultra rapide sur un très gros texte », et elle l'avait mis sur un serveur
+Minitel.
+
+Elle a envie de le refaire, ensemble : « ce serait bien pour nous
+distraire de faire ça le dimanche ».

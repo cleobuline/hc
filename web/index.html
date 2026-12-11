@@ -141,10 +141,14 @@
   #clavier .touches button.tenue, #clavier .touches button.enclenchee { background:var(--ink); color:var(--paper); }
   /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
      six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
-  #cotes { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
-  #cotes[hidden] { display:none; }
-  #cotes .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
-  #cotes .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+  #cotes, #spray { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
+  #cotes[hidden], #spray[hidden] { display:none; }
+  #cotes .titre, #spray .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #spray .reglage { display:grid; grid-template-columns:56px 150px 30px; align-items:center; gap:4px;
+                    padding:6px 8px; background:#e6e6e6; font-size:12px; }
+  #spray .reglage span:last-child { text-align:right; }
+  #spray canvas { display:block; background:#fff; border-top:1px solid #999; }
+  #cotes .ferme, #spray .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
                   background:var(--paper); cursor:default; padding:0; }
   #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
   #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
@@ -203,6 +207,14 @@
   <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
     <div class="cases"></div>
+  </div>
+  <div id="spray" class="fenetre" hidden role="dialog" aria-label="Spray">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Spray</span></div>
+    <canvas width="244" height="56" aria-hidden="true"></canvas>
+    <div class="reglage">
+      <span>Radius</span><input type="range" min="1" max="32" step="1" data-spray="rayon"><span></span>
+      <span>Density</span><input type="range" min="1" max="120" step="1" data-spray="densite"><span></span>
+    </div>
   </div>
   <div id="clavier" class="fenetre" hidden role="group" aria-label="Keyboard">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close keyboard"></button><span>Keyboard</span></div>
@@ -264,7 +276,7 @@
       <div class="boutons"><button id="alerte-annule">Cancel</button><button id="alerte-ok" class="defaut">OK</button></div>
     </div>
   </div>
-  <input id="fichier" type="file" accept=".stack,text/plain" hidden>
+  <input id="fichier" type="file" hidden>
   <div id="avis" hidden role="status">Your changes will be lost if you leave this page.
     <b>File ▸ Save a Copy…</b> keeps them.</div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
@@ -784,7 +796,15 @@
     function chemin(ctx, g) {
       let { x1, y1, x2, y2 } = g;
       if (g.centered && g.tool !== 'regular polygon') { x1 = 2 * g.x1 - g.x2; y1 = 2 * g.y1 - g.y2; }
-      const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      let x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      // Le cadre DANS la boîte, comme le crayon de QuickDraw (FrameRect,
+      // FrameOval) : le canevas trace à cheval sur le chemin, et un bord de
+      // 6 débordait de 3 points — les rectangles de Mondrian sortaient de
+      // leurs traits noirs (rapporté par l'utilisatrice le 11 décembre).
+      if (g.line > 0 && (g.tool === 'rectangle' || g.tool === 'oval' || g.tool === 'round rect')) {
+        const e = Math.min(g.line / 2, w / 2, h / 2);
+        x += e; y += e; w -= 2 * e; h -= 2 * e;
+      }
       ctx.beginPath();
       if (g.tool === 'rectangle') ctx.rect(x, y, w, h);
       else if (g.tool === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
@@ -808,24 +828,36 @@
       if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
       // Épaisseur 0 : pas de bord du tout (un lineWidth de 0 serait ignoré
       // par le canevas, qui garderait l'ancienne épaisseur).
-      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+      // Le rectangle aux coins VIFS, comme le crayon carré de QuickDraw : au
+      // coin arrondi, le pixel du coin restait vide — un point blanc en haut
+      // à gauche des rectangles sombres de Mondrian (le 11 décembre).
+      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line;
+                        ctx.lineJoin = g.tool === 'rectangle' ? 'miter' : 'round'; ctx.stroke(); }
     }
-    // Le cadre d'une forme PLEINE prend la backColor, opaque ; celui d'une
-    // forme vide, l'encre. MESURÉ DANS HC (l'application) par l'utilisatrice
-    // le 24 novembre (docs/mesures/polygone.txt).
-    const cadre = g => g.filled ? rgba(g.back) : rgba(g.fore);
+    // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
+    // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
+    // (« reste les bords pour les formes ») : avec l'encre verte et le fond
+    // rouge, un rectangle plein sortait cerné de rouge. HC (l'application)
+    // garde le cadre en backColor, MESURÉ DANS HC le 24 novembre
+    // (docs/mesures/polygone.txt) ; HyperCard, NON MESURÉ.
+    const cadre = g => rgba(g.fore);
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
       if (!(largeur > 0)) return;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
       ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
     }
+    // La taille du nuage et le nombre de points par passe, comme gSprayRadius
+    // et gSprayDensity dans l'appli Mac (graphics.m : 8 et 30) ; réglés dans
+    // la fenêtre Spray, ouverte d'un double-clic sur l'outil. Demandé par
+    // l'utilisatrice le 8 décembre.
+    const spray = { rayon: 8, densite: 30 };
     function aerographe(ctx, g) {
       const d = Math.hypot(g.x2 - g.x1, g.y2 - g.y1), n = Math.max(1, Math.floor(d / 2));
       ctx.fillStyle = rgba(g.fore);
       for (let i = 0; i <= n; i++) {
         const cx = g.x1 + (g.x2 - g.x1) * i / n, cy = g.y1 + (g.y2 - g.y1) * i / n;
-        for (let k = 0; k < 30; k++) {
-          const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * 8;
+        for (let k = 0; k < spray.densite; k++) {
+          const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random()) * spray.rayon;
           ctx.fillRect(Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a)), 1, 1);
         }
       }
@@ -899,15 +931,22 @@
     function apercuDessine(g) {
       actx.clearRect(0, 0, apercu.width, apercu.height);
       if (g.tool === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); selection = null; return; }
-      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line); return; }
+      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
         actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
         actx.lineTo(g.x2, g.y2);
-        if (g.line > 0) { actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line; actx.lineJoin = 'round'; actx.stroke(); }
+        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line > 0 ? g.line : 1; actx.lineJoin = 'round';
+        actx.stroke();
         return;
       }
       forme(actx, g);
+      // Épaisseur 0 : la forme posée n'aura pas de bord, mais PENDANT le
+      // geste un trait fin la montre, sans quoi l'on ne voit rien et l'on
+      // croit l'outil cassé. Voulu par l'utilisatrice le 9 décembre.
+      if (!(g.line > 0) && chemin(actx, g)) {
+        actx.strokeStyle = rgba(g.fore); actx.lineWidth = 1; actx.lineJoin = 'round'; actx.stroke();
+      }
     }
     // Les pixels d'une toile, pour les transformations du menu Paint, qui se
     // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
@@ -1151,12 +1190,17 @@
     }
 
     m.hcPeint = g => {
-      if (flotte && g.op !== 'preview' && g.op !== 'toile') poseFlotte();
+      if (flotte && g.op !== 'preview' && g.op !== 'toile' && g.op !== 'move') poseFlotte();
       if (g.op === 'choose') { sommets = []; plume = null; selection = null; lasso = null; fourmis(); return; }
       if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
       const t = toile(g), ctx = t.ctx;
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
+      // La sélection soulevée par un script suit son geste (hote.c, glisse).
+      if (g.op === 'move') {
+        if (flotte) { flotte.x += g.x2 - g.x1; flotte.y += g.y2 - g.y1; fourmis(); }
+        return;
+      }
       if (g.op === 'preview') { apercuDessine(g); return; }
       // Un lasso commence : la toile de sa couche existe désormais.
       if (g.op === 'lasso') { if (trace && trace.lasso) trace.layer = g.layer; return; }
@@ -1248,7 +1292,12 @@
         trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
       }
       else if (outil === 'spray') aerographe(ctx, g);
-      else if (outil === 'line' || outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
+      // La ligne au bout CARRÉ, comme le crayon de QuickDraw : deux traits
+      // épais qui se rejoignent ferment leur coin. Au bout rond, le coin
+      // restait ouvert — un point blanc en haut à gauche des rectangles de
+      // Mondrian, rapporté par l'utilisatrice le 11 décembre.
+      else if (outil === 'line') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square');
+      else if (outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
     m.hcOublie = cle => { toiles.delete(cle); decodees.delete(cle); };
@@ -1620,6 +1669,38 @@
       });
     }
     function montreCotes() { cotes.hidden = false; reglagesLus(); }
+
+    // LA FENÊTRE SPRAY, comme showSprayPalette dans l'appli Mac : la taille
+    // du nuage et sa densité, avec un aperçu du nuage.
+    const fenSpray = document.getElementById('spray');
+    {
+      const cv = fenSpray.querySelector('canvas'), c = cv.getContext('2d');
+      const montre = () => {
+        for (const r of fenSpray.querySelectorAll('input')) {
+          r.value = spray[r.dataset.spray];
+          r.nextElementSibling.textContent = r.value;
+        }
+        c.clearRect(0, 0, cv.width, cv.height);
+        aerographe(c, { x1: 40, y1: 28, x2: cv.width - 40, y2: 28, fore: [0, 0, 0, 255] });
+      };
+      for (const r of fenSpray.querySelectorAll('input'))
+        r.addEventListener('input', () => { spray[r.dataset.spray] = +r.value; montre(); });
+      fenSpray.querySelector('.ferme').addEventListener('click', () => { fenSpray.hidden = true; });
+      const titre = fenSpray.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = fenSpray.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          fenSpray.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          fenSpray.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+      window.montreSpray = () => { fenSpray.hidden = false; montre(); };
+    }
+    const montreSpray = () => window.montreSpray();
 
     // LE CLAVIER À L'ÉCRAN. Demandé par l'utilisatrice le 6 décembre : sur
     // un téléphone ou une tablette, le clavier du système ne s'ouvre que
@@ -2010,6 +2091,7 @@
           if (o.nom === 'text') ouvreStyleTexte();
           else if (o.nom === 'regular polygon') montreCotes();
           else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
+          else if (o.nom === 'spray') montreSpray();
         });
         outils.appendChild(b);
       }
@@ -2222,6 +2304,16 @@
           const icone = document.createElement('input'); icone.type = 'number'; icone.value = info.icon;
           icone.dataset.prop = 'icon'; icone.style.width = '7em';
           ligne('Icon: ', icone);
+          // CONTENTS…, comme infoContents: dans HCdialogs.m : le texte du
+          // bouton, une ligne par article d'un popup. Rapporté manquant par
+          // l'utilisatrice le 8 décembre.
+          const contenu = document.createElement('textarea');
+          contenu.value = (info.contents || '').replace(/\r\n?/g, '\n');
+          contenu.dataset.prop = 'contents'; contenu.rows = 4; contenu.cols = 30; contenu.hidden = true;
+          contenu.addEventListener('keydown', ev => { if (ev.key === 'Enter') ev.stopPropagation(); });
+          const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = 'Contents…';
+          bc.addEventListener('click', () => { contenu.hidden = !contenu.hidden; if (!contenu.hidden) contenu.focus(); });
+          ficheCorps.append(bc, contenu);
         }
         // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
         // case par couleur (décochée, rien de posé : l'objet se dessine comme
@@ -2257,7 +2349,9 @@
       for (const el of ficheCorps.querySelectorAll('[data-prop]')) {
         const prop = el.dataset.prop;
         const v = el.type === 'checkbox' ? String(el.checked) : el.value;
-        const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop]) : String(ficheInfo[prop] ?? '');
+        const avant = el.type === 'checkbox' ? String(!!ficheInfo[prop])
+                    : prop === 'contents' ? (ficheInfo.contents || '').replace(/\r\n?/g, '\n')
+                    : String(ficheInfo[prop] ?? '');
         if (v !== avant) { m.ccall('hc_web_info_pose', null, ['number', 'string', 'string'], [ficheCle, prop, v]); touche(); }
       }
     }
@@ -2488,7 +2582,11 @@
       const nom = f.name.replace(/[\/\\]/g, '_');
       m.FS.writeFile('/' + nom, new Uint8Array(await f.arrayBuffer()));
       const ok = await lance('hc_web_ouvre', ['string'], [nom]);
-      if (!ok) document.getElementById('journal').textContent += 'Not a stack HC can open: ' + nom + '\n';
+      // Une pile au format d'Apple : ce qu'il faut savoir, ou pourquoi elle
+      // ne s'ouvre pas (hote.c, importe_apple).
+      const mot = m.ccall('hc_web_import_mot', 'string', [], []);
+      if (!ok) document.getElementById('journal').textContent += (mot || 'Not a stack HC can open: ' + nom) + '\n';
+      else if (mot) document.getElementById('journal').textContent += nom + ': ' + mot + '\n';
     });
     // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
     // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.

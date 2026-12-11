@@ -1,0 +1,70 @@
+-- Alien Musk : les icônes, 16 x 16, doublées à 32 x 32, comme Boulder-Prout.
+-- Un caractère par point, l'espace est transparent ; chaque lettre est une
+-- couleur de la palette ci-dessous. L'alien est une CARICATURE dessinée au
+-- point, voulue par l'utilisatrice le 8 décembre : jamais une photo.
+couleur K 20 20 20
+couleur w 250 250 250
+couleur W 200 206 220
+couleur G 130 138 156
+couleur b 40 110 220
+couleur R 220 40 40
+couleur o 255 150 30
+couleur y 255 230 60
+couleur h 92 60 40
+couleur H 132 92 62
+couleur f 244 204 172
+couleur s 214 164 132
+couleur e 60 100 190
+couleur r 170 60 70
+couleur g 90 220 90
+icone 4001 Rocket
+                
+                
+   WW           
+   WWWW         
+    WWWWWW      
+ oo WWWWWWWWRR  
+yooWWWbbWWWWWRR 
+yooWWWbbWWWWWWRR
+yooWWWWWWWWWWRR 
+ oo WWWWWWWWRR  
+    GGGGGG      
+   GGGG         
+   GG           
+                
+                
+                
+icone 4002 Alien Musk
+  y          y  
+   g        g   
+    g hhhh g    
+   hhhhhhhhHh   
+  hhhhhhhhHHhh  
+  hfffhhhhhhfh  
+ sffffffffffffs 
+ sfKKKffffKKKfs 
+ sffwefffffewfs 
+ sffffffsffffff 
+  fffffssfffffr 
+  ffffrrrrrrrf  
+   fffffffffff  
+    sffffffffs  
+     ssssssss   
+                
+icone 4003 Boom
+       y        
+   y   o   y    
+    o yoy o     
+  y  ooyoo  y   
+    oyyyyyo     
+ yooyyywyyyooy  
+  oyyywwwyyyo   
+ oyyywwwwwyyyo  
+  oyyywwwyyyo   
+ yooyyywyyyooy  
+    oyyyyyo     
+  y  ooyoo  y   
+    o yoy o     
+   y   o   y    
+       y        
+                
