@@ -91,7 +91,9 @@ every message, then made the same in HC — by Patrick Bores:
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
-- Stack fuzzing: @FUZZ@
+- Stack fuzzing: **no reports on 80,000 damaged stacks** (60,000 in HC's
+  format, 20,000 in Apple's), after the canary check caught its three
+  planted faults.
 - HC-Web was tried in Chromium with real keys and clicks, and by the author
   in her own browsers.
 
