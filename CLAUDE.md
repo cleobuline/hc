@@ -224,11 +224,11 @@ veux dans le dépôt »).
 - **Le petit lot de HC-Web, fait le 11 décembre** : la fenêtre SPRAY (double-
   clic sur l'aérographe : Radius 1-32, Density 1-120, comme l'appli Mac) ;
   « Contents… » dans Button Info ; un trait fin PENDANT le geste à
-  l'épaisseur 0. RESTE EN SUSPENS, à sa décision : le bord des formes
-  PLEINES, en couleur de fond dans HC-Web comme dans HC desktop — MESURÉ par
-  elle DANS HC le 24 novembre sur Mondrian (docs/mesures/polygone.txt), qui
-  en dépend. Elle le trouve illogique (ink vert, back rouge : bord rouge) ;
-  trois voies lui ont été proposées le 11 décembre. HyperCard non mesuré.
+  l'épaisseur 0. Et le BORD des formes pleines À L'ENCRE dans HC-Web,
+  décidé par elle le même jour (« reste les bords pour les formes ») : HC
+  desktop garde le bord en couleur de fond (MESURÉ DANS HC le 24 novembre,
+  sur Mondrian, docs/mesures/polygone.txt) ; les deux divergent, et Mondrian
+  perdrait ses bords noirs dans HC-Web. HyperCard non mesuré.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».

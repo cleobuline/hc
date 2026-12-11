@@ -822,10 +822,13 @@
       // par le canevas, qui garderait l'ancienne épaisseur).
       if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
     }
-    // Le cadre d'une forme PLEINE prend la backColor, opaque ; celui d'une
-    // forme vide, l'encre. MESURÉ DANS HC (l'application) par l'utilisatrice
-    // le 24 novembre (docs/mesures/polygone.txt).
-    const cadre = g => g.filled ? rgba(g.back) : rgba(g.fore);
+    // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
+    // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
+    // (« reste les bords pour les formes ») : avec l'encre verte et le fond
+    // rouge, un rectangle plein sortait cerné de rouge. HC (l'application)
+    // garde le cadre en backColor, MESURÉ DANS HC le 24 novembre
+    // (docs/mesures/polygone.txt) ; HyperCard, NON MESURÉ.
+    const cadre = g => rgba(g.fore);
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
       if (!(largeur > 0)) return;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
