@@ -85,7 +85,9 @@ every message, then made the same in HC — by Patrick Bores:
 
 ### Test status
 
-- C kernel: @TESTS@
+- C kernel: **345 checks, all green**, including under AddressSanitizer,
+  UndefinedBehaviorSanitizer and LeakSanitizer. New: `alienmusk` (Alien Musk,
+  played turn by turn: a shot, a crash, an alien that gets through, game over).
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
