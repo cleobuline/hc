@@ -796,7 +796,15 @@
     function chemin(ctx, g) {
       let { x1, y1, x2, y2 } = g;
       if (g.centered && g.tool !== 'regular polygon') { x1 = 2 * g.x1 - g.x2; y1 = 2 * g.y1 - g.y2; }
-      const x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      let x = Math.min(x1, x2), y = Math.min(y1, y2), w = Math.abs(x2 - x1), h = Math.abs(y2 - y1);
+      // Le cadre DANS la boîte, comme le crayon de QuickDraw (FrameRect,
+      // FrameOval) : le canevas trace à cheval sur le chemin, et un bord de
+      // 6 débordait de 3 points — les rectangles de Mondrian sortaient de
+      // leurs traits noirs (rapporté par l'utilisatrice le 11 décembre).
+      if (g.line > 0 && (g.tool === 'rectangle' || g.tool === 'oval' || g.tool === 'round rect')) {
+        const e = Math.min(g.line / 2, w / 2, h / 2);
+        x += e; y += e; w -= 2 * e; h -= 2 * e;
+      }
       ctx.beginPath();
       if (g.tool === 'rectangle') ctx.rect(x, y, w, h);
       else if (g.tool === 'oval') ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI);
