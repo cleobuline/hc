@@ -207,7 +207,12 @@ veux dans le dépôt »).
   suit, à l'outil Select, depuis la sélection : HC-Web n'avait jamais su la
   soulever et la déplacer (glisse, web/hote.c). Le dépôt dans un plan de la
   fenêtre CAM n'est pas mesuré à part.
-- **Et le même vendredi, un jeu** : « Alien Musk », son nom, choisi le 8
+- **ALIEN MUSK EST FAIT, le 11 décembre** (« complètement débile mais
+  marrant ») : tests/harnais/alienmusk.c, alienmusk_pile.txt,
+  alienmusk_icones.txt ; construit.sh en fait AlienMusk.stack, livré dans
+  le zip (il est à nous). Reste : la nouvelle Home, où il ira en
+  avant-première.
+- **Le jeu, tel que voulu** : « Alien Musk », son nom, choisi le 8
   décembre. Un shoot'em up horizontal en HyperTalk : une fusée à gauche,
   qui monte et descend et tire, des aliens qui arrivent par la droite.
   Elle l'avait écrit il y a plus de trente ans en assembleur 6502 sur son
