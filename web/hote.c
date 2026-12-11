@@ -512,6 +512,10 @@ static Reglage reglages[] = {
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
     { "multiSpace", "1" }, { "transparent", "false" },
+    /* L'interligne du texte peint : vide, la taille plus 3, comme gTextHeight
+     * dans HCview.m. Graph Maker lit « the textHeight » pour placer sa
+     * légende ; la page ne le connaissait pas (le 11 décembre). */
+    { "textHeight", "" },
 };
 #define NB_REGLAGES (int)(sizeof reglages / sizeof *reglages)
 
@@ -1094,6 +1098,10 @@ EM_JS(double, web_disque, (void), {
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "textHeight") && !*val("textHeight")) {
+        snprintf(glob, sizeof glob, "%d", entier("textSize", 1, 4096) + 3);
+        return glob;
+    }
     if (!strcasecmp(nom, "clickLine")) {
         const char *tx; int o;
         if (!clic_dans_champ(&tx, &o)) return "";
