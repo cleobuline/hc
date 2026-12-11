@@ -828,7 +828,11 @@
       if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
       // Épaisseur 0 : pas de bord du tout (un lineWidth de 0 serait ignoré
       // par le canevas, qui garderait l'ancienne épaisseur).
-      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+      // Le rectangle aux coins VIFS, comme le crayon carré de QuickDraw : au
+      // coin arrondi, le pixel du coin restait vide — un point blanc en haut
+      // à gauche des rectangles sombres de Mondrian (le 11 décembre).
+      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line;
+                        ctx.lineJoin = g.tool === 'rectangle' ? 'miter' : 'round'; ctx.stroke(); }
     }
     // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
     // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
