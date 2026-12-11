@@ -1151,12 +1151,17 @@
     }
 
     m.hcPeint = g => {
-      if (flotte && g.op !== 'preview' && g.op !== 'toile') poseFlotte();
+      if (flotte && g.op !== 'preview' && g.op !== 'toile' && g.op !== 'move') poseFlotte();
       if (g.op === 'choose') { sommets = []; plume = null; selection = null; lasso = null; fourmis(); return; }
       if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
       const t = toile(g), ctx = t.ctx;
       if (g.op === 'toile') return;
       if (g.op === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); return; }
+      // La sélection soulevée par un script suit son geste (hote.c, glisse).
+      if (g.op === 'move') {
+        if (flotte) { flotte.x += g.x2 - g.x1; flotte.y += g.y2 - g.y1; fourmis(); }
+        return;
+      }
       if (g.op === 'preview') { apercuDessine(g); return; }
       // Un lasso commence : la toile de sa couche existe désormais.
       if (g.op === 'lasso') { if (trace && trace.lasso) trace.layer = g.layer; return; }

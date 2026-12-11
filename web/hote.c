@@ -617,6 +617,10 @@ static int toile_connue(Object *l)
     return 0;
 }
 
+/* La sélection soulevée par un script (voir glisse), qui flotte dans la
+ * page jusqu'au geste suivant. */
+static int sel_flotte;
+
 /* Un APERÇU : la forme qu'on étire à la souris, dessinée sur le calque
  * d'aperçu de la page et non sur la toile. */
 static int apercu;
@@ -627,6 +631,8 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     Object *l = couche();
     Object *st = hc_current_card() ? hc_current_card()->owner : NULL;
     if (!l) return;
+    /* Tout autre geste pose, dans la page, la sélection qui flottait. */
+    if (strcmp(op, "lift") && strcmp(op, "move") && strcmp(op, "preview")) sel_flotte = 0;
     geste.n = 0;
     if (geste.s) geste.s[0] = 0;
     ajoute(&geste, "{\"op\":");
@@ -669,8 +675,8 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
 /* LA SÉLECTION RECTANGULAIRE, comme gSelStart/gSelEnd dans HCview.m : un
  * glissement à l'outil select ne dessine pas, il sélectionne ; « Select
  * All » prend la carte entière ; « Clear Picture » efface la sélection, ou
- * tout le calque s'il n'y en a pas. La page ne montre pas encore les
- * fourmis, ni ne déplace la sélection. */
+ * tout le calque s'il n'y en a pas. Tirer depuis la sélection la soulève
+ * et la déplace (voir glisse). */
 static int sel_active, sel_x1, sel_y1, sel_x2, sel_y2;
 
 /* L'objet choisi aux outils Bouton ou Champ (voir plus bas, l'édition). */
@@ -704,6 +710,7 @@ static void choisis(const char *nom)
     /* Changer d'outil abandonne un polygone commencé, pose le texte, et
      * lâche la sélection. */
     sel_active = 0;
+    sel_flotte = 0;
     objet_choisi = NULL;
     web_peint("{\"op\":\"choose\"}");
 }
@@ -712,6 +719,22 @@ static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!strcmp(val("tool"), "browse")) return;
     if (!strcmp(val("tool"), "select")) {
+        /* Tiré DEPUIS la sélection, comme à la main (hc_web_geste, « lift ») :
+         * elle se soulève — Option : une copie —, suit le geste, et se pose
+         * au geste suivant. Ce que fait MAC•CAM pour copier un dessin d'un
+         * carré à l'autre : « drag from the loc of the target to the loc of
+         * bg btn bt with optionkey ». Rapporté par l'utilisatrice le
+         * 8 décembre : « le contour gris est là, mais ça dépose rien ». */
+        int g = sel_x1 < sel_x2 ? sel_x1 : sel_x2, d = sel_x1 < sel_x2 ? sel_x2 : sel_x1;
+        int h = sel_y1 < sel_y2 ? sel_y1 : sel_y2, b = sel_y1 < sel_y2 ? sel_y2 : sel_y1;
+        if (sel_active && x1 >= g && x1 < d && y1 >= h && y1 < b) {
+            if (!sel_flotte) peint("lift", sel_x1, sel_y1, sel_x2, sel_y2, mods, NULL);
+            sel_flotte = 1;
+            peint("move", x1, y1, x2, y2, NULL, NULL);
+            sel_x1 += x2 - x1; sel_x2 += x2 - x1;
+            sel_y1 += y2 - y1; sel_y2 += y2 - y1;
+            return;
+        }
         sel_x1 = x1; sel_y1 = y1; sel_x2 = x2; sel_y2 = y2;
         sel_active = 1;
         peint("select", x1, y1, x2, y2, NULL, NULL);   /* les fourmis */
