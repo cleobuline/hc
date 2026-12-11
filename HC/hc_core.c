@@ -12684,10 +12684,11 @@ static int tient_encore(Object *pile, Object *carte)
  * suivante ; plus rien ne lui est envoyé. `journal`, s'il y en a un, s'écrit
  * juste avant openCard. Ce que fait HyperCard quand un de ces gestionnaires
  * supprime l'arrivée n'est PAS MESURÉ. */
-static int change_de_carte(Object *dst, Object *pile, Object *vpile,
-                           int change_pile, int fenetres, const char *journal)
+static int change_de_carte(Object *dst, Object *depuis, Object *pile,
+                           Object *vpile, int change_pile, int fenetres,
+                           int neuve, const char *journal)
 {
-    Object *old = g_current_card;
+    Object *old = depuis;
     Object *oldbg = old ? old->bg : NULL;
     Object *arrivee = dst, *fond_quitte = oldbg;
     Object *pile_arrivee = pile, *pile_quittee = vpile;
@@ -12700,6 +12701,71 @@ static int change_de_carte(Object *dst, Object *pile, Object *vpile,
     guette(&pile_de_quittee);
 
     int posee = 0;
+
+    /* D'UNE FENÊTRE À L'AUTRE, LA PILE QU'ON QUITTE NE SE FERME PAS.
+     *
+     * MESURÉ DANS HYPERCARD 2.4.1 sous Basilisk II (System 7.5.3), le 4
+     * décembre 2026, deux piles sondes Sonde et Sonde2
+     * (docs/mesures/go_fenetres.txt) :
+     *
+     *   go to stack "Sonde2" in new window, Sonde2 pas encore ouverte :
+     *       suspendStack à Sonde ; openStack, openBackground, openCard à
+     *       Sonde2
+     *   go to stack "Sonde", déjà ouverte dans l'autre fenêtre, sur sa
+     *       carte : suspendStack à Sonde2, resumeStack à Sonde, rien d'autre
+     *   go to card 2 of stack "Sonde2", ouverte et montrant la carte 1 :
+     *       suspendStack à Sonde ; resumeStack, closeCard (carte 1),
+     *       openCard (carte 2) à Sonde2
+     *
+     * La pile quittée ne reçoit que suspendStack, que l'hôte envoie quand sa
+     * fenêtre passe derrière. Celle d'arrivée : si l'hôte vient de l'ouvrir
+     * (`neuve`), openStack — de l'hôte — puis openBackground et openCard ;
+     * sinon resumeStack — de l'hôte —, puis un changement de carte ordinaire
+     * DANS cette pile, depuis la carte que montrait sa fenêtre, et rien si
+     * c'est déjà la bonne. Relevé DANS HC le même jour : closeCard et
+     * closeBackground partaient à la pile quittée, openBackground et openCard
+     * à une pile déjà ouverte sur la bonne carte ; et, vers une pile pas
+     * encore ouverte, closeCard à l'ARRIVÉE et pas d'openBackground. */
+    if (fenetres) {
+        if (!tient_encore(pile_arrivee, arrivee)) goto fin;
+        /* Au passage devant, la fenêtre rend sa carte (setCurrent) : c'est
+         * de là qu'on part, dans la pile d'arrivée. */
+        g_host->stack_changed(pile_arrivee);
+        Object *montree = g_current_card;
+        guette(&montree);
+        if (!neuve && montree && montree != arrivee &&
+            tient_encore(pile_arrivee, montree)) {
+            Object *fond_montre = montree->bg;
+            hc_send_systeme(montree, "closeCard");
+            if (tient_encore(pile_arrivee, arrivee) && fond_montre &&
+                fond_montre != arrivee->bg)
+                hc_send_systeme(tient_encore(pile_arrivee, montree) ? montree
+                                                                    : fond_montre,
+                                "closeBackground");
+            oldbg = fond_montre;
+        } else if (!neuve && montree == arrivee) {
+            /* déjà sur la bonne carte : la fenêtre seule a changé */
+            cesse_de_guetter(&montree);
+            posee = 1;
+            goto fin;
+        } else {
+            oldbg = NULL;   /* pile neuve : tout s'ouvre */
+        }
+        cesse_de_guetter(&montree);
+        if (tient_encore(pile_arrivee, arrivee)) {
+            posee = 1;
+            g_current_card = arrivee;
+            if (tient_encore(pile_arrivee, arrivee) && arrivee->bg &&
+                arrivee->bg != oldbg)
+                hc_send_systeme(arrivee, "openBackground");
+            if (tient_encore(pile_arrivee, arrivee)) {
+                if (journal) emit(HC_INFO, "%s", journal);
+                hc_send_systeme(arrivee, "openCard");
+            }
+        }
+        goto fin;
+    }
+
     if (old) hc_send_systeme(old, "closeCard");
     /* closeBackground PART À LA CARTE QU'ON QUITTE, et openBackground à celle
      * où l'on arrive : MESURÉ DANS HYPERCARD 2.4.1 (Basilisk II) le 25
@@ -12713,15 +12779,12 @@ static int change_de_carte(Object *dst, Object *pile, Object *vpile,
         fond_quitte != arrivee->bg)
         hc_send_systeme(tient_encore(pile_de_quittee, quittee) ? quittee : fond_quitte,
                         "closeBackground");
-    if (tient_encore(pile_arrivee, arrivee) && change_pile && pile_quittee &&
-        !fenetres)
+    if (tient_encore(pile_arrivee, arrivee) && change_pile && pile_quittee)
         hc_send_systeme(pile_quittee, "closeStack");
-    if (tient_encore(pile_arrivee, arrivee) && fenetres)
-        g_host->stack_changed(pile_arrivee);
     if (tient_encore(pile_arrivee, arrivee)) {
         posee = 1;
         g_current_card = arrivee;
-        if (change_pile && !fenetres) hc_send_systeme(pile_arrivee, "openStack");
+        if (change_pile) hc_send_systeme(pile_arrivee, "openStack");
         if (tient_encore(pile_arrivee, arrivee) && arrivee->bg &&
             arrivee->bg != oldbg)
             hc_send_systeme(arrivee, "openBackground");
@@ -12730,6 +12793,7 @@ static int change_de_carte(Object *dst, Object *pile, Object *vpile,
             hc_send_systeme(arrivee, "openCard");
         }
     }
+fin:
     cesse_de_guetter(&pile_de_quittee);
     cesse_de_guetter(&quittee);
     cesse_de_guetter(&pile_quittee);
@@ -13140,7 +13204,7 @@ static int v3_cmd_find(HctContexte *ctx, const HctNoeud *n)
             Object *arrivee = cd, *pile_cd = owning_stack(cd);
             guette(&arrivee);
             guette(&pile_cd);
-            int posee = change_de_carte(cd, pile_cd, NULL, 0, 0, NULL);
+            int posee = change_de_carte(cd, g_current_card, pile_cd, NULL, 0, 0, 0, NULL);
             int tient = posee && tient_encore(pile_cd, arrivee);
             cesse_de_guetter(&pile_cd);
             cesse_de_guetter(&arrivee);
@@ -15731,7 +15795,7 @@ static int v3_cmd_pop(HctContexte *ctx, const HctNoeud *n)
      * (change_de_carte) ; le nom d'abord, la carte pouvant tomber en route. */
     char nom[1024];
     snprintf(nom, sizeof nom, "%s", dst->name ? dst->name : "?");
-    if (!change_de_carte(dst, owning_stack(dst), NULL, 0, 0, NULL)) {
+    if (!change_de_carte(dst, g_current_card, owning_stack(dst), NULL, 0, 0, 0, NULL)) {
         set_result(HC_PAS_DE_CARTE);
         return 1;
     }
@@ -16468,6 +16532,7 @@ static void v3_nom_pile(HctContexte *ctx, const HctNoeud *ref,
  * fait remarquer en une phrase — « on a déjà go to stack xxx » — et il n'y
  * avait en effet rien d'autre à écrire. */
 static int v3_va_a(Object *dst);   /* la navigation, définie juste après */
+static int v3_va_a_depuis(Object *dst, Object *depuis, int neuve);
 
 /* « WHERE IS STACK "X"? » — la pile introuvable se DEMANDE avant de se
  * refuser. MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le 2
@@ -16499,10 +16564,26 @@ static Object *v3_pile_demandee(const char *nom)
 
 static int v3_va_pile(const char *nom)
 {
+    /* LA CARTE QU'ON QUITTE, AVANT que l'hôte ouvre la pile : sa fenêtre
+     * neuve rend sa propre carte courante (setCurrent), et le go aurait pris
+     * l'arrivée pour la carte quittée — closeCard à la pile qu'on ouvre, et
+     * pas d'openBackground. Relevé DANS HC le 4 décembre ; voir
+     * change_de_carte. */
+    Object *depuis = g_current_card;
+    guette(&depuis);
+    int neuve = 0;
     Object *cible = find_open_stack(nom);
-    if (!cible && g_host && g_host->open_stack)
+    if (!cible && g_host && g_host->open_stack) {
         cible = g_host->open_stack(nom);
-    if (!cible) cible = v3_pile_demandee(nom);   /* « Where is stack "X"? » */
+        neuve = cible != NULL;
+    }
+    if (!cible) {
+        cible = v3_pile_demandee(nom);           /* « Where is stack "X"? » */
+        neuve = cible != NULL;
+    }
+    Object *quittee = depuis;
+    cesse_de_guetter(&depuis);
+    if (neuve && !quittee) neuve = 0;   /* rien à quitter : le cas d'avant */
 
     /* Pile introuvable : on le DIT, au lieu de rendre 0.
      *
@@ -16526,7 +16607,7 @@ static int v3_va_pile(const char *nom)
         if (cible->parts[k]->type == OBJ_CARD) { prem = cible->parts[k]; break; }
     if (!prem) { set_result(HC_PAS_DE_CARTE); return 1; }
 
-    return v3_va_a(prem);
+    return neuve ? v3_va_a_depuis(prem, quittee, 1) : v3_va_a(prem);
 }
 
 /* Le déplacement proprement dit, une fois la carte connue : l'effet armé,
@@ -16536,6 +16617,13 @@ static int v3_va_pile(const char *nom)
  * aurait donné deux navigations à tenir d'accord — et c'est exactement ainsi
  * qu'un effet visuel ou un closeBackground finit par manquer d'un côté. */
 static int v3_va_a(Object *dst)
+{
+    return v3_va_a_depuis(dst, g_current_card, 0);
+}
+
+/* `depuis` : la carte qu'on quitte. `neuve` : l'hôte vient d'ouvrir la pile
+ * d'arrivée pour ce go (v3_va_pile). */
+static int v3_va_a_depuis(Object *dst, Object *depuis, int neuve)
 {
     if (!dst || dst->type != OBJ_CARD) return 0;
 
@@ -16564,7 +16652,7 @@ static int v3_va_a(Object *dst)
      * navigation ne voyait pas le déplacement, et le « go back » qui suivait
      * un « go home » revenait dans le vide. Une seule navigation pour tout
      * le monde, et la question ne se repose plus. */
-    Object *old    = g_current_card;
+    Object *old    = depuis;
     Object *pile   = owning_stack(dst);
     Object *vpile  = old ? owning_stack(old) : NULL;
     int change_pile = (pile != vpile);
@@ -16603,7 +16691,8 @@ static int v3_va_a(Object *dst)
     char journal[1100];
     snprintf(journal, sizeof journal, "   ⇒ va à la carte \"%s\"",
              dst->name ? dst->name : "?");
-    if (!change_de_carte(dst, pile, vpile, change_pile, fenetres, journal))
+    if (!change_de_carte(dst, old, pile, vpile, change_pile, fenetres, neuve,
+                         journal))
         set_result(HC_PAS_DE_CARTE);
     return 1;
 }

@@ -84,6 +84,11 @@
  * partiraient deux fois. Voir envoiePile:. */
 + (HCDocument *)documentPourLeNoyau:(Object *)stack path:(NSString *)path;
 
+/* HC est en train de quitter : les fenêtres qui passent devant pour poser
+ * « Save changes? » n'envoient ni suspendStack ni resumeStack. Voir
+ * applicationShouldTerminate: (AppDelegate.m). */
++ (void)setEnSortie:(BOOL)enSortie;
+
 /* Enregistrer le document là où il vit, ou, s'il n'a jamais été enregistré,
  * là où l'utilisatrice le dit. Rend YES si c'est écrit. Défini dans
  * AppDelegate.m, à côté de « Save a Copy… », dont il partage l'écriture. */
