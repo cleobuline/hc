@@ -122,6 +122,27 @@
   .modale button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
   .modale button.gauche { margin-right:auto; }
   #editeur .fenetre { width:min(720px, 96vw); }
+  /* LE PANNEAU ICONS, comme celui de l'appli Mac (HCdialogs.m) : le
+     catalogue à gauche, les gros bits à droite. */
+  #icones .fenetre { width:min(640px, 98vw); }
+  #icones .deux { display:flex; gap:14px; flex-wrap:wrap; }
+  #ic-grille { width:268px; height:300px; overflow-y:auto; border:1px solid var(--ink); background:#fff;
+               display:grid; grid-template-columns:repeat(6, 42px); grid-auto-rows:42px; gap:2px; padding:2px;
+               align-content:start; }
+  #ic-grille img { width:32px; height:32px; padding:4px; image-rendering:pixelated; cursor:default; }
+  #ic-grille img.choisie { background:var(--ink); filter:invert(1); }
+  #ic-droite { display:flex; flex-direction:column; gap:6px; width:258px; }
+  #ic-bits { width:256px; height:256px; border:1px solid var(--ink); image-rendering:pixelated;
+             touch-action:none; cursor:crosshair; }
+  #ic-pal { display:grid; grid-template-columns:repeat(11, 22px); gap:1px; }
+  #ic-pal[hidden] { display:none; }
+  #ic-pal div { width:20px; height:20px; border:1px solid #888; box-sizing:border-box; font-size:14px;
+                line-height:18px; text-align:center; cursor:default; }
+  #ic-pal div.choisie { outline:2px solid var(--ink); outline-offset:-1px; border-color:var(--paper); }
+  #ic-pal .transparente { background:repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/8px 8px; }
+  #icones .gestes { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
+  #icones .gestes button { min-width:0; padding:2px 4px; font-size:11px; }
+  #ic-info { color:#444; min-height:1.2em; }
   #editeur textarea { width:100%; box-sizing:border-box; height:min(60vh, 460px); resize:vertical;
                       font:12px/1.4 Monaco, Menlo, "DejaVu Sans Mono", monospace; tab-size:2;
                       border:1px solid var(--ink); padding:6px; }
@@ -237,6 +258,29 @@
       <div id="fiche-corps"></div>
       <div class="boutons"><button id="fiche-script" class="gauche">Script…</button>
         <button id="fiche-annule">Cancel</button><button id="fiche-ok" class="defaut">OK</button></div>
+    </div>
+  </div>
+  <div id="icones" class="modale" hidden role="dialog" aria-modal="true" aria-label="Icons">
+    <div class="fenetre">
+      <div class="titre"><span>Icons</span></div>
+      <div class="deux">
+        <div><div id="ic-grille"></div><div id="ic-nom-grille" class="ident"></div></div>
+        <div id="ic-droite">
+          <canvas id="ic-bits" width="256" height="256"></canvas>
+          <label><input type="checkbox" id="ic-couleur"> Color</label>
+          <div id="ic-pal" hidden></div>
+          <input type="color" id="ic-teinte" hidden>
+          <label>Name: <input id="ic-nom" size="20" spellcheck="false"></label>
+          <div id="ic-info"></div>
+          <div class="gestes">
+            <button id="ic-new">New</button><button id="ic-dup">Duplicate</button>
+            <button id="ic-erase">Erase</button><button id="ic-delete">Delete</button>
+            <button id="ic-rotate">Rotate</button><button id="ic-paste">Paste</button>
+          </div>
+        </div>
+      </div>
+      <div class="boutons"><button id="ic-none" class="gauche">None</button>
+        <button id="ic-annule">Cancel</button><button id="ic-ok" class="defaut">OK</button></div>
     </div>
   </div>
   <div id="editeur" class="modale" hidden role="dialog" aria-modal="true">
@@ -2304,6 +2348,10 @@
           const icone = document.createElement('input'); icone.type = 'number'; icone.value = info.icon;
           icone.dataset.prop = 'icon'; icone.style.width = '7em';
           ligne('Icon: ', icone);
+          // ICON…, le panneau Icons de l'appli Mac : choisir, dessiner.
+          const bi = document.createElement('button'); bi.type = 'button'; bi.textContent = 'Icon…';
+          bi.addEventListener('click', () => ouvreIcones(parseInt(icone.value, 10) || 0, id => { icone.value = id; }));
+          icone.parentNode.appendChild(bi);
           // CONTENTS…, comme infoContents: dans HCdialogs.m : le texte du
           // bouton, une ligne par article d'un popup. Rapporté manquant par
           // l'utilisatrice le 8 décembre.
@@ -2372,6 +2420,278 @@
       else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON') { ev.preventDefault(); fermeFiche(true); }
     });
     fiche.addEventListener('keyup', ev => ev.stopPropagation());
+
+    // LE PANNEAU ICONS, comme infoIcon: (HCdialogs.m) et Hciconedit.m : le
+    // catalogue de la pile puis d'HyperCard, les gros bits, noir et blanc
+    // ou couleur. La page tient une copie de travail de l'icône choisie et
+    // la pose dans la pile à chaque geste (hc_web_icone_pose) : comme sur
+    // le Mac, ce qu'on dessine reste dans la pile même sur Cancel — Cancel
+    // ne fait que ne pas attribuer. Rapporté manquant le 12 décembre.
+    const icDlg = document.getElementById('icones'), icGrille = document.getElementById('ic-grille');
+    const icBits = document.getElementById('ic-bits'), icCtx = icBits.getContext('2d');
+    const icPal = document.getElementById('ic-pal'), icTeinte = document.getElementById('ic-teinte');
+    const icCoul = document.getElementById('ic-couleur'), icNom = document.getElementById('ic-nom');
+    const icInfo = document.getElementById('ic-info'), icNomGrille = document.getElementById('ic-nom-grille');
+    let icCat = [], icChoix = 0, icNomDe = 0, icTravail = null, icRetour = null, icCourante = 1, icTeinteIdx = 0;
+    const hex2 = n => n.toString(16).padStart(2, '0');
+    function icCopie(e) {     // l'entrée du catalogue → copie de travail
+      const bits = new Uint8Array(128);
+      for (let i = 0; i < 128; i++) bits[i] = parseInt(e.bits.substr(i * 2, 2), 16);
+      let px = null, pal = null;
+      if (e.px) {
+        px = new Uint8Array(1024);
+        for (let i = 0; i < 1024; i++) px[i] = parseInt(e.px.substr(i * 2, 2), 16);
+        pal = e.pal.map(c => c.slice());
+      }
+      return { id: e.id, name: e.name, pile: e.pile, bits, px, pal };
+    }
+    function icLit(x, y) {
+      const t = icTravail;
+      if (t.px) return t.px[y * 32 + x];
+      return (t.bits[y * 4 + (x >> 3)] >> (7 - (x & 7))) & 1;
+    }
+    function icPose(x, y, v) {
+      const t = icTravail;
+      if (t.px) { t.px[y * 32 + x] = v; }
+      const m = 0x80 >> (x & 7), k = y * 4 + (x >> 3);
+      if (v) t.bits[k] |= m; else t.bits[k] &= ~m;
+    }
+    function icEcrit() {     // la copie de travail → la pile
+      const t = icTravail; if (!t) return;
+      const bits = Array.from(t.bits, hex2).join('');
+      const pal = t.px ? t.pal.map(c => c.map(hex2).join('')).join('') : '';
+      const px = t.px ? Array.from(t.px, hex2).join('') : '';
+      if (m.ccall('hc_web_icone_pose', 'number', ['number', 'string', 'string', 'string', 'string'],
+                  [t.id, t.name, bits, pal, px])) {
+        t.pile = 1; touche();
+        const e = icCat.find(c => c.id === t.id);
+        if (e) { e.pile = 1; e.bits = bits; e.px = px || undefined; e.pal = t.pal ? t.pal.map(c => c.slice()) : undefined;
+                 e.name = t.name; const img = icGrille.querySelector(`img[data-id="${t.id}"]`);
+                 if (img) img.src = icImage(e); }
+      }
+    }
+    let icRev = 0;
+    function icImage(e) { return icone({ key: 'ed:' + e.id + ':' + (++icRev), bits: e.bits, px: e.px, pal: e.pal }); }
+    function icCharge(choisir) {
+      try { icCat = JSON.parse(m.ccall('hc_web_icones', 'string', [], [])); } catch (e) { icCat = []; }
+      icGrille.replaceChildren();
+      for (const e of icCat) {
+        const img = document.createElement('img');
+        img.src = icImage(e); img.dataset.id = e.id; img.title = e.id + (e.name ? ' ' + e.name : '');
+        img.addEventListener('click', () => icChoisis(e.id));
+        icGrille.appendChild(img);
+      }
+      icChoisis(choisir);
+    }
+    function icChoisis(id) {
+      icNomPose();
+      icChoix = id;
+      for (const img of icGrille.children) img.classList.toggle('choisie', +img.dataset.id === id);
+      const e = icCat.find(c => c.id === id);
+      icTravail = e ? icCopie(e) : null;
+      icCourante = 1;
+      const sel = icGrille.querySelector('img.choisie');
+      if (sel) sel.scrollIntoView({ block: 'nearest' });
+      icRafraichit();
+    }
+    function icNomPose() {
+      const t = icTravail;
+      // Le champ Nom ne vaut que pour l'icône qu'il montre (icNomDe).
+      if (t && t.pile && t.id === icNomDe && icNom.value !== t.name) { t.name = icNom.value; icEcrit(); }
+    }
+    function icRafraichit() {
+      const t = icTravail;
+      icCtx.fillStyle = '#fff'; icCtx.fillRect(0, 0, 256, 256);
+      if (t) {
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+          const v = icLit(x, y);
+          if (!v) continue;
+          const c = t.px ? t.pal[v] : [0, 0, 0];
+          if (!c) continue;
+          icCtx.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
+          icCtx.fillRect(x * 8, y * 8, 8, 8);
+        }
+        icCtx.strokeStyle = 'rgba(0,0,0,.12)'; icCtx.lineWidth = 1;
+        icCtx.beginPath();
+        for (let i = 1; i < 32; i++) { icCtx.moveTo(i * 8 + .5, 0); icCtx.lineTo(i * 8 + .5, 256);
+                                      icCtx.moveTo(0, i * 8 + .5); icCtx.lineTo(256, i * 8 + .5); }
+        icCtx.stroke();
+      }
+      icCoul.checked = !!(t && t.px); icCoul.disabled = !t;
+      icNom.value = t ? t.name : ''; icNom.disabled = !t || !t.pile; icNomDe = t ? t.id : 0;
+      icNomGrille.textContent = t ? 'ID ' + t.id + (t.name ? ' · ' + t.name : '') : 'No icon';
+      if (t) {
+        const n = m.ccall('hc_web_icone_usages', 'number', ['number'], [t.id]);
+        icInfo.textContent = (t.pile ? 'In this stack' : 'HyperCard icon') + ' · used by ' + n
+                           + ' button' + (n === 1 ? '' : 's');
+      } else icInfo.textContent = '';
+      for (const b of ['ic-dup', 'ic-erase', 'ic-rotate', 'ic-paste']) document.getElementById(b).disabled = !t;
+      document.getElementById('ic-delete').disabled = !t || !t.pile;
+      icPalette();
+    }
+    function icPalette() {
+      const t = icTravail;
+      icPal.hidden = !(t && t.px);
+      icPal.replaceChildren();
+      if (!t || !t.px) return;
+      const n = Math.min(t.pal.length, 21);
+      for (let i = 0; i <= n; i++) {
+        const d = document.createElement('div');
+        if (i === n) { if (t.pal.length >= 256) break; d.textContent = '+'; d.title = 'Add a color'; }
+        else if (i === 0) { d.className = 'transparente'; d.title = 'Transparent'; }
+        else { const c = t.pal[i]; d.style.background = `rgb(${c[0]},${c[1]},${c[2]})`; d.title = 'Double-click to change'; }
+        if (i === icCourante) d.classList.add('choisie');
+        d.addEventListener('click', () => {
+          if (i === n) {          // « + » : un gris moyen, choisi, et le sélecteur
+            t.pal.push([128, 128, 128]); icCourante = t.pal.length - 1; icEcrit(); icPalette(); icTeinteOuvre(icCourante);
+            return;
+          }
+          icCourante = i; icPalette();
+        });
+        d.addEventListener('dblclick', () => { if (i >= 1 && i < n) icTeinteOuvre(i); });
+        icPal.appendChild(d);
+      }
+    }
+    function icTeinteOuvre(i) {
+      const c = icTravail.pal[i];
+      icTeinteIdx = i; icTeinte.value = '#' + c.map(hex2).join('');
+      icTeinte.click();
+    }
+    icTeinte.addEventListener('input', () => {
+      const t = icTravail; if (!t || !t.px || icTeinteIdx < 1 || icTeinteIdx >= t.pal.length) return;
+      const v = icTeinte.value;
+      t.pal[icTeinteIdx] = [1, 3, 5].map(k => parseInt(v.substr(k, 2), 16));
+      icRafraichit();
+    });
+    icTeinte.addEventListener('change', () => icEcrit());
+    // Les gros bits : le premier clic décide de tout le glissé, comme
+    // MacPaint (Hciconedit.m) — de l'encre si le pixel était vide, du blanc
+    // sinon ; en couleur, la teinte choisie, ou la transparence si le pixel
+    // la portait déjà.
+    let icTrace = null;
+    function icCase(ev) {
+      const r = icBits.getBoundingClientRect();
+      const x = Math.floor((ev.clientX - r.left) * 32 / r.width), y = Math.floor((ev.clientY - r.top) * 32 / r.height);
+      return x < 0 || y < 0 || x > 31 || y > 31 ? null : [x, y];
+    }
+    icBits.addEventListener('pointerdown', ev => {
+      const t = icTravail, p = icCase(ev); if (!t || !p) return;
+      icBits.setPointerCapture(ev.pointerId);
+      const v = icLit(p[0], p[1]);
+      icTrace = t.px ? (v === icCourante ? 0 : icCourante) : (v ? 0 : 1);
+      icPose(p[0], p[1], icTrace); icRafraichit();
+    });
+    icBits.addEventListener('pointermove', ev => {
+      const p = icCase(ev); if (icTrace === null || !p) return;
+      if (icLit(p[0], p[1]) === icTrace) return;
+      icPose(p[0], p[1], icTrace); icRafraichit();
+    });
+    const icFinTrace = () => { if (icTrace === null) return; icTrace = null; icEcrit(); icRafraichit(); };
+    icBits.addEventListener('pointerup', icFinTrace);
+    icBits.addEventListener('pointercancel', icFinTrace);
+    icCoul.addEventListener('change', () => {
+      const t = icTravail; if (!t) return;
+      if (icCoul.checked) {     // sans perte : l'encre devient l'index 1, noir
+        t.pal = [[255, 255, 255], [0, 0, 0]]; t.px = new Uint8Array(1024);
+        for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++)
+          t.px[y * 32 + x] = (t.bits[y * 4 + (x >> 3)] >> (7 - (x & 7))) & 1;
+        icCourante = 1;
+      } else { t.px = null; t.pal = null; }
+      icEcrit(); icRafraichit();
+    });
+    icNom.addEventListener('change', icNomPose);
+    function icNeuve(depuis) {
+      const id = m.ccall('hc_web_icone_libre', 'number', [], []);
+      if (!id) return;
+      icNomPose();
+      const t = depuis ? { ...depuis, bits: depuis.bits.slice(), px: depuis.px && depuis.px.slice(),
+                           pal: depuis.pal && depuis.pal.map(c => c.slice()) }
+                       : { bits: new Uint8Array(128), px: null, pal: null, name: '' };
+      t.id = id; t.name = depuis ? (depuis.name ? depuis.name + ' copy' : '') : 'Icon ' + id;
+      icTravail = t; icEcrit();
+      icCharge(id);
+    }
+    document.getElementById('ic-new').addEventListener('click', () => icNeuve(null));
+    document.getElementById('ic-dup').addEventListener('click', () => icTravail && icNeuve(icTravail));
+    document.getElementById('ic-erase').addEventListener('click', () => {
+      const t = icTravail; if (!t) return;
+      t.bits.fill(0); if (t.px) t.px.fill(0);     // la palette reste
+      icEcrit(); icRafraichit();
+    });
+    document.getElementById('ic-rotate').addEventListener('click', () => {
+      const t = icTravail; if (!t) return;      // quart de tour horaire
+      const lu = [];
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) lu.push(icLit(x, y));
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) icPose(x, y, lu[(31 - x) * 32 + y]);
+      icEcrit(); icRafraichit();
+    });
+    document.getElementById('ic-delete').addEventListener('click', () => {
+      const t = icTravail; if (!t || !t.pile) return;
+      const n = m.ccall('hc_web_icone_usages', 'number', ['number'], [t.id]);
+      if (n && !confirm(n + ' button' + (n === 1 ? ' uses' : 's use') + ' this icon. Delete it anyway?')) return;
+      m.ccall('hc_web_icone_ote', null, ['number'], [t.id]); touche();
+      icTravail = null;
+      icCharge(t.id);     // une icône d'HyperCard redessinée revient à l'originale
+    });
+    // COLLER : une image du presse-papiers, ramenée à 32×32 ; la palette se
+    // construit dans le noyau (hc_icon_colle_rvba).
+    function icColleBlob(blob) {
+      const t = icTravail; if (!t || !blob) return;
+      createImageBitmap(blob).then(bm => {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+        const c = cv.getContext('2d');
+        const k = Math.min(32 / bm.width, 32 / bm.height), w = bm.width * k, h = bm.height * k;
+        c.imageSmoothingEnabled = k < 1;
+        c.drawImage(bm, (32 - w) / 2, (32 - h) / 2, w, h);
+        const d = c.getImageData(0, 0, 32, 32).data;
+        if (!t.pile) icEcrit();
+        const ptr = m._malloc(4096);
+        m.HEAPU8.set(d, ptr);
+        const n = m.ccall('hc_web_icone_colle', 'number', ['number', 'number'], [t.id, ptr]);
+        m._free(ptr);
+        if (n) { touche(); icCharge(t.id); }
+        else icInfo.textContent = 'The image could not be pasted.';
+      }).catch(() => { icInfo.textContent = 'The clipboard holds no image.'; });
+    }
+    document.getElementById('ic-paste').addEventListener('click', async () => {
+      try {
+        for (const it of await navigator.clipboard.read()) {
+          const type = it.types.find(ty => ty.startsWith('image/'));
+          if (type) { icColleBlob(await it.getType(type)); return; }
+        }
+        icInfo.textContent = 'The clipboard holds no image.';
+      } catch (e) { icInfo.textContent = 'Press ⌘V to paste an image.'; }
+    });
+    icDlg.addEventListener('paste', ev => {
+      ev.stopPropagation();
+      if (ev.target === icNom) return;
+      const f = [...(ev.clipboardData ? ev.clipboardData.items : [])].find(i => i.type.startsWith('image/'));
+      if (f) { ev.preventDefault(); icColleBlob(f.getAsFile()); }
+    });
+    function ouvreIcones(id, retour) {
+      if (occupe) return;
+      icRetour = retour; icTravail = null;
+      icDlg.hidden = false;
+      icCharge(id);
+      icDlg.querySelector('.fenetre').tabIndex = -1;
+      icDlg.querySelector('.fenetre').focus();
+    }
+    function fermeIcones(id) {
+      icNomPose();
+      icDlg.hidden = true;
+      if (id !== null && icRetour) icRetour(id);
+      icRetour = null;
+      dessine();
+    }
+    document.getElementById('ic-ok').addEventListener('click', () => fermeIcones(icChoix));
+    document.getElementById('ic-none').addEventListener('click', () => fermeIcones(0));
+    document.getElementById('ic-annule').addEventListener('click', () => fermeIcones(null));
+    icDlg.addEventListener('keydown', ev => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') fermeIcones(null);
+      else if (ev.key === 'Enter' && ev.target.tagName !== 'BUTTON' && ev.target !== icNom) { ev.preventDefault(); fermeIcones(icChoix); }
+    });
+    icDlg.addEventListener('keyup', ev => ev.stopPropagation());
 
     // L'ÉDITEUR DE SCRIPTS : le texte du script, Tab qui indente de deux
     // espaces, Retour qui garde l'indentation de la ligne. OK le pose par

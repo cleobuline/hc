@@ -2320,52 +2320,225 @@ extern const int NUM_HCICONS;
  * permet à une pile de redessiner une icône d'origine sous le même numéro.
  * Sans la seconde table, les boutons des piles d'époque — les flèches
  * précédent et suivant, la maison — restaient vides. */
+/* Le dessin d'une icône, en JSON : "bits" (les 128 octets du noir et
+ * blanc, en hexadécimal), et s'il y a de la couleur "pal" et "px" (un index
+ * par pixel, 0 transparent). Commun aux boutons et au catalogue de
+ * l'éditeur d'icônes. */
+static void ajoute_dessin(Tampon *t, const unsigned char *bits, struct HcIconCouleur *c)
+{
+    static const char HEX[] = "0123456789abcdef";
+    char b[24];
+    ajoute(t, ",\"bits\":\"");
+    for (int i = 0; i < HC_ICON_BYTES; i++) {
+        b[0] = HEX[bits[i] >> 4]; b[1] = HEX[bits[i] & 15];
+        ajoute_n(t, b, 2);
+    }
+    ajoute(t, "\"");
+    if (!c) return;
+    ajoute(t, ",\"pal\":[");
+    for (int i = 0; i < c->ncouleurs && i < HC_ICON_COULEURS_MAX; i++) {
+        snprintf(b, sizeof b, "%s[%d,%d,%d]", i ? "," : "", c->palette[i][0],
+                 c->palette[i][1], c->palette[i][2]);
+        ajoute(t, b);
+    }
+    ajoute(t, "],\"px\":\"");
+    for (int i = 0; i < HC_ICON_PIXELS; i++) {
+        b[0] = HEX[c->pixels[i] >> 4]; b[1] = HEX[c->pixels[i] & 15];
+        ajoute_n(t, b, 2);
+    }
+    ajoute(t, "\"");
+}
+
+/* LA RÉVISION DES ICÔNES DE LA PILE, dans la clé que la page garde en
+ * cache : sans elle, une icône redessinée dans l'éditeur gardait son
+ * ancienne image sur les boutons, la clé (pile, numéro) n'ayant pas changé. */
+static int icones_rev = 0;
+
 static void ajoute_icone(Tampon *t, Object *o)
 {
     Object *st = pile_de(o);
     struct StackIcon *ic = hc_icon_get(st, o->icon);
-    static const char HEX[] = "0123456789abcdef";
-    char b[8];
     if (!ic) {
         for (int i = 0; i < NUM_HCICONS; i++) {
             if (HCICONS[i].id != o->icon) continue;
-            ajoutef(t, ",\"icon\":{\"key\":\"hc:%d\",\"bits\":\"", o->icon);
-            for (int k = 0; k < HC_ICON_BYTES; k++) {
-                b[0] = HEX[HCICONS[i].bits[k] >> 4]; b[1] = HEX[HCICONS[i].bits[k] & 15];
-                ajoute_n(t, b, 2);
-            }
-            ajoute(t, "\"}");
+            ajoutef(t, ",\"icon\":{\"key\":\"hc:%d\"", o->icon);
+            ajoute_dessin(t, HCICONS[i].bits, NULL);
+            ajoute(t, "}");
             return;
         }
         return;
     }
-    ajoutef(t, ",\"icon\":{\"key\":\"%d", (int)(intptr_t)st);
-    ajoutef(t, ":%d\"", o->icon);
-    ajoute(t, ",\"bits\":\"");
-    for (int i = 0; i < HC_ICON_BYTES; i++) {
-        b[0] = HEX[ic->bits[i] >> 4]; b[1] = HEX[ic->bits[i] & 15];
-        ajoute_n(t, b, 2);
-    }
-    ajoute(t, "\"");
-    struct HcIconCouleur *c = hc_icon_couleur(ic);
-    if (c) {
-        ajoute(t, ",\"pal\":[");
-        for (int i = 0; i < c->ncouleurs && i < HC_ICON_COULEURS_MAX; i++) {
-            snprintf(b, sizeof b, "%s", i ? "," : "");
-            ajoute(t, b);
-            char rvb[24];
-            snprintf(rvb, sizeof rvb, "[%d,%d,%d]", c->palette[i][0],
-                     c->palette[i][1], c->palette[i][2]);
-            ajoute(t, rvb);
-        }
-        ajoute(t, "],\"px\":\"");
-        for (int i = 0; i < HC_ICON_PIXELS; i++) {
-            b[0] = HEX[c->pixels[i] >> 4]; b[1] = HEX[c->pixels[i] & 15];
-            ajoute_n(t, b, 2);
-        }
-        ajoute(t, "\"");
-    }
+    char cle[64];
+    snprintf(cle, sizeof cle, ",\"icon\":{\"key\":\"%d:%d:%d\"", (int)(intptr_t)st, o->icon, icones_rev);
+    ajoute(t, cle);
+    ajoute_dessin(t, ic->bits, hc_icon_couleur(ic));
     ajoute(t, "}");
+}
+
+/* ===== L'ÉDITEUR D'ICÔNES, comme le panneau Icons de l'appli Mac =====
+ * (infoIcon:, HCdialogs.m ; Hciconedit.m). La page tient la copie de
+ * travail et dessine les gros bits ; ici, le catalogue et l'écriture dans
+ * la pile. Rapporté manquant par l'utilisatrice le 12 décembre : HC-Web
+ * n'avait qu'un numéro à taper. */
+static const HCIcon *icone_hc(int id)
+{
+    for (int i = 0; i < NUM_HCICONS; i++)
+        if (HCICONS[i].id == id) return &HCICONS[i];
+    return NULL;
+}
+
+/* Le catalogue, dans l'ordre de hcicon_find : celles de la pile d'abord,
+ * puis celles d'HyperCard qu'elle ne redessine pas. */
+static Tampon icones_json;
+EMSCRIPTEN_KEEPALIVE
+const char *hc_web_icones(void)
+{
+    Tampon *t = &icones_json;
+    t->n = 0;
+    if (t->s) t->s[0] = 0;
+    Object *st = pile_courante();
+    ajoute(t, "[");
+    int premier = 1;
+    for (int i = 0; st && i < hc_icon_count(st); i++) {
+        struct StackIcon *ic = hc_icon_at(st, i);
+        if (!ic) continue;
+        if (!premier) ajoute(t, ",");
+        ajoutef(t, "{\"id\":%d,\"pile\":1,\"name\":", ic->id);
+        ajoute_json(t, ic->name ? ic->name : "");
+        ajoute_dessin(t, ic->bits, hc_icon_couleur(ic));
+        ajoute(t, "}");
+        premier = 0;
+    }
+    for (int i = 0; i < NUM_HCICONS; i++) {
+        if (st && hc_icon_get(st, HCICONS[i].id)) continue;
+        if (!premier) ajoute(t, ",");
+        ajoutef(t, "{\"id\":%d,\"pile\":0,\"name\":", HCICONS[i].id);
+        ajoute_json(t, HCICONS[i].name ? HCICONS[i].name : "");
+        ajoute_dessin(t, HCICONS[i].bits, NULL);
+        ajoute(t, "}");
+        premier = 0;
+    }
+    ajoute(t, "]");
+    return t->s;
+}
+
+static int hexa(char c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    return -1;
+}
+
+/* n octets lus en hexadécimal ; 0 si la chaîne est trop courte ou fausse. */
+static int lis_hexa(const char *s, unsigned char *dst, int n)
+{
+    if (!s || (int)strlen(s) < 2 * n) return 0;
+    for (int i = 0; i < n; i++) {
+        int h = hexa(s[2 * i]), l = hexa(s[2 * i + 1]);
+        if (h < 0 || l < 0) return 0;
+        dst[i] = (unsigned char)(h << 4 | l);
+    }
+    return 1;
+}
+
+/* Pose une icône dans la pile, sous ce numéro : une icône d'HyperCard s'y
+ * recopie (hcicon_edit_editable), et masque alors l'originale dans cette
+ * pile seulement. `pal` : les couleurs en hexadécimal, six chiffres
+ * chacune, l'index 0 compris ; vide, l'icône est en noir et blanc et `bits`
+ * fait foi. Sinon `px` fait foi et la silhouette s'en redérive. Rend 1 si
+ * c'est posé. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_icone_pose(int id, const char *nom, const char *bits, const char *pal, const char *px)
+{
+    Object *st = pile_courante();
+    if (!st || id <= 0) return 0;
+    unsigned char b[HC_ICON_BYTES];
+    if (!lis_hexa(bits, b, HC_ICON_BYTES)) return 0;
+    int ncoul = pal ? (int)strlen(pal) / 6 : 0;
+    if (ncoul > HC_ICON_COULEURS_MAX) ncoul = HC_ICON_COULEURS_MAX;
+    unsigned char pixels[HC_ICON_PIXELS];
+    if (ncoul && !lis_hexa(px, pixels, HC_ICON_PIXELS)) return 0;
+
+    struct StackIcon *ic = hc_icon_get(st, id);
+    if (!ic) {
+        const HCIcon *h = icone_hc(id);
+        ic = hc_icon_add(st, id, nom && *nom ? nom : h ? h->name : "");
+        if (!ic) return 0;
+    } else if (nom && strcmp(nom, ic->name ? ic->name : "")) {
+        ic = hc_icon_add(st, id, nom);          /* même numéro : le nom change */
+        if (!ic) return 0;
+    }
+    if (!ncoul) {
+        hc_icon_couleur_ote(ic);
+        memcpy(ic->bits, b, HC_ICON_BYTES);
+    } else {
+        struct HcIconCouleur *c = hc_icon_couleur_cree(ic);
+        if (!c) return 0;
+        c->ncouleurs = ncoul;
+        for (int i = 0; i < ncoul; i++) {
+            unsigned char rvb[3];
+            if (!lis_hexa(pal + 6 * i, rvb, 3)) memset(rvb, 0, 3);
+            memcpy(c->palette[i], rvb, 3);
+        }
+        for (int i = 0; i < HC_ICON_PIXELS; i++)
+            c->pixels[i] = pixels[i] < ncoul ? pixels[i] : 0;
+        hc_icon_silhouette(ic);
+    }
+    icones_rev++;
+    return 1;
+}
+
+/* Le premier numéro libre dans les deux tables, à partir de 1000, comme
+ * hcicon_edit_free_id. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_icone_libre(void)
+{
+    Object *st = pile_courante();
+    for (int id = 1000; id < 100000; id++)
+        if (!(st && hc_icon_get(st, id)) && !icone_hc(id)) return id;
+    return 0;
+}
+
+/* Les boutons de la pile qui portent cette icône (hcicon_edit_users). */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_icone_usages(int id)
+{
+    Object *st = pile_courante();
+    if (!st || id == 0) return 0;
+    int n = 0;
+    for (int i = 0; i < st->nparts; i++) {
+        Object *couche = st->parts[i];
+        for (int j = 0; j < couche->nparts; j++)
+            if (couche->parts[j]->type == OBJ_BUTTON && couche->parts[j]->icon == id) n++;
+    }
+    return n;
+}
+
+/* On ne supprime que celles de la pile ; une icône d'HyperCard redessinée
+ * retrouve alors son dessin d'origine. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_icone_ote(int id)
+{
+    Object *st = pile_courante();
+    if (!st || !hc_icon_get(st, id)) return;
+    hc_icon_remove(st, id);
+    icones_rev++;
+}
+
+/* Coller une image : `rvba`, 32×32×4 octets mis à l'échelle par la page ;
+ * la palette se construit dans le noyau (hc_icon_colle_rvba). L'icône doit
+ * déjà être dans la pile : la page la pose d'abord. Rend le nombre de
+ * couleurs, 0 en cas d'échec. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_icone_colle(int id, const unsigned char *rvba)
+{
+    Object *st = pile_courante();
+    struct StackIcon *ic = st ? hc_icon_get(st, id) : NULL;
+    if (!ic || !rvba) return 0;
+    int n = hc_icon_colle_rvba(ic, rvba);
+    icones_rev++;
+    return n;
 }
 
 static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
