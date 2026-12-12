@@ -230,6 +230,8 @@ veux dans le dépôt »).
   alpha »). MESURÉ DANS HC (l'application) par elle : « c'est superbe »,
   « l'effet est superbe » ; le tore y prend 3660 ticks (une minute), la
   lenteur de la peinture sur Mac n'est pas cherchée, faute de sa demande.
+  Le même soir, elle a posé la pile à facettes sur HC-Web, à la place de
+  l'ancienne surfaces.stack (toujours hors du dépôt et du zip).
 - **Le petit lot de HC-Web, fait le 11 décembre** : la fenêtre SPRAY (double-
   clic sur l'aérographe : Radius 1-32, Density 1-120, comme l'appli Mac) ;
   « Contents… » dans Button Info ; un trait fin PENDANT le geste à
