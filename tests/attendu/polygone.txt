@@ -30,9 +30,9 @@
 320,290
 300,315
    set the points of button "aile" to "10,20abc"
-      [ERR]    !! des sommets s'écrivent « x,y », un par ligne, deux au moins
+      [ERR]    !! points are written "x,y", one per line, deux au moins
    set the points of button "aile" to "10,20"
-      [ERR]    !! des sommets s'écrivent « x,y », un par ligne, deux au moins
+      [ERR]    !! points are written "x,y", one per line, deux au moins
    put the points of button "aile"
       200,300
 320,290
@@ -50,7 +50,7 @@
    put the backColor of button "aile" && the foreColor of button "aile" && the hiliteColor of button "aile"
       255,0,0 0,0,255 255,255,0
    set the backColor of button "aile" to "zorglub"
-      [ERR]    !! couleur inconnue : zorglub
+      [ERR]    !! unknown color: zorglub
    put the backColor of button "aile"
       255,0,0
    set the backColor of button "aile" to "noir"
@@ -80,7 +80,7 @@
    put within(button "aile", "99,200")
       false
    put within(button "aile", "zut")
-      [ERR]    !! within : le second argument n'est pas un point « x,y » : zut
+      [ERR]    !! within: the second argument is not a point "x,y": zut
       
 
 == 5. intersect : la bille contre l'aile ==
@@ -97,7 +97,7 @@
    put intersect("card button id " & the id of button "bille", button "aile")
       false
    put intersect(button "bille", "rien")
-      [ERR]    !! intersect : le second argument n'est pas un bouton : rien
+      [ERR]    !! intersect: the second argument is not a bouton : rien
       
    -- un rectangle tout entier dans l'autre
  set the rect of button "bille" to 0,0,500,500

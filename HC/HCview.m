@@ -2251,7 +2251,9 @@ static void cocoa_erreur(const char *texte, Object *objet, int ligne) {
     }
     NSString *source = nil;
     NSString *derniere = [lignes lastObject];
-    NSRange deux = derniere ? [derniere rangeOfString:@" :  "] : NSMakeRange(NSNotFound, 0);
+    /* « line 3:  … » depuis que le noyau parle anglais (le 12 décembre) ;
+     * « ligne 3 :  … » avant : « :  » reconnaît les deux. */
+    NSRange deux = derniere ? [derniere rangeOfString:@":  "] : NSMakeRange(NSNotFound, 0);
     if (ligne > 0 && [lignes count] > 1 &&
         ([derniere hasPrefix:@"ligne "] || [derniere hasPrefix:@"line "]) &&
         deux.location != NSNotFound) {
@@ -2260,6 +2262,7 @@ static void cocoa_erreur(const char *texte, Object *objet, int ligne) {
     }
     NSString *titre = [lignes count] ? lignes[0] : tout;
     NSRange v3 = [titre rangeOfString:@" (v3, "];
+    if (v3.location == NSNotFound) v3 = [titre rangeOfString:@" (line "];
     if (v3.location != NSNotFound) titre = [titre substringToIndex:v3.location];
     if ([lignes count]) [lignes removeObjectAtIndex:0];
 

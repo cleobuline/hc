@@ -25,7 +25,7 @@
    it = [it]
 
 ── read ... for <mot qui n'est pas un nombre>
-   [ERR]    !! read : « for » attend un nombre, pas : canard
+   [ERR]    !! read: "for" expects a number, not: canard
    the result = [Bad parameter]
 
 ── read ... at <position démesurée>

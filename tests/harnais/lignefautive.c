@@ -29,8 +29,13 @@ static void ma_ligne(HcLineKind k, int d, const char *t)
 {
     (void)d;
     /* Le message d'EXÉCUTION seulement : celui de l'analyse répète la ligne,
-     * et l'on veut voir si le gestionnaire s'est arrêté, pas relire le texte. */
-    if (k == HC_ERR && strstr(t, "(v3,")) printf("      [ERR] %s\n", t);
+     * et l'on veut voir si le gestionnaire s'est arrêté, pas relire le texte.
+     * Celui d'exécution finit par « (line 4 of button "B", essai) » depuis
+     * le 12 décembre, « (v3, ligne 4 de … ) » avant ; celui d'analyse dit que
+     * le gestionnaire est « mal formé », ou « malformed » une fois traduit. */
+    if (k == HC_ERR && (strstr(t, "(v3,") || strstr(t, "(line "))
+        && !strstr(t, "mal formé") && !strstr(t, "malformed"))
+        printf("      [ERR] %s\n", t);
     else if (k == HC_MSG)                 printf("      %s\n", t);
 }
 

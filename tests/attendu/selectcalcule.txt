@@ -12,10 +12,10 @@ selectedText  [tau]
 before [char 2 to 1 of card field 1]
 after  [char 5 to 4 of card field 1]
 -- 4. temoin negatif : un mot nu ne designe rien --
-[ERR]    !! ne sait pas faire : select zorglub
+[ERR]    !! can't do: select zorglub
 selectedChunk []
 -- 5. temoin negatif : un texte qui n'est pas un morceau --
-[ERR]    !! ne sait pas faire : select ou
+[ERR]    !! can't do: select ou
 selectedChunk []
 -- 6. hide et show --
 apres hide ch  : visible false
@@ -29,6 +29,6 @@ dans le champ de fond  : [] sigma
 -- 9. temoins POSITIFS : ils marchaient deja --
 the name of ch  : card field "A"
 -- 10. temoin negatif sur les trois nouvelles --
-[ERR]    !! ne sait pas faire : hide rien
-[ERR]    !! objet introuvable : rien
+[ERR]    !! can't do: hide rien
+[ERR]    !! no such object: rien
 apres les trois refus : [Not found]

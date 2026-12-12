@@ -1,19 +1,19 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. non posée : rien ne change ==
      commande
-      [ERR]    !! Expected number here. (v3, ligne 13 de button "B".plante)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 13 de button "B".plante)
-ligne 13 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 13 of button "B", plante)
+      [DIALOGUE]    !! Expected number here. (line 13 of button "B", plante)
+line 13:  get "abc" + 1
       journal : 1 avant / 2 dans plante / 3 après plante
      fonction
-      [ERR]    !! Expected number here. (v3, ligne 25 de button "B".f)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 25 de button "B".f)
-ligne 25 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 25 of button "B", f)
+      [DIALOGUE]    !! Expected number here. (line 25 of button "B", f)
+line 25:  get "abc" + 1
       journal : 1 avant / 2 dans f / 3 après f, it=[]
      parDo
-      [ERR]    !! Expected number here. (v3, ligne 37 de button "B".faitDo)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 37 de button "B".faitDo)
-ligne 37 :  do "get " & quote & "abc" & quote & " + 1"
+      [ERR]    !! Expected number here. (line 37 of button "B", faitDo)
+      [DIALOGUE]    !! Expected number here. (line 37 of button "B", faitDo)
+line 37:  do "get " & quote & "abc" & quote & " + 1"
       journal : 1 avant / 3 après faitDo
 
 == 2. true : la ligne fautive est sautée ==
@@ -22,56 +22,56 @@ ligne 37 :  do "get " & quote & "abc" & quote & " + 1"
   put "1" into gJ
   put the zorglup of 3
   put " / 2 après la ligne sautée" after gJ
-      [ERR]    !! propriété ou fonction inconnue : zorglup (v3, ligne 5 de button "B".clic, sautée)
+      [ERR]    !! unknown property or function: zorglup (line 5 of button "B", clic, skipped)
       journal : 1 / 2 après la ligne sautée
      set the skipErrors to true
   commande
-      [ERR]    !! Expected number here. (v3, ligne 14 de button "B".plante, sautée)
+      [ERR]    !! Expected number here. (line 14 of button "B", plante, skipped)
       journal : 1 avant / 2 dans plante / 2b après l'erreur / 3 après plante
      set the skipErrors to true
   fonction
-      [ERR]    !! Expected number here. (v3, ligne 26 de button "B".f, sautée)
+      [ERR]    !! Expected number here. (line 26 of button "B", f, skipped)
       journal : 1 avant / 2 dans f / 2b après l'erreur / 3 après f, it=[rendu]
      set the skipErrors to true
   parDo
-      [ERR]    !! Expected number here. (v3, ligne 38 de button "B".faitDo, sautée)
+      [ERR]    !! Expected number here. (line 38 of button "B", faitDo, skipped)
       journal : 1 avant / 2b après le do / 3 après faitDo
 
 == 3. false : tout s'arrête, comme HyperCard ==
      set the skipErrors to false
   commande
-      [ERR]    !! Expected number here. (v3, ligne 14 de button "B".plante)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 14 de button "B".plante)
-ligne 14 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 14 of button "B", plante)
+      [DIALOGUE]    !! Expected number here. (line 14 of button "B", plante)
+line 14:  get "abc" + 1
       journal : 1 avant / 2 dans plante
      set the skipErrors to false
   fonction
-      [ERR]    !! Expected number here. (v3, ligne 26 de button "B".f)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 26 de button "B".f)
-ligne 26 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 26 of button "B", f)
+      [DIALOGUE]    !! Expected number here. (line 26 of button "B", f)
+line 26:  get "abc" + 1
       journal : 1 avant / 2 dans f
      set the skipErrors to false
   parDo
-      [ERR]    !! Expected number here. (v3, ligne 38 de button "B".faitDo)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 38 de button "B".faitDo)
-ligne 38 :  do "get " & quote & "abc" & quote & " + 1"
+      [ERR]    !! Expected number here. (line 38 of button "B", faitDo)
+      [DIALOGUE]    !! Expected number here. (line 38 of button "B", faitDo)
+line 38:  do "get " & quote & "abc" & quote & " + 1"
       journal : 1 avant
 
 == 4. une chaîne de trois niveaux ==
      trois
-      [ERR]    !! Expected number here. (v3, ligne 55 de button "B".niveauC)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 55 de button "B".niveauC)
-ligne 55 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 55 of button "B", niveauC)
+      [DIALOGUE]    !! Expected number here. (line 55 of button "B", niveauC)
+line 55:  get "abc" + 1
       journal : a / b / c / b après c / a après b
      set the skipErrors to true
   trois
-      [ERR]    !! Expected number here. (v3, ligne 56 de button "B".niveauC, sautée)
+      [ERR]    !! Expected number here. (line 56 of button "B", niveauC, skipped)
       journal : a / b / c / c après l'erreur / b après c / a après b
      set the skipErrors to false
   trois
-      [ERR]    !! Expected number here. (v3, ligne 56 de button "B".niveauC)
-      [DIALOGUE]    !! Expected number here. (v3, ligne 56 de button "B".niveauC)
-ligne 56 :  get "abc" + 1
+      [ERR]    !! Expected number here. (line 56 of button "B", niveauC)
+      [DIALOGUE]    !! Expected number here. (line 56 of button "B", niveauC)
+line 56:  get "abc" + 1
       journal : a / b / c
 
 == 5. la propriété se relit, et redevient non posée après le script ==
@@ -88,16 +88,16 @@ ligne 56 :  get "abc" + 1
      set the skipErrors to false
   set the skipErrors to "peut-être"
   put "refusé, reste : [" & the skipErrors & "]"
-      [ERR]    !! skipErrors attend true ou false, reçu « peut-être »
+      [ERR]    !! skipErrors expects true or false, got "peut-être"
       refusé, reste : [false]
-      [DIALOGUE]    !! skipErrors attend true ou false, reçu « peut-être »
-ligne 3 :  set the skipErrors to "peut-être"
+      [DIALOGUE]    !! skipErrors expects true or false, got "peut-être"
+line 3:  set the skipErrors to "peut-être"
       journal : a / b / c
 
 == 6. sous false, errorDialog reçoit encore l'erreur ==
      set the lockErrorDialogs to true
   set the skipErrors to false
   commande
-      [ERR]    !! Expected number here. (v3, ligne 15 de button "B".plante)
-      errorDialog a reçu :    !! Expected number here. (v3, ligne 15 de button "B".plante)
+      [ERR]    !! Expected number here. (line 15 of button "B", plante)
+      errorDialog a reçu :    !! Expected number here. (line 15 of button "B", plante)
       journal : 1 avant / 2 dans plante

@@ -2,11 +2,11 @@
 === 1. « repeat N times » au-delà du plafond ===
    (et la ligne d'après NE DOIT PAS s'exécuter : la faute
     interrompt le gestionnaire, elle ne se contente pas de sortir)
-   [ERR]    !! boucle emballée : arrêtée après 10000000 tours (v3, ligne 2 de stack "Emballee".essai)
+   [ERR]    !! runaway loop: stopped after 10000000 rounds (line 2 of stack "Emballee", essai)
 === 2. « repeat until » dont la condition ne vient jamais ===
-   [ERR]    !! boucle emballée : arrêtée après 10000000 tours (v3, ligne 2 de stack "Emballee".essai)
+   [ERR]    !! runaway loop: stopped after 10000000 rounds (line 2 of stack "Emballee", essai)
 === 3. « repeat while » de même ===
-   [ERR]    !! boucle emballée : arrêtée après 10000000 tours (v3, ligne 2 de stack "Emballee".essai)
+   [ERR]    !! runaway loop: stopped after 10000000 rounds (line 2 of stack "Emballee", essai)
 === 4. les témoins : une boucle normale ne dit rien ===
    mille tours : n = 1000
    somme de 1 à 100 = 5050

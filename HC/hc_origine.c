@@ -336,7 +336,7 @@ static int woba_decompresse(const unsigned char *src, size_t n,
     Woba w;
     int repete = 1;
 
-    if (rowbytes <= 0 || hauteur <= 0) { motif(pourquoi, npourquoi, "rectangle vide", 0); return -1; }
+    if (rowbytes <= 0 || hauteur <= 0) { motif(pourquoi, npourquoi, "empty rectangle", 0); return -1; }
 
     memset(dst, 0, (size_t)rowbytes * (size_t)hauteur);
     memset(&w, 0, sizeof w);
@@ -344,7 +344,7 @@ static int woba_decompresse(const unsigned char *src, size_t n,
     w.rowbytes = rowbytes; w.hauteur = hauteur;
     for (int k = 0; k < 8; k++) w.patron[k] = (k & 1) ? 0x55 : 0xAA;  /* le gris */
     w.tampon = malloc((size_t)rowbytes);
-    if (!w.tampon) { motif(pourquoi, npourquoi, "mémoire", 0); return -1; }
+    if (!w.tampon) { motif(pourquoi, npourquoi, "memory", 0); return -1; }
 
     while (w.i < w.n && w.y < w.hauteur) {
         unsigned op = w.src[w.i++];
@@ -429,19 +429,19 @@ static int woba_decompresse(const unsigned char *src, size_t n,
 
     if (w.faute) {
         if (pourquoi && npourquoi)
-            snprintf(pourquoi, npourquoi, "code opération refusé ou données tronquées "
-                     "(octet %lu, ligne %d)", (unsigned long)w.i, w.y);
+            snprintf(pourquoi, npourquoi, "opcode refused or data truncated "
+                     "(byte %lu, line %d)", (unsigned long)w.i, w.y);
         return -1;
     }
     if (w.y != w.hauteur) {
         if (pourquoi && npourquoi)
-            snprintf(pourquoi, npourquoi, "%d lignes remplies sur %d", w.y, w.hauteur);
+            snprintf(pourquoi, npourquoi, "%d lines filled of %d", w.y, w.hauteur);
         return -1;
     }
     /* Plus de trois octets de reste, ce n'est plus du calage. */
     if (w.n - w.i >= 4) {
         if (pourquoi && npourquoi)
-            snprintf(pourquoi, npourquoi, "%lu octets de reste, le calage n'en fait que 3",
+            snprintf(pourquoi, npourquoi, "%lu bytes left over, padding is only 3",
                      (unsigned long)(w.n - w.i));
         return -1;
     }
@@ -721,7 +721,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
         /* Une part de taille nulle ferait une boucle sans fin, et une part plus
          * courte que son propre en-tête n'a pas de nom où aller chercher. */
         if (taille < 0x1E + 1 || p + taille > bloc_fin) {
-            motif(pourquoi, npourquoi, "taille de part impossible", (unsigned long)p);
+            motif(pourquoi, npourquoi, "impossible part size", (unsigned long)p);
             return 0;
         }
         HcOrigPart *pt = &k->parts[i];
@@ -818,7 +818,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
 
         long ln = longueur_chaine(v, p + 0x1E);
         if (ln < 0 || p + 0x1E + (size_t)ln + 1 > p + taille) {
-            motif(pourquoi, npourquoi, "nom de part sans fin", (unsigned long)(p + 0x1E));
+            motif(pourquoi, npourquoi, "part name without end", (unsigned long)(p + 0x1E));
             return 0;
         }
         pt->nom = dit(v, p + 0x1E, ln);
@@ -856,7 +856,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
      * indépendants vers la même frontière, et c'est ce qui distingue une
      * lecture vérifiée d'une lecture crédule. */
     if (p != deb_parts + taille_liste) {
-        motif(pourquoi, npourquoi, "la liste des parts ne finit pas ou sa taille l'annonce", (unsigned long)p);
+        motif(pourquoi, npourquoi, "the part list doesn't end where its size says", (unsigned long)p);
         return 0;
     }
 
@@ -885,7 +885,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
         int      ident  = s16(v, p + 0);
         unsigned taille = u16(v, p + 2);
         if (p + 4 + taille > bloc_fin) {
-            motif(pourquoi, npourquoi, "contenu de part hors du bloc", (unsigned long)p);
+            motif(pourquoi, npourquoi, "part contents outside the block", (unsigned long)p);
             return 0;
         }
 
@@ -950,7 +950,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
                 ct->plages[j].deco  = (int)u16(v, deb_plages + 4 * (size_t)j + 2);
                 ct->nplages = j + 1;
             }
-            if (v->debord) { motif(pourquoi, npourquoi, "lecture hors du fichier", (unsigned long)deb_plages); return 0; }
+            if (v->debord) { motif(pourquoi, npourquoi, "read outside the file", (unsigned long)deb_plages); return 0; }
 
             for (int j = 0; j < ct->nplages; j++) {
                 int cible = ct->plages[j].debut;
@@ -979,7 +979,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
         if ((p - bloc) % 2) p++;
     }
 
-    if (v->debord) { motif(pourquoi, npourquoi, "lecture hors du fichier", (unsigned long)p); return 0; }
+    if (v->debord) { motif(pourquoi, npourquoi, "read outside the file", (unsigned long)p); return 0; }
     return p;
 }
 
@@ -997,7 +997,7 @@ static int lit_la_couche(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
     unsigned      ncontenus = u16(v, bloc + off_ncontenus);
 
     if (bloc + deb_parts + taille_l > bloc_fin) {
-        motif(pourquoi, npourquoi, "liste des parts plus longue que le bloc", (unsigned long)bloc);
+        motif(pourquoi, npourquoi, "part list longer than the block", (unsigned long)bloc);
         return -1;
     }
 
@@ -1007,7 +1007,7 @@ static int lit_la_couche(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
 
     long ln = longueur_chaine(v, p);
     if (ln < 0 || p + (size_t)ln + 1 > bloc_fin) {
-        motif(pourquoi, npourquoi, "nom de couche sans fin", (unsigned long)p);
+        motif(pourquoi, npourquoi, "layer name without end", (unsigned long)p);
         return -1;
     }
     k->nom = dit(v, p, ln);
@@ -1125,7 +1125,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
                       HcOrigPile *pile, char *pourquoi, size_t npourquoi)
 {
     memset(pile, 0, sizeof *pile);
-    if (!octets || n < ENTETE) { motif(pourquoi, npourquoi, "fichier trop court pour un en-tete", 0); return -1; }
+    if (!octets || n < ENTETE) { motif(pourquoi, npourquoi, "file too short for a header", 0); return -1; }
 
     /* NOTRE PROPRE FORMAT SE RECONNAÎT ET SE NOMME.
      *
@@ -1134,7 +1134,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
      * trompé de lecteur. Mesuré en essayant d'ouvrir Graph_Maker.stack, déjà
      * converti, avec ce module-ci. */
     if (n >= 8 && memcmp(octets, "-- pile ", 8) == 0) {
-        motif(pourquoi, npourquoi, "c'est le format maison, pas une pile d'origine : hc_load", 0);
+        motif(pourquoi, npourquoi, "this is HC's own format, not an original stack: hc_load", 0);
         return -1;
     }
 
@@ -1181,12 +1181,12 @@ static int lit_interne(const unsigned char *octets, size_t n,
                 pile->anomalies++;
                 taille = reparee;
             } else {
-                motif(pourquoi, npourquoi, "taille de bloc impossible", (unsigned long)p);
+                motif(pourquoi, npourquoi, "impossible block size", (unsigned long)p);
                 return -1;
             }
         }
         if (pile->nblocs >= cap) {
-            if (cap >= BLOCS_MAX) { motif(pourquoi, npourquoi, "trop de blocs", (unsigned long)p); return -1; }
+            if (cap >= BLOCS_MAX) { motif(pourquoi, npourquoi, "too many blocks", (unsigned long)p); return -1; }
             cap *= 2;
             HcOrigBloc *neuf = realloc(pile->blocs, (size_t)cap * sizeof *pile->blocs);
             if (!neuf) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return -1; }
@@ -1218,14 +1218,14 @@ static int lit_interne(const unsigned char *octets, size_t n,
      * ne sert que là où elle se vérifie ; ailleurs, le refus d'avant revient. */
     if (recouvrees > 0 && !pile->chaine_atteint_la_fin) {
         motif(pourquoi, npourquoi,
-              "taille de bloc impossible, et la reparation ne retombe pas juste",
+              "impossible block size, and the repair doesn't land right",
               premiere_reparee);
         return -1;
     }
 
     /* --- 2. STAK --- */
     if (pile->nblocs == 0 || memcmp(octets + 4, "STAK", 4) != 0) {
-        motif(pourquoi, npourquoi, "le premier bloc n'est pas STAK", 0);
+        motif(pourquoi, npourquoi, "the first block is not STAK", 0);
         return -1;
     }
     unsigned long taille_stak = pile->blocs[0].taille;
@@ -1266,7 +1266,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
      * recensement et l'en-tête de STAK, eux, restent lisibles et sont déjà
      * dans `pile`. */
     if (pile->protegee) {
-        motif(pourquoi, npourquoi, "pile a acces prive : les blocs sont chiffres", 0x4C);
+        motif(pourquoi, npourquoi, "private access stack: the blocks are encrypted", 0x4C);
         return -1;
     }
 
@@ -1402,7 +1402,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
         }
         break;
     }
-    if (v->debord) { motif(pourquoi, npourquoi, "lecture hors du fichier", 0); return -1; }
+    if (v->debord) { motif(pourquoi, npourquoi, "read outside the file", 0); return -1; }
 
     /* --- 4. les fonds et les cartes --- */
 
@@ -1412,7 +1412,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
      * Sans cette borne, un « nombre de cartes » abîmé — ou forgé — faisait
      * demander quatre milliards d'entrées à calloc. */
     if (pile->nfonds > (unsigned long)pile->nblocs || pile->ncartes > (unsigned long)pile->nblocs) {
-        motif(pourquoi, npourquoi, "plus de cartes ou de fonds que de blocs", 0x24);
+        motif(pourquoi, npourquoi, "more cards or backgrounds than blocks", 0x24);
         return -1;
     }
 
@@ -1552,7 +1552,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
     }
     free(ordre); free(drapeaux); free(occupe);
 
-    if (v->debord) { motif(pourquoi, npourquoi, "lecture hors du fichier", 0); return -1; }
+    if (v->debord) { motif(pourquoi, npourquoi, "read outside the file", 0); return -1; }
     return 0;
 }
 
@@ -1748,29 +1748,29 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
     memset(r, 0, sizeof *r);
 #define REFUSE(msg) do { if (pourquoi && np) snprintf(pourquoi, np, "%s", msg); \
                          return -1; } while (0)
-    if (!o || n < 16) REFUSE("ressource trop courte pour son en-tête");
+    if (!o || n < 16) REFUSE("resource too short for its header");
 
     unsigned long dd = mb_be32(o), dm = mb_be32(o + 4);
     unsigned long ld = mb_be32(o + 8), lm = mb_be32(o + 12);
-    if (dd > n || ld > n - dd) REFUSE("les données des ressources sortent du fichier");
-    if (dm > n || lm > n - dm) REFUSE("la carte des ressources sort du fichier");
-    if (lm < 30) REFUSE("carte des ressources trop courte");
+    if (dd > n || ld > n - dd) REFUSE("the resource data runs outside the file");
+    if (dm > n || lm > n - dm) REFUSE("the resource map runs outside the file");
+    if (lm < 30) REFUSE("resource map too short");
 
     const unsigned char *m = o + dm;
     unsigned lt = mb_be16(m + 24), ln = mb_be16(m + 26);
-    if ((size_t)lt + 2 > lm) REFUSE("la liste des types sort de la carte");
+    if ((size_t)lt + 2 > lm) REFUSE("the type list runs outside the map");
     const unsigned char *types = m + lt;
     unsigned ntypes = mb_be16(types) + 1;
     if (mb_be16(types) == 0xffff) ntypes = 0;          /* aucune ressource */
     if ((size_t)lt + 2 + (size_t)ntypes * 8 > lm)
-        REFUSE("la liste des types sort de la carte");
+        REFUSE("the type list runs outside the map");
 
     for (unsigned ti = 0; ti < ntypes; ti++) {
         const unsigned char *te = types + 2 + ti * 8;
         unsigned nref = mb_be16(te + 4) + 1;
         unsigned dref = mb_be16(te + 6);
         if ((size_t)lt + dref + (size_t)nref * 12 > lm)
-            REFUSE("une liste de références sort de la carte");
+            REFUSE("a reference list runs outside the map");
         if (memcmp(te, "ICON", 4) != 0) { r->autres += (int)nref; continue; }
 
         for (unsigned k = 0; k < nref; k++) {
@@ -1790,11 +1790,11 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
                     nom = hc_origine_utf8(m + ln + dnom + 1, l);
             }
             if (!nom) nom = hc_origine_utf8((const unsigned char *)"", 0);
-            if (!nom) REFUSE("mémoire épuisée");
+            if (!nom) REFUSE("out of memory");
 
             HcOrigIcone *t = realloc(r->icones,
                                      (size_t)(r->nicones + 1) * sizeof *t);
-            if (!t) { free(nom); REFUSE("mémoire épuisée"); }
+            if (!t) { free(nom); REFUSE("out of memory"); }
             r->icones = t;
             t[r->nicones].id  = id;
             t[r->nicones].nom = nom;

@@ -1,27 +1,27 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. une commande non portee, SEULE : le verbe est en cause ==
    help
-      [ERR]    !! ne sait pas faire : help
+      [ERR]    !! can't do: help
         the result = Can't understand
    dial
-      [ERR]    !! ne sait pas faire : dial "555"
+      [ERR]    !! can't do: dial "555"
         the result = Can't understand
    open report printing
-      [ERR]    !! ne sait pas faire : open report printing
+      [ERR]    !! can't do: open report printing
         the result = Can't understand
    palette
-      [ERR]    !! palette introuvable : x
+      [ERR]    !! no such palette: x
         the result = No such palette
 
 == 2. LA MEME, apres une question dont la reponse est false ==
    there is, puis help
-      [ERR]    !! ne sait pas faire : help
+      [ERR]    !! can't do: help
         the result = Can't understand
    there is, puis dial
-      [ERR]    !! ne sait pas faire : dial "555"
+      [ERR]    !! can't do: dial "555"
         the result = Can't understand
    there is, puis open report printing
-      [ERR]    !! ne sait pas faire : open report printing
+      [ERR]    !! can't do: open report printing
         the result = Can't understand
 
 == 3. et « there is » repond toujours juste ==
@@ -45,9 +45,9 @@
 == 5. deux fautes de suite : chacune garde la sienne ==
    objet absent, puis verbe inconnu
       [ERR]    !! There is no bkgnd field "Absent".
-      [ERR]    !! ne sait pas faire : help
+      [ERR]    !! can't do: help
         the result = Can't understand
    verbe inconnu, puis objet absent
-      [ERR]    !! ne sait pas faire : help
+      [ERR]    !! can't do: help
       [ERR]    !! There is no bkgnd field "Absent".
         the result = No such object

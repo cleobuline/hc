@@ -18,13 +18,13 @@
      cree   : 1 menu(s)
      detruit: 0 menu(s)   result=[]
 ── un nom de 256 caractères
-   [ERR]    !! nom de menu trop long (255 caractères au plus)
+   [ERR]    !! menu name too long (255 characters at most)
      cree   : 0 menu(s)
-     detruit: 0 menu(s)   result=[menu introuvable]
+     detruit: 0 menu(s)   result=[no such menu]
 ── un nom de 300 caractères
-   [ERR]    !! nom de menu trop long (255 caractères au plus)
+   [ERR]    !! menu name too long (255 characters at most)
      cree   : 0 menu(s)
-     detruit: 0 menu(s)   result=[menu introuvable]
+     detruit: 0 menu(s)   result=[no such menu]
 
 == 3. ET LE COMPTE RETOMBE BIEN À ZÉRO ==
    menus restants : 0

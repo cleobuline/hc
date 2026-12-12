@@ -146,7 +146,7 @@ static HctNoeud *binaire(HctAnalyseur *a, const char *op, HctJeton j,
                          HctNoeud *g, HctNoeud *d)
 {
     if (++a->chaine > HCT_CHAINE_MAX)
-        return faute(a, "expression trop longue");
+        return faute(a, "expression too long");
     HctNoeud *n = hct_noeud(a->reserve, HCTN_BINAIRE, j);
     if (!n) return NULL;
     n->op = op;
@@ -280,7 +280,7 @@ static HctNoeud *rang_ou(HctAnalyseur *a)
     if (a->prof == 0) a->chaine = 0;        /* une expression commence */
     if (++a->prof > HCT_PROF_MAX) {
         a->prof--;
-        return faute(a, "expression trop imbriquée");
+        return faute(a, "expression nested too deeply");
     }
     HctNoeud *g = rang_et(a);
     while (!fini(a) && mot_ici(a, "or")) {
@@ -426,7 +426,7 @@ static HctNoeud *rang_puissance(HctAnalyseur *a)
 {
     if (++a->prof > HCT_PROF_MAX) {
         a->prof--;
-        return faute(a, "expression trop imbriquée");
+        return faute(a, "expression nested too deeply");
     }
     HctNoeud *n = rang_puissance_corps(a);
     a->prof--;
@@ -437,7 +437,7 @@ static HctNoeud *rang_unaire(HctAnalyseur *a)
 {
     if (++a->prof > HCT_PROF_MAX) {
         a->prof--;
-        return faute(a, "expression trop imbriquée");
+        return faute(a, "expression nested too deeply");
     }
     HctNoeud *n = rang_unaire_corps(a);
     a->prof--;
@@ -462,7 +462,7 @@ static HctNoeud *rang_puissance_corps(HctAnalyseur *a)
 
 static HctNoeud *rang_unaire_corps(HctAnalyseur *a)
 {
-    if (fini(a)) return faute(a, "expression attendue");
+    if (fini(a)) return faute(a, "expression expected");
 
     if (mot_ici(a, "not")) {
         HctJeton j = *ici(a); avance(a);
@@ -491,7 +491,7 @@ static HctNoeud *rang_unaire_corps(HctAnalyseur *a)
 
 static HctNoeud *facteur(HctAnalyseur *a)
 {
-    if (fini(a)) return faute(a, "expression attendue");
+    if (fini(a)) return faute(a, "expression expected");
 
     HctJeton j = *ici(a);
 
@@ -509,7 +509,7 @@ static HctNoeud *facteur(HctAnalyseur *a)
         a->sans_of = 0; a->sans_in = 0;
         HctNoeud *dedans = rang_ou(a);
         a->sans_of = garde; a->sans_in = garde_in;
-        if (!op_ici(a, ")")) return faute(a, "parenthèse fermante attendue");
+        if (!op_ici(a, ")")) return faute(a, "closing parenthesis expected");
         avance(a);
         return dedans;
     }
@@ -523,7 +523,7 @@ static HctNoeud *facteur(HctAnalyseur *a)
         a->nerreurs++;
         return n;
     }
-    return faute(a, "expression attendue");
+    return faute(a, "expression expected");
 }
 
 /* --------------------------------------------------------- chunks et of
@@ -580,7 +580,7 @@ static HctNoeud *chunk(HctAnalyseur *a, HctOrdinal ord)
 {
     HctSorteChunk sorte;
     HctJeton j = *ici(a);
-    if (!sorte_ici(a, &sorte)) return faute(a, "sorte de morceau attendue");
+    if (!sorte_ici(a, &sorte)) return faute(a, "kind of chunk expected");
     avance(a);
 
     HctNoeud *n = hct_noeud(a->reserve, HCTN_CHUNK, j);
@@ -603,7 +603,7 @@ static HctNoeud *chunk(HctAnalyseur *a, HctOrdinal ord)
         avance(a);
         hct_ajoute_fils(a->reserve, n, chunk_ou_of(a));
     } else {
-        HctNoeud *e = faute(a, "« of » attendu après un morceau");
+        HctNoeud *e = faute(a, "\"of\" expected after a chunk");
         hct_ajoute_fils(a->reserve, n, e);
     }
     return n;
@@ -946,7 +946,7 @@ static HctNoeud *reference(HctAnalyseur *a)
 
     HctTypeObjet type;
     if (!type_obj_ici_d(a, &type, ord != HCT_ORD_AUCUN))
-        return faute(a, "type d'objet attendu");
+        return faute(a, "object type expected");
     /* LE JETON DU NŒUD COUVRE JUSQU'AU TYPE, et pas seulement le premier mot.
      *
      * Même remède que pour « this background », dix lignes plus haut, et il
@@ -1173,7 +1173,7 @@ static HctNoeud *chunk_ou_of(HctAnalyseur *a)
      * d'opérateurs (HCT_CHAINE_MAX). */
     if (++a->prof > HCT_PROF_MAX) {
         a->prof--;
-        return faute(a, "expression trop imbriquée");
+        return faute(a, "expression nested too deeply");
     }
     int article = 0;
     if (mot_ici(a, "the")) { avance(a); article = 1; }
@@ -1277,7 +1277,7 @@ static HctNoeud *chunk_ou_of_corps(HctAnalyseur *a)
         a->sans_of = 0; a->sans_in = 0;
         HctNoeud *dedans = rang_ou(a);
         a->sans_of = garde; a->sans_in = garde_in;
-        if (!op_ici(a, ")")) return faute(a, "parenthèse fermante attendue");
+        if (!op_ici(a, ")")) return faute(a, "closing parenthesis expected");
         avance(a);
         (void)jp;
         return dedans;
@@ -1303,7 +1303,7 @@ static HctNoeud *chunk_ou_of_corps(HctAnalyseur *a)
 
     /* Sinon un nom : variable, propriété, constante, ou appel de fonction. */
     HctJeton j = *ici(a);
-    if (j.genre != HCT_IDENT) return faute(a, "nom attendu");
+    if (j.genre != HCT_IDENT) return faute(a, "name expected");
     avance(a);
 
     HctNoeud *n = hct_noeud(a->reserve, HCTN_IDENT, j);
@@ -1335,7 +1335,7 @@ static HctNoeud *chunk_ou_of_corps(HctAnalyseur *a)
         a->sans_of = garde; a->sans_in = garde_in;
         if (!op_ici(a, ")"))
             hct_ajoute_fils(a->reserve, appel,
-                            faute(a, "parenthèse fermante attendue"));
+                            faute(a, "closing parenthesis expected"));
         else avance(a);
         n = appel;
     }
@@ -1426,7 +1426,7 @@ HctNoeud *hct_analyse_texte(const char *src, HctLot *lot, HctReserve *r,
         a.nerreurs++;
         HctNoeud *e = hct_noeud(r, HCTN_ERREUR, *ici(&a));
         if (e) {
-            e->msg = "texte inattendu après l'expression";
+            e->msg = "unexpected text after the expression";
             HctNoeud *pere = hct_noeud(r, HCTN_LISTE, *ici(&a));
             if (pere) {
                 hct_ajoute_fils(r, pere, n);
@@ -1532,7 +1532,7 @@ HctNoeud *hct_instruction(HctAnalyseur *a)
      * verbe inconnu ne doit JAMAIS produire une erreur de syntaxe. */
     HctJeton j = *ici(a);
     if (j.genre != HCT_IDENT) {
-        HctNoeud *e = faute(a, "instruction attendue");
+        HctNoeud *e = faute(a, "command expected");
         avance(a);
         return e;
     }

@@ -32,7 +32,7 @@
    disable button "Absent"
       [ERR]    !! There is no card button "Absent".
    disable field "Texte"
-      [ERR]    !! ne sait pas faire : disable field "Texte"
+      [ERR]    !! can't do: disable field "Texte"
 
 == 4. témoins : les menus ==
    create menu "Outils"

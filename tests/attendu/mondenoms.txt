@@ -51,9 +51,9 @@
 
 == un nom inconnu se DIT inconnu ==
    the zorglub
-      [ERR]    !! propriété ou fonction inconnue : zorglub (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! unknown property or function: zorglub (line 2 of button "B", mouseUp)
    the maTemperature
-      [ERR]    !! propriété ou fonction inconnue : maTemperature (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! unknown property or function: maTemperature (line 2 of button "B", mouseUp)
 
 == et le bilan doit rester vide ==
 [v3] — retours de la v3 vers l'ancien interpréteur —

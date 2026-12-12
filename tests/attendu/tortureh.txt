@@ -3,9 +3,9 @@
 [v3]    (aucun)
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
-[ERR]    !! propriété ou fonction inconnue : zorglub (v3, ligne 222 de button "torture".essaiFaute)
-[ERR]    !! userLevel va de 1 à 5, reçu 47
-[ERR]    !! dragSpeed attend un nombre, reçu « vite »
+[ERR]    !! unknown property or function: zorglub (line 222 of button "torture", essaiFaute)
+[ERR]    !! userLevel goes from 1 to 5, got 47
+[ERR]    !! dragSpeed expects a number, got "vite"
 52 reussites, aucun echec.
 
 ───── champ « data2 » ─────── 1. « the » ne ment plus

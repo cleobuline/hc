@@ -5,7 +5,7 @@
 #include <string.h>
 static int g_trou; static char g_val[256];
 static void ma_ligne(HcLineKind k,int d,const char *t){(void)d;
-  if(k==HC_ERR && strstr(t,"inconnue")) g_trou=1;
+  if(k==HC_ERR && strstr(t,"unknown")) g_trou=1;
   else if(k==HC_MSG) snprintf(g_val,sizeof g_val,"%s",t);}
 static void mon_set(const char*n,const char*v){(void)n;(void)v;}
 static const char *mon_get(const char*n){

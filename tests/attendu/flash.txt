@@ -23,7 +23,7 @@
    flash 2.7
       hôte : X.X.  (fin à l'endroit)
    flash "zut"
-      [ERR]    !! flash : un nombre est attendu (v3, ligne 1)
+      [ERR]    !! flash: a number is expected (line 1)
       hôte : rien  (fin à l'endroit)
    put the result
       = 

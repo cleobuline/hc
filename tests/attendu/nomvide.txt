@@ -26,18 +26,18 @@ put the result & " / " & the number of this card
 == 3. go card "" : aucune carte, et le texte d'HyperCard ==
 go to card "D"
 go card ""
-      !! go : carte introuvable
+      !! go: no such card
 put the result & " / " & the number of this card
    No such card / 4
 go card "Zut"
-      !! go : carte introuvable
+      !! go: no such card
 put the result & " / " & the number of this card
    No such card / 4
 
 == 4. dans un gestionnaire, le script continue ==
 go to card "A"
 send mouseUp to button "aller"
-      !! go : carte introuvable
+      !! go: no such card
    suite : No such card A
 
 == 5. la carte neuve des menus : juste après la courante ==

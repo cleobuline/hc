@@ -293,7 +293,7 @@ void hc_register_stack(Object *stack)
          * adresse morte. Cette fonction ne rend rien, donc l'appelant ne peut
          * pas refuser l'ouverture : le seul choix honnête est le point unique
          * d'épuisement mémoire, qui prévient l'hôte avant d'abandonner. */
-        if (!n) hc_memoire_epuisee("registre des piles ouvertes");
+        if (!n) hc_memoire_epuisee("list of open stacks");
         g_stacks = n; g_capstacks = cap;
     }
     g_stacks[g_nstacks++] = stack;
@@ -1183,8 +1183,8 @@ static void erreurs_vide(void)
         int pris = hc_send_arg(carte, "errorDialog", copie);
         g_dans_errordialog = 0;
         if (!pris)
-            emit(HC_ERR, "   !! lockErrorDialogs est posé et aucun "
-                         "gestionnaire « on errorDialog » n'a pris l'erreur");
+            emit(HC_ERR, "   !! lockErrorDialogs is set and no "
+                         "\"on errorDialog\" handler took the error");
         return;
     }
 
@@ -1194,7 +1194,7 @@ static void erreurs_vide(void)
     if (g_host && g_host->erreur) {
         if (ligne_fautive > 0 && source[0]) {
             size_t n = strlen(copie);
-            snprintf(copie + n, sizeof copie - n, "\nligne %d :  %s",
+            snprintf(copie + n, sizeof copie - n, "\nline %d:  %s",
                      ligne_fautive, source);
         }
         g_host->erreur(copie, coupable, ligne_fautive);
@@ -1408,7 +1408,7 @@ static void *arena_alloc(size_t n)
 static char *arena_buf(void)
 {
     char *p = (char *)arena_alloc(HC_VAL);
-    if (!p) { emit(HC_ERR, "   !! arène de tampons saturée"); p = g_apanic; }
+    if (!p) { emit(HC_ERR, "   !! buffer arena full"); p = g_apanic; }
     p[0] = '\0';
     return p;
 }
@@ -1423,13 +1423,13 @@ static char *arena_buf(void)
 static char (*arena_rows(int n))[HC_VAL]
 {
     if (n <= 0 || (size_t)n > HC_ARENA_BLOCK / HC_VAL) {
-        emit(HC_ERR, "   !! demande de tampons d'arène impossible");
+        emit(HC_ERR, "   !! buffer arena request impossible");
         return NULL;
     }
 
     char (*p)[HC_VAL] = (char (*)[HC_VAL])arena_alloc((size_t)n * HC_VAL);
     if (!p) {
-        emit(HC_ERR, "   !! arène de tampons saturée");
+        emit(HC_ERR, "   !! buffer arena full");
         return NULL;
     }
     for (int i = 0; i < n; i++) p[i][0] = '\0';
@@ -2012,9 +2012,9 @@ void hc_set_id(Object *o, int id)
     if (espace && id_pris_par_un_autre(espace, id, o)) {
         char d[HC_NOM_MAX];
         hc_describe(o, d, sizeof d);
-        emit(HC_ERR, "   !! identifiant %d déjà pris dans %s : "
-                     "%s garde %d", id,
-             espace->type == OBJ_STACK ? "cette pile" : "cette couche",
+        emit(HC_ERR, "   !! ID %d already taken in %s: "
+                     "%s holds %d", id,
+             espace->type == OBJ_STACK ? "this stack" : "this layer",
              d, o->id);
         return;
     }
@@ -2145,7 +2145,7 @@ void hc_memoire_epuisee(const char *quoi)
     static int deja = 0;
     if (!deja) {                       /* pas de récursion si l'hôte replante */
         deja = 1;
-        emit(HC_ERR, "   !! mémoire épuisée : %s", quoi);
+        emit(HC_ERR, "   !! out of memory: %s", quoi);
         if (g_host && g_host->panic) g_host->panic(quoi);
     }
     fprintf(stderr, "hc : mémoire épuisée (%s)\n", quoi);
@@ -2361,7 +2361,7 @@ int id_adopte(Object *o, int souhaite)
 static Object *new_object(ObjType type, Object *owner, const char *name)
 {
     Object *o = calloc(1, sizeof(Object));
-    if (!o) hc_memoire_epuisee("création d'objet");
+    if (!o) hc_memoire_epuisee("creating an object");
     o->type    = type;
     /* L'espace de noms dépend du type — voir espace_du_numero — et on ne peut pas
      * l'appeler ici : ni o->owner ni l'attache à owner->parts ne sont encore
@@ -2400,7 +2400,7 @@ int reserve_parts(Object *parent, int combien)
 void add_part(Object *parent, Object *child)
 {
     if (!reserve_parts(parent, 1))
-        hc_memoire_epuisee("liste des parties d'une couche");
+        hc_memoire_epuisee("list of a layer's parts");
     parent->parts[parent->nparts++] = child;
 }
 
@@ -2775,7 +2775,7 @@ static void libere_ou_differe(Object *o)
 
     LiberationDifferee *d = malloc(sizeof *d);
     if (!d) {
-        emit(HC_ERR, "   !! mémoire insuffisante : objet détaché non libéré");
+        emit(HC_ERR, "   !! out of memory: detached object not freed");
         return;
     }
     d->objet = o;
@@ -3051,7 +3051,7 @@ void hc_set_stack_path(Object *stack, const char *path)
 {
     if (!stack || stack->type != OBJ_STACK) return;
     char *neuf = path ? dupstr(path) : NULL;
-    if (path && !neuf) hc_memoire_epuisee("chemin d'une pile");
+    if (path && !neuf) hc_memoire_epuisee("path of a stack");
     free(stack->path);
     stack->path = neuf;
 }
@@ -4891,7 +4891,7 @@ static void var_set_num(const char *name, const char *val,
              * perdue. Ici comme pour le realloc juste en dessous, une pénurie
              * se dit. */
             char *neuf = val ? dupstr(val) : NULL;
-            if (val && !neuf) hc_memoire_epuisee("valeur d'une variable");
+            if (val && !neuf) hc_memoire_epuisee("value of a variable");
             free(f->v[i].val);
             f->v[i].val = neuf;
             f->v[i].brut = brut;
@@ -4901,7 +4901,7 @@ static void var_set_num(const char *name, const char *val,
     if (f->n == f->cap) {
         int cap = f->cap ? f->cap * 2 : 8;
         Var *p = realloc(f->v, (size_t)cap * sizeof *p);
-        if (!p) hc_memoire_epuisee("variables locales d'un gestionnaire");
+        if (!p) hc_memoire_epuisee("local variables of a handler");
         f->v = p; f->cap = cap;
     }
     f->v[f->n].name = dupstr(name);
@@ -4909,7 +4909,7 @@ static void var_set_num(const char *name, const char *val,
     f->v[f->n].brut = brut;
     f->v[f->n].a_brut = a_brut;
     if (!f->v[f->n].name || (val && !f->v[f->n].val))
-        hc_memoire_epuisee("nom ou valeur d'une variable");
+        hc_memoire_epuisee("name or value of a variable");
     f->n++;
 }
 
@@ -4936,14 +4936,14 @@ static void frame_declare_global(Frame *f, const char *name)
     if (f->ngl == f->capgl) {
         int cap = f->capgl ? f->capgl * 2 : 4;
         char **p = realloc(f->gl, (size_t)cap * sizeof *p);
-        if (!p) hc_memoire_epuisee("déclarations « global » d'un gestionnaire");
+        if (!p) hc_memoire_epuisee("\"global\" declarations of a handler");
         f->gl = p; f->capgl = cap;
     }
     /* La copie d'abord, le compte ensuite : un nom NULL rangé dans gl ferait
      * tomber frame_has_global, qui le compare sans vérifier. Même politique
      * que var_set_num : une pénurie se dit, elle ne laisse pas un trou. */
     char *nom = dupstr(name);
-    if (!nom) hc_memoire_epuisee("déclaration « global » d'un gestionnaire");
+    if (!nom) hc_memoire_epuisee("\"global\" declaration of a handler");
     f->gl[f->ngl++] = nom;
 
     /* Une globale DÉCLARÉE existe, et vaut la chaîne vide tant qu'on ne l'a
@@ -4960,7 +4960,7 @@ static void frame_declare_global(Frame *f, const char *name)
     if (g_globals.n == g_globals.cap) {
         int cap = g_globals.cap ? g_globals.cap * 2 : 8;
         Var *p = realloc(g_globals.v, (size_t)cap * sizeof *p);
-        if (!p) hc_memoire_epuisee("table des variables globales");
+        if (!p) hc_memoire_epuisee("table of global variables");
         g_globals.v = p; g_globals.cap = cap;
     }
     /* LES QUATRE CHAMPS, PAS DEUX.
@@ -4986,7 +4986,7 @@ static void frame_declare_global(Frame *f, const char *name)
     v->val    = dupstr("");
     v->brut   = 0;
     v->a_brut = 0;
-    if (!v->name || !v->val) hc_memoire_epuisee("nom ou valeur d'une globale");
+    if (!v->name || !v->val) hc_memoire_epuisee("name or value of a global");
     g_globals.n++;
 }
 
@@ -5164,7 +5164,7 @@ static void item_delim_pose(const char *v)
 {
     if (!v || !*v) { free(g_item_delim); g_item_delim = NULL; return; }
     char *neuf = dupstr(v);
-    if (!neuf) hc_memoire_epuisee("délimiteur d'items");
+    if (!neuf) hc_memoire_epuisee("item delimiter");
     free(g_item_delim);
     g_item_delim = neuf;
 }
@@ -6168,7 +6168,7 @@ static int menu_creer(const char *nom)
     if (!nom || !*nom) return 0;
     if (menu_index(nom) >= 0) return 0;          /* déjà là */
     if (g_nmenus >= HC_MENUS_MAX) {
-        emit(HC_ERR, "   !! trop de menus (%d au plus)", HC_MENUS_MAX);
+        emit(HC_ERR, "   !! too many menus (%d at most)", HC_MENUS_MAX);
         return 0;
     }
     /* LA LONGUEUR SE MESURE UNE FOIS, ET C'EST ELLE QUI COPIE.
@@ -6187,7 +6187,7 @@ static int menu_creer(const char *nom)
      * la chaîne. */
     size_t ln = strlen(nom);
     if (ln >= HC_MENU_NOM_MAX) {
-        emit(HC_ERR, "   !! nom de menu trop long (%d caractères au plus)",
+        emit(HC_ERR, "   !! menu name too long (%d characters at most)",
              HC_MENU_NOM_MAX - 1);
         return 0;
     }
@@ -6303,7 +6303,7 @@ static int menu_insere(int i, int pos, int remplace,
 
     int garde = m->n - remplace;
     if (deborde || garde + na > HC_ARTICLES_MAX) {
-        emit(HC_ERR, "   !! trop d'articles de menu (%d au plus)",
+        emit(HC_ERR, "   !! too many menu items (%d at most)",
              HC_ARTICLES_MAX);
         for (int k = 0; k < na; k++) free(art[k]);
         for (int k = 0; k < nm; k++) free(msg[k]);
@@ -6587,7 +6587,7 @@ static int container_set_body(const char *ref, const char *val, int mode)
         }
         /* Le champ est resté INTACT : on le dit, plutôt qu'une réussite
          * silencieuse. Voir hc_set_field_text. */
-        if (!pose) emit(HC_ERR, "   !! mémoire insuffisante : le champ n'a pas changé");
+        if (!pose) emit(HC_ERR, "   !! out of memory: the field did not change");
         notify_field(o);
         return 1;
     }
@@ -7543,8 +7543,8 @@ static int obj_prop_read(Object *o, const char *prop, int forme,
          * sans que personne ne s'en aperçoive. */
         if ((int)strlen(sc) >= outlen) {
             g_script_clipped = 1;
-            emit(HC_ERR, "   !! script de %d octets tronqué à %d : "
-                         "toute réécriture sera refusée",
+            emit(HC_ERR, "   !! script of %d bytes truncated to %d: "
+                         "any rewrite will be refused",
                  (int)strlen(sc), outlen - 1);
         }
         snprintf(out, outlen, "%s", sc); return 1;
@@ -7776,7 +7776,7 @@ static int reglage_pose(const char *prop, const char *val)
     if (ci_equal(prop, "skiperrors")) {
         if      (ci_equal(val, "true"))  g_skip_errors = 1;
         else if (ci_equal(val, "false")) g_skip_errors = 0;
-        else emit(HC_ERR, "   !! skipErrors attend true ou false, reçu « %s »",
+        else emit(HC_ERR, "   !! skipErrors expects true or false, got \"%s\"",
                   val);
         return 1;
     }
@@ -7790,7 +7790,7 @@ static int reglage_pose(const char *prop, const char *val)
     if (G_REGLAGES[i].type == REG_TEXTE) {
         char t[HC_REGLAGE_TEXTE];
         if (strlen(val) >= sizeof t) {
-            emit(HC_ERR, "   !! %s : valeur trop longue (%d caractères au plus)",
+            emit(HC_ERR, "   !! %s: value too long (%d characters at most)",
                  G_REGLAGES[i].affiche, (int)sizeof t - 1);
             return 1;
         }
@@ -7798,23 +7798,23 @@ static int reglage_pose(const char *prop, const char *val)
         if (ci_equal(prop, "printtextalign")) {
             if (!ci_equal(t, "left") && !ci_equal(t, "center") &&
                 !ci_equal(t, "right")) {
-                emit(HC_ERR, "   !! printTextAlign attend left, center ou right, "
-                             "reçu « %s »", val);
+                emit(HC_ERR, "   !! printTextAlign expects left, center or right, "
+                             "got \"%s\"", val);
                 return 1;
             }
             for (char *c = t; *c; c++) *c = (char)tolower((unsigned char)*c);
         } else if (ci_equal(prop, "printtextstyle")) {
             if (!style_is_names(t)) {
-                emit(HC_ERR, "   !! printTextStyle attend des noms de style, "
-                             "reçu « %s »", val);
+                emit(HC_ERR, "   !! printTextStyle expects style names, "
+                             "got \"%s\"", val);
                 return 1;
             }
             style_to_names(style_from_names(t), t, (int)sizeof t);
         } else if (ci_equal(prop, "printmargins")) {
             int r[4];
             if (parse_ints(t, r, 4) != 4) {
-                emit(HC_ERR, "   !! printMargins attend un rectangle, quatre "
-                             "nombres, reçu « %s »", val);
+                emit(HC_ERR, "   !! printMargins expects a rectangle, four "
+                             "numbers, got \"%s\"", val);
                 return 1;
             }
             snprintf(t, sizeof t, "%d,%d,%d,%d", r[0], r[1], r[2], r[3]);
@@ -7830,7 +7830,7 @@ static int reglage_pose(const char *prop, const char *val)
     } else {
         double d;
         if (!as_num(val, &d)) {
-            emit(HC_ERR, "   !! %s attend un nombre, reçu « %s »",
+            emit(HC_ERR, "   !! %s expects a number, got \"%s\"",
                  G_REGLAGES[i].affiche, val);
             return 1;
         }
@@ -7843,7 +7843,7 @@ static int reglage_pose(const char *prop, const char *val)
          * donc aussi. Le message cite la valeur reçue telle qu'écrite : son
          * image en int n'avait pas de sens. */
         if (!(d >= G_REGLAGES[i].mini && d <= G_REGLAGES[i].maxi)) {
-            emit(HC_ERR, "   !! %s va de %d à %d, reçu %s",
+            emit(HC_ERR, "   !! %s goes from %d to %d, got %s",
                  G_REGLAGES[i].affiche, G_REGLAGES[i].mini,
                  G_REGLAGES[i].maxi, val);
             return 1;
@@ -8069,10 +8069,10 @@ static int v3_argument(HctContexte *ctx, const HctNoeud *n, char *out)
     HctValeur v = hct_evalue(ctx, n);
     if (!ctx->erreur && hct_val_manque()) {
         hct_val_manque_efface();
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
     }
     if (!ctx->erreur && v.len >= HC_VAL)
-        hct_ctx_faute_txt(ctx, n, "paramètre trop long : %d octets, %d au plus",
+        hct_ctx_faute_txt(ctx, n, "parameter too long: %d bytes, %d at most",
                           v.len, HC_VAL - 1);
     if (!ctx->erreur) memcpy(out, v.txt ? v.txt : "", (size_t)v.len + 1);
     hct_val_libere(&v);
@@ -8102,7 +8102,7 @@ static void v3_val_texte(HctContexte *ctx, const HctNoeud *n,
     if (hct_val_manque()) {
         hct_val_manque_efface();
         out[0] = '\0';
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
     }
 }
 
@@ -9010,9 +9010,9 @@ static V3MenuEchec g_menu_echec = V3_MENU_RIEN;
 static const char *v3_menu_raison(void)
 {
     switch (g_menu_echec) {
-        case V3_MENU_MENU_ABSENT:    return "menu introuvable";
-        case V3_MENU_ARTICLE_ABSENT: return "article de menu introuvable";
-        default:                     return "propriété de menu inconnue";
+        case V3_MENU_MENU_ABSENT:    return "no such menu";
+        case V3_MENU_ARTICLE_ABSENT: return "no such menu item";
+        default:                     return "unknown menu property";
     }
 }
 
@@ -9390,7 +9390,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
         ARENA_FREE;
         if (ctx) {
             if (r == 0) hct_ctx_faute(ctx, n, "No such window.");
-            else        hct_ctx_faute_nom(ctx, n, "propriété de fenêtre inconnue", prop);
+            else        hct_ctx_faute_nom(ctx, n, "unknown window property", prop);
         }
         g_v1_porte = sauve_porte;
         return 0;
@@ -9443,7 +9443,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
             total += (m->article[j] ? strlen(m->article[j]) : 0) + 1;
         char *t = malloc(total);
         if (!t) {
-            if (ctx) hct_ctx_faute(ctx, n, "mémoire insuffisante");
+            if (ctx) hct_ctx_faute(ctx, n, "out of memory");
             g_v1_porte = sauve_porte;
             return 0;
         }
@@ -9485,7 +9485,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
          * donc la sienne, plus vague, ne la remplacera pas. */
         if (ctx && g_menu_echec != V3_MENU_RIEN) {
             if (g_menu_echec == V3_MENU_PROP_INCONNUE)
-                hct_ctx_faute_nom(ctx, n, "propriété de menu inconnue", prop);
+                hct_ctx_faute_nom(ctx, n, "unknown menu property", prop);
             else
                 hct_ctx_faute(ctx, n, v3_menu_raison());
             { g_v1_porte = sauve_porte; } return 0;
@@ -9674,7 +9674,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
     }
 
     if (g_v3_recours_prof > 64) {
-        emit(HC_ERR, "   !! évaluation trop imbriquée");
+        emit(HC_ERR, "   !! evaluation nested too deeply");
         *out = hct_val_texte("");
         { g_v1_porte = sauve_porte; } return 1;
     }
@@ -9810,7 +9810,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
              * d'avant. */
             if (n->fils[1]->genre == HCTN_CHAINE ||
                 n->fils[1]->genre == HCTN_NOMBRE) {
-                hct_ctx_faute_nom(ctx, n, "propriété ou fonction inconnue",
+                hct_ctx_faute_nom(ctx, n, "unknown property or function",
                                   nomf);
                 ARENA_FREE;
                 g_v3_recours_prof--;
@@ -10605,14 +10605,14 @@ static int v3_fonction(void *d, const char *nom, HctValeur *args, int nargs,
         Object *a = resolve(args[0].txt);
         int faute = 0;
         if (!a || (a->type != OBJ_BUTTON && a->type != OBJ_FIELD)) {
-            emit(HC_ERR, "   !! %s : le premier argument n'est pas un bouton : %s",
+            emit(HC_ERR, "   !! %s: the first argument is not a button: %s",
                  nom, args[0].txt);
             faute = 1;
         } else if (ci_equal(nom, "within")) {
             int x = 0, y = 0;
             if (sscanf(args[1].txt, " %d , %d", &x, &y) != 2) {
-                emit(HC_ERR, "   !! within : le second argument n'est pas un "
-                             "point « x,y » : %s", args[1].txt);
+                emit(HC_ERR, "   !! within: the second argument is not a "
+                             "point \"x,y\": %s", args[1].txt);
                 faute = 1;
             } else {
                 *out = hct_val_bool(hc_dans_forme(a, x, y));
@@ -10620,7 +10620,7 @@ static int v3_fonction(void *d, const char *nom, HctValeur *args, int nargs,
         } else {
             Object *b = resolve(args[1].txt);
             if (!b || (b->type != OBJ_BUTTON && b->type != OBJ_FIELD)) {
-                emit(HC_ERR, "   !! intersect : le second argument n'est pas un "
+                emit(HC_ERR, "   !! intersect: the second argument is not a "
                              "bouton : %s", args[1].txt);
                 faute = 1;
             } else {
@@ -10851,7 +10851,7 @@ static int v3_ecrit_objet(void *d, void *objet, const char *val, int mode)
     }
     g_current_card = sauve;
     /* Le champ est resté INTACT : on le dit. Voir hc_set_field_text. */
-    if (!pose) emit(HC_ERR, "   !! mémoire insuffisante : le champ n'a pas changé");
+    if (!pose) emit(HC_ERR, "   !! out of memory: the field did not change");
     notify_field(o);
     set_result("");
     return 1;
@@ -10945,7 +10945,7 @@ static int v3_saute_erreur(void *d, HctContexte *ctx)
     char qui[64];
     hc_describe(g_exec_objet, qui, sizeof qui);
     int ligne = ctx->fautif ? ctx->fautif->jeton.ligne : 0;
-    hc_emet_diagnostic("   !! %s (v3, ligne %d de %s.%s, sautée)", ctx->erreur,
+    hc_emet_diagnostic("   !! %s (line %d of %s, %s, skipped)", ctx->erreur,
                        ligne, qui, g_exec_message ? g_exec_message : "?");
     return 1;
 }
@@ -11747,7 +11747,7 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
              * un champ vide » en est le cas net. Voir le bloc au-dessous, qui
              * porte la mesure. */
             if (n1 <= 0) {
-                hct_ctx_faute_txt(ctx, c, "il n'y a pas de %s %s dans ce champ",
+                hct_ctx_faute_txt(ctx, c, "there is no %s %s in this field",
                                   hct_ordinal_nom(c->ordinal),
                                   hct_sorte_chunk_nom(c->sorte));
                 { ARENA_FREE; return 0; }
@@ -11766,7 +11766,7 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
             }
             n1 = hct_vers_rang(b1, &hors);
             if (hors) { hct_ctx_faute(ctx, c->fils[0],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         { ARENA_FREE; return 0; } }
             if (c->nfils >= 3) {
                 v3_val_texte(ctx, c->fils[1], b2, sizeof b2);
@@ -11778,7 +11778,7 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
                 }
                 n2 = hct_vers_rang(b2, &hors);
                 if (hors) { hct_ctx_faute(ctx, c->fils[1],
-                                          "rang de morceau hors limites");
+                                          "chunk number out of range");
                             { ARENA_FREE; return 0; } }
             }
         } else {
@@ -11821,11 +11821,11 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
         if (!bo.trouve) {
             if (n2 && n2 != n1)
                 hct_ctx_faute_txt(ctx, c,
-                                  "il n'y a pas de %s de rang %d à %d dans ce champ",
+                                  "there is no %s %d to %d in this field",
                                   hct_sorte_chunk_nom(c->sorte), n1, n2);
             else
                 hct_ctx_faute_txt(ctx, c,
-                                  "il n'y a pas de %s de rang %d dans ce champ",
+                                  "there is no %s %d in this field",
                                   hct_sorte_chunk_nom(c->sorte), n1);
             { ARENA_FREE; return 0; }
         }
@@ -11983,7 +11983,7 @@ static int v3_cmd_select(HctContexte *ctx, const HctNoeud *n)
         if (!*skip_spaces(txt)) {
             char *src = arena_buf();
             v3_source(c, src, HC_VAL);
-            emit(HC_ERR, "   !! select : rien à sélectionner, %s est vide", src);
+            emit(HC_ERR, "   !! select: nothing to select, %s is empty", src);
             set_result("");
             ARENA_FREE;
             return 1;
@@ -12086,7 +12086,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
         if (ci_word(a, "by")) cle = skip_spaces(a + 2);
 
         Object *stack = g_current_card ? g_current_card->owner : NULL;
-        if (!stack) { emit(HC_ERR, "   !! sort : pas de pile");
+        if (!stack) { emit(HC_ERR, "   !! sort: no stack");
                       g_atop = sauve; return 1; }
 
         int n2 = 0;
@@ -12104,7 +12104,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
         char **cles = calloc((size_t)n2, sizeof *cles);
         if (!tab || !cles) {
             free(tab); free(cles); g_atop = sauve;
-            hct_ctx_faute(ctx, n, "mémoire insuffisante");
+            hct_ctx_faute(ctx, n, "out of memory");
             return 1;
         }
 
@@ -12166,9 +12166,9 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
             free(cles); free(tab); g_atop = sauve;
             if (changees) {
                 set_result("Can't sort");
-                hct_ctx_faute(ctx, n, "sort : les cartes ont changé pendant le tri");
+                hct_ctx_faute(ctx, n, "sort: the cards changed during the sort");
             } else {
-                hct_ctx_faute(ctx, n, "mémoire insuffisante");
+                hct_ctx_faute(ctx, n, "out of memory");
             }
             return 1;
         }
@@ -12281,7 +12281,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
             /* Ce malloc n'était pas testé, et le memcpy qui suit écrivait donc
              * dans NULL sous pression mémoire — en contournant justement le
              * point unique qu'on vient de mettre en place. */
-            if (!elems[i]) hc_memoire_epuisee("éléments d'un tri");
+            if (!elems[i]) hc_memoire_epuisee("elements of a sort");
             memcpy(elems[i], src + b, (size_t)(e - b));
             elems[i][e - b] = '\0';
 
@@ -12309,7 +12309,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
              * c'est POURTANT la clé que sort_cmp déréférence, sans vérifier.
              * Mesuré en faisant échouer un seul malloc : c'est le plantage
              * le plus fréquent de tout le balayage. */
-            if (!cles[i]) hc_memoire_epuisee("clés d'un tri");
+            if (!cles[i]) hc_memoire_epuisee("keys of a sort");
             tab[i].cle = cles[i]; tab[i].rang = i; tab[i].card = NULL;
         }
 
@@ -12326,7 +12326,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
         size_t total = 0;
         for (int i = 0; i < n2; i++) total += strlen(elems[i]) + lsep;
         char *res = malloc(total + 1);
-        if (!res) hc_memoire_epuisee("résultat d'un tri");
+        if (!res) hc_memoire_epuisee("result of a sort");
         size_t used = 0;
         for (int i = 0; i < n2; i++) {
             const char *el = elems[tab[i].rang];
@@ -13212,7 +13212,7 @@ static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
             emit(HC_ERR, "   !! No such window.");
             set_result("No such window");
         } else if (r < 0) {
-            emit(HC_ERR, "   !! la fenêtre « %s » ne reçoit pas de message", nom);
+            emit(HC_ERR, "   !! the window \"%s\" doesn't receive messages", nom);
         }
         ARENA_FREE;
         return 1;
@@ -13226,8 +13226,8 @@ static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
         if (v[0]) target = resolve(v);
     }
     if (!target) {
-        set_result("destinataire introuvable");
-        emit(HC_ERR, "   !! destinataire introuvable");
+        set_result("no such recipient");
+        emit(HC_ERR, "   !! no such recipient");
         ARENA_FREE;
         return 1;
     }
@@ -13240,7 +13240,7 @@ static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
      * le ferait disparaître en silence — c'est ce qui arrivait. */
     char (*argv)[HC_VAL] = arena_rows(HC_ARGS_MAX + 1);
     if (!argv) {
-        set_result("mémoire insuffisante");
+        set_result("out of memory");
         ARENA_FREE;
         return 1;
     }
@@ -13271,8 +13271,8 @@ static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
             HctValeur v;
             if (hct_evalue_texte(ctx, one, n, &v)) {
                 if (!ctx->erreur && v.len >= HC_VAL)        /* voir v3_argument */
-                    hct_ctx_faute_txt(ctx, n, "paramètre trop long : %d octets, "
-                                      "%d au plus", v.len, HC_VAL - 1);
+                    hct_ctx_faute_txt(ctx, n, "parameter too long: %d bytes, "
+                                      "%d at most", v.len, HC_VAL - 1);
                 snprintf(argv[argc], sizeof argv[argc], "%s", v.txt ? v.txt : "");
                 hct_val_libere(&v);
                 if (ctx->erreur) { ARENA_FREE; return 1; }
@@ -13412,7 +13412,7 @@ static Object *v3_chunk_cible(HctContexte *ctx, const HctNoeud *ch,
             }
             a = hct_vers_rang(v, &hors);
             if (hors) { hct_ctx_faute(ctx, ch->fils[0],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         return NULL; }
         }
         if (nbornes >= 2) {
@@ -13426,7 +13426,7 @@ static Object *v3_chunk_cible(HctContexte *ctx, const HctNoeud *ch,
             }
             b = hct_vers_rang(v, &hors);
             if (hors) { hct_ctx_faute(ctx, ch->fils[1],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         return NULL; }
         }
     }
@@ -13612,8 +13612,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
             emit(HC_ERR, "   !! No such window.");
             set_result("No such window");
         } else {
-            emit(HC_ERR, "   !! propriété de fenêtre inconnue : %s", prop);
-            set_result("propriété inconnue");
+            emit(HC_ERR, "   !! unknown window property: %s", prop);
+            set_result("unknown property");
         }
         return 1;
     }
@@ -13635,8 +13635,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
              * le nom de la propriété. Seule la troisième a une raison de
              * nommer `prop` — les deux autres l'accuseraient à tort. */
             if (g_menu_echec == V3_MENU_PROP_INCONNUE || g_menu_echec == V3_MENU_RIEN) {
-                emit(HC_ERR, "   !! propriété de menu inconnue : %s", prop);
-                set_result("propriété inconnue");
+                emit(HC_ERR, "   !! unknown menu property: %s", prop);
+                set_result("unknown property");
             } else {
                 emit(HC_ERR, "   !! %s", v3_menu_raison());
                 set_result(g_menu_echec == V3_MENU_MENU_ABSENT
@@ -13670,14 +13670,14 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         if (ci_equal(prop, "char") || ci_equal(prop, "character")
          || ci_equal(prop, "word") || ci_equal(prop, "item")
          || ci_equal(prop, "line")) {
-            set_result("propriete manquante");
-            emit(HC_ERR, "   !! set : quelle propriete ? essayez "
-                         "« set the textStyle of %s … »", skip_spaces(mots));
+            set_result("missing property");
+            emit(HC_ERR, "   !! set: which property? try "
+                         "\"set the textStyle of %s ...\"", skip_spaces(mots));
             g_atop = sauve; return 1;
         }
         const char *to = find_kw(s, "to");
         if (!to) {
-            emit(HC_ERR, "   !! set mal formé : %s", skip_spaces(mots));
+            emit(HC_ERR, "   !! malformed set: %s", skip_spaces(mots));
             g_atop = sauve; return 1;
         }
         char *val = arena_buf();
@@ -13741,11 +13741,11 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
              * différents : corriger une coquille, ou renoncer à écrire ce qui
              * ne s'écrit pas. */
             if (dans_liste(prop, V3_GLOBALES_HOTE)) {
-                set_result("propriété en lecture seule");
-                emit(HC_ERR, "   !! propriété en lecture seule : %s", prop);
+                set_result("read-only property");
+                emit(HC_ERR, "   !! read-only property: %s", prop);
             } else {
-                set_result("propriété inconnue");
-                emit(HC_ERR, "   !! propriété inconnue : %s", prop);
+                set_result("unknown property");
+                emit(HC_ERR, "   !! unknown property: %s", prop);
             }
             g_atop = sauve; return 1;
         }
@@ -13766,7 +13766,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         to = k; scan = k + 2;
     }
     if (!to) {
-        emit(HC_ERR, "   !! set sans « to » : %s", skip_spaces(mots));
+        emit(HC_ERR, "   !! set without \"to\": %s", skip_spaces(mots));
         g_atop = sauve; return 1;
     }
 
@@ -13895,21 +13895,21 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
 
             if (!mask) {
                 if (!is_prop_name(prop, (int)strlen(prop))) {
-                    set_result("propriete inconnue");
-                    emit(HC_ERR, "   !! propriete inconnue : %s"
-                                 " (les proprietes de texte sont textFont,"
+                    set_result("unknown property");
+                    emit(HC_ERR, "   !! unknown property: %s"
+                                 " (the text properties are textFont,"
                                  " textSize, textStyle)", prop);
                 } else {
-                    set_result("propriete non applicable a un morceau");
-                    emit(HC_ERR, "   !! %s decrit un objet, pas un morceau"
-                                 " de texte", prop);
+                    set_result("property not applicable to a chunk");
+                    emit(HC_ERR, "   !! %s describes an object, not a chunk"
+                                 " of text", prop);
                 }
                 g_atop = sauve; return 1;
             }
             struct RunList *rl = runs_of(cf);
             if (!rl) {
-                set_result("champ sans stockage de style");
-                emit(HC_ERR, "   !! ce champ n'a pas encore de texte sur cette carte");
+                set_result("field without style storage");
+                emit(HC_ERR, "   !! this field has no text on this card yet");
                 g_atop = sauve; return 1;
             }
             runs_set_attr(rl, cst, cen - cst, mask,
@@ -13947,23 +13947,23 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
             const char *base = chunk_base_ref(refbuf);
             Object *ob = (base && *base) ? resolve(base) : NULL;
             if (base && *base && !ob) {
-                set_result("objet introuvable");
-                emit(HC_ERR, "   !! objet introuvable : %s", base);
+                set_result("no such object");
+                emit(HC_ERR, "   !! no such object: %s", base);
             } else if (ob && ob->type != OBJ_FIELD) {
                 /* La base existe et n'a pas de texte : un bouton n'a ni mots
                  * ni lignes. « morceau hors limites » ferait croire à un rang
                  * trop grand, et l'on irait compter les mots d'un bouton. */
                 char dsc[64]; hc_describe(ob, dsc, sizeof dsc);
-                set_result("morceau sur un objet sans texte");
-                emit(HC_ERR, "   !! %s n'a pas de texte : pas de morceau à y"
+                set_result("chunk of an object without text");
+                emit(HC_ERR, "   !! %s has no text: no chunk to"
                              " designer", dsc);
             } else {
                 set_result("morceau hors limites");
                 emit(HC_ERR, "   !! morceau hors limites : %s", refbuf);
             }
         } else {
-            set_result("objet introuvable");
-            emit(HC_ERR, "   !! objet introuvable : %s", refbuf);
+            set_result("no such object");
+            emit(HC_ERR, "   !! no such object: %s", refbuf);
         }
         g_atop = sauve; return 1;
     }
@@ -13974,8 +13974,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         /* La copie d'abord : si elle manque, l'ancien nom reste. */
         char *nv = dupstr(val);
         if (!nv) {
-            emit(HC_ERR, "   !! mémoire insuffisante : le nom n'a pas changé");
-            set_result("mémoire insuffisante");
+            emit(HC_ERR, "   !! out of memory: the name did not change");
+            set_result("out of memory");
             g_atop = sauve; return 1;
         }
         free(o->name);
@@ -14076,8 +14076,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
          * groupement inventé. */
         int v = hc_entier(val, -1, 1000000, -1);
         if (v < 0 || v > 15) {
-            emit(HC_ERR, "   !! la famille d'un bouton va de 0 à 15 "
-                         "(0 = aucune) ; reçu « %s »", val);
+            emit(HC_ERR, "   !! a button's family goes from 0 to 15 "
+                         "(0 = none); got \"%s\"", val);
             set_result("famille hors bornes");
             g_atop = sauve; return 1;
         }
@@ -14093,7 +14093,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         /* L'extension : le rectangle se cale sur les sommets. Un texte qui
          * n'est pas une liste de points ne touche à rien, et le dit. */
         if (!hc_pose_sommets(o, val)) {
-            emit(HC_ERR, "   !! des sommets s'écrivent « x,y », un par ligne, "
+            emit(HC_ERR, "   !! points are written \"x,y\", one per line, "
                          "deux au moins");
             set_result("points invalides");
             g_atop = sauve; return 1;
@@ -14115,8 +14115,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
             int alpha = 255;
             int rvb = color_from_name_a(v, &alpha);
             if (rvb == HC_COLOR_INHERIT) {
-                emit(HC_ERR, "   !! couleur inconnue : %s", val);
-                set_result("couleur inconnue");
+                emit(HC_ERR, "   !! unknown color: %s", val);
+                set_result("unknown color");
                 g_atop = sauve; return 1;
             }
             *c = HC_COUL_POSEE | rvb;
@@ -14139,17 +14139,17 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
          * détruirait le script. On refuse : mieux vaut un gestionnaire
          * qui échoue qu'une pile mutilée. */
         if (g_script_clipped || (int)strlen(val) >= HC_VAL - 1) {
-            emit(HC_ERR, "   !! écriture refusée : ce gestionnaire a lu un "
-                         "script tronqué ; l'écrire le détruirait");
-            set_result("script tronqué");
+            emit(HC_ERR, "   !! write refused: this handler read a "
+                         "truncated script; writing it would destroy it");
+            set_result("truncated script");
             g_atop = sauve; return 1;
         }
         hc_set_script(o, val);
     } else if (ci_equal(prop, "style")) {
         char *nv = dupstr(val);
         if (!nv) {
-            emit(HC_ERR, "   !! mémoire insuffisante : le style n'a pas changé");
-            set_result("mémoire insuffisante");
+            emit(HC_ERR, "   !! out of memory: the style did not change");
+            set_result("out of memory");
             g_atop = sauve; return 1;
         }
         free(o->style);
@@ -14160,11 +14160,11 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         notify_field(o);
     } else if (ci_equal(prop, "text") || ci_equal(prop, "contents")) {
         if (o->type != OBJ_FIELD && o->type != OBJ_BUTTON) {
-            emit(HC_ERR, "   !! seul un champ ou un bouton a un contenu");
+            emit(HC_ERR, "   !! only a field or a button has contents");
             g_atop = sauve; return 1;
         }
         if (!hc_set_field_text(o, val))
-            emit(HC_ERR, "   !! mémoire insuffisante : le champ n'a pas changé");
+            emit(HC_ERR, "   !! out of memory: the field did not change");
         notify_field(o);
     } else if (ci_equal(prop, "partnumber")) {
         /* LE RANG SE POSE, il ne se constate pas seulement.
@@ -14185,12 +14185,12 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
          * pas, et le dire vaut mieux que d'écrire dans le vide : hc_part_number
          * leur rend déjà 0 en lecture. */
         if (o->type != OBJ_BUTTON && o->type != OBJ_FIELD) {
-            emit(HC_ERR, "   !! seul un bouton ou un champ a un rang de part");
+            emit(HC_ERR, "   !! only a button or a field has a part number");
             /* « propriété inconnue » mentirait ici, et ce serait la faute
              * même qu'on répare : la propriété est connue, c'est la CIBLE qui
              * n'en a pas. Un script qui lit `the result` doit pouvoir faire
              * la différence. */
-            set_result("pas une part");
+            set_result("not a part");
             g_atop = sauve; return 1;
         }
         /* UN NOMBRE, OU RIEN. hc_entier écrête et refuse d'un même geste, ce
@@ -14201,9 +14201,9 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         int lu = 0;
         int v = hc_entier_lu(val, -HC_COORD_MAX, HC_COORD_MAX, 0, &lu);
         if (!lu) {
-            emit(HC_ERR, "   !! le rang d'une part est un nombre entier ; "
-                         "reçu « %s »", val);
-            set_result("rang de part invalide");
+            emit(HC_ERR, "   !! a part number is a whole number; "
+                         "got \"%s\"", val);
+            set_result("invalid part number");
             g_atop = sauve; return 1;
         }
         hc_set_part_number(o, v);
@@ -14215,8 +14215,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
     } else if (geom_write(o, prop, val)) {
         notify_field(o);
     } else {
-        set_result("propriété inconnue");
-        emit(HC_ERR, "   !! propriété inconnue : %s", prop);
+        set_result("unknown property");
+        emit(HC_ERR, "   !! unknown property: %s", prop);
         g_atop = sauve; return 1;
     }
 
@@ -14274,7 +14274,7 @@ static int v3_cmd_convert(HctContexte *ctx, const HctNoeud *n)
             ci_equal(n->fils[i]->op, "to"))
             nfmt = n->fils[i + 1];
     if (!nfmt) {
-        emit(HC_ERR, "   !! convert sans « to »");
+        emit(HC_ERR, "   !! convert without \"to\"");
         set_result("invalid date");
         return 1;
     }
@@ -14295,7 +14295,7 @@ static int v3_cmd_convert(HctContexte *ctx, const HctNoeud *n)
     }
     f1 = date_format_code(m1);
     if (f1 == DF_NONE) {
-        emit(HC_ERR, "   !! format de date inconnu : %s", m1);
+        emit(HC_ERR, "   !! unknown date format: %s", m1);
         set_result("invalid date");
         return 1;
     }
@@ -14307,7 +14307,7 @@ static int v3_cmd_convert(HctContexte *ctx, const HctNoeud *n)
 
     struct tm tm;
     if (!parse_datetime(val, &tm)) {
-        emit(HC_ERR, "   !! date incomprise : « %s »", val);
+        emit(HC_ERR, "   !! date not understood: \"%s\"", val);
         set_result("invalid date");
         g_atop = sauve; return 1;
     }
@@ -14400,8 +14400,8 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
     int cap = pile ? pile->nparts + 1 : 1;
     Object **liste = calloc((size_t)cap, sizeof *liste);
     if (!liste) {
-        set_result("mémoire insuffisante");
-        emit(HC_ERR, "   !! print : mémoire insuffisante");
+        set_result("out of memory");
+        emit(HC_ERR, "   !! print: out of memory");
         g_atop = sauve; return 1;
     }
     int np = 0;
@@ -14475,7 +14475,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
             }
             if (!bon) {
                 set_result("Bad rectangle");
-                emit(HC_ERR, "   !! print : « from … to … » demande deux points, "
+                emit(HC_ERR, "   !! print: \"from ... to ...\" needs two points, "
                              "soit quatre nombres");
                 free(liste); g_atop = sauve; return 1;
             }
@@ -14484,7 +14484,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
              * d'imprimante. */
             if (decoupe[2] <= decoupe[0] || decoupe[3] <= decoupe[1]) {
                 set_result("Bad rectangle");
-                emit(HC_ERR, "   !! print : le rectangle de découpe est vide");
+                emit(HC_ERR, "   !! print: the clipping rectangle is empty");
                 free(liste); g_atop = sauve; return 1;
             }
             pdecoupe = decoupe;
@@ -14530,7 +14530,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
         if (ctx->erreur) { free(liste); g_atop = sauve; return 1; }
         if (!hct_est_nombre(v)) {
             set_result("Bad number of cards");
-            emit(HC_ERR, "   !! print : un nombre de cartes est attendu : %s", v);
+            emit(HC_ERR, "   !! print: a number of cards is expected: %s", v);
             free(liste); g_atop = sauve; return 1;
         }
         int hors = 0;
@@ -14584,7 +14584,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
 
     if (np == 0) {
         set_result("No cards to print");
-        emit(HC_ERR, "   !! print : rien à imprimer");
+        emit(HC_ERR, "   !! print: nothing to print");
         free(liste); g_atop = sauve; return 1;
     }
 
@@ -14602,7 +14602,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
             Object **t = realloc(g_tache_cartes, (size_t)ncap * sizeof *t);
             if (!t) {
                 free(liste); g_atop = sauve;
-                hct_ctx_faute(ctx, n, "mémoire insuffisante");
+                hct_ctx_faute(ctx, n, "out of memory");
                 return 1;
             }
             g_tache_cartes = t; g_tache_cap = ncap;
@@ -14617,7 +14617,7 @@ static int v3_cmd_print(HctContexte *ctx, const HctNoeud *n)
         set_result("");
     } else {
         set_result("Can't print");
-        emit(HC_ERR, "   !! print : l'hôte ne sait pas imprimer");
+        emit(HC_ERR, "   !! print: the host can't print");
     }
     free(liste);
     g_atop = sauve;
@@ -14645,7 +14645,7 @@ static void lecture_pousse(char **buf, size_t *cap, size_t *n, int c)
     if (*n + 1 >= *cap) {
         size_t nc = *cap ? *cap * 2 : 1024;
         char *p = realloc(*buf, nc);
-        if (!p) hc_memoire_epuisee("lecture d'un fichier");
+        if (!p) hc_memoire_epuisee("reading a file");
         *buf = p; *cap = nc;
     }
     (*buf)[(*n)++] = (char)c;
@@ -14684,7 +14684,7 @@ static int v3_fichier_place(FILE *f, const char *quoi, const char *pv)
                          : fseek(f, lpos, SEEK_END);
     if (rc != 0) {
         set_result("Bad file position");
-        emit(HC_ERR, "   !! %s : position refusée : %s", quoi, pv);
+        emit(HC_ERR, "   !! %s: position refused: %s", quoi, pv);
         return 0;
     }
     return 1;
@@ -14714,7 +14714,7 @@ static int v3_cmd_read(HctContexte *ctx, const HctNoeud *n)
 {
     const HctNoeud *nfic = v3_apres_motcle(n, "file");
     if (!nfic) {
-        emit(HC_ERR, "   !! read : « file » attendu");
+        emit(HC_ERR, "   !! read: \"file\" expected");
         return 1;
     }
 
@@ -14753,7 +14753,7 @@ static int v3_cmd_read(HctContexte *ctx, const HctNoeud *n)
          * silence, là où le script a manifestement écrit une bêtise. */
         if (!hct_est_nombre(cv)) {
             set_result("Bad parameter");
-            emit(HC_ERR, "   !! read : « for » attend un nombre, pas : %s", cv);
+            emit(HC_ERR, "   !! read: \"for\" expects a number, not: %s", cv);
             free(out); g_atop = sauve; return 1;
         }
         double dc = hct_vers_nombre(cv);
@@ -14805,7 +14805,7 @@ static int v3_cmd_read(HctContexte *ctx, const HctNoeud *n)
      * une lecture vide n'a rien alloué du tout. */
     if (!out) {
         out = malloc(1);
-        if (!out) hc_memoire_epuisee("lecture d'un fichier");
+        if (!out) hc_memoire_epuisee("reading a file");
     }
     out[no] = '\0';
 
@@ -14816,13 +14816,13 @@ static int v3_cmd_read(HctContexte *ctx, const HctNoeud *n)
      * un fichier complet. */
     if (ferror(f)) {
         set_result("Read error");
-        emit(HC_ERR, "   !! read : erreur de lecture après %zu octets", no);
+        emit(HC_ERR, "   !! read: read error after %zu bytes", no);
     } else if (coupe) {
         /* Dire la troncature plutôt que de couper en silence : un script qui
          * lit un fichier trop gros doit pouvoir s'en apercevoir, et découper
          * sa lecture en plusieurs « read ... for N ». */
         set_result("Value too large");
-        emit(HC_ERR, "   !! read : texte tronqué à %zu octets", no);
+        emit(HC_ERR, "   !! read: text truncated to %zu bytes", no);
     } else {
         set_result(no > 0 ? "" : "End of file");
     }
@@ -14843,7 +14843,7 @@ static int v3_cmd_write(HctContexte *ctx, const HctNoeud *n)
     if (n->nfils < 1) return 0;
     const HctNoeud *nfic = v3_apres_motcle(n, "file");
     if (!nfic) {
-        emit(HC_ERR, "   !! write : « to file » attendu");
+        emit(HC_ERR, "   !! write: \"to file\" expected");
         return 1;
     }
 
@@ -14907,7 +14907,7 @@ static int v3_cmd_write(HctContexte *ctx, const HctNoeud *n)
 
     if (ecrit != lt) {
         set_result("Disk full or write error");
-        emit(HC_ERR, "   !! write : écriture incomplète, %zu octets sur %zu",
+        emit(HC_ERR, "   !! write: incomplete write, %zu bytes of %zu",
              ecrit, lt);
     } else if (rince != 0 || ferror(f)) {
         /* fwrite a tout pris — dans son TAMPON. C'est le vidage qui a buté
@@ -14915,8 +14915,8 @@ static int v3_cmd_write(HctContexte *ctx, const HctNoeud *n)
          * le nombre d'octets réellement parvenus au fichier n'est pas
          * connaissable ici, et le dire est plus honnête que l'inventer. */
         set_result("Disk full or write error");
-        emit(HC_ERR, "   !! write : le disque a refusé l'écriture "
-                     "(les %zu octets ne sont pas tous arrivés)", lt);
+        emit(HC_ERR, "   !! write: the disk refused the write "
+                     "(not all %zu bytes arrived)", lt);
     } else {
         set_result("");
     }
@@ -14950,7 +14950,7 @@ static int v3_cmd_reponse(HctContexte *ctx, const HctNoeud *n)
 
     char (*btn)[HC_VAL] = arena_rows(3);
     if (!btn) {
-        set_result("mémoire insuffisante");
+        set_result("out of memory");
         ARENA_FREE;
         return 1;
     }
@@ -15083,7 +15083,7 @@ static int v3_cmd_flash(HctContexte *ctx, const HctNoeud *n)
         v3_val_texte(ctx, n->fils[0], v, sizeof v);
         if (ctx->erreur) return 1;
         if (!hct_est_nombre(v)) {
-            hct_ctx_faute(ctx, n, "flash : un nombre est attendu");
+            hct_ctx_faute(ctx, n, "flash: a number is expected");
             return 1;
         }
         double d = hct_vers_nombre(v);
@@ -15359,7 +15359,7 @@ static int v3_cmd_montre(HctContexte *ctx, const HctNoeud *n)
         v3_point(ctx, n, iat + 1, n->nfils, pt, sizeof pt);
         if (ctx->erreur) return 1;
         if (!geom_write(o, "loc", pt)) {
-            emit(HC_ERR, "   !! show … at : point mal formé : %s", pt);
+            emit(HC_ERR, "   !! show ... at: malformed point: %s", pt);
             return 1;
         }
         notify_field(o);
@@ -15408,7 +15408,7 @@ static int v3_cmd_delete(HctContexte *ctx, const HctNoeud *n)
         if (o->typeobj == HCT_OBJ_MENU) {
             int i = v3_menu_index(ctx, o);
             if (ctx->erreur) return 1;
-            if (i < 0) { set_result("menu introuvable"); return 1; }
+            if (i < 0) { set_result("no such menu"); return 1; }
             /* PAR LE RANG, PAS PAR LE NOM.
              *
              * On recopiait le nom du menu dans soixante-quatre octets pour le
@@ -15455,7 +15455,7 @@ static int v3_cmd_delete(HctContexte *ctx, const HctNoeud *n)
             int im = -1;
             int j = v3_article_index(ctx, o, &im);
             if (ctx->erreur) return 1;
-            if (j < 0) { set_result("article introuvable"); return 1; }
+            if (j < 0) { set_result("no such item"); return 1; }
             HcMenuBarre *m = &g_menus[im];
             free(m->article[j]);
             free(m->message[j]);
@@ -15515,8 +15515,8 @@ static int v3_cmd_delete(HctContexte *ctx, const HctNoeud *n)
         set_result("");
         emit(HC_INFO, "   → supprimé : %s", d);
     } else {
-        set_result("rien à supprimer");
-        emit(HC_ERR, "   !! rien à supprimer : %s", d);
+        set_result("nothing to delete");
+        emit(HC_ERR, "   !! nothing to delete: %s", d);
     }
     return 1;
 }
@@ -15643,7 +15643,7 @@ static int v3_cmd_play(HctContexte *ctx, const HctNoeud *n)
 penurie:
     free(melodie);
     hct_val_manque_efface();
-    hct_ctx_faute(ctx, n, "mémoire insuffisante");
+    hct_ctx_faute(ctx, n, "out of memory");
     return 1;
 }
 
@@ -15708,7 +15708,7 @@ static int v3_cmd_pop(HctContexte *ctx, const HctNoeud *n)
         if (ik + 1 >= n->nfils) return 0;
         const char *deb; int len;
         if (!hct_noeud_etendue(n->fils[ik + 1], &deb, &len) || len <= 0) return 0;
-        if (g_navtop <= 0) { set_result("pile de navigation vide"); return 1; }
+        if (g_navtop <= 0) { set_result("navigation stack empty"); return 1; }
         Object *dst = g_navstack[--g_navtop];
         char ref[512], id[HC_NOM_MAX + 128];
         if (len > (int)sizeof ref - 1) len = (int)sizeof ref - 1;
@@ -15723,7 +15723,7 @@ static int v3_cmd_pop(HctContexte *ctx, const HctNoeud *n)
         set_result("");
         return 1;
     }
-    if (g_navtop <= 0) { set_result("pile de navigation vide"); return 1; }
+    if (g_navtop <= 0) { set_result("navigation stack empty"); return 1; }
 
     Object *dst = g_navstack[--g_navtop];
 
@@ -15770,7 +15770,7 @@ static int v3_cmd_reset(HctContexte *ctx, const HctNoeud *n)
         set_result("");
         return 1;
     }
-    emit(HC_ERR, "   !! reset : seul « reset paint » est reconnu");
+    emit(HC_ERR, "   !! reset: only \"reset paint\" is understood");
     set_result("");
     return 1;
 }
@@ -15879,7 +15879,7 @@ static int v3_cmd_choose(HctContexte *ctx, const HctNoeud *n)
         long r = strtol(nom, &fin, 10);
         if (nom[0] && fin && !*fin) {
             if (r < 1 || r > 18) {
-                emit(HC_ERR, "   !! choose : pas d'outil de rang %s", nom);
+                emit(HC_ERR, "   !! choose: no tool number %s", nom);
                 set_result("No such tool");
                 return 1;
             }
@@ -15890,7 +15890,7 @@ static int v3_cmd_choose(HctContexte *ctx, const HctNoeud *n)
     g_visual_dirty = 1;
     emit(HC_TRACE, "   ✎ choose « %s »", nom);
     if (g_host && g_host->choose_tool) g_host->choose_tool(nom);
-    else emit(HC_ERR, "   !! choose : l'hôte ne gère pas les outils");
+    else emit(HC_ERR, "   !! choose: the host has no tools");
     set_result("");
     return 1;
 }
@@ -15981,7 +15981,7 @@ static int outil_peint_en_main(void)
 static int v3_cmd_drag(HctContexte *ctx, const HctNoeud *n)
 {
     int ito = v3_indice_motcle(n, "to", 0);
-    if (ito < 0) { emit(HC_ERR, "   !! drag : « to » manquant"); return 1; }
+    if (ito < 0) { emit(HC_ERR, "   !! drag: missing \"to\""); return 1; }
 
     int iwith = v3_indice_motcle(n, "with", ito + 1);
     int deb1  = v3_est_motcle(n, 0, "from") ? 1 : 0;
@@ -16005,7 +16005,7 @@ static int v3_cmd_drag(HctContexte *ctx, const HctNoeud *n)
       emit(HC_TRACE, "   ✎ drag %d,%d -> %d,%d (%s)",
            x1, y1, x2, y2, t ? t : "?"); }
     if (g_host && g_host->drag) g_host->drag(x1, y1, x2, y2, mods);
-    else emit(HC_ERR, "   !! drag : l'hôte ne gère pas la souris");
+    else emit(HC_ERR, "   !! drag: the host has no mouse");
     set_result("");
     return 1;
 }
@@ -16044,7 +16044,7 @@ static int v3_cmd_click(HctContexte *ctx, const HctNoeud *n)
     else if (g_host && g_host->click_at) {
         g_host->click_at(x, y, mods);
         if (deux) g_host->click_at(x, y, mods);
-    } else emit(HC_ERR, "   !! click : l'hôte ne gère pas la souris");
+    } else emit(HC_ERR, "   !! click: the host has no mouse");
     set_result("");
     return 1;
 }
@@ -16076,7 +16076,7 @@ static int v3_cmd_edit(HctContexte *ctx, const HctNoeud *n)
         return 1;
     }
     if (g_host && g_host->edite_script) g_host->edite_script(o);
-    else emit(HC_ERR, "   !! edit : l'hôte n'a pas d'éditeur de script");
+    else emit(HC_ERR, "   !! edit: the host has no script editor");
     set_result("");
     return 1;
 }
@@ -16116,13 +16116,13 @@ static int v3_cmd_speak(HctContexte *ctx, const HctNoeud *n)
         } else {
             char mot[32] = "";
             if (iw + 1 < n->nfils) v3_brut(n->fils[iw + 1], mot, sizeof mot);
-            emit(HC_ERR, "   !! speak : la voix « %s » n'est pas prise "
-                         "(non mesurée dans HyperCard)", mot);
+            emit(HC_ERR, "   !! speak: the voice \"%s\" is not taken "
+                         "(not measured in HyperCard)", mot);
             set_result("Can't understand");
             return 1;
         }
         if (!genre && (!nom_n || nom_n->genre == HCTN_MOTCLE)) {
-            emit(HC_ERR, "   !! speak : « with voice » attend un nom de voix");
+            emit(HC_ERR, "   !! speak: \"with voice\" expects a voice name");
             set_result("Can't understand");
             return 1;
         }
@@ -16139,7 +16139,7 @@ static int v3_cmd_speak(HctContexte *ctx, const HctNoeud *n)
     }
     if (g_host && g_host->parle)
         g_host->parle(txt, nom_n ? nom : NULL, genre);
-    else emit(HC_ERR, "   !! speak : l'hôte ne sait pas parler");
+    else emit(HC_ERR, "   !! speak: the host can't speak");
     ARENA_FREE;
     set_result("");
     return 1;
@@ -16163,7 +16163,7 @@ static int v3_cmd_type(HctContexte *ctx, const HctNoeud *n)
 
     g_visual_dirty = 1;
     if (g_host && g_host->type_text) g_host->type_text(txt, mods);
-    else emit(HC_ERR, "   !! type : l'hôte ne gère pas le clavier");
+    else emit(HC_ERR, "   !! type: the host has no keyboard");
     ARENA_FREE;
     set_result("");
     return 1;
@@ -16382,7 +16382,7 @@ static int v3_cmd_wait(HctContexte *ctx, const HctNoeud *n)
             int vrai = truthy(v);
             if (jusqua ? vrai : !vrai) break;
             if (++tours > HC_MAX_LOOP) {
-                emit(HC_ERR, "!! wait interrompu après %d tours", HC_MAX_LOOP);
+                emit(HC_ERR, "!! wait interrupted after %d rounds", HC_MAX_LOOP);
                 break;
             }
             /* Sans le sommeil de l'hôte, cette boucle tournerait à plein
@@ -16517,7 +16517,7 @@ static int v3_va_pile(const char *nom)
      * stack » tombait dans ce cas. */
     if (!cible) {
         set_result("No such stack");
-        emit(HC_ERR, "   !! go : pile introuvable : %s", nom);
+        emit(HC_ERR, "   !! go: no such stack: %s", nom);
         return 1;
     }
 
@@ -16688,7 +16688,7 @@ static Object *v3_go_ouvre_pile(HctContexte *ctx, const HctNoeud *pile)
     if (!s && nom[0]) s = v3_pile_demandee(nom);   /* « Where is stack "X"? » */
     if (!s) {
         set_result("No such stack");
-        emit(HC_ERR, "   !! go : pile introuvable : %s", nom);
+        emit(HC_ERR, "   !! go: no such stack: %s", nom);
     }
     return s;
 }
@@ -16800,13 +16800,13 @@ static int v3_cmd_go(HctContexte *ctx, const HctNoeud *n)
 
         if (ci_equal(mot, "back") || ci_equal(mot, "recent"))
             return v3_va_histo(histo_recule(),
-                               "rien où revenir : l'historique est vide");
+                               "nowhere to go back to: the history is empty");
 
         /* « go forth » : refaire le pas que « go back » a défait. Voir
          * g_histo_avant. */
         if (ci_equal(mot, "forth"))
             return v3_va_histo(histo_avance(),
-                               "rien à refaire : aucun « go back » à reprendre");
+                               "nothing to redo: no \"go back\" to undo");
     }
 
     /* « go recent card » : la forme longue de « go recent », celle de la
@@ -16820,7 +16820,7 @@ static int v3_cmd_go(HctContexte *ctx, const HctNoeud *n)
         v3_brut(ref, mot, sizeof mot);
         if (ci_equal(mot, "recent"))
             return v3_va_histo(histo_recule(),
-                               "rien où revenir : l'historique est vide");
+                               "nowhere to go back to: the history is empty");
     }
 
     /* ---- go to stack "X" ----
@@ -16870,7 +16870,7 @@ static int v3_cmd_go(HctContexte *ctx, const HctNoeud *n)
             if (nom[0] && fin && !*fin) c = r >= 1 ? nth_card(stk, (int)r - 1) : NULL;
             else                        c = card_par_nom_de(stk, NULL, nom);
             if (!c) {
-                emit(HC_ERR, "   !! go : carte introuvable : %s", nom);
+                emit(HC_ERR, "   !! go: no such card: %s", nom);
                 set_result(HC_PAS_DE_CARTE);
                 ARENA_FREE;
                 return 1;
@@ -16923,7 +16923,7 @@ static int v3_cmd_go(HctContexte *ctx, const HctNoeud *n)
          * échoue — reste une faute. */
         if (!dst && !ctx->erreur && ref->genre == HCTN_OBJET &&
             ref->typeobj == HCT_OBJ_CARD) {
-            emit(HC_ERR, "   !! go : carte introuvable");
+            emit(HC_ERR, "   !! go: no such card");
             set_result(HC_PAS_DE_CARTE);
             return 1;
         }
@@ -17007,7 +17007,7 @@ static int v3_cmd_palette(HctContexte *ctx, const HctNoeud *n)
     }
     if (v3_fenetre_hote(nom, "palette", NULL, point[0] ? point : NULL,
                         id, sizeof id) != 1) {
-        emit(HC_ERR, "   !! palette introuvable : %s", nom);
+        emit(HC_ERR, "   !! no such palette: %s", nom);
         set_result("No such palette");
         return 1;
     }
@@ -17086,7 +17086,7 @@ static int v3_cmd_fichier(HctContexte *ctx, const HctNoeud *n)
                         g_host->print_cards(g_tache_cartes, g_tache_n, NULL);
                     else {
                         set_result("Can't print");
-                        emit(HC_ERR, "   !! print : l'hôte ne sait pas imprimer");
+                        emit(HC_ERR, "   !! print: the host can't print");
                         g_tache_n = 0;
                         return 1;
                     }
@@ -17159,14 +17159,14 @@ static int v3_cmd_save(HctContexte *ctx, const HctNoeud *n)
      * absents le disent déjà ainsi (« l'hôte ne gère pas les menus »). */
     if (!g_host || !g_host->save_stack) {
         set_result("Can't save stack");
-        emit(HC_ERR, "   !! save : l'hôte ne sait pas enregistrer");
+        emit(HC_ERR, "   !! save: the host can't save");
         return 1;
     }
 
     if (g_host->save_stack(pile, chemin))
         set_result("");
     else {
-        emit(HC_ERR, "   !! save : échec de l'écriture : %s", chemin);
+        emit(HC_ERR, "   !! save: write failed: %s", chemin);
         set_result("Can't save stack");
     }
     return 1;
@@ -17207,8 +17207,8 @@ static int v3_cmd_using(HctContexte *ctx, const HctNoeud *n)
      * geste qui la remet en tête. */
     if (!pile && demarrer && g_nusing >= HC_MAX_USING) {
         set_result("Too many stacks in use");
-        emit(HC_ERR, "   !! trop de piles en usage (%d au plus) : "
-                     "« %s » n'a pas été chargée", HC_MAX_USING, nom);
+        emit(HC_ERR, "   !! too many stacks in use (%d at most): "
+                     "\"%s\" was not loaded", HC_MAX_USING, nom);
         return 1;
     }
 
@@ -17222,7 +17222,7 @@ static int v3_cmd_using(HctContexte *ctx, const HctNoeud *n)
     if (!pile) {
         if (demarrer) {
             set_result("No such stack");
-            emit(HC_ERR, "   !! using : pile introuvable : %s", nom);
+            emit(HC_ERR, "   !! using: no such stack: %s", nom);
         } else {
             set_result("");
         }
@@ -17240,8 +17240,8 @@ static int v3_cmd_using(HctContexte *ctx, const HctNoeud *n)
     if (demarrer) {
         if (g_nusing >= HC_MAX_USING) {
             set_result("Too many stacks in use");
-            emit(HC_ERR, "   !! trop de piles en usage (%d au plus) : "
-                         "« %s » n'a pas été ajoutée", HC_MAX_USING, nom);
+            emit(HC_ERR, "   !! too many stacks in use (%d at most): "
+                         "\"%s\" was not added", HC_MAX_USING, nom);
             return 1;
         }
         g_using[g_nusing++] = pile;
@@ -17317,7 +17317,7 @@ static int v3_message_pile(HctContexte *ctx, const HctNoeud *n)
      * le seizième argument doit ARRIVER au centre pour s'y faire refuser. */
     char (*argv)[HC_VAL] = arena_rows(HC_ARGS_MAX + 1);
     if (!argv) {
-        set_result("mémoire insuffisante");
+        set_result("out of memory");
         return 1;
     }
     int argc = 0;
@@ -17359,7 +17359,7 @@ static int v3_xcmd_module(HctContexte *ctx, const HctNoeud *n)
      * première version s'arrêtait à seize, et le dix-septième se perdait. */
     char (*argv)[HC_VAL] = arena_rows(HC_MODULE_PARAMS_MAX + 1);
     if (!argv) {
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
         return 1;
     }
     const char *ptrs[HC_MODULE_PARAMS_MAX + 1];
@@ -17375,7 +17375,7 @@ static int v3_xcmd_module(HctContexte *ctx, const HctNoeud *n)
      * HyperCard ; rien de rendu, et the result est vide. */
     char *res = arena_buf();
     if (!res) {
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
         return 1;
     }
     for (int i = 0; i < np; i++) {
@@ -17784,7 +17784,7 @@ static int v3_menu_prop_ecrit(HctContexte *ctx, const HctNoeud *obj,
              * nouveau nom ET perdu sous l'ancien. */
             size_t lv = strlen(val);
             if (lv >= HC_MENU_NOM_MAX) {
-                hct_ctx_faute(ctx, obj, "nom de menu trop long");
+                hct_ctx_faute(ctx, obj, "menu name too long");
                 return 1;
             }
             /* memcpy sur la longueur vérifiée, comme à la création : même
@@ -17817,14 +17817,14 @@ static int v3_menu_prop_ecrit(HctContexte *ctx, const HctNoeud *obj,
          * penurie_atomique. Même garde pour menuMessage, juste dessous. */
         if (ci_equal(prop, "name")) {
             char *t = malloc(strlen(val) + 1);
-            if (!t) { hct_ctx_faute(ctx, obj, "mémoire insuffisante"); return 1; }
+            if (!t) { hct_ctx_faute(ctx, obj, "out of memory"); return 1; }
             strcpy(t, val);
             free(m->article[j]); m->article[j] = t;
             menus_prevenir(); return 1;
         }
         if (ci_equal(prop, "menumessage") || ci_equal(prop, "menumsg")) {
             char *t = malloc(strlen(val) + 1);
-            if (!t) { hct_ctx_faute(ctx, obj, "mémoire insuffisante"); return 1; }
+            if (!t) { hct_ctx_faute(ctx, obj, "out of memory"); return 1; }
             strcpy(t, val);
             free(m->message[j]); m->message[j] = t;
             menus_prevenir(); return 1;
@@ -17904,7 +17904,7 @@ static int v3_cmd_menu_actif(HctContexte *ctx, const HctNoeud *n)
     if (o->genre == HCTN_OBJET && o->typeobj == HCT_OBJ_MENU) {
         int i = v3_menu_index(ctx, o);
         if (ctx->erreur) return 1;
-        if (i < 0) { set_result("menu introuvable"); return 1; }
+        if (i < 0) { set_result("no such menu"); return 1; }
         g_menus[i].actif_menu = actif;
         menus_prevenir();
         set_result("");
@@ -17914,7 +17914,7 @@ static int v3_cmd_menu_actif(HctContexte *ctx, const HctNoeud *n)
         int im = -1;
         int j = v3_article_index(ctx, o, &im);
         if (ctx->erreur) return 1;
-        if (j < 0) { set_result("article introuvable"); return 1; }
+        if (j < 0) { set_result("no such item"); return 1; }
         g_menus[im].actif[j] = (char)actif;
         menus_prevenir();
         set_result("");
@@ -17978,8 +17978,8 @@ static int v3_cmd_put_menu(HctContexte *ctx, const HctNoeud *n)
         i = v3_menu_index(ctx, cible);
         if (ctx->erreur) return 1;
         if (i < 0) {
-            emit(HC_ERR, "   !! menu introuvable");
-            set_result("menu introuvable");
+            emit(HC_ERR, "   !! no such menu");
+            set_result("no such menu");
             return 1;
         }
         pos      = apres ? g_menus[i].n : 0;
@@ -18019,7 +18019,7 @@ static int v3_cmd_put_menu(HctContexte *ctx, const HctNoeud *n)
     int pose = 1;
     if (!ctx->erreur) pose = menu_insere(i, pos, remplace, articles, messages);
     ARENA_FREE;
-    set_result(pose ? "" : "trop d'articles de menu");
+    set_result(pose ? "" : "too many menu items");
     return 1;
 }
 
@@ -18088,7 +18088,7 @@ static int v3_cmd_commandkeydown(HctContexte *ctx, const HctNoeud *n)
     char (*argv)[HC_VAL] = arena_rows(1);
     if (!argv) {
         ARENA_FREE;
-        set_result("mémoire insuffisante");
+        set_result("out of memory");
         return 1;
     }
     argv[0][0] = '\0';
@@ -18105,8 +18105,8 @@ static int v3_cmd_commandkeydown(HctContexte *ctx, const HctNoeud *n)
     int pris = start ? hc_send_args(start, "commandKeyDown", argv, 1, 0) : 0;
     if (!pris) {
         if (g_host && g_host->raccourci_menu) g_host->raccourci_menu(argv[0]);
-        else emit(HC_ERR, "   !! commandKeyDown : l'hôte ne joue pas les "
-                          "raccourcis de menu (⌘%s)", argv[0]);
+        else emit(HC_ERR, "   !! commandKeyDown: the host doesn't play "
+                          "menu shortcuts (⌘%s)", argv[0]);
     }
     ARENA_FREE;
     return 1;
@@ -18317,12 +18317,12 @@ static int v3_commande_corps(void *d, const HctNoeud *n, HctContexte *ctx)
         if (hct_phrase_objet_absent(g_objet_manque, phrase, sizeof phrase))
             emit(HC_ERR, "   !! %s", phrase);
         else
-            emit(HC_ERR, "   !! objet introuvable : %s", ligne);
+            emit(HC_ERR, "   !! no such object: %s", ligne);
         set_result("No such object");
     }
     /* Quelle qu'ait été la conclusion, la ligne suivante repart à neuf. */
     else {
-        emit(HC_ERR, "   !! ne sait pas faire : %s", ligne);
+        emit(HC_ERR, "   !! can't do: %s", ligne);
         set_result("Can't understand");
     }
     g_objet_manque = NULL;
@@ -18540,14 +18540,14 @@ static int v3_execute(Object *o, const char *message, int isfunc)
              * « on » du gestionnaire suivant : encadrer l'une ou l'autre
              * n'apprendrait rien. C'est l'EN-TÊTE du gestionnaire sans fin
              * qu'on désigne. */
-            if (f && f->msg && strstr(f->msg, "manquant"))
+            if (f && f->msg && strstr(f->msg, "missing"))
                 ligne = ecarte->jeton.ligne;
             char qui[64];
             hc_describe(o, qui, sizeof qui);
             err_situe(o, ligne);
-            emit(HC_ERR, "   !! le gestionnaire « %s » est mal formé : %s "
-                         "(ligne %d de %s)", message,
-                 (f && f->msg) ? f->msg : "forme non comprise", ligne, qui);
+            emit(HC_ERR, "   !! the handler \"%s\" is malformed: %s "
+                         "(line %d of %s)", message,
+                 (f && f->msg) ? f->msg : "form not understood", ligne, qui);
             return 1;
         }
 #if HC_TRACE_V3
@@ -18615,8 +18615,8 @@ static int v3_execute(Object *o, const char *message, int isfunc)
      * valeur d'une fonction : au-delà, elle était coupée en silence, comme
      * les arguments (v3_argument). Elle se dit. */
     if (x.a_rendu && x.retour.txt && x.retour.len >= HC_VAL)
-        hct_ctx_faute_txt(&x.ctx, NULL, "valeur rendue trop longue : %d octets, "
-                          "%d au plus", x.retour.len, HC_VAL - 1);
+        hct_ctx_faute_txt(&x.ctx, NULL, "returned value too long: %d bytes, "
+                          "%d at most", x.retour.len, HC_VAL - 1);
     if (x.a_rendu && x.retour.txt) set_result(x.retour.txt);
 
     /* L'erreur nomme le SCRIPT, pas seulement la ligne. « objet introuvable
@@ -18628,7 +18628,7 @@ static int v3_execute(Object *o, const char *message, int isfunc)
         hc_describe(o, qui, sizeof qui);
         int ligne = x.ctx.fautif ? x.ctx.fautif->jeton.ligne : 0;
         err_situe(o, ligne);
-        emit(HC_ERR, "   !! %s (v3, ligne %d de %s.%s)", x.ctx.erreur,
+        emit(HC_ERR, "   !! %s (line %d of %s, %s)", x.ctx.erreur,
              ligne, qui, message);
         /* Et tout le script s'arrête avec lui, sauf skipErrors. Voir
          * g_abandon. */
@@ -19028,7 +19028,7 @@ static void eval_expr(const char *s, char *out, int outlen)
         qui[0] = '\0';
         if (g_me) hc_describe(g_me, qui, (int)sizeof qui);
 
-        emit(HC_ERR, "   !! %s (colonne %d) dans « %s »%s%s",
+        emit(HC_ERR, "   !! %s (column %d) in \"%s\"%s%s",
              ctx.erreur,
              ctx.fautif ? ctx.fautif->jeton.col : 0,
              apercu,
@@ -19214,7 +19214,7 @@ static int file_open(const char *nom)
              * l'allocation échoue, l'invite tronquée vaut mieux que pas
              * d'invite du tout ; on la pose, elle est seulement moins
              * bavarde. */
-            static const char *FMT = "Où est le fichier « %s » ?";
+            static const char *FMT = "Where is the file \"%s\"?";
             char  court[256];
             char *inv = court;
             char *dyn = NULL;
@@ -19380,7 +19380,7 @@ static int hc_send_args_k_body(Object *target, const char *message,
                           int cible_neuve)
 {
     if (g_depth >= HC_MAX_DEPTH) {
-        emit(HC_ERR, "!! trop de récursion : message \"%s\" abandonné", message);
+        emit(HC_ERR, "!! too much recursion: message \"%s\" abandoned", message);
         return 0;
     }
 
@@ -19397,7 +19397,7 @@ static int hc_send_args_k_body(Object *target, const char *message,
      * arguments honnêtement et de laisser passer le compte. */
     if (argc > HC_ARGS_MAX) {
         set_result("Too many arguments");
-        emit(HC_ERR, "   !! %s : trop d'arguments (%d, %d au plus)",
+        emit(HC_ERR, "   !! %s: too many arguments (%d, %d at most)",
              message, argc, HC_ARGS_MAX);
         return 1;                       /* traité : l'appel a échoué */
     }
@@ -19559,7 +19559,7 @@ static int hc_send_args_k_body(Object *target, const char *message,
                  * devinerait la moitié, est pire que de le dire. */
                 v1_compte("v1 refusée", porte);
                 emit(HC_ERR, "   !! gestionnaire illisible : %s "
-                             "(son en-tête ou son « end »)", porte);
+                             "(its header or its \"end\")", porte);
             }
             g_v1_porte = sauve_v1;
             g_exit_handler = g_exit_repeat = g_next_repeat = 0;
@@ -20051,7 +20051,7 @@ void hc_do_menu(const char *item)
                      * jamais servi — les cinq lignes de MENUS_NOYAU sont du
                      * HyperTalk que la v3 lit sans peine. */
                     v1_compte("v1 refusée", "menu du noyau");
-                    emit(HC_ERR, "   !! article de menu non compris : %s",
+                    emit(HC_ERR, "   !! menu item not understood: %s",
                          MENUS_NOYAU[i].ligne);
                 }
             g_me = sauve_me;
@@ -20062,7 +20062,7 @@ void hc_do_menu(const char *item)
     if (menu_style(item)) return;
 
     if (g_host && g_host->do_menu) g_host->do_menu(item);
-    else emit(HC_ERR, "   !! doMenu : l'hôte ne gère pas les menus");
+    else emit(HC_ERR, "   !! doMenu: the host has no menus");
 }
 
 int hc_send(Object *target, const char *message)
@@ -20475,7 +20475,7 @@ static int v3_do_ligne(const char *line)
          * l'a lancé qui répond de l'erreur, à SA ligne — la commande « do »
          * l'a déjà posée par g_ligne_cmd. */
         if (g_depth == 0) err_situe(NULL, 0);
-        emit(HC_ERR, "   !! %s (v3, ligne %d)", x.ctx.erreur, ligne);
+        emit(HC_ERR, "   !! %s (line %d)", x.ctx.erreur, ligne);
     }
 
     hct_exec_libere(&x);
@@ -20525,7 +20525,7 @@ void hc_do(const char *line)
             else if (k > 0)
                 emit(HC_ERR, "   !! Can't understand \"%s\".", verbe);
             else
-                emit(HC_ERR, "   !! ne sait pas lire : %s", line);
+                emit(HC_ERR, "   !! can't read: %s", line);
         }
     }
     ARENA_FREE;
@@ -20593,7 +20593,7 @@ void hc_ligne_de_module(const char *line)
     module_entre(&e, "module");
     ARENA_MARK;
     if (!v3_do_ligne(line))
-        emit(HC_ERR, "   !! ne sait pas lire la ligne du module : %s", line);
+        emit(HC_ERR, "   !! can't read the module's line: %s", line);
     ARENA_FREE;
     module_sort(&e);
 }

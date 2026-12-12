@@ -98,7 +98,7 @@ z,b,z
       -> [] nieux
    (ce qui ne s'écrit pas est refusé :)
    replace "U" with "V" in the name of this card
-      [ERR]    !! replace : cette cible ne s'écrit pas (v3, ligne 1)
+      [ERR]    !! replace: this target can't be written (line 1)
    put the name of this card
       -> card "Une"
    (dans une fonction de la pile :)

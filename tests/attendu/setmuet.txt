@@ -3,15 +3,15 @@
    [HOTE] brush <- 4
       the result = []
    2. une qui existe mais se LIT seule :
-   [ERR]    !! propriété en lecture seule : screenRect
-      the result = [propriété en lecture seule]
+   [ERR]    !! read-only property: screenRect
+      the result = [read-only property]
       et elle se lit toujours : 0,0,512,342
    3. une coquille — le cas de Graph Maker :
-   [ERR]    !! propriété inconnue : foreclor
-      the result = [propriété inconnue]
+   [ERR]    !! unknown property: foreclor
+      the result = [unknown property]
    4. une qui n'existe pas :
-   [ERR]    !! propriété inconnue : brushSize
+   [ERR]    !! unknown property: brushSize
    5. une completement inventee :
-   [ERR]    !! propriété inconnue : zorglub
+   [ERR]    !! unknown property: zorglub
    6. et la LECTURE, qui refusait deja :
-   [ERR]    !! propriété ou fonction inconnue : brushSize (v3, ligne 17 de button "B".mouseUp)
+   [ERR]    !! unknown property or function: brushSize (line 17 of button "B", mouseUp)

@@ -32,7 +32,7 @@
    -- sans drapeau : le script va au bout --
    [msg] undeux
    -- drapeau leve avant l'envoi : il s'arrete et le dit --
-   [ERR]    !! mémoire insuffisante (v3, ligne 2 de button "b".mouseUp)
+   [ERR]    !! out of memory (line 2 of button "b", mouseUp)
    ok    le drapeau a ete consomme
 
    le contrat est tenu

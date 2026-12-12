@@ -1,0 +1,64 @@
+LES ERREURS DU NOYAU EN ANGLAIS — 12 décembre 2026
+=====================================================
+
+Décidé par l'utilisatrice le 12 décembre, en deux lots : les messages
+d'erreur du noyau, encore en français — 157 relevés, plus les raisons de
+refus d'une pile et ceux des modules —, passent en anglais. HC parle
+anglais à ses utilisateurs depuis le 17 octobre (CLAUDE.md) ; Jörg Kantel
+l'a relevé dans son billet du 4 décembre.
+
+CE QUI RESTE EN FRANÇAIS, voulu ainsi (CLAUDE.md) : les commentaires, les
+traces de mise au point (fprintf(stderr), HC_TRACE), les retours d'action
+HC_INFO (« → … », « ⇒ va à la carte »), le bilan de la v3, et la sortie
+de l'outil de vérification (hct_verif : « Erreur ligne … »).
+
+LA PLACE DE LA FAUTE :
+    avant : « (v3, ligne 125 de card "pie".doLegend) »
+    après : « (line 125 of card "pie", doLegend) »
+et la ligne source jointe : « line 125:  … ». Le dialogue d'erreur de
+l'appli Mac lit l'ancienne et la nouvelle forme (HCview.m).
+
+
+NON MESURÉ : LE TEXTE D'HYPERCARD
+---------------------------------
+
+Quand HC imite une erreur d'HyperCard, le bon texte est celui d'HyperCard,
+au mot près, MESURÉ DANS HYPERCARD (Basilisk II). Ceux-ci correspondent à
+une situation qu'HyperCard connaît, mais leur texte anglais est le NÔTRE,
+de l'anglais simple, faute de mesure. À relever un jour, à jouer DANS
+HYPERCARD (Basilisk II), et à remplacer alors par le texte exact :
+
+  situation                                    texte de HC aujourd'hui
+  -------------------------------------------  ------------------------------
+  un objet absent, quand HC ne sait pas         no such object
+    l'écrire comme HyperCard (« There is no
+    card field "x". » est déjà mesuré)
+  une propriété inconnue                        unknown property: zorglub
+  un mot ni propriété ni fonction               unknown property or function
+  un morceau hors limites (« word 9 of »)       chunk number out of range ;
+                                                there is no line 9 in this field
+  go vers une pile introuvable, après           go: no such stack: X
+    « Where is stack » annulé
+  go vers une carte introuvable                 go: no such card: X
+  un menu, un article de menu introuvables      no such menu / no such menu item
+  une propriété en lecture seule                read-only property: X
+  une couleur inconnue                          unknown color: X
+  un « end » manquant, ou qui ne correspond     missing "end" ; "end" doesn't
+    pas                                           match
+  un guillemet fermant manquant                 missing closing quote
+  une parenthèse fermante manquante             closing parenthesis expected
+  du texte en trop en fin de ligne              unexpected text at end of line
+  une boucle sans fin (HC l'arrête)             runaway loop: stopped after N
+                                                  rounds
+  trop de récursion                             too much recursion: message
+                                                  "X" abandoned
+  une date incomprise par convert               date not understood: "X"
+  « Where is the file » (open, read)            Where is the file "X"?
+
+Les autres messages sont propres à HC — mémoire, modules WebAssembly,
+impression, skipErrors, refus d'une pile abîmée — : HyperCard n'a pas de
+texte à imiter, l'anglais simple est le bon.
+
+Les témoins de la suite (tests/attendu) ont été lus avant d'être
+réenregistrés : seule la traduction y change, aucune ligne ne s'ajoute ni
+ne disparaît.

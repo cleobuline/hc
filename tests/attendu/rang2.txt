@@ -28,5 +28,5 @@ Deux
    15.4.1
 
 ── put the heapSpace
-   [ERR]    !! propriété ou fonction inconnue : heapSpace (v3, ligne 2 de button "B".t)
+   [ERR]    !! unknown property or function: heapSpace (line 2 of button "B", t)
 

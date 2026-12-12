@@ -2,18 +2,18 @@
 === 1. le niveau d'une faute depend de sa PLACE dans l'arbre ===
 (ERREUR = « ne peut pas s'executer, HyperCard refuserait aussi »,
  c'est le contrat ecrit dans hct_verif.h)
-ok   le bandeau d'Apple devant un gestionnaire            -> remarque  (caractère inattendu)
-ok   le bandeau SEUL, aucun gestionnaire du tout          -> remarque  (caractère inattendu)
-ok   du charabia APRES le dernier gestionnaire            -> remarque  (caractère inattendu)
-ok   « end » manquant (faute DU gestionnaire)           -> erreur    (« end » manquant)
-ok   « end » qui ne reprend pas le nom                  -> erreur    (« end » ne reprend pas le nom)
-ok   du charabia DANS un gestionnaire                     -> erreur    (caractère inattendu)
-ok   parenthese non fermee dans un gestionnaire           -> erreur    (parenthèse fermante attendue)
+ok   le bandeau d'Apple devant un gestionnaire            -> remarque  (unexpected character)
+ok   le bandeau SEUL, aucun gestionnaire du tout          -> remarque  (unexpected character)
+ok   du charabia APRES le dernier gestionnaire            -> remarque  (unexpected character)
+ok   « end » manquant (faute DU gestionnaire)           -> erreur    (missing "end")
+ok   « end » qui ne reprend pas le nom                  -> erreur    ("end" doesn't repeat the name)
+ok   du charabia DANS un gestionnaire                     -> erreur    (unexpected character)
+ok   parenthese non fermee dans un gestionnaire           -> erreur    (closing parenthesis expected)
 ok   temoin : un gestionnaire sain                        -> rien    
 --- le caractere lui-meme : dans un commentaire, dans une chaine ---
 ok   ∞ © # et accents dans un commentaire              -> rien    
 ok   ∞ © # dans une chaine                             -> rien    
-ok   # nu dans un gestionnaire : toujours une faute       -> erreur    (caractère inattendu)
+ok   # nu dans un gestionnaire : toujours une faute       -> erreur    (unexpected character)
 
 === 2. le diese d'une note : « play harpsichord tempo 300 a#2q » ===
 (la ligne exacte d'un bouton « Hilite » de la pile d'Apple. Le lexer
@@ -24,9 +24,9 @@ ok   # nu dans un gestionnaire : toujours une faute       -> erreur    (caractè
 -- la meme sans diese (temoin : elle passait deja)
      le gestionnaire est alle au bout
 -- un diese seul reste une faute
-     [ERREUR]    !! script, ligne 2 colonne 7 : caractère inattendu
+     [ERREUR]    !! script, line 2 column 7: unexpected character
      [ERREUR]         put #
-     [ERREUR]    !! caractère inattendu (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! unexpected character (line 2 of button "B", t)
 -- temoin : rien de particulier
      le gestionnaire est alle au bout
 
@@ -162,7 +162,7 @@ ok   temoin : « card window », que hc_core.c sert deja  -> rien
      B
      le gestionnaire est alle au bout
 -- un ordinal au-dela du menu reste introuvable
-     [ERREUR]    !! article de menu introuvable (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! no such menu item (line 2 of button "B", t)
 
 --- 5c. « print card from x,y to x,y » : voir impression.c ---
 (le « to » d'un rectangle est le meme mot que celui d'une plage de
@@ -247,11 +247,11 @@ chose, puis l'operation ». ZERO contre-exemple.
  rien. Cinquieme fois dans ce projet qu'un diagnostic faux coute plus
  cher qu'un diagnostic vague.)
 -- select word 0 : la cause est nommee
-     [ERREUR]    !! il n'y a pas de word de rang 0 dans ce champ (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! there is no word 0 in this field (line 2 of button "B", t)
 -- select word 99 : de meme
-     [ERREUR]    !! il n'y a pas de word de rang 99 dans ce champ (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! there is no word 99 in this field (line 2 of button "B", t)
 -- select last word d'un champ VIDE
-     [ERREUR]    !! il n'y a pas de last word dans ce champ (v3, ligne 3 de button "B".t)
+     [ERREUR]    !! there is no last word in this field (line 3 of button "B", t)
 -- temoin : un rang qui existe
      deux
      le gestionnaire est alle au bout
@@ -269,7 +269,7 @@ chose, puis l'operation ». ZERO contre-exemple.
  presentee comme une reponse, ce qui est le pire des trois etats.)
 -- une selection POSEE survit a un select fautif
      avant : <trois>
-     [ERREUR]    !! il n'y a pas de word de rang 0 dans ce champ (v3, ligne 5 de button "B".t)
+     [ERREUR]    !! there is no word 0 in this field (line 5 of button "B", t)
 
 --- 7c. CE QUI N'EST PAS CORRIGE, et qui s'ecrit comme tel ---
 (UNE FAUTE DANS UNE FONCTION N'ARRETE PAS L'APPELANT. La fonction
@@ -285,12 +285,12 @@ chose, puis l'operation ». ZERO contre-exemple.
  enregistre l'etat present pour que le changement se voie le jour ou il
  sera fait.)
 -- la faute est DANS une fonction : l'appelant CONTINUE
-     [ERREUR]    !! il n'y a pas de word de rang 0 dans ce champ (v3, ligne 2 de background "F".casse)
+     [ERREUR]    !! there is no word 0 in this field (line 2 of background "F", casse)
      
      L'APPELANT CONTINUE — c'est le defaut
      le gestionnaire est alle au bout
 -- temoin : la MEME faute sans fonction, le gestionnaire s'arrete
-     [ERREUR]    !! il n'y a pas de word de rang 0 dans ce champ (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! there is no word 0 in this field (line 2 of button "B", t)
 
 === 8. « select char 1 to N of line A to B of <champ> » ===
 (relevé a l'usage dans « Readymade Buttons », sur le menu de sa
@@ -338,9 +338,9 @@ chose, puis l'operation ». ZERO contre-exemple.
  au-dessus du champ il rend un rang NEGATIF, en dessous un rang au-dela
  du texte. Les deux disaient « ne sait pas faire ».)
 -- une ligne au-dela du texte
-     [ERREUR]    !! il n'y a pas de line de rang 10 à 11 dans ce champ (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! there is no line 10 to 11 in this field (line 2 of button "B", t)
 -- un rang NEGATIF
-     [ERREUR]    !! il n'y a pas de line de rang -3 à -2 dans ce champ (v3, ligne 2 de button "B".t)
+     [ERREUR]    !! there is no line -3 to -2 in this field (line 2 of button "B", t)
 -- temoin : la cible n'est pas un champ
-     [ERREUR]    !! ne sait pas faire : select char 1 to 3 of line 1 of card button "B"
+     [ERREUR]    !! can't do: select char 1 to 3 of line 1 of card button "B"
      le gestionnaire est alle au bout

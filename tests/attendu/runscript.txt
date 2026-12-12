@@ -3,7 +3,7 @@
    show tool window
       [ERR]    !! No such window.
    put the visible of pattern window
-      [ERR]    !! No such window. (v3, ligne 2 de button "Run the Script".mouseUp)
+      [ERR]    !! No such window. (line 2 of button "Run the Script", mouseUp)
    hide msg
       [ERR]    !! No such window.
 
@@ -100,7 +100,7 @@ false,40,500
       tool
    put "pattern" into w
   put the visible of w
-      [ERR]    !! objet introuvable (v3, ligne 3 de button "Run the Script".mouseUp)
+      [ERR]    !! no such object (line 3 of button "Run the Script", mouseUp)
 
 == 6. le point sans guillemets, pour la Navigator aussi ==
    set the loc of window "Navigator" to 30,40
@@ -147,7 +147,7 @@ false,40,500
   choose tool t
       -> hôte : outil « regular polygon »
    choose tool 19
-      [ERR]    !! choose : pas d'outil de rang 19
+      [ERR]    !! choose: no tool number 19
    choose line tool
       -> hôte : outil « line »
    choose spray can tool

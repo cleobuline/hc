@@ -222,8 +222,8 @@ e encore —
 >>> set the result : refuse
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"
-      !! propriété inconnue : result
-      [message box] propriété inconnue
+      !! unknown property: result
+      [message box] unknown property
    — retours de la v3 vers l'ancien interpréteur —
       (aucun)
    — ce que l'ancien interprète exécute encore —

@@ -56,6 +56,6 @@
    [ERR]    !! read : fichier non ouvert : /tmp/hc_absent.txt
 
 ── disque plein pendant « write »
-   [ERR]    !! write : le disque a refusé l'écriture (les 15 octets ne sont pas tous arrivés)
+   [ERR]    !! write: the disk refused the write (not all 15 bytes arrived)
    the result = [Disk full or write error]
 

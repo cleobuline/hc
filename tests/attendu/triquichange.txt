@@ -2,8 +2,8 @@
 ── un tri ordinaire, par le nom
    ABC
 ── la clé crée une carte à chaque appel
-   [ERR]    !! sort : les cartes ont changé pendant le tri (v3, ligne 2 de button "B".t)
+   [ERR]    !! sort: the cards changed during the sort (line 2 of button "B", t)
 ── la clé supprime une carte
-   [ERR]    !! sort : les cartes ont changé pendant le tri (v3, ligne 4 de button "B".t)
+   [ERR]    !! sort: the cards changed during the sort (line 4 of button "B", t)
 ── et la pile tient encore
    true

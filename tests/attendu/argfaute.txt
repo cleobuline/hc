@@ -6,15 +6,15 @@
 
 ── recois 1, field "pasLa"
    → message "t" à button "B"
-   [ERR]    !! There is no bkgnd field "pasLa". (v3, ligne 2 de button "B".t)
+   [ERR]    !! There is no bkgnd field "pasLa". (line 2 of button "B", t)
 
 ── recois field "pasLa", 2
    → message "t" à button "B"
-   [ERR]    !! There is no bkgnd field "pasLa". (v3, ligne 2 de button "B".t)
+   [ERR]    !! There is no bkgnd field "pasLa". (line 2 of button "B", t)
 
 ── put 1, field "pasLa"
    → message "t" à button "B"
-   [ERR]    !! script, ligne 2 colonne 8 : texte inattendu en fin de ligne
+   [ERR]    !! script, line 2 column 8: unexpected text at end of line
    [ERR]         put 1, field "pasLa"
-   [ERR]    !! texte inattendu en fin de ligne (v3, ligne 2 de button "B".t)
+   [ERR]    !! unexpected text at end of line (line 2 of button "B", t)
 

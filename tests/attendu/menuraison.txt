@@ -30,38 +30,38 @@
 == 3. LES TROIS ECHECS, CHACUN NOMME ==
    -- la PROPRIETE n'existe pas --
      set the checkMark of menu "Essai" to true
-      [ERR]    !! propriété de menu inconnue : checkMark
+      [ERR]    !! unknown menu property: checkMark
      put the checkMark of menu "Essai"
-      [ERR]    !! propriété de menu inconnue : checkMark (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! unknown menu property: checkMark (line 2 of button "B", essaie)
      set the zorglub of menuItem 1 of menu "Essai" to true
-      [ERR]    !! propriété de menu inconnue : zorglub
+      [ERR]    !! unknown menu property: zorglub
      put the zorglub of menuItem 1 of menu "Essai"
-      [ERR]    !! propriété de menu inconnue : zorglub (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! unknown menu property: zorglub (line 2 of button "B", essaie)
    -- l'ARTICLE n'existe pas --
      set the checkMark of menuItem 9 of menu "Essai" to true
-      [ERR]    !! article de menu introuvable
+      [ERR]    !! no such menu item
      put the checkMark of menuItem 9 of menu "Essai"
-      [ERR]    !! article de menu introuvable (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! no such menu item (line 2 of button "B", essaie)
      set the checkMark of menuItem "Zorglub" of menu "Essai" to true
-      [ERR]    !! article de menu introuvable
+      [ERR]    !! no such menu item
    -- le MENU n'existe pas --
      set the checkMark of menuItem 1 of menu "Absent" to true
-      [ERR]    !! menu introuvable
+      [ERR]    !! no such menu
      put the checkMark of menuItem 1 of menu "Absent"
-      [ERR]    !! menu introuvable (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! no such menu (line 2 of button "B", essaie)
      put the name of menu "Absent"
-      [ERR]    !! menu introuvable (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! no such menu (line 2 of button "B", essaie)
 
 == 4. et « the result » suit le message ==
      set the checkMark of menuItem 1 of menu "Absent" to true
   put the result
-      [ERR]    !! menu introuvable
+      [ERR]    !! no such menu
       No such menu
      set the checkMark of menuItem 9 of menu "Essai" to true
   put the result
-      [ERR]    !! article de menu introuvable
+      [ERR]    !! no such menu item
       No such menu item
      set the zorglub of menuItem 1 of menu "Essai" to true
   put the result
-      [ERR]    !! propriété de menu inconnue : zorglub
-      propriété inconnue
+      [ERR]    !! unknown menu property: zorglub
+      unknown property

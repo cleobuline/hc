@@ -1,7 +1,7 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. the selectedField et the foundField désignent un champ ==
    put the name of the selectedField
-      [ERR]    !! objet introuvable (v3, ligne 2 de button "Run the Script".mouseUp)
+      [ERR]    !! no such object (line 2 of button "Run the Script", mouseUp)
    select line 1 of card field 1
   put the selectedField
   put the name of the selectedField
@@ -23,7 +23,7 @@
       The name of the foundField is card field "Demo Script".
    find "absent de partout"
   put the name of the foundField
-      [ERR]    !! objet introuvable (v3, ligne 3 de button "Run the Script".mouseUp)
+      [ERR]    !! no such object (line 3 of button "Run the Script", mouseUp)
 
 == 2. doMenu article, menu — et without dialog ==
    doMenu "Background","Edit" -- view the background layer
@@ -39,7 +39,7 @@
       -> hôte : doMenu « Background »
    doMenu "Background", zorglub()
   put "pas ici"
-      [ERR]    !! Can't understand "zorglub". (v3, ligne 2 de button "Run the Script".mouseUp)
+      [ERR]    !! Can't understand "zorglub". (line 2 of button "Run the Script", mouseUp)
    doMenu "Background","Edit"
       pile : Background
 
@@ -70,7 +70,7 @@
       fond 1 : true
    hide picture of card "Absente"
   put "pas ici"
-      [ERR]    !! objet introuvable (v3, ligne 2 de button "Run the Script".mouseUp)
+      [ERR]    !! no such object (line 2 of button "Run the Script", mouseUp)
    hide card field "Titre"
   put "Titre : " & the visible of card field "Titre"
       Titre : false
@@ -123,7 +123,7 @@
    get empty
   select it
   put "suite"
-      [ERR]    !! select : rien à sélectionner, it est vide
+      [ERR]    !! select: nothing to select, it is empty
       suite
    put "char 1 to 2 of card field 1" into x
   select x

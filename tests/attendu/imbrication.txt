@@ -1,11 +1,11 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. au-dela de la borne : un MESSAGE, pas un plantage ==
-   not empiles              x1000  -> !! script, ligne 2 colonne 1599 : expression trop imbriquée
-   moins unaires            x1000  -> !! script, ligne 2 colonne 803 : expression trop imbriquée
-   puissances a droite      x1000  -> !! script, ligne 2 colonne 803 : expression trop imbriquée
+   not empiles              x1000  -> !! script, line 2 column 1599: expression nested too deeply
+   moins unaires            x1000  -> !! script, line 2 column 803: expression nested too deeply
+   puissances a droite      x1000  -> !! script, line 2 column 803: expression nested too deeply
 
 == 2. les parentheses restent gardees ==
-   parentheses ouvrantes    x1000  -> !! script, ligne 2 colonne 140 : parenthèse fermante attendue
+   parentheses ouvrantes    x1000  -> !! script, line 2 column 140: closing parenthesis expected
 
 == 3. les imbrications NORMALES passent ==
       true

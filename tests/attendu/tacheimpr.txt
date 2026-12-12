@@ -10,7 +10,7 @@
    print 9 cards
       -> hôte : imprime 2 cartes : C5 C6
    print "deux" cards
-      [ERR]    !! print : un nombre de cartes est attendu : deux
+      [ERR]    !! print: a number of cards is expected: deux
    go card 1
 
 == 2. un travail : rien ne part avant close printing ==
@@ -61,9 +61,9 @@
 
 == 7. ce qui reste refusé ==
    open report printing
-      [ERR]    !! ne sait pas faire : open report printing
+      [ERR]    !! can't do: open report printing
    open printing now
-      [ERR]    !! ne sait pas faire : open printing now
+      [ERR]    !! can't do: open printing now
 
 == 8. un second open printing garde le travail ==
    open printing
@@ -81,7 +81,7 @@
       -> hôte : imprime 2 cartes : C4 C5
 
 == 10. un script arrêté par une erreur : le travail est abandonné ==
-      [ERR]    !! Can't understand arguments of "put". (v3, ligne 4 de button "Imprimer".mouseUp)
+      [ERR]    !! Can't understand arguments of "put". (line 4 of button "Imprimer", mouseUp)
       [journal]    → travail d'impression abandonné : le script s'est arrêté avant « close printing » (1 carte(s) non imprimée(s))
    -- ensuite, un print part de nouveau tout de suite :
    print card 4

@@ -19,7 +19,7 @@
 >>> id designateur avec concat apres
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"
-      !! objet introuvable (v3, ligne 2 de button "GoBtn".mouseUp)
+      !! no such object (line 2 of button "GoBtn", mouseUp)
 >>> nom cite avec concat apres
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"

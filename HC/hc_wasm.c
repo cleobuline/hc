@@ -580,28 +580,28 @@ static wasm_module_t charge(const unsigned char *octets, size_t n,
 {
     *lu = NULL;
     if (!wamr_pret()) {
-        snprintf(pourquoi, np, "l'interprète WebAssembly n'a pas démarré");
+        snprintf(pourquoi, np, "the WebAssembly interpreter did not start");
         return NULL;
     }
     if (n == 0) {
-        snprintf(pourquoi, np, "le module est vide");
+        snprintf(pourquoi, np, "the module is empty");
         return NULL;
     }
     if (n > HC_MODULE_OCTETS_MAX) {
-        snprintf(pourquoi, np, "le module fait %zu octets, %d au plus",
+        snprintf(pourquoi, np, "the module is %zu bytes, %d at most",
                  n, HC_MODULE_OCTETS_MAX);
         return NULL;
     }
     unsigned char *copie = malloc(n);
     if (!copie) {
-        snprintf(pourquoi, np, "mémoire insuffisante");
+        snprintf(pourquoi, np, "out of memory");
         return NULL;
     }
     memcpy(copie, octets, n);
     char err[128] = "";
     wasm_module_t m = wasm_runtime_load(copie, (uint32_t)n, err, sizeof err);
     if (!m) {
-        snprintf(pourquoi, np, "ce n'est pas un module WebAssembly lisible "
+        snprintf(pourquoi, np, "this is not a readable WebAssembly module "
                  "(%s)", err);
         free(copie);
         return NULL;
@@ -615,8 +615,8 @@ static wasm_module_t charge(const unsigned char *octets, size_t n,
         wasm_runtime_get_import_type(m, i, &im);
         if (im.kind != WASM_IMPORT_EXPORT_KIND_FUNC
             || strcmp(im.module_name, "hc") != 0 || !im.linked) {
-            snprintf(pourquoi, np, "le module demande « %s.%s », que HC "
-                     "ne fournit pas", im.module_name, im.name);
+            snprintf(pourquoi, np, "the module asks for \"%s.%s\", which HC "
+                     "doesn't provide", im.module_name, im.name);
             wasm_runtime_unload(m);
             free(copie);
             return NULL;
@@ -639,8 +639,8 @@ static wasm_module_t charge(const unsigned char *octets, size_t n,
         } else if (e.kind == WASM_IMPORT_EXPORT_KIND_FUNC
                    && est_externe(e.name)) {
             if (!signature(e.u.func_type, 0)) {
-                snprintf(pourquoi, np, "« %s » n'a pas la forme d'un "
-                         "externe de HC", e.name);
+                snprintf(pourquoi, np, "\"%s\" doesn't have the shape of an "
+                         "HC external", e.name);
                 wasm_runtime_unload(m);
                 free(copie);
                 return NULL;
@@ -648,11 +648,11 @@ static wasm_module_t charge(const unsigned char *octets, size_t n,
             externes++;
         }
     }
-    const char *manque = !externes ? "le module n'apporte aucun XCMD ni XFCN"
-                       : !memoire  ? "le module n'exporte pas sa mémoire"
-                       : !boite    ? "le module n'a pas de boîte aux "
-                                     "paramètres (hc_boite) : est-il compilé "
-                                     "avec le kit de HC ?"
+    const char *manque = !externes ? "the module brings no XCMD or XFCN"
+                       : !memoire  ? "the module doesn't export its memory"
+                       : !boite    ? "the module has no parameter "
+                                     "box (hc_boite): was it compiled "
+                                     "with HC's kit?"
                        : NULL;
     if (manque) {
         snprintf(pourquoi, np, "%s", manque);
@@ -769,7 +769,7 @@ static int instancie(struct HcModule *mo, char *faute, size_t nf)
         mo->module = charge(mo->octets, mo->n, &mo->lu, pourquoi,
                             sizeof pourquoi);
         if (!mo->module) {
-            snprintf(faute, nf, "le module « %s » ne se charge pas : %s",
+            snprintf(faute, nf, "the module \"%s\" doesn't load: %s",
                      mo->nom, pourquoi);
             return -1;
         }
@@ -781,14 +781,14 @@ static int instancie(struct HcModule *mo, char *faute, size_t nf)
     char err[128] = "";
     mo->inst = wasm_runtime_instantiate_ex(mo->module, &a, err, sizeof err);
     if (!mo->inst) {
-        snprintf(faute, nf, "le module « %s » ne démarre pas (%s)",
+        snprintf(faute, nf, "the module \"%s\" doesn't start (%s)",
                  mo->nom, err);
         return -1;
     }
     mo->env = wasm_runtime_create_exec_env(mo->inst, PILE_MODULE);
     if (!mo->env) {
         desinstancie(mo);
-        snprintf(faute, nf, "le module « %s » ne démarre pas (mémoire)",
+        snprintf(faute, nf, "the module \"%s\" doesn't start (memory)",
                  mo->nom);
         return -1;
     }
@@ -851,12 +851,12 @@ int hc_module_ajoute(Object *pile, const char *nom,
                      char *pourquoi, size_t npourquoi)
 {
     if (!pile || !nom || !*nom || !octets) {
-        snprintf(pourquoi, npourquoi, "il manque la pile, le nom ou le module");
+        snprintf(pourquoi, npourquoi, "the stack, the name or the module is missing");
         return -1;
     }
     struct HcModule *ancien = cherche(pile, nom, NULL);
     if (ancien && ancien->en_cours) {
-        snprintf(pourquoi, npourquoi, "le module « %s » est en cours", nom);
+        snprintf(pourquoi, npourquoi, "the module \"%s\" is running", nom);
         return -1;
     }
     unsigned char *lu = NULL;
@@ -865,7 +865,7 @@ int hc_module_ajoute(Object *pile, const char *nom,
     if (range(pile, nom, octets, n, m, lu) < 0) {
         wasm_runtime_unload(m);
         free(lu);
-        snprintf(pourquoi, npourquoi, "mémoire insuffisante");
+        snprintf(pourquoi, npourquoi, "out of memory");
         return -1;
     }
     return 0;
@@ -992,7 +992,7 @@ static uint32_t lis32(const unsigned char *p)
 static const char *exception(wasm_module_inst_t inst)
 {
     const char *e = wasm_runtime_get_exception(inst);
-    if (!e) return "faute inconnue";
+    if (!e) return "unknown fault";
     if (!strncmp(e, "Exception: ", 11)) e += 11;
     return e;
 }
@@ -1262,8 +1262,8 @@ static int lance(struct HcModule *mo, const char *exact,
     *passe = 0;
     if (res && nres) res[0] = '\0';
     if (mo->en_cours) {
-        snprintf(faute, nf, "le module « %s » est déjà en cours : il ne "
-                 "peut pas s'appeler lui-même", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" is already running: it can't "
+                 "call itself", mo->nom);
         return -1;
     }
     if (instancie(mo, faute, nf) < 0) return -1;
@@ -1277,27 +1277,27 @@ static int lance(struct HcModule *mo, const char *exact,
     }
     for (int k = 0; k < argc; k++) taille += strlen(argv[k]) + 1;
     if (taille > (size_t)HC_MODULE_PAGES_MAX * 65536) {
-        snprintf(faute, nf, "%s : des paramètres trop longs", exact);
+        snprintf(faute, nf, "%s: parameters too long", exact);
         return -1;
     }
     wasm_function_inst_t fb = wasm_runtime_lookup_function(mo->inst,
                                                            "hc_boite");
     wasm_function_inst_t fx = wasm_runtime_lookup_function(mo->inst, exact);
     if (!fb || !fx) {
-        snprintf(faute, nf, "le module « %s » a perdu « %s »",
+        snprintf(faute, nf, "the module \"%s\" lost \"%s\"",
                  mo->nom, fb ? exact : "hc_boite");
         return -1;
     }
     if (g_profondeur >= NIDS_MAX) {
-        snprintf(faute, nf, "trop de modules appelés les uns dans les "
-                 "autres (%d au plus)", NIDS_MAX);
+        snprintf(faute, nf, "too many modules called one inside the "
+                 "other (%d at most)", NIDS_MAX);
         return -1;
     }
 
     Appel *a = ouvrier_de(g_profondeur);
     if (!a) {
-        snprintf(faute, nf, "le module « %s » n'a pas pu partir : le "
-                 "système refuse un fil de plus", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" couldn't start: the "
+                 "system refuses one more thread", mo->nom);
         return -1;
     }
     if (g_profondeur++ == 0) g_debut = maintenant();
@@ -1332,16 +1332,16 @@ static int lance(struct HcModule *mo, const char *exact,
     a->rendu = NULL;
 
     if (a->arrete == ARRET_DELAI)
-        snprintf(faute, nf, "le module « %s » a dépassé son délai, "
-                 "et il a été arrêté", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" ran out of time, "
+                 "and it was stopped", mo->nom);
     else if (a->arrete == ARRET_DEMANDE)
-        snprintf(faute, nf, "le module « %s » a été arrêté", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" was stopped", mo->nom);
     else if (a->sans_boite)
-        snprintf(faute, nf, "le module « %s » n'a pas fait de place "
-                 "pour ses paramètres", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" made no room "
+                 "for its parameters", mo->nom);
     else if (!a->ok)
-        snprintf(faute, nf, "le module « %s » s'est arrêté sur une "
-                 "faute : %s", mo->nom, exception(mo->inst));
+        snprintf(faute, nf, "the module \"%s\" stopped on a "
+                 "fault: %s", mo->nom, exception(mo->inst));
     if (a->arrete || !a->ok) {
         desinstancie(mo);
         return -1;
@@ -1367,8 +1367,8 @@ static int lance(struct HcModule *mo, const char *exact,
          * « put hors() », le XCMD resultat du même module répond. */
         if (!wasm_runtime_validate_app_str_addr(mo->inst, rv)) {
             wasm_runtime_clear_exception(mo->inst);
-            snprintf(faute, nf, "le module « %s » rend une valeur hors "
-                     "de sa mémoire", mo->nom);
+            snprintf(faute, nf, "the module \"%s\" returns a value outside "
+                     "its memory", mo->nom);
             return -1;
         }
         snprintf(res, nres, "%s",
@@ -1452,7 +1452,7 @@ static int appelle(Object *pile, const char *genre, const char *nom,
         if (!export_de(mo, genre, nom, exact, sizeof exact)) continue;
 
         if (argc > HC_MODULE_PARAMS_MAX) {
-            snprintf(faute, nf, "%s %s : %d paramètres, %d au plus",
+            snprintf(faute, nf, "%s %s: %d parameters, %d at most",
                      genre, nom, argc, HC_MODULE_PARAMS_MAX);
             return -1;
         }
@@ -1527,8 +1527,8 @@ int hc_module_fenetre(const char *nom, const char *quoi, const char *prop,
     }
     if (!strcmp(quoi, "envoie")) {
         if (!libre) {
-            snprintf(faute, nfaute, "le module « %s » est déjà en cours : sa "
-                     "fenêtre « %s » ne peut pas recevoir « %s »", mo->nom,
+            snprintf(faute, nfaute, "the module \"%s\" is already running: its "
+                     "window \"%s\" can't receive \"%s\"", mo->nom,
                      f->nom, valeur ? valeur : "");
             return -3;
         }

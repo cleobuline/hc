@@ -8,21 +8,21 @@
    → message "clearScreen" à button "GoBtn"
       · traité par button "GoBtn"
          ✎ choose « select »
-         !! choose : l'hôte ne gère pas les outils
+         !! choose: the host has no tools
       → message "doMenu" à card "Une"
            (pas de gestionnaire dans card "Une")
            (pas de gestionnaire dans background "Fond")
            (pas de gestionnaire dans stack "Test")
            ✗ message "doMenu" non traité
-         !! doMenu : l'hôte ne gère pas les menus
+         !! doMenu: the host has no menus
       → message "doMenu" à card "Une"
            (pas de gestionnaire dans card "Une")
            (pas de gestionnaire dans background "Fond")
            (pas de gestionnaire dans stack "Test")
            ✗ message "doMenu" non traité
-         !! doMenu : l'hôte ne gère pas les menus
+         !! doMenu: the host has no menus
          ✎ choose « browse »
-         !! choose : l'hôte ne gère pas les outils
+         !! choose: the host has no tools
    — retours de la v3 vers l'ancien interpréteur —
       (aucun)
    — ce que l'ancien interprète exécute encore —

@@ -3,7 +3,7 @@
 ── PROPRIETES GLOBALES : posees puis relues
    marche   numberFormat                 -> 0.00 
    marche     -> effet reel              -> 0.33 
-   INERTE   cursor                       -> [ERR]    !! propriété ou fonction inconnue : cursor (v3, ligne 3 de button "B".t) 
+   INERTE   cursor                       -> [ERR]    !! unknown property or function: cursor (line 3 of button "B", t) 
    marche   userLevel                    -> 2 
    marche   blindTyping                  -> true 
    marche   powerKeys                    -> true 
@@ -27,13 +27,13 @@
 
 ── FONCTIONS : rendent-elles quelque chose ?
    marche   the stacks                   -> T 
-   INERTE   the windows                  -> [ERR]    !! propriété ou fonction inconnue : windows (v3, ligne 2 de button "B".t) 
-   INERTE   the programs                 -> [ERR]    !! propriété ou fonction inconnue : programs (v3, ligne 2 de button "B".t) 
+   INERTE   the windows                  -> [ERR]    !! unknown property or function: windows (line 2 of button "B", t) 
+   INERTE   the programs                 -> [ERR]    !! unknown property or function: programs (line 2 of button "B", t) 
    marche   the sound                    -> done 
    marche   the menus                    ->  
-   INERTE   the diskSpace                -> [ERR]    !! propriété ou fonction inconnue : diskSpace (v3, ligne 2 de button "B".t) 
-   INERTE   the heapSpace                -> [ERR]    !! propriété ou fonction inconnue : heapSpace (v3, ligne 2 de button "B".t) 
-   INERTE   the systemVersion            -> [ERR]    !! propriété ou fonction inconnue : systemVersion (v3, ligne 2 de button "B".t) 
+   INERTE   the diskSpace                -> [ERR]    !! unknown property or function: diskSpace (line 2 of button "B", t) 
+   INERTE   the heapSpace                -> [ERR]    !! unknown property or function: heapSpace (line 2 of button "B", t) 
+   INERTE   the systemVersion            -> [ERR]    !! unknown property or function: systemVersion (line 2 of button "B", t) 
    marche   the version                  -> 2.4.1 
    marche   the destination              -> stack "T" 
    marche   the size                     -> 0 

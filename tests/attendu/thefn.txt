@@ -3,4 +3,4 @@
    [msg] 2. maTemperature()   -> 37
    [msg] 3. sans the          -> 37
    [msg] 4. inconnue avec the :
-   [ERR]    !! propriété ou fonction inconnue : maTemperatur (v3, ligne 6 de button "B".mouseUp)
+   [ERR]    !! unknown property or function: maTemperatur (line 6 of button "B", mouseUp)

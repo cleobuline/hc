@@ -4,7 +4,7 @@
    1/1
 ── put 10^300 into m
   put random(m)
-   [ERR]    !! random : borne hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! random : borne hors limites (line 3 of button "B", t)
 ── put 0-5 into m
   put random(m)
    1
@@ -12,7 +12,7 @@
 === une neuvième « start using » ne doit rien charger ===
    huit déclarées, load_stack appelée 8 fois
 ── start using stack "Neuvieme"
-   [ERR]    !! trop de piles en usage (8 au plus) : « Neuvieme » n'a pas été chargée
+   [ERR]    !! too many stacks in use (8 at most): "Neuvieme" was not loaded
    load_stack appelée 0 fois de plus (doit valoir 0)
 ── start using stack "L3"
   put the result & "|"
@@ -24,7 +24,7 @@
 ── put compte(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15)
    15
 ── put compte(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
-   [ERR]    !! compte : trop d'arguments (16, 15 au plus)
+   [ERR]    !! compte: too many arguments (16, 15 at most)
    Too many arguments
 === la même limite sur les trois chemins d'appel ===
 ── recois 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
@@ -33,12 +33,12 @@
    |
 ── recois 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
   put the result & "|"
-   [ERR]    !! recois : trop d'arguments (16, 15 au plus)
+   [ERR]    !! recois: too many arguments (16, 15 at most)
    Too many arguments|
 ── put rend(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15)
    reçu 15
 ── put rend(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
-   [ERR]    !! rend : trop d'arguments (16, 15 au plus)
+   [ERR]    !! rend: too many arguments (16, 15 at most)
    Too many arguments
 ── send "recois 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15" to this stack
   put the result & "|"
@@ -46,5 +46,5 @@
    |
 ── send "recois 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16" to this stack
   put the result & "|"
-   [ERR]    !! recois : trop d'arguments (16, 15 au plus)
+   [ERR]    !! recois: too many arguments (16, 15 at most)
    Too many arguments|

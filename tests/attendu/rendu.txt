@@ -1,6 +1,6 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
-   [ERR]    !! choose : l'hôte ne gère pas les outils
-   [ERR]    !! choose : l'hôte ne gère pas les outils
+   [ERR]    !! choose: the host has no tools
+   [ERR]    !! choose: the host has no tools
    [msg] arc-en-ciel : 0 ticks
 
    768 segments tracés

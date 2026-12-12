@@ -18,5 +18,5 @@
 ── start using stack "P08"
 ── start using stack "P09"
 ── start using stack "P10"
-   [ERR]    !! trop de piles en usage (8 au plus) : « P10 » n'a pas été ajoutée
+   [ERR]    !! too many stacks in use (8 at most): "P10" was not added
 

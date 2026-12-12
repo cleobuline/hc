@@ -26,14 +26,14 @@
    (une coquille doit toujours se plaindre — c'est tout l'objet
     de setmuet.c, et une liste élargie pourrait l'avoir défait)
    set the gird to true
-   [ERR]    !! propriété inconnue : gird
+   [ERR]    !! unknown property: gird
    put the gird
-   [ERR]    !! propriété ou fonction inconnue : gird (v3, ligne 2 de stack "Grille".essai)
+   [ERR]    !! unknown property or function: gird (line 2 of stack "Grille", essai)
    set the screenRect to "0,0,1,1"
-   [ERR]    !! propriété en lecture seule : screenRect
+   [ERR]    !! read-only property: screenRect
 === 5. si l'hôte ne répond pas, on ne se tait pas : on le dit ===
    put the grid
-   [ERR]    !! propriété ou fonction inconnue : grid (v3, ligne 2 de stack "Grille".essai)
+   [ERR]    !! unknown property or function: grid (line 2 of stack "Grille", essai)
 === 6. le témoin : une propriété voisine n'a pas bougé ===
    put the filled
    false
@@ -60,7 +60,7 @@
    50
 === 9. et la coquille reste refusée ===
    set the polySide to 6
-   [ERR]    !! propriété inconnue : polySide
+   [ERR]    !! unknown property: polySide
 === 10. « the transparent », le voisin de « the filled » ===
    (les deux sont des cases VOISINES de la palette d'outils, et
     un seul des deux se posait — le motif de toujours)
@@ -102,6 +102,6 @@
    restée : true
 === 13. et la coquille reste refusée ===
    set the centred to true
-   [ERR]    !! propriété inconnue : centred
+   [ERR]    !! unknown property: centred
    put the centred
-   [ERR]    !! propriété ou fonction inconnue : centred (v3, ligne 2 de stack "Grille".essai)
+   [ERR]    !! unknown property or function: centred (line 2 of stack "Grille", essai)

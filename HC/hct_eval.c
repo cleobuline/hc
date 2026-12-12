@@ -33,7 +33,7 @@ void hct_ctx_init(HctContexte *ctx, HctHote hote)
  *
  * Pour un message composé, voir hct_ctx_faute_nom juste en dessous, qui copie
  * dans ctx->message, ou faire de même. */
-const char HCT_INTERROMPU[] = "arrêt demandé";
+const char HCT_INTERROMPU[] = "stop requested";
 
 int hct_ctx_interrompu(HctContexte *ctx)
 {
@@ -105,7 +105,7 @@ void hct_ctx_faute_objet(HctContexte *ctx, const HctNoeud *n)
     if (hct_phrase_objet_absent(n, t, sizeof t))
         hct_ctx_faute_txt(ctx, n, "%s", t);
     else
-        hct_ctx_faute(ctx, n, "objet introuvable");
+        hct_ctx_faute(ctx, n, "no such object");
 }
 
 /* UNE PROPRIÉTÉ QUE PERSONNE NE CONNAÎT, sur un objet qui existe. HyperCard
@@ -115,13 +115,13 @@ void hct_ctx_faute_objet(HctContexte *ctx, const HctNoeud *n)
  * réécrit la faute en sortant de l'instruction (voir HCT_FAUTE_ARGUMENTS).
  * Hors d'une commande — dans la condition d'un « if » —, le texte reste
  * celui-ci : non mesuré. */
-const char HCT_FAUTE_ARGUMENTS[] = "propriété inconnue";
+const char HCT_FAUTE_ARGUMENTS[] = "unknown property";
 
 void hct_ctx_faute_nom(HctContexte *ctx, const HctNoeud *n,
                        const char *quoi, const char *nom)
 {
     if (ctx->erreur) return;
-    snprintf(ctx->message, sizeof ctx->message, "%s : %s", quoi, nom ? nom : "?");
+    snprintf(ctx->message, sizeof ctx->message, "%s: %s", quoi, nom ? nom : "?");
     ctx->erreur = ctx->message;
     ctx->fautif = n;
 }
@@ -522,7 +522,7 @@ static HctValeur binaire(HctContexte *ctx, const HctNoeud *n)
     /* Un arbre amputé par une panne de mémoire (hct_arbre.c) : on ne lit pas
      * un opérande qui n'y est pas. */
     if (n->nfils < 2 || !n->fils[0] || !n->fils[1]) {
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
         return hct_val_vide();
     }
 
@@ -608,7 +608,7 @@ static HctValeur binaire(HctContexte *ctx, const HctNoeud *n)
     else if (!strcmp(op, "is a"))       r = hct_val_bool(est_de_type(ctx, a.txt, b.txt));
     else if (!strcmp(op, "is not a"))   r = hct_val_bool(!est_de_type(ctx, a.txt, b.txt));
     else {
-        hct_ctx_faute(ctx, n, "opérateur inconnu");
+        hct_ctx_faute(ctx, n, "unknown operator");
         r = hct_val_vide();
     }
 
@@ -624,7 +624,7 @@ static HctValeur unaire(HctContexte *ctx, const HctNoeud *n)
     const char *op = n->op ? n->op : "";
 
     if (n->nfils < 1 || !n->fils[0]) {          /* arbre amputé, comme binaire */
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
         return hct_val_vide();
     }
 
@@ -762,7 +762,7 @@ static HctValeur feuille(HctContexte *ctx, const HctNoeud *n)
      * l'utilisateur ait besoin de lire pour savoir s'il s'est trompé de
      * lettre ou si la propriété n'existe pas encore ici. */
     if (n->article) {
-        hct_ctx_faute_nom(ctx, n, "propriété ou fonction inconnue", nom);
+        hct_ctx_faute_nom(ctx, n, "unknown property or function", nom);
         free(nom);
         return hct_val_vide();
     }
@@ -873,7 +873,7 @@ static HctValeur appel(HctContexte *ctx, const HctNoeud *n)
     int nargs = n->nfils - 1;
     HctValeur *args = nargs ? calloc((size_t)nargs, sizeof *args) : NULL;
     if (nargs && !args) {
-        hct_ctx_faute(ctx, n, "mémoire insuffisante");
+        hct_ctx_faute(ctx, n, "out of memory");
         free(nom);
         return hct_val_vide();
     }
@@ -1160,7 +1160,7 @@ static HctValeur appel_valeurs(HctContexte *ctx, const HctNoeud *n,
                     if (l >= sizeof pile) {
                         morceau = malloc(l + 1);
                         if (!morceau) {
-                            hct_ctx_faute(ctx, n, "mémoire insuffisante");
+                            hct_ctx_faute(ctx, n, "out of memory");
                             for (int k = 0; k < nargs; k++) hct_val_libere(&args[k]);
                             free(args); free(nom);
                             return hct_val_vide();
@@ -1198,8 +1198,8 @@ static HctValeur appel_valeurs(HctContexte *ctx, const HctNoeud *n,
     if (!fait && ctx->hote.fonction && ctx->hote.arg_max > 0)
         for (int i = 0; i < nargs; i++)
             if (args[i].len > ctx->hote.arg_max) {
-                hct_ctx_faute_txt(ctx, n, "paramètre trop long : %d octets, "
-                                  "%d au plus", args[i].len, ctx->hote.arg_max);
+                hct_ctx_faute_txt(ctx, n, "parameter too long: %d bytes, "
+                                  "%d at most", args[i].len, ctx->hote.arg_max);
                 fait = 1;
                 break;
             }
@@ -1324,7 +1324,7 @@ static int rang_de(HctContexte *ctx, const HctNoeud *n, int *ok)
         else {
             int hors;
             r = hct_vers_rang(v.txt, &hors);
-            if (hors) hct_ctx_faute(ctx, n, "rang de morceau hors limites");
+            if (hors) hct_ctx_faute(ctx, n, "chunk number out of range");
             else *ok = 1;
         }
     }
@@ -1440,7 +1440,7 @@ static HctValeur objet(HctContexte *ctx, const HctNoeud *n)
         ctx->hote.recours(ctx->hote.donnees, n, &v, ctx)) return v;
 
     if (!ctx->hote.resout || !ctx->hote.lit_objet) {
-        hct_ctx_faute(ctx, n, "aucun hôte pour résoudre cet objet");
+        hct_ctx_faute(ctx, n, "no host to resolve this object");
     } else {
         hct_ctx_faute_objet(ctx, n);
     }
@@ -1470,7 +1470,7 @@ int hct_evalue_texte(HctContexte *ctx, const char *src,
     if (!*src) { *out = hct_val_vide(); return 1; }
 
     if (ctx->prof_valeur >= 32) {
-        hct_ctx_faute(ctx, origine, "« the value of » trop imbriqué");
+        hct_ctx_faute(ctx, origine, "\"the value of\" nested too deeply");
         *out = hct_val_vide();
         return 1;
     }
@@ -1489,7 +1489,7 @@ int hct_evalue_texte(HctContexte *ctx, const char *src,
         hct_val_manque_efface();
         hct_reserve_libere(&res);
         hct_lot_libere(&lot);
-        hct_ctx_faute(ctx, origine, "mémoire insuffisante");
+        hct_ctx_faute(ctx, origine, "out of memory");
         *out = hct_val_vide();
         return 1;
     }
@@ -1673,7 +1673,7 @@ static HctValeur noeud_of(HctContexte *ctx, const HctNoeud *n)
             if (arite_integree(nom) >= 1) {
                 HctValeur *a = malloc(sizeof *a);
                 if (!a) {
-                    hct_ctx_faute(ctx, n, "mémoire insuffisante");
+                    hct_ctx_faute(ctx, n, "out of memory");
                     free(nom); return hct_val_vide();
                 }
                 a[0] = hct_evalue(ctx, sur);
@@ -1774,7 +1774,7 @@ static HctValeur noeud_of(HctContexte *ctx, const HctNoeud *n)
         return hct_val_vide();
     }
 
-    hct_ctx_faute(ctx, n, "forme « of » non gérée");
+    hct_ctx_faute(ctx, n, "\"of\" form not handled");
     return hct_val_vide();
 }
 
@@ -1806,7 +1806,7 @@ HctValeur hct_evalue(HctContexte *ctx, const HctNoeud *n)
             /* Les chunks, les références d'objets et les propriétés viendront
              * dans les modules suivants ; ici on signale plutôt que de rendre
              * une valeur fausse en silence. */
-            hct_ctx_faute(ctx, n, "forme non encore évaluable");
+            hct_ctx_faute(ctx, n, "form not evaluable yet");
             return hct_val_vide();
     }
 }

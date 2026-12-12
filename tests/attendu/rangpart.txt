@@ -29,17 +29,17 @@
 == 4. CE QU'IL FAUT REFUSER ==
      set the partNumber of button "pin pon" to "patate"
   put the result
-      [ERR]    !! le rang d'une part est un nombre entier ; reçu « patate »
-      rang de part invalide
+      [ERR]    !! a part number is a whole number; got "patate"
+      invalid part number
    l'ordre n'a pas bouge              1:pilote 2:note 3:champ 4:pin pon
      set the partNumber of this card to 1
   put the result
-      [ERR]    !! seul un bouton ou un champ a un rang de part
-      pas une part
+      [ERR]    !! only a button or a field has a part number
+      not a part
      set the partNumber of this background to 1
-      [ERR]    !! seul un bouton ou un champ a un rang de part
+      [ERR]    !! only a button or a field has a part number
      set the partNumber of this stack to 1
-      [ERR]    !! seul un bouton ou un champ a un rang de part
+      [ERR]    !! only a button or a field has a part number
 
 == 5. LE FOND A SA PROPRE NUMEROTATION ==
    le fond au depart                  1:entete 2:suivant 3:pied

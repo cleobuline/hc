@@ -12,32 +12,32 @@ c
 ── rang au-delà du texte
    |
 ── lecture, rang démesuré
-   [ERR]    !! rang de morceau hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! chunk number out of range (line 3 of button "B", t)
 ── écriture, rang démesuré
-   [ERR]    !! rang de morceau hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! chunk number out of range (line 3 of button "B", t)
 ── suppression, démesuré
-   [ERR]    !! rang de morceau hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! chunk number out of range (line 3 of button "B", t)
 ── rang négatif démesuré
-   [ERR]    !! rang de morceau hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! chunk number out of range (line 3 of button "B", t)
 ── juste sous le plafond
    |
 ── juste au-dessus
-   [ERR]    !! rang de morceau hors limites (v3, ligne 3 de button "B".t)
+   [ERR]    !! chunk number out of range (line 3 of button "B", t)
 ── numToChar normal
    A
 ── numToChar démesuré
    []
 ── rang non numérique : lecture, écriture, suppression
 ── lecture
-   [ERR]    !! Expected integer here. (v3, ligne 4 de button "B".t)
+   [ERR]    !! Expected integer here. (line 4 of button "B", t)
 ── écriture
-   [ERR]    !! Expected integer here. (v3, ligne 4 de button "B".t)
+   [ERR]    !! Expected integer here. (line 4 of button "B", t)
 ── suppression
-   [ERR]    !! Expected integer here. (v3, ligne 4 de button "B".t)
+   [ERR]    !! Expected integer here. (line 4 of button "B", t)
 ── char, écriture
-   [ERR]    !! Expected integer here. (v3, ligne 4 de button "B".t)
+   [ERR]    !! Expected integer here. (line 4 of button "B", t)
 ── vide
-   [ERR]    !! Expected integer here. (v3, ligne 4 de button "B".t)
+   [ERR]    !! Expected integer here. (line 4 of button "B", t)
 ── un vrai rang marche toujours
    a,X,c
 ── param démesuré

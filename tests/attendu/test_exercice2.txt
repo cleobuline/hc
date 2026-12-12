@@ -503,7 +503,7 @@
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
             · traité par button "Exercice"
-         !! go : carte introuvable
+         !! go: no such card
       → message "verif" à button "Exercice"
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
@@ -537,11 +537,11 @@
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
             · traité par button "Exercice"
-   → message "testChamps" �[v3] — retours de la v3 vers l'ancien interpréteur —
+   → message "testChamps" à butt[v3] — retours de la v3 vers l'ancien interpréteur —
 [v3]    (aucun)
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
-� button "Exercice"
+on "Exercice"
       · traité par button "Exercice"
       → message "verif" à button "Exercice"
          · traité par button "Exercice"

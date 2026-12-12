@@ -164,7 +164,7 @@ static const char *OPS1 = "+-*/^&<>=(),;";
  * le monde, que hct_lot_libere reconnaît et ne libère pas — la sentinelle
  * des valeurs (hct_val.c), pour la même raison. */
 static HctJeton g_secours[2] = {
-    { HCT_ERREUR, "", 0, 1, 1, NULL, "mémoire insuffisante" },
+    { HCT_ERREUR, "", 0, 1, 1, NULL, "out of memory" },
     { HCT_FIN,    "", 0, 1, 1, NULL, NULL },
 };
 
@@ -270,7 +270,7 @@ static int lexe(const char *src, HctLot *lot)
             while (*q && *q != '"' && *q != '\n' && *q != '\r') q++;
             if (*q != '"') {
                 if (!pousse(lot, HCT_ERREUR, p, (int)(q - p), ligne, col, NULL,
-                            "guillemet fermant manquant")) return -1;
+                            "missing closing quote")) return -1;
                 p = q;
                 continue;
             }
@@ -329,7 +329,7 @@ static int lexe(const char *src, HctLot *lot)
 
             if (points > 1) {
                 if (!pousse(lot, HCT_ERREUR, p, (int)(q - p), ligne, col, NULL,
-                            "nombre mal formé")) return -1;
+                            "malformed number")) return -1;
             } else if (!pousse(lot, HCT_NOMBRE, p, (int)(q - p), ligne, col,
                                NULL, NULL)) return -1;
             p = q;
@@ -419,7 +419,7 @@ static int lexe(const char *src, HctLot *lot)
             for (int k = 1; k < n; k++)
                 if (((unsigned char)p[k] & 0xC0) != 0x80) { n = k; break; }
             if (!pousse(lot, HCT_ERREUR, p, n, ligne, COL(p), NULL,
-                        "caractère inattendu")) return -1;
+                        "unexpected character")) return -1;
             p += n;
         }
     }

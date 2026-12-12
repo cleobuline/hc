@@ -30,7 +30,7 @@
    (une image complétée de zéros revient à moitié en silence ;
     on a décidé une fois pour toutes que ça n'est pas acceptable)
    relecture : refusée
-   raison    : Une icône de cette pile est incomplète ou abîmée.
+   raison    : An icon of this stack is incomplete or damaged.
 === 9. L'ICONE, DESSINEE — la garde contre une transposition ===
    (l'Objective-C ne se compile pas ici, donc hcicon_draw n'a aucun
     test. Ce qu'on PEUT garder, c'est l'indexation : ce dessin

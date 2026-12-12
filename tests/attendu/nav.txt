@@ -73,5 +73,5 @@
         (pas de gestionnaire dans stack "T")
         ✗ message "openCard" non traité
       [message box] card "Une"
-      !! go : pile introuvable : Home
+      !! go: no such stack: Home
       [message box] card "Une"

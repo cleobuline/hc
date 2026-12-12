@@ -55,6 +55,6 @@
 
 === toujours refusé ===
 ── put 1.5.2
-   [ERR]    !! script, ligne 2 colonne 7 : nombre mal formé
+   [ERR]    !! script, line 2 column 7: malformed number
    [ERR]         put 1.5.2
-   [ERR]    !! nombre mal formé (v3, ligne 2 de button "B".t)
+   [ERR]    !! malformed number (line 2 of button "B", t)
