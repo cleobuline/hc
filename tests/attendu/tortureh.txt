@@ -3,7 +3,7 @@
 [v3]    (aucun)
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
-[ERR]    !! propriété ou fonction inconnue : zorglub (v3, ligne 222 de button "torture".essaiFaute)
+[ERR]    !! unknown property or function: zorglub (line 222 of button "torture", essaiFaute)
 [ERR]    !! userLevel va de 1 à 5, reçu 47
 [ERR]    !! dragSpeed attend un nombre, reçu « vite »
 52 reussites, aucun echec.

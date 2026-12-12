@@ -10,7 +10,7 @@
  doMenu "Back"
    [msg]   -> Deux
  doMenu "Home"
-   [ERR]    !! go : pile introuvable : Home
+   [ERR]    !! go: no such stack: Home
    [msg]   -> Deux
  doMenu "Help"
    [HÔTE] Help

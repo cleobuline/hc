@@ -45,9 +45,9 @@
    card id 102
 
 == une cible calculee qui ne designe rien ==
-   [ERR]    !! objet introuvable (v3, ligne 2 de button "decl".mouseUp)
+   [ERR]    !! no such object (line 2 of button "decl", mouseUp)
    4
-   [ERR]    !! objet introuvable (v3, ligne 3 de button "decl".mouseUp)
+   [ERR]    !! no such object (line 3 of button "decl", mouseUp)
 
 == un nom qui casse le descripteur ==
    card button "a\"b"

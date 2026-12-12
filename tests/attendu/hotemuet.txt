@@ -24,11 +24,11 @@
    |
 ── go to stack "AbsolumentAbsente"
   put the result & "|"
-   [ERR]    !! go : pile introuvable : AbsolumentAbsente
+   [ERR]    !! go: no such stack: AbsolumentAbsente
    No such stack|
 ── start using stack "AbsolumentAbsente"
   put the result & "|"
-   [ERR]    !! using : pile introuvable : AbsolumentAbsente
+   [ERR]    !! using: no such stack: AbsolumentAbsente
    No such stack|
 ── save this stack as "/tmp/hc_muet.stack"
   put the result & "|"
@@ -39,7 +39,7 @@
    [ERR]    !! print : l'hôte ne sait pas imprimer
    Can't print|
 ── put the diskSpace & "|" & the systemVersion & "|"
-   [ERR]    !! propriété ou fonction inconnue : diskSpace (v3, ligne 2 de button "B".t)
+   [ERR]    !! unknown property or function: diskSpace (line 2 of button "B", t)
 ── set the cursor to watch
 ── select text of card field "x"
 ── put the tool & "|"
@@ -73,11 +73,11 @@
    |
 ── go to stack "AbsolumentAbsente"
   put the result & "|"
-   [ERR]    !! go : pile introuvable : AbsolumentAbsente
+   [ERR]    !! go: no such stack: AbsolumentAbsente
    No such stack|
 ── start using stack "AbsolumentAbsente"
   put the result & "|"
-   [ERR]    !! using : pile introuvable : AbsolumentAbsente
+   [ERR]    !! using: no such stack: AbsolumentAbsente
    No such stack|
 ── save this stack as "/tmp/hc_muet.stack"
   put the result & "|"

@@ -12,4 +12,4 @@
         (pas de gestionnaire dans card "Une")
         (pas de gestionnaire dans background "Fond")
         (pas de gestionnaire dans stack "Test")
-      !! propriété ou fonction inconnue : pattern (v3, ligne 3 de button "GoBtn".mouseUp)
+      !! unknown property or function: pattern (line 3 of button "GoBtn", mouseUp)

@@ -8,7 +8,7 @@
    questions posées : 0
 ── annulée : l'erreur d'avant
    panneau : Where is stack "Nulle part"?
-   [ERR]    !! go : pile introuvable : Nulle part
+   [ERR]    !! go: no such stack: Nulle part
    No such stack|Home
    questions posées : 1
 ── l'autre site : une carte d'une pile
@@ -17,6 +17,6 @@
    questions posées : 1
 ── le panneau rend une pile qui ne s'ouvre pas
    panneau : Where is stack "Fantome"?
-   [ERR]    !! go : pile introuvable : Fantome
+   [ERR]    !! go: no such stack: Fantome
    No such stack|Home
    questions posées : 1

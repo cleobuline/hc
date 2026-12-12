@@ -18,7 +18,7 @@
       -> result : []
 --- go to stack the name of me
       (l'hôte cherche la pile « card button "Cible" »)
-      [ERR]    !! go : pile introuvable : card button "Cible"
+      [ERR]    !! go: no such stack: card button "Cible"
       -> carte : card "Une" of stack "Lanceur"
       -> result : []
 --- put the short name of stack && the short name of me

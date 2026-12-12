@@ -46,7 +46,7 @@
 >>> set propriete inconnue -> erreur propre
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"
-      !! propriété inconnue : frobnicate
+      !! unknown property: frobnicate
 — retours de la v3 vers l'ancien interpréteur —
    (aucun)
 — ce que l'ancien interprète exécute encore —

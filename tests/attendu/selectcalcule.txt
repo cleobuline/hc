@@ -30,5 +30,5 @@ dans le champ de fond  : [] sigma
 the name of ch  : card field "A"
 -- 10. temoin negatif sur les trois nouvelles --
 [ERR]    !! ne sait pas faire : hide rien
-[ERR]    !! objet introuvable : rien
+[ERR]    !! no such object: rien
 apres les trois refus : [Not found]

@@ -62,13 +62,13 @@
    put compte()
       = 0
    faute
-      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : unreachable (v3, ligne 1)
+      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : unreachable (line 1)
    put "le script suivant tourne"
       = le script suivant tourne
    put compte("repart")
       = 1|repart
    hors
-      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : out of bounds memory access (v3, ligne 1)
+      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : out of bounds memory access (line 1)
    put hors()
       [ERR]    !! le module « epreuves » rend une valeur hors de sa mémoire
       = 
@@ -79,7 +79,7 @@
    put "[" & the result & "]"
       = [fait]
    reentre
-      [ERR]    !! le module « epreuves » est déjà en cours : il ne peut pas s'appeler lui-même (v3, ligne 1)
+      [ERR]    !! le module « epreuves » est déjà en cours : il ne peut pas s'appeler lui-même (line 1)
          ⚙ XCMD reentre
    mauvaise
       [ERR]    !! ne sait pas lire la ligne du module : put 1 into
@@ -92,11 +92,11 @@
       [ERR]    !! XFCN compte : 17 paramètres, 16 au plus
       = 
    passe 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
-      [ERR]    !! XCMD passe : 17 paramètres, 16 au plus (v3, ligne 1)
+      [ERR]    !! XCMD passe : 17 paramètres, 16 au plus (line 1)
 
 == 6. la boucle sans fin : arrêtée au délai ==
    boucle
-      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (v3, ligne 1)
+      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (line 1)
    rendue en moins de deux secondes
    un module en cours, après : 0
    bonjour "après la boucle"
@@ -121,7 +121,7 @@
    -- cantAbort : la touche ne fait rien, le délai l'arrête
    set the cantAbort of this stack to true
    boucle
-      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (v3, ligne 1)
+      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (line 1)
    set the cantAbort of this stack to false
    bonjour "après Cmd-."
       = Bonjour, après Cmd-. !
@@ -243,7 +243,7 @@
       = Essai
    put the zorglub of window "Essai"
       hôte : lit 2 zorglub
-      [ERR]    !! propriété de fenêtre inconnue : zorglub (v3, ligne 1)
+      [ERR]    !! propriété de fenêtre inconnue: zorglub (line 1)
    hide window "Essai"
       hôte : cache 2
    -- ses messages : chacun éprouve un rappel
@@ -463,10 +463,10 @@
       = 4096
    put the image2 of window "CAM"
       hôte : lit 11 image2
-      [ERR]    !! propriété de fenêtre inconnue : image2 (v3, ligne 1)
+      [ERR]    !! propriété de fenêtre inconnue: image2 (line 1)
    put the pln7 of window "CAM"
       hôte : lit 11 pln7
-      [ERR]    !! propriété de fenêtre inconnue : pln7 (v3, ligne 1)
+      [ERR]    !! propriété de fenêtre inconnue: pln7 (line 1)
    put the phaseA of window "CAM" && the phaseB of window "CAM"
       = 0 0
    put the hilite of window "CAM"

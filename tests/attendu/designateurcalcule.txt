@@ -24,7 +24,7 @@
    famille legale, personne d'allume
       []
    hors bornes, par variable
-      [ERR]    !! objet introuvable (v3, ligne 3 de button "B".essaie)
+      [ERR]    !! no such object (line 3 of button "B", essaie)
 
 == 4. LES DEUX PIEGES QUE LA LISTE DOIT ARRETER ==
    the family of button, la propriete

@@ -9,7 +9,7 @@
    hide window "Navigator"
       [ERR]    !! No such window.
    put the commands of window "Navigator"
-      [ERR]    !! No such window. (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! No such window. (line 2 of button "B", mouseUp)
 
 == 2. un hôte qui tient la palette Navigator ==
    palette navigator
@@ -52,7 +52,7 @@ doMenu "Next window"
    set the zorglub of window "Navigator" to 3
       [ERR]    !! propriété de fenêtre inconnue : zorglub
    put the zorglub of window "Navigator"
-      [ERR]    !! propriété de fenêtre inconnue : zorglub (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! propriété de fenêtre inconnue: zorglub (line 2 of button "B", mouseUp)
    close window "Navigator"
       closePalette Navigator, 7
    put there is a window "Navigator"
@@ -60,7 +60,7 @@ doMenu "Next window"
    close window "Navigator"
       [ERR]    !! No such window.
    put the commands of window "Navigator"
-      [ERR]    !! No such window. (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! No such window. (line 2 of button "B", mouseUp)
    palette "Zut"
       [ERR]    !! palette introuvable : Zut
    palette "Navigator", "100,100"

@@ -50,34 +50,34 @@
     de se plaindre : une ligne fautive ne s'exécute plus du tout.
    abbr(21) = 42
    abbrev(21) = 42
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : bg
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : bkgnd
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : bgs
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : bkgnds
    botright(21) = 42
-   [ERR]    !! There is no card button 21. (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! There is no card button 21. (line 5 of stack "Synonymes", essai)
    masqué : btn
-   [ERR]    !! There is no card button 21. (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! There is no card button 21. (line 5 of stack "Synonymes", essai)
    masqué : btns
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : cd
-   [ERR]    !! objet introuvable (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! no such object (line 5 of stack "Synonymes", essai)
    masqué : cds
    [ERR]    !! script, ligne 5 colonne 31 : « of » attendu après un morceau
    [ERR]         put "char(21) = " & char(21)
-   [ERR]    !! « of » attendu après un morceau (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! « of » attendu après un morceau (line 5 of stack "Synonymes", essai)
    masqué : char
    [ERR]    !! script, ligne 5 colonne 33 : « of » attendu après un morceau
    [ERR]         put "chars(21) = " & chars(21)
-   [ERR]    !! « of » attendu après un morceau (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! « of » attendu après un morceau (line 5 of stack "Synonymes", essai)
    masqué : chars
-   [ERR]    !! There is no bkgnd field 21. (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! There is no bkgnd field 21. (line 5 of stack "Synonymes", essai)
    masqué : fld
-   [ERR]    !! There is no bkgnd field 21. (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! There is no bkgnd field 21. (line 5 of stack "Synonymes", essai)
    masqué : flds
    grey(21) = 42
    hilite(21) = 42
@@ -87,7 +87,7 @@
    mid(21) = 42
    [ERR]    !! script, ligne 5 colonne 25 : texte inattendu en fin de ligne
    [ERR]         put "msg(21) = " & msg(21)
-   [ERR]    !! texte inattendu en fin de ligne (v3, ligne 5 de stack "Synonymes".essai)
+   [ERR]    !! texte inattendu en fin de ligne (line 5 of stack "Synonymes", essai)
    masqué : msg
    poly(21) = 42
    prev(21) = 42

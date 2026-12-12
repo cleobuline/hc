@@ -36,7 +36,7 @@
      put the id of card 1 of bg 2 = the id of card "C"
       true
      put the short name of card "A" of bg 2
-      [ERR]    !! objet introuvable (v3, ligne 2 de button "B".essaie)
+      [ERR]    !! no such object (line 2 of button "B", essaie)
 
 == 5. la portee imbriquee : un champ d'une carte d'un fond ==
      put field "X" of card 1 of bg 2

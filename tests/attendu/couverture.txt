@@ -39,7 +39,7 @@
   ok     put the ticks                                
   ok     put the paramCount                           
   ok     put the selectedText                         
-  MANQUE put the clickText                               !! propriété ou fonction inconnue : clickText (v3, ligne 2 de button "B".t)
+  MANQUE put the clickText                               !! unknown property or function: clickText (line 2 of button "B", t)
   ok     put the foundText                            
   ok     put the target                               
   ok     put the id of me                             
@@ -54,12 +54,12 @@
   ok     put "a" is in "abc"                          
   ok     put 3 is within "1,1,5,5"                    
   ok     put the abbreviated date                     
-  MANQUE put the heapSpace                               !! propriété ou fonction inconnue : heapSpace (v3, ligne 2 de button "B".t)
-  MANQUE put the windows                                 !! propriété ou fonction inconnue : windows (v3, ligne 2 de button "B".t)
-  MANQUE put the programs                                !! propriété ou fonction inconnue : programs (v3, ligne 2 de button "B".t)
+  MANQUE put the heapSpace                               !! unknown property or function: heapSpace (line 2 of button "B", t)
+  MANQUE put the windows                                 !! unknown property or function: windows (line 2 of button "B", t)
+  MANQUE put the programs                                !! unknown property or function: programs (line 2 of button "B", t)
   ok     put the sound                                
   ok     put the freeSize                             
-  MANQUE put the size of me                              !! Can't understand arguments of "put". (v3, ligne 2 de button "B".t)
+  MANQUE put the size of me                              !! Can't understand arguments of "put". (line 2 of button "B", t)
   ok     put the destination                          
   ok     put the language                             
   ok     put the version                              

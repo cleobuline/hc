@@ -579,7 +579,7 @@ static int ecrit_dans(HctExec *x, const HctNoeud *cible, HctValeur vv,
                                   "Expected integer here.");
                 n1 = hct_vers_rang(a.txt, &hors);
                 if (hors) hct_ctx_faute(&x->ctx, cible->fils[0],
-                                        "rang de morceau hors limites");
+                                        "chunk number out of range");
                 hct_val_libere(&a);
             }
             if (cible->nfils >= 3) {
@@ -590,7 +590,7 @@ static int ecrit_dans(HctExec *x, const HctNoeud *cible, HctValeur vv,
                                   "Expected integer here.");
                 n2 = hct_vers_rang(b.txt, &hors);
                 if (hors) hct_ctx_faute(&x->ctx, cible->fils[1],
-                                        "rang de morceau hors limites");
+                                        "chunk number out of range");
                 n2 = hct_chunk_fin(cible->sorte, n2);   /* voir hct_chunk.h */
                 hct_val_libere(&b);
             }
@@ -738,7 +738,7 @@ static int supprime_dans(HctExec *x, const HctNoeud *cible)
                               "Expected integer here.");
             n1 = hct_vers_rang(a.txt, &hors);
             if (hors) hct_ctx_faute(&x->ctx, cible->fils[0],
-                                    "rang de morceau hors limites");
+                                    "chunk number out of range");
             hct_val_libere(&a);
         }
         if (cible->nfils >= 3) {
@@ -749,7 +749,7 @@ static int supprime_dans(HctExec *x, const HctNoeud *cible)
                               "Expected integer here.");
             n2 = hct_vers_rang(b.txt, &hors);
             if (hors) hct_ctx_faute(&x->ctx, cible->fils[1],
-                                    "rang de morceau hors limites");
+                                    "chunk number out of range");
             n2 = hct_chunk_fin(cible->sorte, n2);   /* voir hct_chunk.h */
             hct_val_libere(&b);
         }
@@ -1742,7 +1742,7 @@ void hct_exec(HctExec *x, const HctNoeud *n)
             if (x->ctx.hote.fonction(x->ctx.hote.donnees, nom, args, k, &out))
                 hct_val_libere(&out);
             else
-                hct_ctx_faute(&x->ctx, n, "message inconnu");
+                hct_ctx_faute(&x->ctx, n, "unknown message");
             for (int i = 0; i < k; i++) hct_val_libere(&args[i]);
             free(args);
             free(nom);

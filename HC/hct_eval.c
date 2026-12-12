@@ -105,7 +105,7 @@ void hct_ctx_faute_objet(HctContexte *ctx, const HctNoeud *n)
     if (hct_phrase_objet_absent(n, t, sizeof t))
         hct_ctx_faute_txt(ctx, n, "%s", t);
     else
-        hct_ctx_faute(ctx, n, "objet introuvable");
+        hct_ctx_faute(ctx, n, "no such object");
 }
 
 /* UNE PROPRIÉTÉ QUE PERSONNE NE CONNAÎT, sur un objet qui existe. HyperCard
@@ -115,13 +115,13 @@ void hct_ctx_faute_objet(HctContexte *ctx, const HctNoeud *n)
  * réécrit la faute en sortant de l'instruction (voir HCT_FAUTE_ARGUMENTS).
  * Hors d'une commande — dans la condition d'un « if » —, le texte reste
  * celui-ci : non mesuré. */
-const char HCT_FAUTE_ARGUMENTS[] = "propriété inconnue";
+const char HCT_FAUTE_ARGUMENTS[] = "unknown property";
 
 void hct_ctx_faute_nom(HctContexte *ctx, const HctNoeud *n,
                        const char *quoi, const char *nom)
 {
     if (ctx->erreur) return;
-    snprintf(ctx->message, sizeof ctx->message, "%s : %s", quoi, nom ? nom : "?");
+    snprintf(ctx->message, sizeof ctx->message, "%s: %s", quoi, nom ? nom : "?");
     ctx->erreur = ctx->message;
     ctx->fautif = n;
 }
@@ -608,7 +608,7 @@ static HctValeur binaire(HctContexte *ctx, const HctNoeud *n)
     else if (!strcmp(op, "is a"))       r = hct_val_bool(est_de_type(ctx, a.txt, b.txt));
     else if (!strcmp(op, "is not a"))   r = hct_val_bool(!est_de_type(ctx, a.txt, b.txt));
     else {
-        hct_ctx_faute(ctx, n, "opérateur inconnu");
+        hct_ctx_faute(ctx, n, "unknown operator");
         r = hct_val_vide();
     }
 
@@ -762,7 +762,7 @@ static HctValeur feuille(HctContexte *ctx, const HctNoeud *n)
      * l'utilisateur ait besoin de lire pour savoir s'il s'est trompé de
      * lettre ou si la propriété n'existe pas encore ici. */
     if (n->article) {
-        hct_ctx_faute_nom(ctx, n, "propriété ou fonction inconnue", nom);
+        hct_ctx_faute_nom(ctx, n, "unknown property or function", nom);
         free(nom);
         return hct_val_vide();
     }
@@ -1324,7 +1324,7 @@ static int rang_de(HctContexte *ctx, const HctNoeud *n, int *ok)
         else {
             int hors;
             r = hct_vers_rang(v.txt, &hors);
-            if (hors) hct_ctx_faute(ctx, n, "rang de morceau hors limites");
+            if (hors) hct_ctx_faute(ctx, n, "chunk number out of range");
             else *ok = 1;
         }
     }

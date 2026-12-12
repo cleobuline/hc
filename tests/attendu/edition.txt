@@ -19,7 +19,7 @@
 
 == 3. un objet absent ==
    edit script of card button "Absent"
-      [ERR]    !! There is no card button "Absent". (v3, ligne 2 de button "Lanceur".t)
+      [ERR]    !! There is no card button "Absent". (line 2 of button "Lanceur", t)
 
 == 4. le script continue ==
    edit script of cd btn 2

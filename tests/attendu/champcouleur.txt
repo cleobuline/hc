@@ -29,9 +29,9 @@
 
 == 6. pas de hiliteColor pour un champ ; le texte garde textColor ==
    set the hiliteColor of card field 1 to red
-      [ERR]    !! propriété inconnue : hiliteColor
+      [ERR]    !! unknown property: hiliteColor
    put the hiliteColor of card field 1
-      [ERR]    !! Can't understand arguments of "put". (v3, ligne 1)
+      [ERR]    !! Can't understand arguments of "put". (line 1)
    set the textColor of word 1 of card field 1 to blue
    put the textColor of word 1 of card field 1
       = 0,0,255

@@ -16,7 +16,7 @@
       up
       up
 6. un nom que l'hote ignore reste un refus franc
-      [ERR]    !! propriété ou fonction inconnue : clickText (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! unknown property or function: clickText (line 2 of button "B", mouseUp)
 7. la casse ne compte pas, comme pour tout le reste
       down
       down

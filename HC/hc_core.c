@@ -1194,7 +1194,7 @@ static void erreurs_vide(void)
     if (g_host && g_host->erreur) {
         if (ligne_fautive > 0 && source[0]) {
             size_t n = strlen(copie);
-            snprintf(copie + n, sizeof copie - n, "\nligne %d :  %s",
+            snprintf(copie + n, sizeof copie - n, "\nline %d:  %s",
                      ligne_fautive, source);
         }
         g_host->erreur(copie, coupable, ligne_fautive);
@@ -9810,7 +9810,7 @@ static int v3_recours_corps(void *d, const HctNoeud *n, HctValeur *out,
              * d'avant. */
             if (n->fils[1]->genre == HCTN_CHAINE ||
                 n->fils[1]->genre == HCTN_NOMBRE) {
-                hct_ctx_faute_nom(ctx, n, "propriété ou fonction inconnue",
+                hct_ctx_faute_nom(ctx, n, "unknown property or function",
                                   nomf);
                 ARENA_FREE;
                 g_v3_recours_prof--;
@@ -10945,7 +10945,7 @@ static int v3_saute_erreur(void *d, HctContexte *ctx)
     char qui[64];
     hc_describe(g_exec_objet, qui, sizeof qui);
     int ligne = ctx->fautif ? ctx->fautif->jeton.ligne : 0;
-    hc_emet_diagnostic("   !! %s (v3, ligne %d de %s.%s, sautée)", ctx->erreur,
+    hc_emet_diagnostic("   !! %s (line %d of %s, %s, skipped)", ctx->erreur,
                        ligne, qui, g_exec_message ? g_exec_message : "?");
     return 1;
 }
@@ -11766,7 +11766,7 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
             }
             n1 = hct_vers_rang(b1, &hors);
             if (hors) { hct_ctx_faute(ctx, c->fils[0],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         { ARENA_FREE; return 0; } }
             if (c->nfils >= 3) {
                 v3_val_texte(ctx, c->fils[1], b2, sizeof b2);
@@ -11778,7 +11778,7 @@ static int select_cible(HctContexte *ctx, const HctNoeud *c,
                 }
                 n2 = hct_vers_rang(b2, &hors);
                 if (hors) { hct_ctx_faute(ctx, c->fils[1],
-                                          "rang de morceau hors limites");
+                                          "chunk number out of range");
                             { ARENA_FREE; return 0; } }
             }
         } else {
@@ -13412,7 +13412,7 @@ static Object *v3_chunk_cible(HctContexte *ctx, const HctNoeud *ch,
             }
             a = hct_vers_rang(v, &hors);
             if (hors) { hct_ctx_faute(ctx, ch->fils[0],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         return NULL; }
         }
         if (nbornes >= 2) {
@@ -13426,7 +13426,7 @@ static Object *v3_chunk_cible(HctContexte *ctx, const HctNoeud *ch,
             }
             b = hct_vers_rang(v, &hors);
             if (hors) { hct_ctx_faute(ctx, ch->fils[1],
-                                      "rang de morceau hors limites");
+                                      "chunk number out of range");
                         return NULL; }
         }
     }
@@ -13613,7 +13613,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
             set_result("No such window");
         } else {
             emit(HC_ERR, "   !! propriété de fenêtre inconnue : %s", prop);
-            set_result("propriété inconnue");
+            set_result("unknown property");
         }
         return 1;
     }
@@ -13636,7 +13636,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
              * nommer `prop` — les deux autres l'accuseraient à tort. */
             if (g_menu_echec == V3_MENU_PROP_INCONNUE || g_menu_echec == V3_MENU_RIEN) {
                 emit(HC_ERR, "   !! propriété de menu inconnue : %s", prop);
-                set_result("propriété inconnue");
+                set_result("unknown property");
             } else {
                 emit(HC_ERR, "   !! %s", v3_menu_raison());
                 set_result(g_menu_echec == V3_MENU_MENU_ABSENT
@@ -13744,8 +13744,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
                 set_result("propriété en lecture seule");
                 emit(HC_ERR, "   !! propriété en lecture seule : %s", prop);
             } else {
-                set_result("propriété inconnue");
-                emit(HC_ERR, "   !! propriété inconnue : %s", prop);
+                set_result("unknown property");
+                emit(HC_ERR, "   !! unknown property: %s", prop);
             }
             g_atop = sauve; return 1;
         }
@@ -13947,8 +13947,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
             const char *base = chunk_base_ref(refbuf);
             Object *ob = (base && *base) ? resolve(base) : NULL;
             if (base && *base && !ob) {
-                set_result("objet introuvable");
-                emit(HC_ERR, "   !! objet introuvable : %s", base);
+                set_result("no such object");
+                emit(HC_ERR, "   !! no such object: %s", base);
             } else if (ob && ob->type != OBJ_FIELD) {
                 /* La base existe et n'a pas de texte : un bouton n'a ni mots
                  * ni lignes. « morceau hors limites » ferait croire à un rang
@@ -13962,8 +13962,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
                 emit(HC_ERR, "   !! morceau hors limites : %s", refbuf);
             }
         } else {
-            set_result("objet introuvable");
-            emit(HC_ERR, "   !! objet introuvable : %s", refbuf);
+            set_result("no such object");
+            emit(HC_ERR, "   !! no such object: %s", refbuf);
         }
         g_atop = sauve; return 1;
     }
@@ -14215,8 +14215,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
     } else if (geom_write(o, prop, val)) {
         notify_field(o);
     } else {
-        set_result("propriété inconnue");
-        emit(HC_ERR, "   !! propriété inconnue : %s", prop);
+        set_result("unknown property");
+        emit(HC_ERR, "   !! unknown property: %s", prop);
         g_atop = sauve; return 1;
     }
 
@@ -16517,7 +16517,7 @@ static int v3_va_pile(const char *nom)
      * stack » tombait dans ce cas. */
     if (!cible) {
         set_result("No such stack");
-        emit(HC_ERR, "   !! go : pile introuvable : %s", nom);
+        emit(HC_ERR, "   !! go: no such stack: %s", nom);
         return 1;
     }
 
@@ -16688,7 +16688,7 @@ static Object *v3_go_ouvre_pile(HctContexte *ctx, const HctNoeud *pile)
     if (!s && nom[0]) s = v3_pile_demandee(nom);   /* « Where is stack "X"? » */
     if (!s) {
         set_result("No such stack");
-        emit(HC_ERR, "   !! go : pile introuvable : %s", nom);
+        emit(HC_ERR, "   !! go: no such stack: %s", nom);
     }
     return s;
 }
@@ -17222,7 +17222,7 @@ static int v3_cmd_using(HctContexte *ctx, const HctNoeud *n)
     if (!pile) {
         if (demarrer) {
             set_result("No such stack");
-            emit(HC_ERR, "   !! using : pile introuvable : %s", nom);
+            emit(HC_ERR, "   !! using: no such stack: %s", nom);
         } else {
             set_result("");
         }
@@ -18317,7 +18317,7 @@ static int v3_commande_corps(void *d, const HctNoeud *n, HctContexte *ctx)
         if (hct_phrase_objet_absent(g_objet_manque, phrase, sizeof phrase))
             emit(HC_ERR, "   !! %s", phrase);
         else
-            emit(HC_ERR, "   !! objet introuvable : %s", ligne);
+            emit(HC_ERR, "   !! no such object: %s", ligne);
         set_result("No such object");
     }
     /* Quelle qu'ait été la conclusion, la ligne suivante repart à neuf. */
@@ -18628,7 +18628,7 @@ static int v3_execute(Object *o, const char *message, int isfunc)
         hc_describe(o, qui, sizeof qui);
         int ligne = x.ctx.fautif ? x.ctx.fautif->jeton.ligne : 0;
         err_situe(o, ligne);
-        emit(HC_ERR, "   !! %s (v3, ligne %d de %s.%s)", x.ctx.erreur,
+        emit(HC_ERR, "   !! %s (line %d of %s, %s)", x.ctx.erreur,
              ligne, qui, message);
         /* Et tout le script s'arrête avec lui, sauf skipErrors. Voir
          * g_abandon. */
@@ -20475,7 +20475,7 @@ static int v3_do_ligne(const char *line)
          * l'a lancé qui répond de l'erreur, à SA ligne — la commande « do »
          * l'a déjà posée par g_ligne_cmd. */
         if (g_depth == 0) err_situe(NULL, 0);
-        emit(HC_ERR, "   !! %s (v3, ligne %d)", x.ctx.erreur, ligne);
+        emit(HC_ERR, "   !! %s (line %d)", x.ctx.erreur, ligne);
     }
 
     hct_exec_libere(&x);

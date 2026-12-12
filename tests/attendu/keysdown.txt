@@ -1,7 +1,7 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. un hôte qui ne sert pas keysDown ==
    put "[" & the keysDown & "]"
-      [ERR]    !! propriété ou fonction inconnue : keysDown (v3, ligne 2 de button "s".t)
+      [ERR]    !! unknown property or function: keysDown (line 2 of button "s", t)
 
 == 2. W et N tenues ==
    put the keysDown

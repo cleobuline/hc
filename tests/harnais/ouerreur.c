@@ -44,7 +44,7 @@ static void erreur(const char *texte, Object *o, int l)
     int n = e ? (int)(e - texte) : (int)strlen(texte);
     const char *src = strrchr(texte, '\n');
     printf("      -> objet %s, ligne %d |%.*s\n", q, l, n, texte);
-    if (src && strncmp(src + 1, "ligne ", 6) == 0) printf("         %s\n", src + 1);
+    if (src && strncmp(src + 1, "line ", 5) == 0) printf("         %s\n", src + 1);
 }
 
 static Object *st, *c1, *b;

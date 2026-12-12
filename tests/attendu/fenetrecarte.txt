@@ -37,7 +37,7 @@
       Deux
    -- une propriete qui n'est pas servie reste un refus
    put the zorglub of card window
-      [ERR]    !! objet introuvable (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! no such object (line 2 of button "B", mouseUp)
 
 == 2. un hote qui place la carte en 100,60 ==
    put the width of card window
@@ -77,4 +77,4 @@
       Deux
    -- une propriete qui n'est pas servie reste un refus
    put the zorglub of card window
-      [ERR]    !! objet introuvable (v3, ligne 2 de button "B".mouseUp)
+      [ERR]    !! no such object (line 2 of button "B", mouseUp)

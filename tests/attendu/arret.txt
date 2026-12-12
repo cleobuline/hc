@@ -6,7 +6,7 @@
    — lecture d'une propriété inconnue
      put the zorglub of this card
    avant
-   [ERR]    !! Can't understand arguments of "put". (v3, ligne 3 de stack "Arret".essai)
+   [ERR]    !! Can't understand arguments of "put". (line 3 of stack "Arret", essai)
 === 2. GENRE 1 : vraies erreurs HyperTalk ===
    (« APRÈS » sort, et il DOIT sortir : mesuré sous Basilisk,
     HyperCard ouvre son dialogue et continue. Ces lignes-là
@@ -14,7 +14,7 @@
    — écriture d'une propriété inconnue
      set the zorglub of this card to 1
    avant
-   [ERR]    !! propriété inconnue : zorglub
+   [ERR]    !! unknown property: zorglub
    APRÈS
    — convert sans « to »
      convert "hier"
@@ -83,14 +83,14 @@
    — pile introuvable
      go to stack "nexistepas"
    avant
-   [ERR]    !! go : pile introuvable : nexistepas
+   [ERR]    !! go: no such stack: nexistepas
    APRÈS
 === 5. ET CE QUE « THE RESULT » DIT DANS CES CAS-LÀ ===
    (s'il est posé, le script a le moyen de se garder lui-même,
     et c'est exactement pour cela qu'il ne faut pas arrêter)
    [moniteur]    → supprimé : zorglub
    result après delete : []
-   [ERR]    !! go : pile introuvable : nexistepas
+   [ERR]    !! go: no such stack: nexistepas
    result après go : [No such stack]
 === 6. DEUX SILENCES TROUVÉS EN INVENTORIANT ===
    (je ne les cherchais pas. Ils ne sont pas du chantier, mais
