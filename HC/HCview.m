@@ -11957,6 +11957,15 @@ static NSTextField  *gSprayDensityLabel = nil;
      * cache à sa guise quand usesRuler est vrai ; il toucherait alors aussi à
      * la visibilité de NOTRE règle, la verticale. */
     [tv setUsesRuler:NO];
+    /* DU CODE, PAS DE LA PROSE : macOS remplaçait les guillemets droits par
+     * ceux de la langue du Mac — « » en français, „ “ en allemand — et
+     * HyperTalk ne les lit pas. Rapporté par Jörg Kantel, qui tapait le
+     * Hello World de son tutoriel de 1996 (son billet du 4 décembre) ; corrigé
+     * le 12 à la demande de l'utilisatrice, comme la fenêtre de valeur plus
+     * haut. Les tirets et les remplacements de texte aussi. */
+    [tv setAutomaticQuoteSubstitutionEnabled:NO];
+    [tv setAutomaticDashSubstitutionEnabled:NO];
+    [tv setAutomaticTextReplacementEnabled:NO];
     const char *cur = hc_script_of(obj);
     [tv setString:cur ? hcv_texte(cur) : @""];
     [scroll setDocumentView:tv];
