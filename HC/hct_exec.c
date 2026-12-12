@@ -430,7 +430,7 @@ static void plafond_atteint(HctExec *x, const HctNoeud *n, long plafond)
 {
     if (x->ctx.erreur) return;
     snprintf(x->ctx.message, sizeof x->ctx.message,
-             "boucle emballée : arrêtée après %ld tours", plafond);
+             "runaway loop: stopped after %ld rounds", plafond);
     x->ctx.erreur = x->ctx.message;
     x->ctx.fautif = n;
 }
@@ -521,9 +521,9 @@ static int ecrit_dans(HctExec *x, const HctNoeud *cible, HctValeur vv,
              * quel et le script continuait. Le chemin du morceau, plus bas,
              * refusait déjà ; celui-ci était son jumeau oublié. */
             size_t la = (size_t)ancien.len, lv = strlen(val);
-            const char *faute = (la + lv > (size_t)INT_MAX) ? "texte trop long" : NULL;
+            const char *faute = (la + lv > (size_t)INT_MAX) ? "text too long" : NULL;
             char *neuf = faute ? NULL : malloc(la + lv + 1);
-            if (!faute && !neuf) faute = "mémoire insuffisante";
+            if (!faute && !neuf) faute = "out of memory";
             if (faute) {
                 hct_val_libere(&ancien);
                 free(nom);
@@ -618,7 +618,7 @@ static int ecrit_dans(HctExec *x, const HctNoeud *cible, HctValeur vv,
                  * refuse plutôt que d'écrire n'importe quoi. */
                 hct_val_libere(&ancien);
                 hct_ctx_faute(&x->ctx, cible,
-                              trop ? "texte trop long" : "mémoire insuffisante");
+                              trop ? "text too long" : "out of memory");
                 free(dd);
                 hct_val_libere(&base);
                 return 1;
@@ -816,7 +816,7 @@ static int execute_texte(HctExec *x, const char *src, const HctNoeud *origine)
     /* Un texte peut contenir un « do » qui le reconstruit : sans plafond, la
      * récursion est infinie et la pile C meurt sans message. */
     if (x->profondeur >= 64) {
-        hct_ctx_faute(&x->ctx, origine, "« do » trop imbriqué");
+        hct_ctx_faute(&x->ctx, origine, "\"do\" nested too deeply");
         return 1;
     }
 
@@ -847,7 +847,7 @@ static int execute_texte(HctExec *x, const char *src, const HctNoeud *origine)
         hct_val_manque_efface();
         hct_reserve_libere(&res);
         hct_lot_libere(&lot);
-        hct_ctx_faute(&x->ctx, origine, "mémoire insuffisante");
+        hct_ctx_faute(&x->ctx, origine, "out of memory");
         return 1;
     }
     if (!suite || a.nerreurs || suite->nfils == 0 ||
@@ -1091,7 +1091,7 @@ static void commande(HctExec *x, const HctNoeud *n)
         if (n->nfils < 5) return;
         const HctNoeud *ncible = n->fils[4];
         if (!cible_connue(x, ncible)) {
-            hct_ctx_faute(&x->ctx, n, "replace : cette cible ne s'écrit pas");
+            hct_ctx_faute(&x->ctx, n, "replace: this target can't be written");
             return;
         }
         HctValeur vieux = hct_evalue(&x->ctx, n->fils[0]);
@@ -1114,12 +1114,12 @@ static void commande(HctExec *x, const HctNoeud *n)
         }
         char *r = remplace_tout(act.txt, vieux.txt, neuf.txt);
         if (!r) {
-            hct_ctx_faute(&x->ctx, n, "mémoire insuffisante");
+            hct_ctx_faute(&x->ctx, n, "out of memory");
         } else {
             HctValeur res = hct_val_texte(r);
             free(r);
             if (!ecrit_dans(x, ncible, res, 0))
-                hct_ctx_faute(&x->ctx, n, "replace : cette cible ne s'écrit pas");
+                hct_ctx_faute(&x->ctx, n, "replace: this target can't be written");
             hct_val_libere(&res);
         }
         hct_val_libere(&vieux); hct_val_libere(&neuf); hct_val_libere(&act);
@@ -1310,7 +1310,7 @@ static void commande(HctExec *x, const HctNoeud *n)
             if (n->fils[i]->genre != HCTN_MOTCLE) nargs++;
         HctValeur *args = nargs ? calloc((size_t)nargs, sizeof *args) : NULL;
         if (nargs && !args) {
-            hct_ctx_faute(&x->ctx, n, "mémoire insuffisante");
+            hct_ctx_faute(&x->ctx, n, "out of memory");
             return;
         }
         int k = 0;
@@ -1668,7 +1668,7 @@ void hct_exec(HctExec *x, const HctNoeud *n)
                  * moment où la panne arrive et celui où on le lit. */
                 if (hct_val_manque()) {
                     hct_val_manque_efface();
-                    hct_ctx_faute(&x->ctx, n->fils[i], "mémoire insuffisante");
+                    hct_ctx_faute(&x->ctx, n->fils[i], "out of memory");
                     return;
                 }
             }
@@ -1721,7 +1721,7 @@ void hct_exec(HctExec *x, const HctNoeud *n)
             HctValeur *args = nargs ? calloc((size_t)nargs, sizeof *args) : NULL;
             if (nargs && !args) {
                 free(nom);
-                hct_ctx_faute(&x->ctx, n, "mémoire insuffisante");
+                hct_ctx_faute(&x->ctx, n, "out of memory");
                 return;
             }
             /* k compte ce qui a VRAIMENT été évalué : la boucle s'arrête à la
@@ -1786,14 +1786,14 @@ int hct_appelle(HctExec *x, const HctNoeud *script, const char *nom,
 
     if (x->profondeur > 200) {
         x->script = garde_script;
-        hct_ctx_faute(&x->ctx, g, "trop d'appels imbriqués");
+        hct_ctx_faute(&x->ctx, g, "too many nested calls");
         return 1;
     }
 
     Portee *loc = portee_neuve(x->locales);
     if (!loc) {
         x->script = garde_script;
-        hct_ctx_faute(&x->ctx, g, "mémoire insuffisante");
+        hct_ctx_faute(&x->ctx, g, "out of memory");
         return 1;
     }
     x->locales = loc;

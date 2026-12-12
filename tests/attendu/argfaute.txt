@@ -14,7 +14,7 @@
 
 ── put 1, field "pasLa"
    → message "t" à button "B"
-   [ERR]    !! script, ligne 2 colonne 8 : texte inattendu en fin de ligne
+   [ERR]    !! script, line 2 column 8: unexpected text at end of line
    [ERR]         put 1, field "pasLa"
-   [ERR]    !! texte inattendu en fin de ligne (line 2 of button "B", t)
+   [ERR]    !! unexpected text at end of line (line 2 of button "B", t)
 

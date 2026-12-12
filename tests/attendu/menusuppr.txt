@@ -31,7 +31,7 @@
 == 4. ce qui manque ==
    delete menuItem "Absent" from menu "M"
    put the result
-      = article introuvable
+      = no such item
 
 == 5. témoin : un conteneur ==
    put "a,b,c" into x

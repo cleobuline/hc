@@ -65,7 +65,7 @@
    [hôte] imprimer 3 carte(s) : Une Deux Trois
 ── unmark all cards
   print marked cards
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── enregistrement puis relecture
    hc_save = 0 (0 = réussi)
 ── la pile relue

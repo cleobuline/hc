@@ -382,7 +382,7 @@ static void pose_les_textes(Object *couche, const HcOrigCouche *k,
 Object *hc_importe_pile(const HcOrigPile *orig, const char *nom)
 {
     if (!orig) return NULL;
-    Object *st = hc_new_stack(nom ? nom : "sans nom");
+    Object *st = hc_new_stack(nom ? nom : "Untitled");
     if (!st) return NULL;
 
     st->w = orig->largeur;

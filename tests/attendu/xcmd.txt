@@ -33,10 +33,10 @@
          ⚙ XCMD bonjour
 
 == 4. refusés à l'ajout, et la pile n'en garde rien ==
-   ajoute du texte : REFUSÉ — ce n'est pas un module WebAssembly lisible (WASM module load failed: magic header not detected)
-   ajoute un module vide : REFUSÉ — le module est vide
-   ajoute inconnu.wasm (587 octets) : REFUSÉ — le module demande « hc.Zorglub », que HC ne fournit pas
-   ajoute sansboite.wasm (228 octets) : REFUSÉ — le module n'a pas de boîte aux paramètres (hc_boite) : est-il compilé avec le kit de HC ?
+   ajoute du texte : REFUSÉ — this is not a readable WebAssembly module (WASM module load failed: magic header not detected)
+   ajoute un module vide : REFUSÉ — the module is empty
+   ajoute inconnu.wasm (587 octets) : REFUSÉ — the module asks for "hc.Zorglub", which HC doesn't provide
+   ajoute sansboite.wasm (228 octets) : REFUSÉ — the module has no parameter box (hc_boite): was it compiled with HC's kit?
    la pile garde 1 module(s)
 
 == 5. les épreuves : un module qui se conduit mal ==
@@ -62,15 +62,15 @@
    put compte()
       = 0
    faute
-      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : unreachable (line 1)
+      [ERR]    !! the module "epreuves" stopped on a fault: unreachable (line 1)
    put "le script suivant tourne"
       = le script suivant tourne
    put compte("repart")
       = 1|repart
    hors
-      [ERR]    !! le module « epreuves » s'est arrêté sur une faute : out of bounds memory access (line 1)
+      [ERR]    !! the module "epreuves" stopped on a fault: out of bounds memory access (line 1)
    put hors()
-      [ERR]    !! le module « epreuves » rend une valeur hors de sa mémoire
+      [ERR]    !! the module "epreuves" returns a value outside its memory
       = 
    put "[" & the result & "]"
       = []
@@ -79,24 +79,24 @@
    put "[" & the result & "]"
       = [fait]
    reentre
-      [ERR]    !! le module « epreuves » est déjà en cours : il ne peut pas s'appeler lui-même (line 1)
+      [ERR]    !! the module "epreuves" is already running: it can't call itself (line 1)
          ⚙ XCMD reentre
    mauvaise
-      [ERR]    !! ne sait pas lire la ligne du module : put 1 into
+      [ERR]    !! can't read the module's line: put 1 into
          ⚙ XCMD mauvaise
    passe
       [ERR]    !! Can't understand "passe".
    put compte(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16)
       = 16|1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16
    put compte(1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17)
-      [ERR]    !! XFCN compte : 17 paramètres, 16 au plus
+      [ERR]    !! XFCN compte: 17 parameters, 16 at most
       = 
    passe 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17
-      [ERR]    !! XCMD passe : 17 paramètres, 16 au plus (line 1)
+      [ERR]    !! XCMD passe: 17 parameters, 16 at most (line 1)
 
 == 6. la boucle sans fin : arrêtée au délai ==
    boucle
-      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (line 1)
+      [ERR]    !! the module "epreuves" ran out of time, and it was stopped (line 1)
    rendue en moins de deux secondes
    un module en cours, après : 0
    bonjour "après la boucle"
@@ -121,7 +121,7 @@
    -- cantAbort : la touche ne fait rien, le délai l'arrête
    set the cantAbort of this stack to true
    boucle
-      [ERR]    !! le module « epreuves » a dépassé son délai, et il a été arrêté (line 1)
+      [ERR]    !! the module "epreuves" ran out of time, and it was stopped (line 1)
    set the cantAbort of this stack to false
    bonjour "après Cmd-."
       = Bonjour, après Cmd-. !
@@ -136,8 +136,8 @@
    bonjour "depuis la pile relue"
       = Bonjour, depuis la pile relue !
          ⚙ XCMD bonjour
-   un octet abîmé : Un module de cette pile est incomplet ou abîmé.
-   un bloc sans sa fin : Fichier incomplet : il s'arrête au milieu de la pile.
+   un octet abîmé : A module of this stack is incomplete or damaged.
+   un bloc sans sa fin : Incomplete file: it stops in the middle of the stack.
 
 == 8. retirer un module ==
    hc_module_retire(bonjour) : 1
@@ -157,7 +157,7 @@
    put evalue("zorglub(")
       = NULL
    put evalue("evalue(1)")
-      [ERR]    !! le module « rappels » est déjà en cours : il ne peut pas s'appeler lui-même
+      [ERR]    !! the module "rappels" is already running: it can't call itself
       = 
    essai
       = 42
@@ -243,7 +243,7 @@
       = Essai
    put the zorglub of window "Essai"
       hôte : lit 2 zorglub
-      [ERR]    !! propriété de fenêtre inconnue: zorglub (line 1)
+      [ERR]    !! unknown window property: zorglub (line 1)
    hide window "Essai"
       hôte : cache 2
    -- ses messages : chacun éprouve un rappel
@@ -266,7 +266,7 @@
       hôte : pose 2 width = 200
    send "reentre" to window "Essai"
       = xSendEvt « reentre »
-      [ERR]    !! le module « fenetres » est déjà en cours : sa fenêtre « Essai » ne peut pas recevoir « dessine »
+      [ERR]    !! the module "fenetres" is already running: its window "Essai" can't receive "dessine"
    send "inconnu" to window "Essai"
       = xSendEvt « inconnu »
    send "dessine" to window "Absente"
@@ -322,7 +322,7 @@
    send "faute" to window "Essai"
       = xSendEvt « faute »
       hôte : ferme 4
-      [ERR]    !! le module « fenetres » s'est arrêté sur une faute : unreachable
+      [ERR]    !! the module "fenetres" stopped on a fault: unreachable
    put there is a window "Essai"
       = false
    -- fermée par le module, par close window, par sa case
@@ -463,10 +463,10 @@
       = 4096
    put the image2 of window "CAM"
       hôte : lit 11 image2
-      [ERR]    !! propriété de fenêtre inconnue: image2 (line 1)
+      [ERR]    !! unknown window property: image2 (line 1)
    put the pln7 of window "CAM"
       hôte : lit 11 pln7
-      [ERR]    !! propriété de fenêtre inconnue: pln7 (line 1)
+      [ERR]    !! unknown window property: pln7 (line 1)
    put the phaseA of window "CAM" && the phaseB of window "CAM"
       = 0 0
    put the hilite of window "CAM"

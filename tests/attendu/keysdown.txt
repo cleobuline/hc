@@ -27,7 +27,7 @@
 
 == 4. elle se lit, elle ne se pose pas ==
    set the keysDown to 119
-      [ERR]    !! propriété en lecture seule : keysDown
+      [ERR]    !! read-only property: keysDown
 
 == 5. le batteur du flipper ==
    if tenue(charToNum("w")) then put "batteur gauche levé"

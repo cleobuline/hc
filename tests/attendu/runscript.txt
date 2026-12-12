@@ -147,7 +147,7 @@ false,40,500
   choose tool t
       -> hôte : outil « regular polygon »
    choose tool 19
-      [ERR]    !! choose : pas d'outil de rang 19
+      [ERR]    !! choose: no tool number 19
    choose line tool
       -> hôte : outil « line »
    choose spray can tool

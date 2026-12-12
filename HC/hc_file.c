@@ -205,7 +205,7 @@ static char *dupstr_file(const char *s)
     if (!s) return NULL;
     size_t n = strlen(s) + 1;
     char *p = malloc(n);
-    if (!p) hc_memoire_epuisee("copie d'une chaîne lue dans une pile");
+    if (!p) hc_memoire_epuisee("copy of a string read from a stack");
     memcpy(p, s, n);
     return p;
 }
@@ -1900,28 +1900,28 @@ Object *hc_load(const char *path)
 
     if (format_trop_recent)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Cette pile est au format %d ; cette version de HC ne connaît "
-                 "que le format %d.", format_trop_recent, HC_FORMAT_MAX);
+                 "This stack is in format %d; this version of HC only knows "
+                 "format %d.", format_trop_recent, HC_FORMAT_MAX);
     /* Avant les autres : la lecture s'est arrêtée NET sur la seconde pile, et
      * l'objet resté ouvert qu'on y trouve n'est pas une troncature. */
     else if (pile_double)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Ce fichier contient deux piles : il est abîmé.");
+                 "This file holds two stacks: it is damaged.");
     else if (acc.manque)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Mémoire insuffisante pour lire cette pile en entier.");
+                 "Not enough memory to read this whole stack.");
     else if (lecture == LIGNE_ECHEC)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Erreur de lecture au milieu du fichier.");
+                 "Read error in the middle of the file.");
     else if (bloc_ouvert || objet_ouvert || signature_manque)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Fichier incomplet : il s'arrête au milieu de la pile.");
+                 "Incomplete file: it stops in the middle of the stack.");
     else if (icon_abimee)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Une icône de cette pile est incomplète ou abîmée.");
+                 "An icon of this stack is incomplete or damaged.");
     else if (module_abime)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Un module de cette pile est incomplet ou abîmé.");
+                 "A module of this stack is incomplete or damaged.");
 
     if (acc.manque || lecture == LIGNE_ECHEC || bloc_ouvert ||
         objet_ouvert || signature_manque || format_trop_recent || icon_abimee ||
@@ -1931,7 +1931,7 @@ Object *hc_load(const char *path)
     }
     if (!stack)
         snprintf(g_load_erreur, sizeof g_load_erreur,
-                 "Ce fichier ne contient pas de pile.");
+                 "This file holds no stack.");
     /* Le noyau apprend ICI où la pile habite — « the long name of this stack »
      * en a besoin, et c'est le seul endroit qui le sache à la lecture. */
     else hc_set_stack_path(stack, path);

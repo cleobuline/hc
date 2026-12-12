@@ -1,9 +1,9 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == un réglage ==
 ── set the dragSpeed to 1e31850
-   [ERR]    !! dragSpeed va de 0 à 32767, reçu 1e31850
+   [ERR]    !! dragSpeed goes from 0 to 32767, got 1e31850
 ── set the dragSpeed to -1e31850
-   [ERR]    !! dragSpeed va de 0 à 32767, reçu -INF
+   [ERR]    !! dragSpeed goes from 0 to 32767, got -INF
 ── set the dragSpeed to 12
   put the dragSpeed
    12

@@ -96,7 +96,7 @@
     test de bornes, n'ouvre aucune alerte. Il n'y a donc rien
     ci-dessous — la ligne part au moniteur, pas au dialogue)
    et le témoin, lui, passe :
-   [ERR]    !! drag : l'hôte ne gère pas la souris
+   [ERR]    !! drag: the host has no mouse
 === 7e. LES TROIS CODES MESURÉS SOUS HYPERCARD ===
    (relevés dans la boîte de message de HyperCard sous Basilisk II,
     pas déduits d'une table — je m'étais trompé en pensant 022 pour

@@ -275,8 +275,8 @@ static void recolte_avertissements(const HctNoeud *n, const HctNoeud *racine,
             if (voisin && !appele_dans(racine, nom)) {
                 char msg[220];
                 snprintf(msg, sizeof msg,
-                         "« %.40s » n'est pas un message système connu — "
-                         "vouliez-vous dire « %.40s » ?", nom, voisin);
+                         "\"%.40s\" is not a known system message; "
+                         "did you mean \"%.40s\"?", nom, voisin);
                 ajoute(r, HCT_V_AVERTISSEMENT, n->fils[0]->jeton.ligne,
                        n->fils[0]->jeton.col, msg, nom, (int)strlen(nom));
             }

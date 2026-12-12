@@ -35,16 +35,16 @@
 
 == 4. du texte en trop sur l'en-tete : UN message, pas un par tour ==
    step, qui n'est pas d'HyperTalk
-      [ERR]    !! script, ligne 3 colonne 27 : texte inattendu en fin de ligne
+      [ERR]    !! script, line 3 column 27: unexpected text at end of line
       [ERR]         repeat with i = 1 to 10 step 3
-      [ERR]    !! texte inattendu en fin de ligne (line 3 of button "B", essaie)
+      [ERR]    !! unexpected text at end of line (line 3 of button "B", essaie)
    un mot quelconque
-      [ERR]    !! script, ligne 2 colonne 12 : texte inattendu en fin de ligne
+      [ERR]    !! script, line 2 column 12: unexpected text at end of line
       [ERR]         repeat 2 blabla
-      [ERR]    !! texte inattendu en fin de ligne (line 2 of button "B", essaie)
+      [ERR]    !! unexpected text at end of line (line 2 of button "B", essaie)
 
 == 5. une seule faute, un seul message ==
    up to : « to » attendu, et rien de plus
-      [ERR]    !! script, ligne 2 colonne 21 : « to » attendu
+      [ERR]    !! script, line 2 column 21: "to" expected
       [ERR]         repeat with i = 1 up to 5
-      [ERR]    !! « to » attendu (line 2 of button "B", essaie)
+      [ERR]    !! "to" expected (line 2 of button "B", essaie)

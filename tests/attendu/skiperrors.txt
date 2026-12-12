@@ -88,9 +88,9 @@ line 56:  get "abc" + 1
      set the skipErrors to false
   set the skipErrors to "peut-être"
   put "refusé, reste : [" & the skipErrors & "]"
-      [ERR]    !! skipErrors attend true ou false, reçu « peut-être »
+      [ERR]    !! skipErrors expects true or false, got "peut-être"
       refusé, reste : [false]
-      [DIALOGUE]    !! skipErrors attend true ou false, reçu « peut-être »
+      [DIALOGUE]    !! skipErrors expects true or false, got "peut-être"
 line 3:  set the skipErrors to "peut-être"
       journal : a / b / c
 

@@ -138,7 +138,7 @@ static HctNoeud *corps(HctAnalyseur *a, const char **fins)
     if (++a->prof_bloc > HCT_BLOC_PROF_MAX) {
         a->prof_bloc--;
         hct_ajoute_fils(a->reserve, bloc,
-                        hct_expr_faute(a, "blocs trop imbriqués"));
+                        hct_expr_faute(a, "blocks nested too deeply"));
         return bloc;
     }
 
@@ -161,7 +161,7 @@ static HctNoeud *corps(HctAnalyseur *a, const char **fins)
          * ligne, plutôt que de boucler dessus. */
         if (!fin_instruction(hct_expr_jeton(a))) {
             hct_ajoute_fils(a->reserve, bloc,
-                            hct_expr_faute(a, "texte inattendu en fin de ligne"));
+                            hct_expr_faute(a, "unexpected text at end of line"));
             while (!fin_instruction(hct_expr_jeton(a)))
                 hct_expr_avance(a);
         }
@@ -176,13 +176,13 @@ static void ferme(HctAnalyseur *a, HctNoeud *n, const char *attendu)
     saute_eol(a);
     if (!mot_ici_b(a, "end")) {
         hct_ajoute_fils(a->reserve, n,
-                        hct_expr_faute(a, "« end » manquant"));
+                        hct_expr_faute(a, "missing \"end\""));
         return;
     }
     hct_expr_avance(a);
     if (attendu && !mot_ici_b(a, attendu)) {
         hct_ajoute_fils(a->reserve, n,
-                        hct_expr_faute(a, "« end » ne correspond pas"));
+                        hct_expr_faute(a, "\"end\" doesn't match"));
         return;
     }
     if (!hct_expr_fini(a)) hct_expr_avance(a);
@@ -240,7 +240,7 @@ static HctNoeud *analyse_if_corps(HctAnalyseur *a)
     /* « then » peut être sur la ligne de la condition, ou sur la sienne. */
     saute_eol(a);
     if (!mot_ici_b(a, "then")) {
-        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "« then » attendu"));
+        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "\"then\" expected"));
         return n;
     }
     hct_expr_avance(a);
@@ -353,11 +353,11 @@ static HctNoeud *analyse_repeat(HctAnalyseur *a)
         hct_expr_avance(a);
         hct_ajoute_fils(a->reserve, n, hct_expr_avale_mot(a));   /* la variable */
         if (hct_expr_op_ici(a, "=")) hct_expr_avance(a);
-        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "« = » attendu"));
+        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "\"=\" expected"));
         hct_ajoute_fils(a->reserve, n, hct_expression(a));       /* départ */
         if (mot_ici_b(a, "down")) { hct_expr_avance(a); n->op = "with down"; }
         if (mot_ici_b(a, "to")) hct_expr_avance(a);
-        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "« to » attendu"));
+        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "\"to\" expected"));
         hct_ajoute_fils(a->reserve, n, hct_expression(a));       /* arrivée */
         /* Le pas, facultatif : « repeat with i = 1 to 10 by 2 ».
          *
@@ -398,11 +398,11 @@ static HctNoeud *analyse_repeat(HctAnalyseur *a)
             n->sorte = HCT_CH_ITEM;
         else
             hct_ajoute_fils(a->reserve, n,
-                            hct_expr_faute(a, "char, word, item ou line attendu"));
+                            hct_expr_faute(a, "char, word, item or line expected"));
         hct_expr_avance(a);                     /* la sorte */
         hct_ajoute_fils(a->reserve, n, hct_expr_avale_mot(a));   /* la variable */
         if (mot_ici_b(a, "in")) hct_expr_avance(a);
-        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "« in » attendu"));
+        else hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "\"in\" expected"));
         hct_ajoute_fils(a->reserve, n, hct_expression(a));       /* la source */
     } else if (hct_expr_jeton(a)->genre != HCT_EOL) {
         /* repeat [for] N [times]
@@ -465,7 +465,7 @@ static HctNoeud *analyse_repeat(HctAnalyseur *a)
     if (!fin_instruction(hct_expr_jeton(a))) {
         if (a->nerreurs == fautes_avant)
             hct_ajoute_fils(a->reserve, n,
-                            hct_expr_faute(a, "texte inattendu en fin de ligne"));
+                            hct_expr_faute(a, "unexpected text at end of line"));
         while (!fin_instruction(hct_expr_jeton(a)))
             hct_expr_avance(a);
     }
@@ -485,7 +485,7 @@ static HctNoeud *analyse_gestionnaire(HctAnalyseur *a, int fonction)
     if (!n) return NULL;
 
     if (hct_expr_jeton(a)->genre != HCT_IDENT) {
-        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "nom attendu"));
+        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "name expected"));
         return n;
     }
     HctJeton nom = *hct_expr_jeton(a);
@@ -508,7 +508,7 @@ static HctNoeud *analyse_gestionnaire(HctAnalyseur *a, int fonction)
     /* Le « end » doit reprendre le nom du gestionnaire. */
     saute_eol(a);
     if (!mot_ici_b(a, "end")) {
-        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "« end » manquant"));
+        hct_ajoute_fils(a->reserve, n, hct_expr_faute(a, "missing \"end\""));
         return n;
     }
     hct_expr_avance(a);
@@ -543,7 +543,7 @@ static HctNoeud *analyse_gestionnaire(HctAnalyseur *a, int fonction)
     } else hct_texte(&nom, attendu, sizeof attendu);
     if (!mot_ici_b(a, attendu))
         hct_ajoute_fils(a->reserve, n,
-                        hct_expr_faute(a, "« end » ne reprend pas le nom"));
+                        hct_expr_faute(a, "\"end\" doesn't repeat the name"));
     else hct_expr_avance(a);
     return n;
 }
@@ -557,7 +557,7 @@ HctNoeud *hct_bloc_instruction(HctAnalyseur *a)
 
     /* Même garde-fou que pour les expressions : des « if » ou des « repeat »
      * imbriqués sans fin feraient déborder la pile. */
-    if (a->prof > 400) return hct_expr_faute(a, "structure trop imbriquée");
+    if (a->prof > 400) return hct_expr_faute(a, "structure nested too deeply");
 
     if (mot_ici_b(a, "if"))       return analyse_if(a);
     if (mot_ici_b(a, "repeat"))   return analyse_repeat(a);
@@ -579,7 +579,7 @@ HctNoeud *hct_bloc_script(HctAnalyseur *a)
         hct_ajoute_fils(a->reserve, s, i);
         if (!fin_instruction(hct_expr_jeton(a))) {
             hct_ajoute_fils(a->reserve, s,
-                            hct_expr_faute(a, "texte inattendu en fin de ligne"));
+                            hct_expr_faute(a, "unexpected text at end of line"));
             while (!fin_instruction(hct_expr_jeton(a)))
                 hct_expr_avance(a);
         }

@@ -1,6 +1,6 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
    card "Deux"
-   [ERR]    !! rien où revenir : l'historique est vide
+   [ERR]    !! nowhere to go back to: the history is empty
    card "Deux"
    card "Une"
 --- hc_go_back depuis l'interface : 1

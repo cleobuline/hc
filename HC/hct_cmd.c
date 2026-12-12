@@ -465,7 +465,7 @@ HctNoeud *hct_commande(HctAnalyseur *a)
             HctNoeud *cmd = hct_expr_ouvre_commande(a, TABLE[k].verbe, 2);
             if (!applique(a, TABLE[k].motif, cmd))
                 hct_ajoute_fils(a->reserve, cmd,
-                                hct_expr_faute(a, "forme inattendue"));
+                                hct_expr_faute(a, "unexpected form"));
             return cmd;
         }
     }

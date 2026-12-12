@@ -22,7 +22,7 @@ static int g_sature = 0;
 static void ma_ligne(HcLineKind k,int d,const char *t){(void)d;
   /* Les messages de saturation sont comptés, pas affichés : leur nombre
    * dépend du chemin, pas leur présence. */
-  if(k==HC_ERR && strstr(t,"arène")) { g_sature++; return; }
+  if(k==HC_ERR && (strstr(t,"arène") || strstr(t,"arena"))) { g_sature++; return; }
   if(k==HC_MSG)printf("   %s\n",t); else if(k==HC_ERR)printf("   [ERR] %s\n",t);}
 static Object *b;
 static void creuse(int prof, int par_niveau){

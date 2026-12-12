@@ -29,4 +29,4 @@ put "après"
 
 == 5. un hôte sans éditeur ==
    edit script of cd btn 2
-      [ERR]    !! edit : l'hôte n'a pas d'éditeur de script
+      [ERR]    !! edit: the host has no script editor

@@ -108,23 +108,23 @@ EM_ASYNC_JS(int, js_compile, (int cle, const unsigned char *o, int n, char *pour
     Module.hcMods = Module.hcMods || {};
     let mod;
     try { mod = await WebAssembly.compile(HEAPU8.slice(o, o + n)); }
-    catch (e) { return dis("ce n'est pas un module WebAssembly lisible (" + e.message + ")"); }
+    catch (e) { return dis("this is not a readable WebAssembly module (" + e.message + ")"); }
     const RAPPELS = ['SendCardMessage', 'EvalExpr', 'GetGlobal', 'SetGlobal', 'GetFieldByName',
                      'GetFieldByNum', 'GetFieldByID', 'SetFieldByName', 'SetFieldByNum', 'SetFieldByID',
                      'hc_rendu', 'NewXWindow', 'CloseXWindow', 'DrawXWindow', 'CopyXWindow', 'Button',
                      'GetCardPicture', 'HMGetBalloons', 'HMShowBalloon', 'DragGrayRgn'];
     for (const im of WebAssembly.Module.imports(mod))
         if (im.kind !== 'function' || im.module !== 'hc' || !RAPPELS.includes(im.name))
-            return dis("le module demande « " + im.module + "." + im.name + " », que HC ne fournit pas");
+            return dis("the module asks for \"" + im.module + "." + im.name + "\", which HC doesn't provide");
     let externes = 0, boite = 0, memoire = 0;
     for (const ex of WebAssembly.Module.exports(mod)) {
         if (ex.kind === 'memory' && ex.name === 'memory') memoire = 1;
         else if (ex.kind === 'function' && ex.name === 'hc_boite') boite = 1;
         else if (ex.kind === 'function' && /^(XCMD|XFCN) ./.test(ex.name)) externes++;
     }
-    if (!externes) return dis("le module n'apporte aucun XCMD ni XFCN");
-    if (!memoire) return dis("le module n'exporte pas sa mémoire");
-    if (!boite) return dis("le module n'a pas de boîte aux paramètres (hc_boite) : est-il compilé avec le kit de HC ?");
+    if (!externes) return dis("the module brings no XCMD or XFCN");
+    if (!memoire) return dis("the module doesn't export its memory");
+    if (!boite) return dis("the module has no parameter box (hc_boite): was it compiled with HC's kit?");
     Module.hcMods[cle] = { mod, inst: null, mem: null, faute: "" };
     return 1;
 });
@@ -141,7 +141,7 @@ EM_JS(int, js_externes, (int cle, char *out, int n), {
 
 EM_ASYNC_JS(int, js_instancie, (int cle, char *pourquoi, int np), {
     const r = Module.hcMods && Module.hcMods[cle];
-    if (!r) { stringToUTF8("le module n'est pas chargé", pourquoi, np); return 0; }
+    if (!r) { stringToUTF8("the module is not loaded", pourquoi, np); return 0; }
     const octets = () => new Uint8Array(r.mem.buffer);
     const faute = m => { throw new WebAssembly.RuntimeError(m); };
     const borne = (p, n) => { if (p < 0 || n < 0 || p + n > r.mem.buffer.byteLength) faute('out of bounds memory access'); };
@@ -311,9 +311,9 @@ static int est_externe(const char *nom)
 static int charge(struct HcModule *mo, char *pourquoi, size_t np)
 {
     if (mo->compile > 0) return 0;
-    if (mo->n == 0) { snprintf(pourquoi, np, "le module est vide"); return -1; }
+    if (mo->n == 0) { snprintf(pourquoi, np, "the module is empty"); return -1; }
     if (mo->n > HC_MODULE_OCTETS_MAX) {
-        snprintf(pourquoi, np, "le module fait %zu octets, %d au plus", mo->n,
+        snprintf(pourquoi, np, "the module is %zu bytes, %d at most", mo->n,
                  HC_MODULE_OCTETS_MAX);
         return -1;
     }
@@ -430,12 +430,12 @@ int hc_module_ajoute(Object *pile, const char *nom,
                      char *pourquoi, size_t npourquoi)
 {
     if (!pile || !nom || !*nom || !octets) {
-        snprintf(pourquoi, npourquoi, "il manque la pile, le nom ou le module");
+        snprintf(pourquoi, npourquoi, "the stack, the name or the module is missing");
         return -1;
     }
     struct HcModule *ancien = cherche(pile, nom, NULL);
     if (ancien && ancien->en_cours) {
-        snprintf(pourquoi, npourquoi, "le module « %s » est en cours", nom);
+        snprintf(pourquoi, npourquoi, "the module \"%s\" is running", nom);
         return -1;
     }
     /* Vérifié AVANT d'être rangé, comme hc_wasm.c : un module refusé ne
@@ -444,7 +444,7 @@ int hc_module_ajoute(Object *pile, const char *nom,
     if (charge(&essai, pourquoi, npourquoi) < 0) return -1;
     js_oublie((int)(intptr_t)&essai);
     if (!range(pile, nom, octets, n)) {
-        snprintf(pourquoi, npourquoi, "mémoire insuffisante");
+        snprintf(pourquoi, npourquoi, "out of memory");
         return -1;
     }
     return 0;
@@ -576,11 +576,11 @@ static int instancie(struct HcModule *mo, char *faute, size_t nf)
     if (mo->instancie) return 0;
     char pourquoi[200];
     if (charge(mo, pourquoi, sizeof pourquoi) < 0) {
-        snprintf(faute, nf, "le module « %s » ne se charge pas : %s", mo->nom, pourquoi);
+        snprintf(faute, nf, "the module \"%s\" doesn't load: %s", mo->nom, pourquoi);
         return -1;
     }
     if (!js_instancie((int)(intptr_t)mo, pourquoi, (int)sizeof pourquoi)) {
-        snprintf(faute, nf, "le module « %s » ne démarre pas (%s)", mo->nom, pourquoi);
+        snprintf(faute, nf, "the module \"%s\" doesn't start (%s)", mo->nom, pourquoi);
         return -1;
     }
     mo->instancie = 1;
@@ -596,13 +596,13 @@ static int lance(struct HcModule *mo, const char *exact,
     *passe = 0;
     if (res && nres) res[0] = '\0';
     if (mo->en_cours) {
-        snprintf(faute, nf, "le module « %s » est déjà en cours : il ne "
-                 "peut pas s'appeler lui-même", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" is already running: it can't "
+                 "call itself", mo->nom);
         return -1;
     }
     if (g_profondeur >= NIDS_MAX) {
-        snprintf(faute, nf, "trop de modules appelés les uns dans les "
-                 "autres (%d au plus)", NIDS_MAX);
+        snprintf(faute, nf, "too many modules called one inside the "
+                 "other (%d at most)", NIDS_MAX);
         return -1;
     }
     if (instancie(mo, faute, nf) < 0) return -1;
@@ -616,7 +616,7 @@ static int lance(struct HcModule *mo, const char *exact,
     }
     for (int k = 0; k < argc; k++) taille += strlen(argv[k]) + 1;
     if (taille > (size_t)HC_MODULE_PAGES_MAX * 65536) {
-        snprintf(faute, nf, "%s : des paramètres trop longs", exact);
+        snprintf(faute, nf, "%s: parameters too long", exact);
         return -1;
     }
     int cle = (int)(intptr_t)mo;
@@ -625,14 +625,14 @@ static int lance(struct HcModule *mo, const char *exact,
         if (b < 0) {
             char f[200];
             js_faute(cle, f, (int)sizeof f);
-            snprintf(faute, nf, "le module « %s » s'est arrêté sur une faute : %s", mo->nom, f);
+            snprintf(faute, nf, "the module \"%s\" stopped on a fault: %s", mo->nom, f);
         } else
-            snprintf(faute, nf, "le module « %s » n'a pas fait de place pour ses paramètres", mo->nom);
+            snprintf(faute, nf, "the module \"%s\" made no room for its parameters", mo->nom);
         desinstancie(mo);
         return -1;
     }
     unsigned char *q = calloc(1, taille);
-    if (!q) { snprintf(faute, nf, "mémoire insuffisante"); return -1; }
+    if (!q) { snprintf(faute, nf, "out of memory"); return -1; }
     uint32_t o = (uint32_t)b + BLOC_TAILLE;
     if (ev) {
         unsigned char *e = q + BLOC_TAILLE;
@@ -652,7 +652,7 @@ static int lance(struct HcModule *mo, const char *exact,
     int ecrit = js_ecris(cle, b, q, (int)taille);
     free(q);
     if (!ecrit) {
-        snprintf(faute, nf, "le module « %s » n'a pas fait de place pour ses paramètres", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" made no room for its parameters", mo->nom);
         desinstancie(mo);
         return -1;
     }
@@ -683,7 +683,7 @@ static int lance(struct HcModule *mo, const char *exact,
     if (!ok) {
         char f[200];
         js_faute(cle, f, (int)sizeof f);
-        snprintf(faute, nf, "le module « %s » s'est arrêté sur une faute : %s", mo->nom, f);
+        snprintf(faute, nf, "the module \"%s\" stopped on a fault: %s", mo->nom, f);
         desinstancie(mo);
         return -1;
     }
@@ -691,14 +691,14 @@ static int lance(struct HcModule *mo, const char *exact,
      * fausse ne désinstancie pas le module (hc_wasm.c dit pourquoi). */
     unsigned char bloc[BLOC_TAILLE + EV_TAILLE];
     if (!js_lis(cle, b, bloc, ev ? BLOC_TAILLE + EV_TAILLE : BLOC_TAILLE)) {
-        snprintf(faute, nf, "le module « %s » rend une valeur hors de sa mémoire", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" returns a value outside its memory", mo->nom);
         return -1;
     }
     uint32_t rv = ev ? lis32(bloc + BLOC_TAILLE + EV_RESULTAT) : lis32(bloc + BLOC_RETOUR);
     *passe = bloc[BLOC_PASSE] != 0;
     if (rv && res && nres && js_chaine(cle, (int)rv, res, (int)nres) < 0) {
         res[0] = '\0';
-        snprintf(faute, nf, "le module « %s » rend une valeur hors de sa mémoire", mo->nom);
+        snprintf(faute, nf, "the module \"%s\" returns a value outside its memory", mo->nom);
         return -1;
     }
     return 1;
@@ -762,7 +762,7 @@ static int appelle(Object *pile, const char *genre, const char *nom,
         char exact[80];
         if (!export_de(mo, genre, nom, exact, sizeof exact)) continue;
         if (argc > HC_MODULE_PARAMS_MAX) {
-            snprintf(faute, nf, "%s %s : %d paramètres, %d au plus",
+            snprintf(faute, nf, "%s %s: %d parameters, %d at most",
                      genre, nom, argc, HC_MODULE_PARAMS_MAX);
             return -1;
         }
@@ -829,8 +829,8 @@ int hc_module_fenetre(const char *nom, const char *quoi, const char *prop,
     }
     if (!strcmp(quoi, "envoie")) {
         if (!libre) {
-            snprintf(faute, nfaute, "le module « %s » est déjà en cours : sa "
-                     "fenêtre « %s » ne peut pas recevoir « %s »", mo->nom,
+            snprintf(faute, nfaute, "the module \"%s\" is already running: its "
+                     "window \"%s\" can't receive \"%s\"", mo->nom,
                      f->nom, valeur ? valeur : "");
             return -3;
         }

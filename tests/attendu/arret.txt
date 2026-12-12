@@ -24,7 +24,7 @@
    — date incomprise
      convert "pas une date" to seconds
    avant
-   [ERR]    !! date incomprise : « pas une date »
+   [ERR]    !! date not understood: "pas une date"
    APRÈS
    — read d'un fichier non ouvert
      read from file "nexistepas" for 4
@@ -39,7 +39,7 @@
    — reset mal formé
      reset zorglub
    avant
-   [ERR]    !! reset : seul « reset paint » est reconnu
+   [ERR]    !! reset: only "reset paint" is understood
    APRÈS
    — show … at mal formé
      show card at zorglub
@@ -53,22 +53,22 @@
    — pas de souris
      drag from 1,2 to 3,4
    avant
-   [ERR]    !! drag : l'hôte ne gère pas la souris
+   [ERR]    !! drag: the host has no mouse
    APRÈS
    — pas d'outils
      choose line tool
    avant
-   [ERR]    !! choose : l'hôte ne gère pas les outils
+   [ERR]    !! choose: the host has no tools
    APRÈS
    — pas de clavier
      type "a"
    avant
-   [ERR]    !! type : l'hôte ne gère pas le clavier
+   [ERR]    !! type: the host has no keyboard
    APRÈS
    — pas d'imprimante
      print this card
    avant
-   [ERR]    !! print : l'hôte ne sait pas imprimer
+   [ERR]    !! print: the host can't print
    APRÈS
 === 4. GENRE 3 : ceux qui posent « the result » ===
    (la convention d'HyperTalk pour ce qui n'est PAS une erreur.

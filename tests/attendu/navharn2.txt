@@ -3,8 +3,8 @@
 [v3]    (aucun)
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
-[ERR]    !! go : carte introuvable
-[ERR]    !! go : carte introuvable
+[ERR]    !! go: no such card
+[ERR]    !! go: no such card
 
 ───── data2 ─────
 --- depart : card id 3 (3 cartes) ---

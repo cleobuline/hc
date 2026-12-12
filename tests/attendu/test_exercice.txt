@@ -503,7 +503,7 @@
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
             · traité par button "Exercice"
-         !! go : carte introuvable
+         !! go: no such card
       → message "verif" à button "Exercice"
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
@@ -537,12 +537,12 @@
          · traité par button "Exercice"
          → message "aplat" à button "Exercice"
             · traité par button "Exercice"
-   → message "testChamps" �[v3] — retours de la v3 vers l'ancien interpréteur —
+   → message "testChamps" à butt[v3] — retours de la v3 vers l'ancien interpréteur —
 [v3]    recours objet: field "data 2"            1
 [v3]    commande put: put rapport & return & gSor 1
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    v1 refusée recours v3                   1
-� button "Exercice"
+on "Exercice"
       · traité par button "Exercice"
          !! There is no bkgnd field "data 2". (line 405 of button "Exercice", testChamps)
    → message "testFichiers" à button "Exercice"

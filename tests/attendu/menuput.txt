@@ -51,20 +51,20 @@
    [msg] -> disDeux
 === 8. ce qui n'existe pas, et la raison exacte ===
    put "x" into menuItem 2 of menu "Absent"
-   [ERR]    !! menu introuvable
+   [ERR]    !! no such menu
       menu « Essai » : [1]un [2]deux [3]trois
    put "x" into menuItem 9 of menu "Essai"
-   [ERR]    !! article de menu introuvable
+   [ERR]    !! no such menu item
       menu « Essai » : [1]un [2]deux [3]trois
    put "x" after menuItem "jamais" of menu "Essai"
-   [ERR]    !! article de menu introuvable
+   [ERR]    !! no such menu item
       menu « Essai » : [1]un [2]deux [3]trois
    put "x" into menu "Absent"
-   [ERR]    !! menu introuvable
+   [ERR]    !! no such menu
       menu « Essai » : [1]un [2]deux [3]trois
 === 9. le plafond : on refuse EN ENTIER, on n'ampute pas ===
-   [ERR]    !! trop d'articles de menu (64 au plus)
-   [msg] trop d'articles de menu / 3
+   [ERR]    !! too many menu items (64 at most)
+   [msg] too many menu items / 3
       menu « Essai » : [1]un [2]deux [3]trois
 === 10. les notifications de l'hôte ===
       60 notification(s) en tout

@@ -8,5 +8,5 @@
    poser l'index   2 : pixel = 2, encres = 1
    la pile enregistrée : ouverte
    un pixel à l'index 3 (dans la palette) : ouverte
-   un pixel à l'index 4 (hors palette)    : Une icône de cette pile est incomplète ou abîmée.
-   un pixel à l'index 255                 : Une icône de cette pile est incomplète ou abîmée.
+   un pixel à l'index 4 (hors palette)    : An icon of this stack is incomplete or damaged.
+   un pixel à l'index 255                 : An icon of this stack is incomplete or damaged.

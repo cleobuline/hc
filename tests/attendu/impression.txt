@@ -13,7 +13,7 @@
 ── print card 0 to 3
    [hôte] 3 carte(s), de « C001 » à « C003 »
 ── print card 900 to 1000
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── put 10^300 into n
   print card 1 to n
    [hôte] 700 carte(s), de « C001 » à « C700 »
@@ -50,7 +50,7 @@
 ── print all cards
    [hôte] 700 carte(s), de « C001 » à « C700 »
 ── print marked
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── go to card 4
   print
    [hôte] 1 carte(s), de « C004 » à « C004 »
@@ -60,13 +60,13 @@
 ── print card "C005" to 8
    [hôte] 8 carte(s), de « C001 » à « C008 »
 ── print card 99999
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── print card "PasLa"
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── print 2 to 7
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 ── print "doc.txt" with "TeachText"
-   [ERR]    !! print : rien à imprimer
+   [ERR]    !! print: nothing to print
 
 === « print card from x,y to x,y » : une PARTIE de la carte ===
 ── go to card 1
@@ -85,10 +85,10 @@
   print card from x,y to 300,300
    [hôte] 1 carte(s), de « C001 » à « C001 », découpe 10,20,300,300
 ── print card from 0,0 to 0,0
-   [ERR]    !! print : le rectangle de découpe est vide
+   [ERR]    !! print: the clipping rectangle is empty
 ── print card from 100,100 to 50,50
-   [ERR]    !! print : le rectangle de découpe est vide
+   [ERR]    !! print: the clipping rectangle is empty
 ── print card from 0 to 512
-   [ERR]    !! print : « from … to … » demande deux points, soit quatre nombres
+   [ERR]    !! print: "from ... to ..." needs two points, soit quatre nombres
 ── print card from 0,0 to 512
-   [ERR]    !! print : « from … to … » demande deux points, soit quatre nombres
+   [ERR]    !! print: "from ... to ..." needs two points, soit quatre nombres

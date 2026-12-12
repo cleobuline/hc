@@ -47,7 +47,7 @@
       ································
 
 == 4. une carte qui sort du fichier ==
-   refusée : la carte des ressources sort du fichier
+   refusée : the resource map runs outside the file
 
 == 5. dans une pile, et après enregistrement ==
    icônes posées : 2

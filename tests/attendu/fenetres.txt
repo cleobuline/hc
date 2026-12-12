@@ -1,7 +1,7 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. sans hôte qui réponde : aucune fenêtre ==
    palette navigator
-      [ERR]    !! palette introuvable : navigator
+      [ERR]    !! no such palette: navigator
    put there is a window "Navigator"
       false
    close window "Navigator"
@@ -50,9 +50,9 @@ doMenu "Next window"
    put the visible of window "Navigator"
       true
    set the zorglub of window "Navigator" to 3
-      [ERR]    !! propriété de fenêtre inconnue : zorglub
+      [ERR]    !! unknown window property: zorglub
    put the zorglub of window "Navigator"
-      [ERR]    !! propriété de fenêtre inconnue: zorglub (line 2 of button "B", mouseUp)
+      [ERR]    !! unknown window property: zorglub (line 2 of button "B", mouseUp)
    close window "Navigator"
       closePalette Navigator, 7
    put there is a window "Navigator"
@@ -62,7 +62,7 @@ doMenu "Next window"
    put the commands of window "Navigator"
       [ERR]    !! No such window. (line 2 of button "B", mouseUp)
    palette "Zut"
-      [ERR]    !! palette introuvable : Zut
+      [ERR]    !! no such palette: Zut
    palette "Navigator", "100,100"
       openPalette Navigator, 7
    put the loc of window "Navigator"

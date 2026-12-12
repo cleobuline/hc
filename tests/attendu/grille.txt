@@ -30,7 +30,7 @@
    put the gird
    [ERR]    !! unknown property or function: gird (line 2 of stack "Grille", essai)
    set the screenRect to "0,0,1,1"
-   [ERR]    !! propriété en lecture seule : screenRect
+   [ERR]    !! read-only property: screenRect
 === 5. si l'hôte ne répond pas, on ne se tait pas : on le dit ===
    put the grid
    [ERR]    !! unknown property or function: grid (line 2 of stack "Grille", essai)

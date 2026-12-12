@@ -1,11 +1,11 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. LE CAS QUI DEBORDAIT : refus net, et on revient vivant ==
    delimiteur de 512 octets, item 8388609
-      [ERR]    !! mémoire insuffisante (line 4 of button "B", essaie)
+      [ERR]    !! out of memory (line 4 of button "B", essaie)
 
 == 2. deux autres combinaisons du meme genre ==
    delimiteur de 256 octets, item 16777216
-      [ERR]    !! mémoire insuffisante (line 4 of button "B", essaie)
+      [ERR]    !! out of memory (line 4 of button "B", essaie)
    lignes, rang maximal, separateur d'un octet
       1000000
 

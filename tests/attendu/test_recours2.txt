@@ -24,7 +24,7 @@
    → message "clearScreen" à button "GoBtn"
       · traité par button "GoBtn"
          ✎ choose « browse »
-         !! choose : l'hôte ne gère pas les outils
+         !! choose: the host has no tools
    — retours de la v3 vers l'ancien interpréteur —
       (aucun)
    — ce que l'ancien interprète exécute encore —

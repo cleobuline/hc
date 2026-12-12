@@ -32,7 +32,7 @@ line 3:  put the patatras of this card
     serrure sans écrire le gestionnaire deviendrait aveugle, et
     rien ne lui dirait pourquoi)
    [ERR]    !! Can't understand arguments of "put". (line 3 of stack "Verrou", essai)
-   [ERR]    !! lockErrorDialogs est posé et aucun gestionnaire « on errorDialog » n'a pris l'erreur
+   [ERR]    !! lockErrorDialogs is set and no "on errorDialog" handler took the error
 === 7. le cas de HypoGraph, bout à bout ===
    (son errorDialog appelle « answer », qu'aucun hôte ne sert ici ;
     on garde la forme et on remplace answer par put)
@@ -80,12 +80,12 @@ line 3:  put the patatras of this card
    sans arrêter : l'hôte de ce harnais ne gère pas la souris.
    point 1
    point 2
-   [ERR]    !! drag : l'hôte ne gère pas la souris
+   [ERR]    !! drag: the host has no mouse
    point 3
    la boucle est allée au bout
-   [boîte à un bouton]    !! drag : l'hôte ne gère pas la souris
-   [ERR]    !! choose : l'hôte ne gère pas les outils
-   [DIALOGUE HÔTE]    !! choose : l'hôte ne gère pas les outils
+   [boîte à un bouton]    !! drag: the host has no mouse
+   [ERR]    !! choose: the host has no tools
+   [DIALOGUE HÔTE]    !! choose: the host has no tools
 line 3:  choose browse tool
 === 8. le témoin : une coquille voisine reste refusée ===
    [ERR]    !! unknown property: lockErrorDialog

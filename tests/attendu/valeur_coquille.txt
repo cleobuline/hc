@@ -3,9 +3,9 @@
 [v3]    (aucun)
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
-[ERR]    !! script, ligne 4 colonne 7 : guillemet fermant manquant
+[ERR]    !! script, line 4 column 7: missing closing quote
 [ERR]         put "the id of this card  into r
-[ERR]    !! guillemet fermant manquant (line 4 of button "torture 2", essai)
+[ERR]    !! missing closing quote (line 4 of button "torture 2", essai)
 
 ───── field data2 ─────
 arith  : 14

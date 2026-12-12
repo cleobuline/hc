@@ -30,15 +30,15 @@ put the randomSeed
    set the randomSeed to 42
 set the randomSeed to -1
 put the randomSeed
-      [ERR]    !! randomSeed va de 0 à 2147483647, reçu -1
+      [ERR]    !! randomSeed goes from 0 to 2147483647, got -1
       42
    set the randomSeed to 3000000000
 put the randomSeed
-      [ERR]    !! randomSeed va de 0 à 2147483647, reçu 3000000000
+      [ERR]    !! randomSeed goes from 0 to 2147483647, got 3000000000
       42
    set the randomSeed to "zorglub"
 put the randomSeed
-      [ERR]    !! randomSeed attend un nombre, reçu « zorglub »
+      [ERR]    !! randomSeed expects a number, got "zorglub"
       42
    set the randomSeed to 0
 put the randomSeed

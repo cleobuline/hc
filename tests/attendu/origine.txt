@@ -203,21 +203,21 @@ plages de style : 9 au fichier, 6 parlantes, 6 gardées par le modèle
   la pile de ce harnais      -> PILE D'ORIGINE
 
 === les témoins négatifs : ce qui doit être REFUSÉ ===
---- taille du premier bloc nulle : REFUSE — taille de bloc impossible (offset 0x0)
+--- taille du premier bloc nulle : REFUSE — impossible block size (offset 0x0)
 --- octet haut de la taille abime (REPARE, 1 anomalie) : lu
 ordre : LU ET VERIFIE (sommes de la liste et des pages), 1 page(s)
 format 10, 1 fond(s), 2 carte(s), 512x342, somme FAUSSE, 11 blocs, chaine atteint la fin, TAIL vu, LIST vu, 1 anomalie(s) dont 0 perdue(s), 2 police(s), 2 contenu(s) décoré(s)
---- taille de bloc au-dela du fichier (le masque n'y peut rien) : REFUSE — taille de bloc impossible (offset 0x0)
---- taille reparee plausible mais FAUSSE (le bloc suivant ne parse plus) : REFUSE — taille de bloc impossible (offset 0x644)
+--- taille de bloc au-dela du fichier (le masque n'y peut rien) : REFUSE — impossible block size (offset 0x0)
+--- taille reparee plausible mais FAUSSE (le bloc suivant ne parse plus) : REFUSE — impossible block size (offset 0x644)
 --- quatre octets de trop a la fin, SANS reparation (tolere) : lu
 ordre : LU ET VERIFIE (sommes de la liste et des pages), 1 page(s)
 format 10, 1 fond(s), 2 carte(s), 512x342, somme juste, 11 blocs, chaine N'ATTEINT PAS la fin, TAIL vu, LIST vu, 0 anomalie(s) dont 0 perdue(s), 2 police(s), 2 contenu(s) décoré(s)
---- les memes quatre octets, AVEC une taille reparee : REFUSE — taille de bloc impossible, et la reparation ne retombe pas juste (offset 0x0)
---- premier bloc pas STAK : REFUSE — le premier bloc n'est pas STAK (offset 0x0)
---- pile a acces prive : REFUSE — pile a acces prive : les blocs sont chiffres (offset 0x4C)
+--- les memes quatre octets, AVEC une taille reparee : REFUSE — impossible block size, and the repair doesn't land right (offset 0x0)
+--- premier bloc pas STAK : REFUSE — the first block is not STAK (offset 0x0)
+--- pile a acces prive : REFUSE — private access stack: the blocks are encrypted (offset 0x4C)
 --- pile HyperCard 1.x : REFUSE — pile HyperCard 1.x : blocs decales, lecture non ecrite (offset 0x10)
---- plus de cartes que de blocs : REFUSE — plus de cartes ou de fonds que de blocs (offset 0x24)
---- taille de la liste des parts fausse d'un octet : REFUSE — la liste des parts ne finit pas ou sa taille l'annonce (offset 0x8EE)
+--- plus de cartes que de blocs : REFUSE — more cards or backgrounds than blocks (offset 0x24)
+--- taille de la liste des parts fausse d'un octet : REFUSE — the part list doesn't end where its size says (offset 0x8EE)
 --- somme de la LISTE fausse d'un bit : lu
 ordre : NON LU — les cartes restent dans l'ordre du FICHIER, 1 page(s)
 format 10, 1 fond(s), 2 carte(s), 512x342, somme juste, 11 blocs, chaine atteint la fin, TAIL vu, LIST vu, 1 anomalie(s) dont 0 perdue(s), 2 police(s), 2 contenu(s) décoré(s)

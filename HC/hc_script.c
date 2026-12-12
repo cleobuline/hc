@@ -233,7 +233,7 @@ static void v3_dis_les_fautes_r(Object *o, const HctNoeud *n, int *reste)
             ligne[k] = '\0';
         }
 
-        hc_emet_diagnostic( "   !! script, ligne %d colonne %d : %s",
+        hc_emet_diagnostic( "   !! script, line %d column %d: %s",
              n->jeton.ligne, n->jeton.col, n->msg ? n->msg : "forme non comprise");
         if (*ligne) hc_emet_diagnostic( "      %s", ligne);
         (*reste)--;
@@ -303,7 +303,7 @@ const HctNoeud *script_arbre(Object *o)
         hct_val_manque_efface();
         o->arbre_sain = 0;
         o->arbre_faute_ligne = 0;
-        hc_emet_diagnostic("   !! script : mémoire insuffisante pour l'analyser");
+        hc_emet_diagnostic("   !! script: not enough memory to parse it");
         return NULL;
     }
 
@@ -373,9 +373,9 @@ const HctNoeud *script_arbre(Object *o)
     for (int i = 0; i < lot->n; i++)
         if (lot->jetons[i].genre == HCT_ERREUR) {
             if (!o->arbre_faute_ligne) o->arbre_faute_ligne = lot->jetons[i].ligne;
-            hc_emet_diagnostic( "   !! script, ligne %d colonne %d : %s",
+            hc_emet_diagnostic( "   !! script, line %d column %d: %s",
                  lot->jetons[i].ligne, lot->jetons[i].col,
-                 lot->jetons[i].msg ? lot->jetons[i].msg : "jeton mal formé");
+                 lot->jetons[i].msg ? lot->jetons[i].msg : "malformed token");
         }
     v3_dis_les_fautes(o, racine);
 
@@ -403,7 +403,7 @@ void hc_set_script(Object *o, const char *script)
          * d'avant. */
         char *neuf = dup_script(script);
         if (script && !neuf) {
-            hc_emet_erreur( "   !! mémoire insuffisante : script inchangé");
+            hc_emet_erreur( "   !! out of memory: script unchanged");
             return;
         }
         o->arbre_perime = 1;
@@ -415,7 +415,7 @@ void hc_set_script(Object *o, const char *script)
     /* Même ordre ici, et pour la même raison. */
     char *neuf = dup_script(script);
     if (script && !neuf) {
-        hc_emet_erreur( "   !! mémoire insuffisante : script inchangé");
+        hc_emet_erreur( "   !! out of memory: script unchanged");
         return;
     }
     hc_arbre_oublie(o);          /* AVANT de libérer le texte : les jetons y pointent */

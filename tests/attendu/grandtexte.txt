@@ -7,15 +7,15 @@
    par fonction : 65535
    paramètre reçu : 65535
 ── un paramètre de 81 920 octets, à un gestionnaire
-   [ERR]    !! paramètre trop long : 81920 octets, 65535 au plus (line 6 of button "B", t)
+   [ERR]    !! parameter too long: 81920 bytes, 65535 at most (line 6 of button "B", t)
 ── à une fonction
-   [ERR]    !! paramètre trop long : 81920 octets, 65535 au plus (line 6 of button "B", t)
+   [ERR]    !! parameter too long: 81920 bytes, 65535 at most (line 6 of button "B", t)
 ── par send
-   [ERR]    !! paramètre trop long : 81920 octets, 65535 au plus (line 6 of button "B", t)
+   [ERR]    !! parameter too long: 81920 bytes, 65535 at most (line 6 of button "B", t)
 ── une fonction qui rend 40 960 octets : ça passe
    40960
 ── une fonction qui rend 163 840 octets
-   [ERR]    !! valeur rendue trop longue : 163840 octets, 65535 au plus (line 0 of button "B", gros)
+   [ERR]    !! returned value too long: 163840 bytes, 65535 at most (line 0 of button "B", gros)
    65535
    après
 ── les fonctions intégrées ne sont pas bornées

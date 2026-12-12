@@ -135,7 +135,7 @@
         (pas de gestionnaire dans card "Une")
         (pas de gestionnaire dans background "Fond")
         (pas de gestionnaire dans stack "Test")
-      !! ne sait pas faire : go zorglub
+      !! can't do: go zorglub
 --> carte: Deux (inchangee)
 
 — retours de la v3 vers l'ancien interpréteur —

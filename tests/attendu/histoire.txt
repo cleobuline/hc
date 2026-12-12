@@ -12,11 +12,11 @@ Deux
 ── go back retrace les pas
    card "Trois"
    card "Deux"
-   [ERR]    !! rien où revenir : l'historique est vide
+   [ERR]    !! nowhere to go back to: the history is empty
    card "Deux"
 
 ── au bout, il ne se passe rien
-   [ERR]    !! rien où revenir : l'historique est vide
+   [ERR]    !! nowhere to go back to: the history is empty
    No such card
    card "Deux"
 

@@ -11,7 +11,7 @@
    go forth
       = ici : C3
    go forth
-      [ERR]    !! rien à refaire : aucun « go back » à reprendre
+      [ERR]    !! nothing to redo: no "go back" to undo
       = ici : C3
 
 == 2. une navigation nouvelle oublie ce qu'on pouvait refaire ==
@@ -20,7 +20,7 @@
    go card 5
       = ici : C5
    go forth
-      [ERR]    !! rien à refaire : aucun « go back » à reprendre
+      [ERR]    !! nothing to redo: no "go back" to undo
       = ici : C5
    go back
       = ici : C2
@@ -45,5 +45,5 @@
    go forth
       = ici : C4
    go forth
-      [ERR]    !! rien à refaire : aucun « go back » à reprendre
+      [ERR]    !! nothing to redo: no "go back" to undo
       = ici : C4

@@ -24,6 +24,6 @@
   put "après"
    1
 ── do "put 1" & return & "put 2 +"
-   [ERR]    !! ne sait pas faire : do "put 1" & return & "put 2 +"
+   [ERR]    !! can't do: do "put 1" & return & "put 2 +"
 ── do "put 5"
    5

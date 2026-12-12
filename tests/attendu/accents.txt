@@ -16,13 +16,13 @@
    (ils vivent dans le MÊME bloc UTF-8 que À-ÿ ; les prendre pour
     des lettres aurait fait de « a×3 » un seul nom, et le calcul
     aurait rendu la chaîne « a×3 » sans rien dire)
-   [ERR]    !! script, ligne 3 colonne 8 : texte inattendu en fin de ligne
+   [ERR]    !! script, line 3 column 8: unexpected text at end of line
    [ERR]         put a×3
-   [ERR]    !! texte inattendu en fin de ligne (line 3 of stack "Accents", essai)
+   [ERR]    !! unexpected text at end of line (line 3 of stack "Accents", essai)
 === 6. les symboles à trois octets restent refusés franchement ===
    (« ∞ » n'est pas un nom : on veut l'erreur, pas le silence)
-   [ERR]    !! script, ligne 2 colonne 14 : caractère inattendu
+   [ERR]    !! script, line 2 column 14: unexpected character
    [ERR]         put 1 into ∞
-   [ERR]    !! caractère inattendu (line 2 of stack "Accents", essai)
+   [ERR]    !! unexpected character (line 2 of stack "Accents", essai)
 === 7. le témoin : un nom sans accent n'a pas bougé ===
    12

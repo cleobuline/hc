@@ -24,7 +24,7 @@
 [v3] — ce que l'ancien interprète exécute encore —
 [v3]    (rien)
 ── x vide
-   [ERR]    !! ne sait pas faire : do "get line"&&lineNumber&&"of"&& x
+   [ERR]    !! can't do: do "get line"&&lineNumber&&"of"&& x
    [it]
       v1 refusée recours v3                   1
 

@@ -19,7 +19,7 @@
          · traité par field "CalField"
       → message "spaces" à field "CalField"
          · traité par field "CalField"
-         !! date incomprise : « 2026,,1 »
+         !! date not understood: "2026,,1"
       → message "monthNameData" à field "CalField"
          · traité par field "CalField"
          !! Expected integer here. (line 51 of field "CalField", drawCalendar)

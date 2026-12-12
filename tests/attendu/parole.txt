@@ -36,12 +36,12 @@ put "après"
 
 == 4. les formes non mesurées, refusées ==
    speak "hello" with neuter voice
-      [ERR]    !! speak : la voix « neuter » n'est pas prise (non mesurée dans HyperCard)
+      [ERR]    !! speak: the voice "neuter" is not taken (not measured in HyperCard)
    speak "hello" with robotic voice
-      [ERR]    !! speak : la voix « robotic » n'est pas prise (non mesurée dans HyperCard)
+      [ERR]    !! speak: the voice "robotic" is not taken (not measured in HyperCard)
    speak "hello" with voice
-      [ERR]    !! speak : « with voice » attend un nom de voix
+      [ERR]    !! speak: "with voice" expects a voice name
 
 == 5. un hôte qui ne parle pas ==
    speak "hello"
-      [ERR]    !! speak : l'hôte ne sait pas parler
+      [ERR]    !! speak: the host can't speak

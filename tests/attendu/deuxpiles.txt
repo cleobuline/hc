@@ -4,4 +4,4 @@
    champ intact  : oui
 
 == deux en-têtes « stack » ==
-   Ce fichier contient deux piles : il est abîmé.
+   This file holds two stacks: it is damaged.

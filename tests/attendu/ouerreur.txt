@@ -3,7 +3,7 @@
       -> objet button "B", ligne 3 |   !! Can't understand arguments of "put". (line 3 of button "B", mouseUp)
          line 3:  put the zorglub of me
 == 2 syntaxe, ligne 4 du bouton
-      -> objet button "B", ligne 4 |   !! texte inattendu en fin de ligne (line 4 of button "B", mouseUp)
+      -> objet button "B", ligne 4 |   !! unexpected text at end of line (line 4 of button "B", mouseUp)
          line 4:  put 3 into z zz
 == 3 gestionnaire de la carte fautif, ligne 4 de la carte
       -> objet card "Un", ligne 4 |   !! Can't understand arguments of "put". (line 4 of card "Un", foo)
@@ -22,7 +22,7 @@
       -> objet button "B", ligne 3 |   !! Can't understand arguments of "put". (line 3 of button "B", mouseUp)
          line 3:  put the zorglub of me
 == 8 gestionnaire de carte à syntaxe fautive appelé, ligne 3 de la carte
-      -> objet card "Un", ligne 3 |   !! texte inattendu en fin de ligne (line 3 of card "Un", foo)
+      -> objet card "Un", ligne 3 |   !! unexpected text at end of line (line 3 of card "Un", foo)
          line 3:  put 2 into y zz
 == 9 continuation ¬, ligne 2 (début) ou 3
       -> objet button "B", ligne 2 |   !! Can't understand arguments of "put". (line 2 of button "B", mouseUp)
@@ -42,7 +42,7 @@
       -> objet button "B", ligne 3 |   !! Can't understand "zorglub".
          line 3:  zorglub 3
 == 15 end manquant (cadre fautif)
-      -> objet button "B", ligne 1 |   !! le gestionnaire « mouseUp » est mal formé : « end » manquant (ligne 1 de button "B")
+      -> objet button "B", ligne 1 |   !! the handler "mouseUp" is malformed: missing "end" (line 1 of button "B")
          line 1:  on mouseUp
 == 16 script de carte avec faute de LEXIQUE hors gestionnaire, erreur ligne 2 du bouton
       -> objet button "B", ligne 2 |   !! Can't understand arguments of "put". (line 2 of button "B", mouseUp)
@@ -56,8 +56,8 @@
       -> objet button "B", ligne 3 |   !! unknown property: zorglub
          line 3:  set the zorglub of me to 3
 == 19 une commande fautive : delete, ligne 2
-      -> objet button "B", ligne 2 |   !! rien à supprimer : field "Absent"
+      -> objet button "B", ligne 2 |   !! nothing to delete: field "Absent"
          line 2:  delete field "Absent"
 == 20 end manquant, suivi d'un autre gestionnaire : l'en-tête, ligne 1
-      -> objet button "B", ligne 1 |   !! le gestionnaire « mouseUp » est mal formé : « end » manquant (ligne 1 de button "B")
+      -> objet button "B", ligne 1 |   !! the handler "mouseUp" is malformed: missing "end" (line 1 of button "B")
          line 1:  on mouseUp

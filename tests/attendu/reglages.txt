@@ -20,10 +20,10 @@
    false
    true
 ── hors bornes : refuse, et l'ancienne valeur tient
-   [ERR]    !! userLevel va de 1 à 5, reçu 47
+   [ERR]    !! userLevel goes from 1 to 5, got 47
    reste a 3
 ── pas un nombre : refuse aussi
-   [ERR]    !! dragSpeed attend un nombre, reçu « vite »
+   [ERR]    !! dragSpeed expects a number, got "vite"
    reste a 120
 ── au repos, dragSpeed et itemDelimiter retombent ; userLevel reste
    pendant : 120 / 3

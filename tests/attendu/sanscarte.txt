@@ -13,5 +13,5 @@ carte courante : aucune
 ── put the number of cards
       0
 ── go first card
-         !! go : carte introuvable
+         !! go: no such card
 fini sans planter

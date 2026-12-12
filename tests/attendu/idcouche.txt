@@ -36,7 +36,7 @@
    carte deux: comme sa carte   id 4
 
 == controle positif : deux parts de meme numero dans une MEME couche ==
-         !! identifiant 1 déjà pris dans cette couche : field "second de la une" garde 19
+         !! ID 1 already taken in this layer: field "second de la une" holds 19
    second de la une : 19 -> 19  refuse, et il garde le sien
 
 == et le meme numero dans une autre couche reste accepte ==

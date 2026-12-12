@@ -1,7 +1,7 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 ── PORTE 1 : gestionnaire au cadre cassé
-      !! script, ligne 3 colonne 1 : « end » manquant
-      !! le gestionnaire « casse » est mal formé : « end » manquant (ligne 1 de button "B")
+      !! script, line 3 column 1: missing "end"
+      !! the handler "casse" is malformed: missing "end" (line 1 of button "B")
 
 ── PORTE 2 : message sans gestionnaire
       !! Can't understand "dessineLeChat".

@@ -26,9 +26,9 @@
 
 == 4. ce qui manque se dit ==
    put menuItem 9 of menu "Essai"
-      [ERR]    !! article de menu introuvable (line 1)
+      [ERR]    !! no such menu item (line 1)
    put menuItem 1 of menu "Absent"
-      [ERR]    !! menu introuvable (line 1)
+      [ERR]    !! no such menu (line 1)
 
 == 5. le menu entier : chaque article suivi d'un retour ==
    put menu "Essai" into m
@@ -45,4 +45,4 @@ Trois
 Quatre bis
 ]
    put menu "Absent"
-      [ERR]    !! menu introuvable (line 1)
+      [ERR]    !! no such menu (line 1)

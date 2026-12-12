@@ -56,13 +56,13 @@
 
 == 3. hors du domaine : refusé, la valeur reste ==
    set the printTextAlign to diagonal
-      [ERR]    !! printTextAlign attend left, center ou right, reçu « diagonal »
+      [ERR]    !! printTextAlign expects left, center or right, got "diagonal"
    set the printTextStyle to "gras"
-      [ERR]    !! printTextStyle attend des noms de style, reçu « gras »
+      [ERR]    !! printTextStyle expects style names, got "gras"
    set the printMargins to 1,2
-      [ERR]    !! printMargins attend un rectangle, quatre nombres, reçu « 1,2 »
+      [ERR]    !! printMargins expects a rectangle, four numbers, got "1,2"
    set the dialingVolume to 9
-      [ERR]    !! dialingVolume va de 0 à 7, reçu 9
+      [ERR]    !! dialingVolume goes from 0 to 7, got 9
    put the printTextAlign && the printTextStyle && the printMargins && the dialingVolume
       = center bold,italic 10,10,10,10 5
 

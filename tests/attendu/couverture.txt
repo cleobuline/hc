@@ -13,25 +13,25 @@
   ok     exit t                                       
   ok     put 1 into x                                 
   ok     next repeat                                  
-  MANQUE dial "555"                                      !! ne sait pas faire : dial "555"
-  MANQUE edit script of me                               !! edit : l'hôte n'a pas d'éditeur de script
-  MANQUE help                                            !! ne sait pas faire : help
-  MANQUE palette "z"                                     !! palette introuvable : z
-  MANQUE picture "z"                                     !! ne sait pas faire : picture "z"
-  MANQUE export paint to file "z"                        !! ne sait pas faire : export paint to file "z"
-  MANQUE import paint from file "z"                      !! ne sait pas faire : import paint from file "z"
-  MANQUE request "z" from program "z"                    !! ne sait pas faire : request "z" from program "z"
-  MANQUE reply "z"                                       !! ne sait pas faire : reply "z"
-  MANQUE arrowKey "left"                                 !! ne sait pas faire : arrowKey "left"
-  MANQUE tabKey                                          !! ne sait pas faire : tabKey
-  MANQUE returnKey                                       !! ne sait pas faire : returnKey
-  MANQUE enterKey                                        !! ne sait pas faire : enterKey
-  MANQUE functionKey 1                                   !! ne sait pas faire : functionKey 1
-  MANQUE controlKey 1                                    !! ne sait pas faire : controlKey 1
-  MANQUE commandKeyDown "b"                              !! commandKeyDown : l'hôte ne joue pas les raccourcis de menu (⌘b)
-  MANQUE keyDown "x"                                     !! ne sait pas faire : keyDown "x"
-  MANQUE enterInField                                    !! ne sait pas faire : enterInField
-  MANQUE returnInField                                   !! ne sait pas faire : returnInField
+  MANQUE dial "555"                                      !! can't do: dial "555"
+  MANQUE edit script of me                               !! edit: the host has no script editor
+  MANQUE help                                            !! can't do: help
+  MANQUE palette "z"                                     !! no such palette: z
+  MANQUE picture "z"                                     !! can't do: picture "z"
+  MANQUE export paint to file "z"                        !! can't do: export paint to file "z"
+  MANQUE import paint from file "z"                      !! can't do: import paint from file "z"
+  MANQUE request "z" from program "z"                    !! can't do: request "z" from program "z"
+  MANQUE reply "z"                                       !! can't do: reply "z"
+  MANQUE arrowKey "left"                                 !! can't do: arrowKey "left"
+  MANQUE tabKey                                          !! can't do: tabKey
+  MANQUE returnKey                                       !! can't do: returnKey
+  MANQUE enterKey                                        !! can't do: enterKey
+  MANQUE functionKey 1                                   !! can't do: functionKey 1
+  MANQUE controlKey 1                                    !! can't do: controlKey 1
+  MANQUE commandKeyDown "b"                              !! commandKeyDown: the host doesn't play menu shortcuts (⌘b)
+  MANQUE keyDown "x"                                     !! can't do: keyDown "x"
+  MANQUE enterInField                                    !! can't do: enterInField
+  MANQUE returnInField                                   !! can't do: returnInField
 
 ── quelques formes d'expression
   ok     put the long date                            

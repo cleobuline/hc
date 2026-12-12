@@ -38,11 +38,11 @@ returnKey       pris=0  (aucun gestionnaire)
 
 == 4. SANS GESTIONNAIRE : le refus, faute d'action par défaut ==
    arrowKey "left"          
-   [ERR]    !! ne sait pas faire : arrowKey "left"
+   [ERR]    !! can't do: arrowKey "left"
    tabKey                   
-   [ERR]    !! ne sait pas faire : tabKey
+   [ERR]    !! can't do: tabKey
    returnKey                
-   [ERR]    !! ne sait pas faire : returnKey
+   [ERR]    !! can't do: returnKey
 
 == 5. SUPPRIMER UN RACCOURCI DE MENU, touche par touche ==
    [msg] Cmd+N : supprime par la pile

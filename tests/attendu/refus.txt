@@ -8,18 +8,18 @@
 === un format plus recent se refuse, il ne s'improvise pas ===
    format 1                 acceptee
    format 2                 acceptee
-   format 3                 REFUSEE  — Cette pile est au format 3 ; cette version de HC ne connaît que le format 2.
-   format 4                 REFUSEE  — Cette pile est au format 4 ; cette version de HC ne connaît que le format 2.
+   format 3                 REFUSEE  — This stack is in format 3; this version of HC only knows format 2.
+   format 4                 REFUSEE  — This stack is in format 4; this version of HC only knows format 2.
 
 === une icone incomplete ou abimee refuse le fichier ===
    128 octets, entiere      acceptee
-   127 octets               REFUSEE  — Une icône de cette pile est incomplète ou abîmée.
-   0 octet                  REFUSEE  — Une icône de cette pile est incomplète ou abîmée.
-   129 octets               REFUSEE  — Une icône de cette pile est incomplète ou abîmée.
-   127 + un chiffre seul    REFUSEE  — Une icône de cette pile est incomplète ou abîmée.
-   127 + du non-hexa        REFUSEE  — Une icône de cette pile est incomplète ou abîmée.
+   127 octets               REFUSEE  — An icon of this stack is incomplete or damaged.
+   0 octet                  REFUSEE  — An icon of this stack is incomplete or damaged.
+   129 octets               REFUSEE  — An icon of this stack is incomplete or damaged.
+   127 + un chiffre seul    REFUSEE  — An icon of this stack is incomplete or damaged.
+   127 + du non-hexa        REFUSEE  — An icon of this stack is incomplete or damaged.
 
 === une pile saine reste acceptee, et sans raison d'erreur ===
    pile minimale            acceptee
-   fichier sans pile        REFUSEE  — Ce fichier ne contient pas de pile.
-   fichier tronque          REFUSEE  — Fichier incomplet : il s'arrête au milieu de la pile.
+   fichier sans pile        REFUSEE  — This file holds no stack.
+   fichier tronque          REFUSEE  — Incomplete file: it stops in the middle of the stack.
