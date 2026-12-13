@@ -29,6 +29,18 @@ Object *hc_load(const char *path);
  * pourtant des gestes très différents. Valable jusqu'au prochain hc_load. */
 const char *hc_load_erreur(void);
 
+/* LE NOM D'UNE PILE EST CELUI DE SON FICHIER, comme dans HyperCard.
+ *
+ * Le fichier porte aussi un nom à l'intérieur (« stack "X" »), et hc_load le
+ * reprend. Une pile renommée dans le Finder reprenait donc son ancien nom à
+ * l'ouverture — titre de la fenêtre, « the name of this stack » — rapporté
+ * par l'utilisatrice le 13 décembre, sur main. Les hôtes appellent cette
+ * fonction après avoir ouvert une pile CHOISIE par un chemin : le nom de
+ * base, sans dossier ni « .stack ». Un nom qui resterait vide ne change
+ * rien. hc_load lui-même ne le fait pas : les harnais relisent des fichiers
+ * temporaires et veulent le nom écrit dedans. Rend 1 si le nom a changé. */
+int hc_stack_nom_du_fichier(Object *stack, const char *path);
+
 #endif
 
 /* La TAILLE DU FICHIER d'une pile, en octets, ou -1 si elle n'est pas

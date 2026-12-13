@@ -1760,6 +1760,7 @@ Object *cocoa_load_stack(const char *nom) {
         return NULL;
     }
 
+    hc_stack_nom_du_fichier(st, [chemin UTF8String]);   /* le nom du fichier */
     hc_register_stack(st);
     if (!gPilesEnUsage) gPilesEnUsage = [NSMutableArray array];
     [gPilesEnUsage addObject:[NSValue valueWithPointer:st]];
@@ -1786,6 +1787,7 @@ Object *cocoa_open_stack(const char *nom) {
 
     Object *st = hc_load([chemin UTF8String]);
     if (!st) return NULL;
+    hc_stack_nom_du_fichier(st, [chemin UTF8String]);   /* le nom du fichier */
 
     /* Une FENÊTRE de plus, et non un remplacement : c'est tout l'objet du
      * multi-piles. L'ancienne reste ouverte derrière, avec son contenu. Le
@@ -2084,6 +2086,8 @@ void cocoa_stack_changed(Object *stack) {
         [a runModal];
         return NO;
     }
+    hc_stack_nom_du_fichier(loaded, [path UTF8String]);   /* le nom du fichier */
+
     /* Une FENÊTRE de plus, et non un remplacement.
      *
      * Ouvrir une pile ne ferme plus celle qu'on regardait : c'est le sens même

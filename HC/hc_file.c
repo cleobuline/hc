@@ -74,6 +74,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>  /* strcasecmp */
 #include <ctype.h>
 #include <unistd.h>    /* close, pour le fichier temporaire de hc_save */
 #include <sys/stat.h>  /* stat, fchmod : les permissions du fichier remplacé */
@@ -805,6 +806,25 @@ int hc_save(Object *stack, const char *path)
 int hc_save_copie(Object *stack, const char *path)
 {
     return ecrit_pile(stack, path, 0);
+}
+
+/* Voir hc_file.h. */
+int hc_stack_nom_du_fichier(Object *stack, const char *path)
+{
+    if (!stack || stack->type != OBJ_STACK || !path) return 0;
+    const char *base = strrchr(path, '/');
+    base = base ? base + 1 : path;
+    size_t n = strlen(base);
+    if (n > 6 && !strcasecmp(base + n - 6, ".stack")) n -= 6;
+    if (n == 0) return 0;
+    if (stack->name && strlen(stack->name) == n && !strncmp(stack->name, base, n)) return 0;
+    char *nom = malloc(n + 1);
+    if (!nom) { hc_memoire_epuisee("name of a stack"); return 0; }
+    memcpy(nom, base, n);
+    nom[n] = '\0';
+    free(stack->name);
+    stack->name = nom;
+    return 1;
 }
 
 /* L'EMPREINTE D'UNE PILE : pour savoir, à la fermeture, si elle a changé
