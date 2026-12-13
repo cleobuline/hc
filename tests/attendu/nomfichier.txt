@@ -1,0 +1,18 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== relue, la pile garde le nom écrit DANS le fichier ==
+   nom « Ancien »
+
+== le nom du fichier ==
+   /tmp/hc_nomfichier_Nouveau.stack   → 1, nom « hc_nomfichier_Nouveau »
+   /tmp/hc_nomfichier_Nouveau.stack   → 0, nom « hc_nomfichier_Nouveau »
+   /un/dossier/Home                   → 1, nom « Home »
+   Pile.STACK                         → 1, nom « Pile »
+   /a/b/surfaces.stack.stack          → 1, nom « surfaces.stack »
+   /a/b/.stack                        → 1, nom « .stack »
+   /a/b/                              → 0, nom « .stack »
+   Été à Châteaumeillant.stack    → 1, nom « Été à Châteaumeillant »
+
+== ce que voit un script ==
+   /Users/elle/surfaces.stack         → 1, nom « surfaces »
+   stack "surfaces"
+   surfaces

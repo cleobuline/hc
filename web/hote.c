@@ -936,7 +936,10 @@ static Object *charge(const char *fichier)
     int refus = 0;
     Object *p = importe_apple(chemin, fichier, &refus);
     if (!p && refus) return NULL;
-    if (!p) p = hc_load(chemin);
+    if (!p) {
+        p = hc_load(chemin);
+        if (p) hc_stack_nom_du_fichier(p, fichier);   /* le nom du fichier, comme HyperCard */
+    }
     if (!p) return NULL;
     hc_register_stack(p);
     if (nb_ouvertes < (int)(sizeof ouvertes / sizeof *ouvertes)) {

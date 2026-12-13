@@ -223,6 +223,15 @@ veux dans le dépôt »).
   surfaces.stack, en cadeau à son auteur, Alexander Thomas. Décidé par
   elle le 8 décembre. Les surfaces en polygones pleins, ombrés, au lieu
   du fil de fer. La pile reste hors du dépôt.
+  FAITE le 12 décembre : un bouton « Draw facets » à côté de son « Draw
+  graph » (rien d'autre ne change) — la grille, le tri du peintre par
+  x+y+z, l'ombre par la normale, la teinte par la hauteur, « click twice
+  at » ; et une case « Transparency % », proposée par elle (« r,v,b,
+  alpha »). MESURÉ DANS HC (l'application) par elle : « c'est superbe »,
+  « l'effet est superbe » ; le tore y prend 3660 ticks (une minute), la
+  lenteur de la peinture sur Mac n'est pas cherchée, faute de sa demande.
+  Le même soir, elle a posé la pile à facettes sur HC-Web, à la place de
+  l'ancienne surfaces.stack (toujours hors du dépôt et du zip).
 - **Le petit lot de HC-Web, fait le 11 décembre** : la fenêtre SPRAY (double-
   clic sur l'aérographe : Radius 1-32, Density 1-120, comme l'appli Mac) ;
   « Contents… » dans Button Info ; un trait fin PENDANT le geste à
