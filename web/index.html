@@ -1775,11 +1775,17 @@
       const rangs = () => {
         const [r1, r2, r3] = DISPOSITIONS[disposition].map(l => l.split(' '));
         return [r1, r2, ['Shift', ...r3, 'Backspace'],
-                ['Disposition', 'Escape', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', ' ', 'Enter']];
+                ['Disposition', 'Escape', 'Alt', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight', ' ', 'Enter']];
       };
-      const ETIQUETTES = { Shift: '⇧', Backspace: '⌫', Escape: 'esc', ArrowLeft: '←', ArrowUp: '↑',
+      const ETIQUETTES = { Shift: '⇧', Alt: '⌥', Backspace: '⌫', Escape: 'esc', ArrowLeft: '←', ArrowUp: '↑',
                            ArrowDown: '↓', ArrowRight: '→', ' ': 'space', Enter: '↵' };
       let maj = false;
+      // ⌥, OPTION, s'enclenche comme Maj : un téléphone n'a pas de touche
+      // Option, et MAC•CAM l'attend pour s'arrêter — rapporté par
+      // l'utilisatrice le 14 décembre, sur son Android. Enclenchée, elle
+      // vaut « the optionKey is down » et l'option des clics sur la carte,
+      // jusqu'à ce qu'on la relâche.
+      let opt = false;
       const zone = clavier.querySelector('.touches');
       const envoie = (type, cle, b) => {
         const key = cle.length === 1 && maj ? cle.toUpperCase() : cle;
@@ -1811,7 +1817,7 @@
           zt.dispatchEvent(new Event('input', { bubbles: true }));
           return;
         }
-        document.dispatchEvent(new KeyboardEvent(type, { key, code: 'Ecran' + cle, shiftKey: maj,
+        document.dispatchEvent(new KeyboardEvent(type, { key, code: 'Ecran' + cle, shiftKey: maj, altKey: opt,
                                                          bubbles: true, cancelable: true }));
       };
       const construit = () => {
@@ -1837,6 +1843,10 @@
               maj = !maj; b.classList.toggle('enclenchee', maj); etat.maj = maj;
               return;
             }
+            if (cle === 'Alt') {
+              opt = !opt; b.classList.toggle('enclenchee', opt); etat.option = opt; etat.optionEcran = opt;
+              return;
+            }
             b.setPointerCapture(ev.pointerId);
             b.classList.add('tenue');
             envoie('keydown', cle, b);
@@ -1849,6 +1859,7 @@
           b.addEventListener('pointerup', lache);
           b.addEventListener('pointercancel', lache);
           if (cle === 'Shift' && maj) b.classList.add('enclenchee');
+          if (cle === 'Alt' && opt) b.classList.add('enclenchee');
           r.appendChild(b);
         }
         zone.appendChild(r);
@@ -3566,7 +3577,7 @@
     function geste(op, x1, y1, x2, y2, ev) {
       // Tracer une sélection ou un lasso, ou un aperçu, ne change rien.
       if (op !== 'preview' && op !== 'lasso' && !(op === 'drag' && reglages.tool === 'select')) touche();
-      const mods = ev ? [ev.shiftKey && 'shift', ev.altKey && 'option'].filter(Boolean).join(',') : '';
+      const mods = ev ? [ev.shiftKey && 'shift', (ev.altKey || etat.optionEcran) && 'option'].filter(Boolean).join(',') : '';
       if (m.ccall('hc_web_geste', 'number',
                   ['string', 'number', 'number', 'number', 'number', 'string'],
                   [op, x1, y1, x2, y2, mods])) dessine();
@@ -3741,7 +3752,8 @@
     // ce que le caractère ne garantit pas (Maj relâchée entre les deux).
     const tenues = new Map();
     function majTenues() { etat.tenues = new Set(tenues.values()); }
-    function mods(ev) { etat.maj = ev.shiftKey; etat.option = ev.altKey; etat.cmd = ev.metaKey || ev.ctrlKey; }
+    // ⌥ enclenchée au clavier à l'écran tient bon, quoi que dise la touche.
+    function mods(ev) { etat.maj = ev.shiftKey; etat.option = ev.altKey || !!etat.optionEcran; etat.cmd = ev.metaKey || ev.ctrlKey; }
     document.addEventListener('keyup', ev => { mods(ev); tenues.delete(ev.code); majTenues(); });
     window.addEventListener('blur', () => { tenues.clear(); majTenues(); etat.bouton = false; });
     document.addEventListener('keydown', ev => {
