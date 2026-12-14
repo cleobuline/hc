@@ -3497,8 +3497,28 @@
     // ce temps, et mouseUp au relâchement — après le mouseDown, si un script
     // tourne encore.
     let appuye = false;
+    // « the mouse » : le bouton, OÙ QU'IL SOIT, comme sur Mac — sur la carte,
+    // sur la fenêtre CAM d'un module, n'importe où dans la page. Par les
+    // événements « pointer », qui arrivent dès que le doigt TOUCHE l'écran :
+    // sur un téléphone, mousedown et mouseup n'arrivent qu'ensemble, au
+    // lever du doigt, et une boucle « until the mouse is down » ne voyait
+    // jamais le bouton enfoncé. Rapporté par l'utilisatrice le 14 décembre,
+    // sur Android, avec MAC•CAM. Et un appui bref reste visible au moins
+    // APPUI_MIN millisecondes : une boucle qui attend un tick entre deux
+    // regards ne doit pas manquer un toucher rapide.
+    const APPUI_MIN = 120;
+    let appuiDebut = 0, appuiN = 0;
+    document.addEventListener('pointerdown', () => {
+      etat.bouton = true; appuiDebut = performance.now(); appuiN++;
+    }, true);
+    const pointeurLeve = () => {
+      const n = appuiN, reste = APPUI_MIN - (performance.now() - appuiDebut);
+      if (reste <= 0) etat.bouton = false;
+      else setTimeout(() => { if (appuiN === n) etat.bouton = false; }, reste);
+    };
+    document.addEventListener('pointerup', pointeurLeve, true);
+    document.addEventListener('pointercancel', pointeurLeve, true);
     document.addEventListener('mouseup', ev => {
-      etat.bouton = false;
       if (!appuye) return;
       appuye = false;
       const [x, y] = ou(ev);
