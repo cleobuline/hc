@@ -761,9 +761,32 @@ static void double_clique(int x, int y, const char *mods)
     if (!strcmp(val("tool"), "browse")) { clic_web(x, y, 1); clic_web(x, y, 1); return; }
     peint("twice", x, y, x, y, mods, NULL);
 }
+/* « type » SUR UNE SÉLECTION DE PEINTURE : la touche Effacement (8, ou
+ * 127) l'efface, comme au clavier et comme dans l'appli Mac
+ * (cocoa_type_text, corrigé là le 17 octobre, docs/mesures/xcmd.txt). Le
+ * site jumeau manquait ici : le bouton gomme de MAC•CAM Workshop, qui
+ * sélectionne son carré puis fait « type numtochar(8) », n'effaçait rien
+ * dans HC-Web — rapporté par l'utilisatrice le 14 décembre. Les autres
+ * caractères ne font rien sur une sélection, comme sur Mac. */
+int web_image(const char *op, int cle, int x1, int y1, int x2, int y2);   /* plus bas */
+static int efface_selection(void)
+{
+    if (web_image("drop", 0, 0, 0, 0, 0)) { sel_active = 0; return 1; }   /* ce qui flotte */
+    if (!strcmp(val("tool"), "select") && sel_active) {
+        peint("clear", sel_x1, sel_y1, sel_x2, sel_y2, NULL, NULL);
+        sel_active = 0;
+        return 1;
+    }
+    return 0;
+}
+
 static void tape(const char *texte, const char *mods)
 {
-    if (!strcmp(val("tool"), "text")) peint("type", 0, 0, 0, 0, mods, texte);
+    const char *outil = val("tool");
+    if (!strcmp(outil, "text")) { peint("type", 0, 0, 0, 0, mods, texte); return; }
+    if (!texte || (strcmp(outil, "select") && strcmp(outil, "lasso"))) return;
+    for (const char *c = texte; *c; c++)
+        if (*c == 8 || *c == 127) efface_selection();
 }
 
 /* Un objet qui meurt : sa toile aussi, sans quoi une carte neuve posée à la
@@ -976,7 +999,7 @@ EM_JS(char *, web_etat, (const char *nom), {
     var e = Module.hcEtat; if (!e) return 0;
     var n = UTF8ToString(nom).toLowerCase(), r = null;
     if (n === "keysdown") r = Array.from(e.tenues).sort(function (a, b) { return a - b; }).join(",");
-    else if (n === "mouse") r = e.bouton ? "down" : "up";
+    else if (n === "mouse") { r = e.bouton || e.appuiScript ? "down" : "up"; e.appuiScript = false; }
     else if (n === "mouseloc") r = e.x + "," + e.y;
     else if (n === "mouseh") r = String(e.x);
     else if (n === "mousev") r = String(e.y);
@@ -1098,9 +1121,29 @@ EM_JS(double, web_disque, (void), {
     return typeof Module.hcDisque === "number" ? Module.hcDisque : -1;
 });
 
+/* LE COIN HAUT-GAUCHE DE LA CARTE dans la page, dans le repère où la page
+ * donne aussi le rectangle des fenêtres de module (hcXwFenetre,
+ * getBoundingClientRect) : « the rect of card window » s'en sert. Sans
+ * lui, le noyau prenait 0,0, et MAC•CAM, qui retire ce coin du rectangle
+ * de la fenêtre CAM pour le comparer à the mouseLoc, ne voyait jamais un
+ * carré lâché sur la fenêtre — rapporté par l'utilisatrice le 14 décembre.
+ * L'appli Mac le donne (HCview.m, « card window topLeft »). */
+EM_JS(int, web_coin_carte, (int *xy), {
+    var c = document.getElementById('carte'); if (!c) return 0;
+    var r = c.getBoundingClientRect();
+    HEAP32[xy >> 2] = Math.round(r.left); HEAP32[(xy >> 2) + 1] = Math.round(r.top);
+    return 1;
+});
+
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "card window topLeft")) {
+        int xy[2];
+        if (!web_coin_carte(xy)) return NULL;
+        snprintf(glob, sizeof glob, "%d,%d", xy[0], xy[1]);
+        return glob;
+    }
     if (!strcasecmp(nom, "textHeight") && !*val("textHeight")) {
         snprintf(glob, sizeof glob, "%d", entier("textSize", 1, 4096) + 3);
         return glob;

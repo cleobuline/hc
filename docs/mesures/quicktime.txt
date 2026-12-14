@@ -1,0 +1,78 @@
+LA VIDÉO QUICKTIME DANS UNE CARTE — noté le 14 décembre 2026
+
+DÉCIDÉ PAR L'UTILISATRICE le 14 décembre, pour l'an prochain : HC saura
+montrer un film, de DEUX façons :
+  · EN FENÊTRE, comme HyperCard : la commande « Movie » du XCMD de la pile
+    QuickTime Tools d'Apple — fidélité, pas extension ;
+  · INCRUSTÉ dans la carte, à un rectangle — un plus de HC, donc une
+    EXTENSION, décidée par elle (« oui on peut faire les deux incrusté et en
+    fenêtre ») : la NEUVIÈME pièce. Pour qui répertorie ses films dans une
+    pile. Le mot exact reste à choisir, de préférence celui de LiveCode ou
+    SuperCard s'il existe. IL EXISTE (cherché le 14 décembre dans la
+    documentation de LiveCode, docs.livecode.com, non mesuré dans LiveCode
+    lui-même) : l'objet « player », un objet de la carte comme un bouton,
+    avec « the filename » (le fichier, lu par AVFoundation sur Mac),
+    « the showController » (la barre de contrôle, vraie par défaut),
+    « the currentTime » (la position, pour suivre et pour sauter ; la
+    changer par script n'envoie pas currentTimeChanged), « the duration »,
+    et le message « currentTimeChanged ». Changer le filename ne remet pas
+    currentTime à zéro. À vérifier dans le dictionnaire : playRate,
+    looping, startTime, endTime, « start player » / « stop player ».
+
+MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice, le même jour, une
+fois QuickTime installé dans l'émulateur : le script ci-dessous, tiré de la
+pile QuickTime Tools, ouvre une fenêtre avec le film d'exemple.
+
+  on mouseUp
+    set cursor to watch
+    put "Simple Movie" into TheMovieName
+    if TheMovieName is in the windows then
+      close window TheMovieName
+    else
+      Movie TheMovieName,"plain","card","invisible","floating"
+      put the result into TheResult
+      if "Error" is in TheResult then
+        answer TheResult
+        exit mouseUp
+      end if
+      if there is a window TheMovieName then
+        set audioLevel of window TheMovieName to "256"
+        set mute of window TheMovieName to false
+        set badge of window TheMovieName to true
+        set controllerVisible of window TheMovieName to true
+        set closeOnFinish of window TheMovieName to false
+        set loop of window TheMovieName to false
+        set seeAllFrames of window TheMovieName to false
+        set startTime of window TheMovieName to "0"
+        set endTime of window TheMovieName to "6,13.9"
+        set dontErase of window TheMovieName to false
+        set fastIdle of window TheMovieName to false
+        set rate of window TheMovieName to "1.0"
+        show window TheMovieName
+      end if
+    end if
+  end mouseUp
+
+NON MESURÉ, à relever DANS HYPERCARD (Basilisk II) avant d'écrire du code :
+  · ce que fait chaque argument de Movie (les styles de fenêtre possibles,
+    la position « card » ou un point, « invisible », « floating ») ;
+  · le format de startTime et endTime (« 6,13.9 » : secondes ? ticks ?) ;
+  · les messages envoyés à la pile (fin du film, clic dans le film) ;
+  · les commandes qui pilotent le film une fois ouvert (play, stop, …) ;
+  · le texte exact des erreurs rendues dans the result.
+
+CE QUI EST PRÉVU, et pas encore fait :
+  · sur Mac, AVKit (AVPlayerView) ; dans HC-Web, la balise <video> ;
+  · la fenêtre s'appuie sur les fenêtres d'XCMD déjà refaites (NewXWindow) ;
+  · le film n'entre pas dans la pile : il vit à côté, comme les sons en
+    fichiers. DÉCIDÉ PAR L'UTILISATRICE le 14 décembre : un dossier
+    « videos » à côté de la pile, SOUS-DOSSIERS COMPRIS (« pourquoi pas
+    aussi les sous dossiers »). Et le même soir, décidé par elle : le
+    sous-dossier se nomme EXPLICITEMENT (« c'est mieux un dossier explicite
+    je pense ») — « Movie "westerns/Rio Bravo" » ; un nom seul ne se
+    cherche que dans « videos » lui-même, jamais en fouillant les
+    sous-dossiers : pas d'ambiguïté entre deux films de même nom ;
+  · les films des années 90 (Cinepak…) ne se lisent plus sur un macOS
+    moderne : à convertir en .mp4 — à dire dans la documentation ;
+  · sur Mac, une vue vidéo incrustée recouvrirait les boutons et les champs,
+    que HC dessine lui-même : l'ordre d'empilement est à régler.

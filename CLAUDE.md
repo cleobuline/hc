@@ -149,6 +149,13 @@ ajoute, sans Filled, un double-clic qui ferme au trait la dernière courbe
 auto-patates, c'est un petit plus à nous »). Dans l'appli (gCourbePts,
 HCview.m) et dans HC-Web. Rien en HyperTalk.
 
+LE 14 DÉCEMBRE, une NEUVIÈME PIÈCE, décidée par elle, pour l'an prochain :
+la VIDÉO. En fenêtre, comme le XCMD « Movie » de QuickTime Tools (fidélité,
+mesuré dans HyperCard le même jour), ET incrustée dans la carte (« oui on
+peut faire les deux incrusté et en fenêtre ») : l'incrustation est
+l'extension. Tout est dans docs/mesures/quicktime.txt, le non-mesuré
+compris. Pas commencé.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit
