@@ -21,7 +21,14 @@
  * resumeStack à l'arrivée. Il suppose que les avis de fenêtre arrivent
  * PENDANT makeKeyAndOrderFront, ce que ce harnais ne peut pas vérifier : il
  * faut macOS. Les piles d'Apple n'entrent pas dans le dépôt ; leurs
- * gestionnaires sont recopiés dans leur FORME. */
+ * gestionnaires sont recopiés dans leur FORME.
+ *
+ * Cas 3 et 4, ajoutés le 4 décembre : un go vers une pile PAS ENCORE
+ * ouverte, que l'hôte ouvre dans une fenêtre neuve (documentWithStack:,
+ * imité par ouvre_pile), et un go vers une pile déjà ouverte sur la carte
+ * visée. Ce qu'HyperCard 2.4.1 envoie dans les trois cas est MESURÉ sous
+ * Basilisk II (docs/mesures/go_fenetres.txt) : la pile quittée ne reçoit
+ * que suspendStack. */
 #include "hc_core.h"
 #include <stdio.h>
 #include <string.h>
@@ -33,7 +40,8 @@ static void ligne(HcLineKind k, int d, const char *t)
 
 /* ---- le faux hôte à fenêtres ---- */
 typedef struct { Object *pile; Object *retenue; } Fenetre;
-static Fenetre g_fen[2];
+static Fenetre g_fen[3];
+static int     g_nfen = 2;
 static int     g_devant = 0;
 
 static Object *premiere(Object *pile)
@@ -69,7 +77,30 @@ static void devant(int k)
 
 static void pile_changee(Object *pile)
 {
-    for (int k = 0; k < 2; k++) if (g_fen[k].pile == pile) devant(k);
+    for (int k = 0; k < g_nfen; k++) if (g_fen[k].pile == pile) devant(k);
+}
+
+/* Hcdocument.m, documentWithStack: pour une pile où le noyau se rend
+ * (documentPourLeNoyau:) : la fenêtre neuve passe devant — suspendStack à
+ * l'autre, setCurrent sur sa première carte, pas de resumeStack à la
+ * première vue —, puis openStack seul. */
+static Object *g_a_ouvrir = NULL;
+static Object *ouvre_pile(const char *nom)
+{
+    if (!g_a_ouvrir || strcmp(nom, g_a_ouvrir->name) != 0) return NULL;
+    Object *st = g_a_ouvrir;
+    g_a_ouvrir = NULL;
+    hc_register_stack(st);
+    Fenetre *avant = &g_fen[g_devant];
+    Object *cur = hc_current_card();
+    if (cur && cur->owner == avant->pile) avant->retenue = cur;
+    envoie_pile(avant, "suspendStack");
+    g_fen[g_nfen].pile = st;
+    g_fen[g_nfen].retenue = premiere(st);
+    g_devant = g_nfen++;
+    hc_set_current_card(premiere(st));
+    envoie_pile(&g_fen[g_devant], "openStack");
+    return st;
 }
 
 int main(void)
@@ -118,6 +149,7 @@ int main(void)
         "on openStack\n  put \"Extras    openStack\"\nend openStack\n"
         "on resumeStack\n  put \"Extras    resumeStack\"\nend resumeStack\n"
         "on openBackground\n  put \"Extras    openBackground\"\nend openBackground\n"
+        "on closeCard\n  put \"Extras    closeCard \" & the short name of this card\nend closeCard\n"
         "on openCard\n  put \"Extras    openCard \" & the short name of this card\nend openCard\n");
 
     puts("== 1. hôte à fenêtres : Extras déjà ouverte, derrière ==");
@@ -147,6 +179,47 @@ int main(void)
     hc_describe(hc_current_card(), d, sizeof d);
     printf("   carte d'arrivée : %s\n", d);
 
+    /* Les cas 3 et 4 : de nouveau l'hôte à fenêtres, Ref devant. */
+    Object *neuve = hc_new_stack("Neuve");
+    Object *nbg = hc_new_background(neuve, "Fond neuf");
+    hc_new_card(neuve, nbg, "Une");
+    hc_set_script(neuve,
+        "on openStack\n  put \"Neuve     openStack\"\nend openStack\n"
+        "on resumeStack\n  put \"Neuve     resumeStack\"\nend resumeStack\n"
+        "on closeCard\n  put \"Neuve     closeCard\"\nend closeCard\n"
+        "on openBackground\n  put \"Neuve     openBackground\"\nend openBackground\n"
+        "on openCard\n  put \"Neuve     openCard \" & the short name of this card\nend openCard\n");
+    hc_set_script(ext,
+        "on resumeStack\n  put \"Extras    resumeStack\"\nend resumeStack\n"
+        "on closeCard\n  put \"Extras    closeCard\"\nend closeCard\n"
+        "on openBackground\n  put \"Extras    openBackground\"\nend openBackground\n"
+        "on openCard\n  put \"Extras    openCard \" & the short name of this card\nend openCard\n");
+    hc_set_script(ref,
+        "on suspendStack\n  put \"Ref       suspendStack\"\nend suspendStack\n"
+        "on resumeStack\n  put \"Ref       resumeStack\"\nend resumeStack\n"
+        "on closeCard\n  put \"Ref       closeCard\"\nend closeCard\n"
+        "on closeBackground\n  put \"Ref       closeBackground\"\nend closeBackground\n");
+
+    puts("\n== 3. go vers une pile pas encore ouverte, que l'hôte ouvre ==");
+    h.stack_changed = pile_changee;
+    h.open_stack = ouvre_pile;
+    hc_set_host(&h);
+    g_fen[0].retenue = sujet; g_fen[1].retenue = index;
+    g_devant = 0;
+    hc_set_current_card(sujet);
+    g_a_ouvrir = neuve;
+    hc_do("go to stack \"Neuve\"");
+    hc_describe(hc_current_card(), d, sizeof d);
+    printf("   carte d'arrivée : %s\n", d);
+
+    puts("\n== 4. go vers une pile déjà ouverte, sur la carte qu'elle montre ==");
+    devant(0);
+    puts("   (Ref devant)");
+    hc_do("go to stack \"Extras\"");
+    hc_describe(hc_current_card(), d, sizeof d);
+    printf("   carte d'arrivée : %s\n", d);
+
+    hc_unregister_stack(neuve); hc_free(neuve);
     hc_unregister_stack(ref); hc_free(ref);
     hc_unregister_stack(ext); hc_free(ext);
     return 0;
