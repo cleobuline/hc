@@ -1098,9 +1098,29 @@ EM_JS(double, web_disque, (void), {
     return typeof Module.hcDisque === "number" ? Module.hcDisque : -1;
 });
 
+/* LE COIN HAUT-GAUCHE DE LA CARTE dans la page, dans le repère où la page
+ * donne aussi le rectangle des fenêtres de module (hcXwFenetre,
+ * getBoundingClientRect) : « the rect of card window » s'en sert. Sans
+ * lui, le noyau prenait 0,0, et MAC•CAM, qui retire ce coin du rectangle
+ * de la fenêtre CAM pour le comparer à the mouseLoc, ne voyait jamais un
+ * carré lâché sur la fenêtre — rapporté par l'utilisatrice le 14 décembre.
+ * L'appli Mac le donne (HCview.m, « card window topLeft »). */
+EM_JS(int, web_coin_carte, (int *xy), {
+    var c = document.getElementById('carte'); if (!c) return 0;
+    var r = c.getBoundingClientRect();
+    HEAP32[xy >> 2] = Math.round(r.left); HEAP32[(xy >> 2) + 1] = Math.round(r.top);
+    return 1;
+});
+
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "card window topLeft")) {
+        int xy[2];
+        if (!web_coin_carte(xy)) return NULL;
+        snprintf(glob, sizeof glob, "%d,%d", xy[0], xy[1]);
+        return glob;
+    }
     if (!strcasecmp(nom, "textHeight") && !*val("textHeight")) {
         snprintf(glob, sizeof glob, "%d", entier("textSize", 1, 4096) + 3);
         return glob;
