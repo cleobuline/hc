@@ -58,11 +58,11 @@ CE QUI EST PRÉVU, et pas encore fait :
   · le film n'entre pas dans la pile : il vit à côté, comme les sons en
     fichiers. DÉCIDÉ PAR L'UTILISATRICE le 14 décembre : un dossier
     « videos » à côté de la pile, SOUS-DOSSIERS COMPRIS (« pourquoi pas
-    aussi les sous dossiers »). Proposé, pas encore tranché : un chemin
-    relatif nomme un film précis (« westerns/Rio Bravo ») ; un nom seul le
-    cherche dans « videos » puis dans ses sous-dossiers, le premier trouvé
-    dans l'ordre alphabétique, pour qu'un même nom donne toujours le même
-    film ;
+    aussi les sous dossiers »). Et le même soir, décidé par elle : le
+    sous-dossier se nomme EXPLICITEMENT (« c'est mieux un dossier explicite
+    je pense ») — « Movie "westerns/Rio Bravo" » ; un nom seul ne se
+    cherche que dans « videos » lui-même, jamais en fouillant les
+    sous-dossiers : pas d'ambiguïté entre deux films de même nom ;
   · les films des années 90 (Cinepak…) ne se lisent plus sur un macOS
     moderne : à convertir en .mp4 — à dire dans la documentation ;
   · sur Mac, une vue vidéo incrustée recouvrirait les boutons et les champs,
