@@ -8,7 +8,16 @@ montrer un film, de DEUX façons :
     EXTENSION, décidée par elle (« oui on peut faire les deux incrusté et en
     fenêtre ») : la NEUVIÈME pièce. Pour qui répertorie ses films dans une
     pile. Le mot exact reste à choisir, de préférence celui de LiveCode ou
-    SuperCard s'il existe.
+    SuperCard s'il existe. IL EXISTE (cherché le 14 décembre dans la
+    documentation de LiveCode, docs.livecode.com, non mesuré dans LiveCode
+    lui-même) : l'objet « player », un objet de la carte comme un bouton,
+    avec « the filename » (le fichier, lu par AVFoundation sur Mac),
+    « the showController » (la barre de contrôle, vraie par défaut),
+    « the currentTime » (la position, pour suivre et pour sauter ; la
+    changer par script n'envoie pas currentTimeChanged), « the duration »,
+    et le message « currentTimeChanged ». Changer le filename ne remet pas
+    currentTime à zéro. À vérifier dans le dictionnaire : playRate,
+    looping, startTime, endTime, « start player » / « stop player ».
 
 MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice, le même jour, une
 fois QuickTime installé dans l'émulateur : le script ci-dessous, tiré de la
