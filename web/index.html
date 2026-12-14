@@ -706,7 +706,7 @@
     async function lance(nom, types, args) {
       if (occupe) return;
       rendDefilements();
-      occupe = true;
+      occupe = true; etat.appuiScript = false;
       try {
         // Tout geste hors du champ en saisie le referme d'abord, comme
         // prepareForCardChange et mouseDown: sur Mac.
@@ -2939,7 +2939,7 @@
       if (edition) await fermeEdition();
       if (occupe) return;
       rendPeintures();
-      occupe = true;
+      occupe = true; etat.appuiScript = false;
       let chemin = '';
       try { chemin = await m.ccall('hc_web_enregistre', 'string', [], [], { async: true }); }
       finally { occupe = false; }
@@ -3110,7 +3110,7 @@
     }
     async function fermeEdition() {
       if (!edition || occupe) return;
-      occupe = true;
+      occupe = true; etat.appuiScript = false;
       try { await fermeEditionInterne(); }
       finally { occupe = false; dessine(); }
     }
@@ -3125,7 +3125,7 @@
       // l'appel, qui peut faire bouger le focus.
       const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0).cloneRange() : null;
       let pris;
-      occupe = true;
+      occupe = true; etat.appuiScript = false;
       try {
         if (ev.key === 'Enter') {
           const [t, rr, sd, sl] = recolte();
@@ -3503,22 +3503,23 @@
     // sur un téléphone, mousedown et mouseup n'arrivent qu'ensemble, au
     // lever du doigt, et une boucle « until the mouse is down » ne voyait
     // jamais le bouton enfoncé. Rapporté par l'utilisatrice le 14 décembre,
-    // sur Android, avec MAC•CAM. Et un appui bref reste visible au moins
-    // APPUI_MIN millisecondes : une boucle qui attend un tick entre deux
-    // regards ne doit pas manquer un toucher rapide.
-    const APPUI_MIN = 120;
-    let appuiDebut = 0, appuiN = 0;
+    // sur Android, avec MAC•CAM.
+    //
+    // UN APPUI COMMENCÉ PENDANT UN SCRIPT reste vu jusqu'à ce que le script
+    // regarde (etat.appuiScript, lu et effacé par hote.c, web_etat) : un
+    // toucher plus bref qu'un tour de boucle ne se perd pas. Mais SEULEMENT
+    // pendant un script : un premier essai gardait tout appui bref visible
+    // 120 ms, et le clic qui LANÇAIT MAC•CAM l'arrêtait aussitôt — « dès que
+    // je clique ça s'arrête net », le même soir. Chaque script repart sans.
     document.addEventListener('pointerdown', () => {
-      etat.bouton = true; appuiDebut = performance.now(); appuiN++;
+      etat.bouton = true;
+      if (occupe) etat.appuiScript = true;
     }, true);
-    const pointeurLeve = () => {
-      const n = appuiN, reste = APPUI_MIN - (performance.now() - appuiDebut);
-      if (reste <= 0) etat.bouton = false;
-      else setTimeout(() => { if (appuiN === n) etat.bouton = false; }, reste);
-    };
+    const pointeurLeve = () => { etat.bouton = false; };
     document.addEventListener('pointerup', pointeurLeve, true);
     document.addEventListener('pointercancel', pointeurLeve, true);
     document.addEventListener('mouseup', ev => {
+      etat.bouton = false;      // le mousedown de la carte l'a remis, sur un écran tactile
       if (!appuye) return;
       appuye = false;
       const [x, y] = ou(ev);
@@ -3857,7 +3858,7 @@
     // idle, une dizaine de fois par seconde, quand rien ne tourne.
     setInterval(() => {
       if (occupe) return;
-      occupe = true;
+      occupe = true; etat.appuiScript = false;
       // La souris pour le survol (hote.c, survol) : sur la carte, et la page
       // au premier plan, comme la fenêtre clé sur Mac.
       const dedansPage = document.hasFocus() && etat.x >= 0 && etat.y >= 0 &&

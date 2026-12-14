@@ -976,7 +976,7 @@ EM_JS(char *, web_etat, (const char *nom), {
     var e = Module.hcEtat; if (!e) return 0;
     var n = UTF8ToString(nom).toLowerCase(), r = null;
     if (n === "keysdown") r = Array.from(e.tenues).sort(function (a, b) { return a - b; }).join(",");
-    else if (n === "mouse") r = e.bouton ? "down" : "up";
+    else if (n === "mouse") { r = e.bouton || e.appuiScript ? "down" : "up"; e.appuiScript = false; }
     else if (n === "mouseloc") r = e.x + "," + e.y;
     else if (n === "mouseh") r = String(e.x);
     else if (n === "mousev") r = String(e.y);
