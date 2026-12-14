@@ -10100,9 +10100,34 @@ static BOOL      gSansMessageChamp = NO;
     return layer ? layer : card;
 }
 
+/* UNE SEULE COPIE POUR L'ANNULATION PAR SCRIPT, et non une par trait.
+ *
+ * beginPaintUndo recopie toute l'image du calque. À la main, c'est une fois
+ * par geste et cela ne se voit pas ; un script qui peint mille facettes la
+ * recopiait mille fois. MESURÉ DANS HC (l'application) par l'utilisatrice le
+ * 14 décembre, sur le tore de surfaces-facettes.stack : la peinture prenait
+ * 908 ticks, contre 66 dans HC-Web sur la même machine, le calcul étant le
+ * même des deux côtés (grid 22 / 22, facets 135 / 88, sort 28 / 22). Décidé
+ * avec elle : pendant qu'un script tourne, seul le PREMIER trait prend la
+ * copie, et Undo efface d'un coup tout ce que le script a peint. Le repos
+ * (idleTick) rouvre la porte pour le geste ou le script suivant. */
+static BOOL    gUndoDuScript      = NO;
+static Object *gUndoDuScriptCalque = NULL;
+
 - (void)beginPaintUndo {
     Object *layer = [self paintLayer];
     if (!layer) return;
+    if (hc_is_running()) {
+        if (gUndoDuScript && gUndoDuScriptCalque == layer &&
+            gPaintUndo && gPaintUndoLayer == layer) {
+            hcv_peinture_touchee();
+            return;
+        }
+        gUndoDuScript       = YES;
+        gUndoDuScriptCalque = layer;
+    } else {
+        gUndoDuScript = NO;
+    }
     NSBitmapImageRep *rep = paint_bitmap(layer, (int)[self bounds].size.width,
                                                 (int)[self bounds].size.height);
     if (!rep) return;
@@ -11533,6 +11558,7 @@ static void hcv_survol(HCView *v, Object *carte)
 - (void)idleTick:(NSTimer *)t {
     (void)t;
     if (gInIdle || hc_is_running()) return;
+    gUndoDuScript = NO;      /* le script a fini : le prochain trait reprend sa copie */
 
     HCView *v = gView;
     if (!v) return;
