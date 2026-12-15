@@ -101,7 +101,13 @@
      s'entoure de pointillés gris (draw_edit_outline, HCview.m) ; l'objet
      choisi porte quatre poignées. */
   #carte.edite-button .part.bouton, #carte.edite-button .part.popup,
+  #carte.edite-button .part.player,
   #carte.edite-field .part.champ { outline:1px dashed #999; outline-offset:-1px; }
+  /* LE FILM D'UN PLAYER ne prend les clics qu'à l'outil Browse : à tout
+     autre outil, ils passent au bouton, qu'on choisit, déplace et édite.
+     Rapporté par l'utilisatrice le 16 décembre : à l'outil Bouton, un clic
+     lançait la vidéo au lieu de choisir l'objet. */
+  #carte.peint .part.player video { pointer-events:none; }
   /* Le champ en saisie : pas de contour de focus du navigateur ; le
      curseur suffit, comme dans HyperCard. */
   #carte .part.edition { outline:none; cursor:text; z-index:5; }
