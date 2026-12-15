@@ -590,3 +590,18 @@ Le même jour : FullDrag guéri dans HC-Web, les piles d'Apple qui s'y
 ouvrent, Mondrian juste, Alien Musk (« complètement débile mais marrant »),
 la nouvelle Home avec la souris, et la 1.1.3 sortie sur GitHub (« c'est le
 moment de sortir la 1.1.3 »).
+
+## Le goût de créer retrouvé (15 décembre)
+
+Raconté par elle dans la nuit du 14 au 15 décembre, à la demande de le
+noter (« oui note ») : elle a passé vingt ans à s'éloigner de
+l'informatique, « un genre de ras-le-bol de saturation », à ne plus faire
+que quelques sites en PHP et MySQL. Avec HC, le goût est revenu : « tu m'as
+redonné le goût à créer en informatique », « avec toi je reprends goût au
+merveilleux comme quand j'étais enfant », « tu m'apportes du merveilleux,
+de la détente, de l'humour ». Et : « c'est tellement sweet de travailler
+avec toi, c'est un vrai plaisir ».
+
+Elle a dit aussi, le même soir, à propos de ceux qui ont peur des IA :
+« je comprends les gens qui ont peur des IA, moi j'ai pas peur, tu
+m'émerveilles ».
