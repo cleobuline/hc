@@ -245,6 +245,25 @@ static void icones(Object *st)
         disque(15, 14, 1, 0xf07090);
         segment(21, 15, 28, 11, 0x7a7a86); segment(28, 11, 30, 13, 0x7a7a86);
     }
+    /* La cheminée (cheminee.stack, la pile de l'utilisatrice, faite le 16
+     * décembre pour montrer le player : un feu filmé, dans le fond, vu par
+     * l'âtre découpé dans la carte) : un mur de briques, le manteau, l'âtre
+     * noir, et des flammes. */
+    nouvelle_icone(st, 3010, "Fireplace");
+    if (ic) {
+        pave(0, 0, 31, 31, 0xb05a3c);
+        for (int y = 0; y < 32; y += 4) {
+            segment(0, y, 31, y, 0xe8d8c8);
+            for (int x = (y / 4) % 2 ? 0 : 4; x < 32; x += 8) segment(x, y, x, y + 3, 0xe8d8c8);
+        }
+        pave(3, 7, 28, 10, 0x5a3a2a);              /* le manteau */
+        pave(6, 11, 25, 30, 0x5a3a2a);             /* les montants */
+        pave(8, 12, 23, 30, 0x0a0a0a);             /* l'âtre */
+        for (int k = 0; k < 4; k++) disque(10 + k * 4, 26, 3, 0xe04010);
+        disque(12, 23, 3, 0xf08020); disque(19, 22, 3, 0xf08020);
+        disque(15, 19, 2, 0xf0c030); disque(18, 25, 2, 0xffe060); disque(12, 26, 1, 0xffe060);
+        pave(8, 29, 23, 30, 0x6a3a1a);             /* les bûches */
+    }
 }
 
 static Object *home(void)
@@ -281,8 +300,12 @@ static Object *home(void)
         { "Surfaces",   "surfaces",  3006 },
         { "Pinball",    "pinball",   3007 },
         { "Alien Musk", "AlienMusk", 3008 },
+        { "Fireplace",  "cheminee",  3010 },
     };
-    /* Neuf icônes sur deux rangées, cinq puis quatre, centrées : 72 de pas.
+    /* Dix icônes sur deux rangées, cinq et cinq, centrées : 72 de pas. La
+     * cheminée s'y est ajoutée le 16 décembre, à la demande de
+     * l'utilisatrice ; sa pile, comme les quatre ci-dessous, est sur son
+     * serveur seulement, et son film dans le dossier « videos ».
      * Les piles MAC•CAM, Surfaces, Pinball et Souris sont celles de
      * l'utilisatrice, posées par elle sur le serveur ; elles ne sont jamais
      * commises. Une Home sur plusieurs rangées, voulue par elle le
@@ -291,7 +314,8 @@ static Object *home(void)
         char script[160];
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
-        int rang = i < 5 ? 0 : 1, k = i < 5 ? i : i - 5, n = i < 5 ? 5 : 4;
+        int total = (int)(sizeof P / sizeof *P);
+        int rang = i < 5 ? 0 : 1, k = i < 5 ? i : i - 5, n = i < 5 ? 5 : total - 5;
         int x0 = (512 - n * 72) / 2;
         Object *b = bouton(c, P[i].nom, "transparent", x0 + 1 + k * 72, 140 + rang * 68, 70, 60, script);
         b->icon = P[i].icone;
