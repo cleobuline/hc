@@ -5231,13 +5231,22 @@ static void hcv_lecteurs_synchronise(NSView *vue, Object *card)
                         name:AVPlayerItemDidPlayToEndTimeNotification object:pl.currentItem];
                 }
                 v.videoGravity = AVLayerVideoGravityResizeAspect;
+                v.controlsStyle = o->player_sans_barre ? AVPlayerViewControlsStyleNone
+                                                       : AVPlayerViewControlsStyleInline;
                 gLecteurs[cle] = v;
             }
+            /* RIEN NE SE REPOSE SANS AVOIR CHANGÉ. Cette synchronisation
+             * suit chaque dessin de la carte ; reposer la barre ou la place
+             * d'une vue fait redessiner la carte, qui la rappelle : une
+             * boucle sans fin. Relevé DANS HC par l'utilisatrice le 16
+             * décembre, la toupie « à l'infini » — cause présumée, non
+             * mesurée ; le garde est sans risque. */
             if ([v superview] != vue) { [v removeFromSuperview]; [vue addSubview:v]; }
             NSRect r = NSMakeRect(o->x, o->y, o->w, o->h);
             if (!NSEqualRects([v frame], r)) [v setFrame:r];
-            v.controlsStyle = o->player_sans_barre ? AVPlayerViewControlsStyleNone
-                                                   : AVPlayerViewControlsStyleInline;
+            AVPlayerViewControlsStyle barre = o->player_sans_barre ? AVPlayerViewControlsStyleNone
+                                                                   : AVPlayerViewControlsStyleInline;
+            if (v.controlsStyle != barre) v.controlsStyle = barre;
             v.boucle = o->player_boucle != 0;
         }
     }
