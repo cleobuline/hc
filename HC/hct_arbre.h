@@ -86,7 +86,15 @@ typedef enum {
      * "Navigator" », « the hilitedButton of window "Navigator" », « there is
      * a window "ClickPoints" ». Sans cette entrée, la ligne s'arrêtait sur le
      * mot « window » : « texte inattendu en fin de ligne ». */
-    HCT_OBJ_WINDOW
+    HCT_OBJ_WINDOW,
+    /* UN LECTEUR VIDÉO, incrusté dans la carte : l'objet « player » de
+     * LiveCode, la NEUVIÈME pièce de HC (CLAUDE.md, docs/mesures/
+     * quicktime.txt). Dans la pile, c'est un BOUTON de style « player » :
+     * il hérite de tout ce que savent les boutons (place, nom, couche,
+     * enregistrement, copier-coller). Le mot ne désigne un objet que SUIVI
+     * d'un nom, d'un rang ou d'un id : « player » est un nom de variable
+     * courant dans les piles de jeux, qui ne doivent pas changer. */
+    HCT_OBJ_PLAYER
 } HctTypeObjet;
 
 /* « card field 1 » et « bg field 1 » sont DEUX objets différents : la

@@ -207,8 +207,10 @@ static const HctCommande TABLE[] = {
      * par l'utilisatrice le 29 novembre, les trois y parlent. Le mot après
      * « with » se garde comme mot-clé : v3_cmd_speak s'y repère. */
     { "speak",      "e [with voice|female|male|neuter|robotic [voice] [e]]" },
-    { "start",      "using r" },
-    { "stop",       "using r" },
+    /* « start player "x" » et « stop player "x" » : le lecteur vidéo de
+     * LiveCode, la neuvième pièce. « start using » ne change pas. */
+    { "start",      "[using] r" },
+    { "stop",       "[using] r" },
     { "subtract",   "e from c" },
     { "tabkey",     "" },
     { "type",       "e [with *]" },

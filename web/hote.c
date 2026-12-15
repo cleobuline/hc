@@ -258,6 +258,21 @@ static void joue_notes(const char *nom, const HcNote *notes, int n)
     free(dst);
     free(src);
 }
+/* LE LECTEUR VIDÉO d'un player : la page tient la balise <video> sous la
+ * clé de l'objet (index.html, m.hcPlayer). « start », « stop »,
+ * « currentTime », « duration », « setTime ». */
+EM_JS(char *, web_player, (int cle, const char *op, const char *v), {
+    var r = Module.hcPlayer ? Module.hcPlayer(cle, UTF8ToString(op), v ? UTF8ToString(v) : "") : null;
+    return r === null || r === undefined ? 0 : stringToNewUTF8(String(r));
+});
+static int player(Object *o, const char *op, const char *v, char *out, int outlen)
+{
+    char *r = web_player((int)(intptr_t)o, op, v);
+    if (!r) return 0;
+    if (out && outlen > 0) snprintf(out, (size_t)outlen, "%s", r);
+    free(r);
+    return 1;
+}
 static void parle(const char *t, const char *voix, const char *genre)
 {
     (void)genre;
@@ -2034,6 +2049,11 @@ const char *hc_web_info(int cle)
         /* Le contenu, les lignes d'un popup : « Contents… » de HCdialogs.m. */
         ajoute(t, ",\"contents\":");
         ajoute_json(t, hc_field_text(o) ? hc_field_text(o) : "");
+        /* Le player : son fichier (le contenu), sa barre, sa boucle. */
+        ajoute(t, ",\"filename\":");
+        ajoute_json(t, o->contents ? o->contents : "");
+        info_bool("showController", !o->player_sans_barre);
+        info_bool("looping", o->player_boucle);
         info_couleur("backColor", o->backcolor, o->backalpha);
         info_couleur("foreColor", o->forecolor, o->forealpha);
         info_couleur("hiliteColor", o->hilitecolor, o->hilitealpha);
@@ -2083,6 +2103,9 @@ void hc_web_info_pose(int cle, const char *nom, const char *v)
         else if (!strcasecmp(nom, "sharedHilite")) o->shared_hilite = b;
         else if (!strcasecmp(nom, "icon")) o->icon = atoi(v);
         else if (!strcasecmp(nom, "contents")) hc_set_field_text(o, v);
+        else if (!strcasecmp(nom, "filename")) { free(o->contents); o->contents = strdup(v); }
+        else if (!strcasecmp(nom, "showController")) o->player_sans_barre = !b;
+        else if (!strcasecmp(nom, "looping")) o->player_boucle = b;
     } else {
         if (!strcasecmp(nom, "lockText")) o->locktext = b;
         else if (!strcasecmp(nom, "dontWrap")) o->dont_wrap = b;
@@ -2267,6 +2290,7 @@ int hc_web_ouvre(const char *fichier)
         h.answer = repond;
         h.play_sound = joue;
         h.play_notes = joue_notes;
+        h.player = player;
         h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
@@ -2637,6 +2661,14 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
         ajoute(t, ",\"contents\":");
         ajoute_json(t, o->contents ? o->contents : "");
         ajoutef(t, ",\"selectedLine\":%d", o->selectedline);
+    }
+    /* LE PLAYER (la neuvième pièce) : son fichier, sa barre, sa boucle. La
+     * page en fait une balise <video>, gardée d'un redessin à l'autre. */
+    if (hc_est_player(o)) {
+        ajoute(t, ",\"filename\":");
+        ajoute_json(t, o->contents ? o->contents : "");
+        ajoutef(t, ",\"controls\":%d", !o->player_sans_barre);
+        ajoutef(t, ",\"loop\":%d", o->player_boucle);
     }
     if (o->type == OBJ_FIELD) {
         ajoute(t, ",\"text\":");

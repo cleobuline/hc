@@ -364,6 +364,13 @@ struct Object {
      * parce que c'est une propriété de l'objet que les scripts lisent et
      * écrivent ; son emploi au dessin appartient à l'interface. */
     int      titlewidth;
+    /* UN PLAYER — un bouton de style « player », le lecteur vidéo de
+     * LiveCode, la neuvième pièce (docs/mesures/quicktime.txt). Son fichier
+     * est dans `contents` (« the filename »), et ces deux réglages valent
+     * ZÉRO par défaut, comme tout le reste : barre de lecture MONTRÉE (« the
+     * showController » de LiveCode, vrai par défaut), lecture UNE fois. */
+    int      player_sans_barre;   /* 1 : showController à false */
+    int      player_boucle;       /* 1 : looping à true          */
 
     /* L'EXTENSION DE HC : LES COULEURS ET LE POLYGONE D'UN BOUTON — et,
      * depuis le 12 octobre, le fond et le cadre d'un CHAMP (backcolor,
@@ -618,6 +625,9 @@ Object *hc_new_card_after(Object *stack, Object *bg, const char *name, Object *a
  * si un gestionnaire l'a supprimée. */
 Object *hc_nouvelle_carte(int fond_neuf);
 Object *hc_new_button(Object *owner, const char *name);
+/* 1 si l'objet est un PLAYER : un bouton de style « player » (le lecteur
+ * vidéo, la neuvième pièce ; hct_arbre.h, HCT_OBJ_PLAYER). */
+int     hc_est_player(const Object *o);
 Object *hc_new_field(Object *owner, const char *name);
 void    hc_set_script(Object *o, const char *script);
 
@@ -938,6 +948,12 @@ typedef struct {
      * (hc_notes.h). Le tableau n'appartient qu'à l'appel : à recopier. Sans
      * ce crochet, le noyau joue le son une fois, comme avant. */
     void (*play_notes)(const char *name, const HcNote *notes, int n);
+    /* LE LECTEUR VIDÉO d'un player (un bouton de style « player ») : `op`
+     * vaut "start", "stop", "currentTime" (lu, en secondes, dans out),
+     * "duration" (lu), "setTime" (valeur dans `v`). Rend 1 si l'hôte a su,
+     * 0 sinon. Sans ce crochet, un player reste une image fixe : start et
+     * stop ne font rien, currentTime et duration valent 0. */
+    int  (*player)(Object *o, const char *op, const char *v, char *out, int outlen);
     /* flash : la carte inversée (1), puis remise (0). Le noyau tient chaque
      * état quelques ticks ; sans ce crochet, rien ne clignote. */
     void (*flash_screen)(int inverse);

@@ -470,6 +470,10 @@ static void put_part(FILE *f, Object *o)
      * d'un .stack existant un fichier « modifié » aux yeux d'un diff. */
     if (o->family)     fprintf(f, "family %d\n", o->family);
     if (o->titlewidth) fprintf(f, "titlewidth %d\n", o->titlewidth);
+    /* Le player (la neuvième pièce) : rien d'écrit tant que ses réglages
+     * valent le défaut, donc rien de changé pour toutes les piles d'avant. */
+    if (o->player_sans_barre) fprintf(f, "playernobar\n");
+    if (o->player_boucle)     fprintf(f, "playerloop\n");
     /* L'extension : couleurs et sommets, sous la même règle — rien d'écrit
      * pour un bouton qui n'en porte pas, donc rien de changé pour toutes les
      * piles d'avant. La couleur s'écrit sans son bit « posée » : c'est la
@@ -1745,6 +1749,8 @@ Object *hc_load(const char *path)
             if (part->type == OBJ_BUTTON) lit_sommets(part, s + 7);
             continue;
         }
+        if (strcmp(s, "playernobar") == 0 && part) { part->player_sans_barre = 1; continue; }
+        if (strcmp(s, "playerloop") == 0 && part)  { part->player_boucle = 1;     continue; }
         if (strncmp(s, "titlewidth ", 11) == 0 && part) {
             part->titlewidth = hc_entier(s + 11, 0, HC_TEXTE_MAX, part->titlewidth);
             continue;
