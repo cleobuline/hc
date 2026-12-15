@@ -54,6 +54,14 @@
   #menu-popup div.coche::before { content:'✓'; position:absolute; left:3px; }
   #avis { max-width:560px; width:100%; margin:6px 0 6px; font-size:12px; color:#a01010; }
   #avis[hidden] { display:none; }
+  /* GLISSER UNE PILE SUR LA PAGE : un cadre en pointillé, à la façon du
+     Finder qui accueille un fichier, et une étiquette au milieu. */
+  #depot { position:fixed; inset:8px; z-index:9000; pointer-events:none; display:flex;
+           align-items:center; justify-content:center; border:3px dashed var(--ink);
+           background:rgba(255,255,255,.55); }
+  #depot[hidden] { display:none; }
+  #depot span { background:var(--paper); border:1px solid var(--ink); box-shadow:2px 2px 0 var(--ink);
+                padding:10px 18px; font-size:15px; }
   #journal { max-width:560px; width:100%; font:12px Monaco, Menlo, "DejaVu Sans Mono", monospace;
              color:#b00; white-space:pre-wrap; margin-top:8px; }
   #boite { max-width:560px; width:100%; box-sizing:border-box; margin-top:10px; padding:4px 6px;
@@ -321,6 +329,7 @@
     </div>
   </div>
   <input id="fichier" type="file" hidden>
+  <div id="depot" hidden aria-hidden="true"><span>Drop to open the stack</span></div>
   <div id="avis" hidden role="status">Your changes will be lost if you leave this page.
     <b>File ▸ Save a Copy…</b> keeps them.</div>
   <input id="boite" type="text" spellcheck="false" autocomplete="off"
@@ -2906,9 +2915,41 @@
 
     // FILE : ouvrir une pile du disque, et emporter une copie de celle-ci.
     const fichier = document.getElementById('fichier');
-    fichier.addEventListener('change', async () => {
+    fichier.addEventListener('change', () => {
       const f = fichier.files[0];
       fichier.value = '';
+      ouvreFichier(f);
+    });
+    // GLISSER UNE PILE SUR LA PAGE l'ouvre, comme File ▸ Open Stack… :
+    // une pile de HC, une pile d'Apple, un MacBinary (.bin). Demandé par
+    // l'utilisatrice le 16 décembre. Seuls les FICHIERS venus du dehors
+    // comptent : un glisser dans la page (peinture, fenêtres) n'en porte
+    // pas. Un seul fichier, le premier ; pendant un script, rien.
+    const depot = document.getElementById('depot');
+    const porteFichier = ev => ev.dataTransfer && [...ev.dataTransfer.types].includes('Files');
+    let survols = 0;     // dragenter et dragleave arrivent par paires, d'élément en élément
+    document.addEventListener('dragenter', ev => {
+      if (!porteFichier(ev)) return;
+      ev.preventDefault();
+      survols++; depot.hidden = false;
+    });
+    document.addEventListener('dragover', ev => {
+      if (!porteFichier(ev)) return;
+      ev.preventDefault();             // sans lui, le navigateur ouvrirait le fichier lui-même
+      ev.dataTransfer.dropEffect = occupe ? 'none' : 'copy';
+    });
+    document.addEventListener('dragleave', ev => {
+      if (!porteFichier(ev)) return;
+      if (--survols <= 0) { survols = 0; depot.hidden = true; }
+    });
+    document.addEventListener('drop', ev => {
+      if (!porteFichier(ev)) return;
+      ev.preventDefault();
+      survols = 0; depot.hidden = true;
+      const f = ev.dataTransfer.files[0];
+      if (f) ouvreFichier(f);
+    });
+    async function ouvreFichier(f) {
       if (!f || occupe) return;
       const nom = f.name.replace(/[\/\\]/g, '_');
       m.FS.writeFile('/' + nom, new Uint8Array(await f.arrayBuffer()));
@@ -2918,7 +2959,7 @@
       const mot = m.ccall('hc_web_import_mot', 'string', [], []);
       if (!ok) document.getElementById('journal').textContent += (mot || 'Not a stack HC can open: ' + nom) + '\n';
       else if (mot) document.getElementById('journal').textContent += nom + ': ' + mot + '\n';
-    });
+    }
     // L'écriture rend la main au navigateur en chemin (le noyau souffle) :
     // l'appel est donc asynchrone, et rien d'autre ne part pendant ce temps.
     // La peinture faite dans la page vit sur ses toiles : elle est rendue
