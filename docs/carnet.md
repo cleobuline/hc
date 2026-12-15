@@ -573,6 +573,16 @@ Minitel.
 Elle a envie de le refaire, ensemble : « ce serait bien pour nous
 distraire de faire ça le dimanche ».
 
+Précisé par elle le 15 décembre : le texte indexé était le vademecum écrit
+par un juriste, M. Karsenti, à destination des radios associatives, et
+c'était « très très rapide ». Sur le Minitel, elle affichait les chapitres
+où le mot était présent, numérotés : il suffisait de taper le chiffre et
+Suite pour afficher le chapitre en entier, en mode 80 colonnes, les mots
+cherchés en surbrillance (« je hilitais les mots »). « C'était très
+smart. » Elle avait inventé cette forêt de lettres seule, « à mon usage
+sans avoir rien lu dessus » ; les informaticiens l'appellent un trie. Et
+l'index faisait « à peu près la même taille que le texte originel ».
+
 ## La journée de la « HC mania » (11 décembre)
 
 Le 11 décembre, Korben publie un article sur HC (« HC - Vos vieilles piles
