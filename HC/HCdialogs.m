@@ -151,6 +151,11 @@ static NSButton     *gInfoAutoHilite = nil;
 static NSButton     *gInfoEnabled = nil;
 static NSButton     *gInfoSharedHilite = nil;
 static NSTextField  *gInfoIconField = nil;
+/* LE PLAYER (la neuvième pièce) : son fichier vidéo, sa barre, sa boucle —
+ * the filename, the showController, the looping de LiveCode. Actifs au seul
+ * style « player » ; voir infoStyleChange:. */
+static NSTextField  *gInfoVideo = nil;
+static NSButton     *gInfoVideoBarre = nil, *gInfoVideoBoucle = nil;
 /* Le groupement des boutons radio. Sans ce contrôle, la famille n'était
  * accessible qu'au script, et depuis que famille 0 ne groupe plus rien —
  * comme dans HyperCard — c'est ce menu qui rend les boutons radio exclusifs.
@@ -918,7 +923,7 @@ static void info_couleurs_ferme(void)
 
     if (gInfoPanel) [gInfoPanel close];
     gInfoPanel = [[NSPanel alloc]
-        initWithContentRect:NSMakeRect(300, 260, 360, 336)
+        initWithContentRect:NSMakeRect(300, 260, 360, 392)
                   styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskClosable)
                     backing:NSBackingStoreBuffered defer:NO];
     [gInfoPanel setTitle:@"Button Info"];
@@ -1002,6 +1007,34 @@ static void info_couleurs_ferme(void)
     
     select_style(gInfoStyle, obj->style);
     [c addSubview:gInfoStyle];
+
+    /* --- le player : deux rangées au-dessus des couleurs, dans les 56
+     * points ajoutés en haut (le contenu se compte depuis le BAS : rien
+     * d'autre ne bouge). Demandé par l'utilisatrice le 16 décembre : le
+     * fichier ne s'entrait que par « Contents… ». --- */
+    {
+        NSTextField *vl = [[NSTextField alloc] initWithFrame:NSMakeRect(16, 360, 74, 18)];
+        [vl setStringValue:@"Video file:"];
+        [vl setBezeled:NO]; [vl setDrawsBackground:NO]; [vl setEditable:NO];
+        [c addSubview:vl];
+        gInfoVideo = [[NSTextField alloc] initWithFrame:NSMakeRect(92, 358, 252, 22)];
+        [gInfoVideo setStringValue:(hc_est_player(obj) && obj->contents) ? hcv_texte(obj->contents) : @""];
+        [gInfoVideo setPlaceholderString:@"westerns/Rio Bravo.mp4"];
+        [c addSubview:gInfoVideo];
+        gInfoVideoBarre = [[NSButton alloc] initWithFrame:NSMakeRect(16, 332, 150, 20)];
+        [gInfoVideoBarre setButtonType:NSButtonTypeSwitch];
+        [gInfoVideoBarre setTitle:@"Show Controller"];
+        [gInfoVideoBarre setState:obj->player_sans_barre ? NSControlStateValueOff : NSControlStateValueOn];
+        [c addSubview:gInfoVideoBarre];
+        gInfoVideoBoucle = [[NSButton alloc] initWithFrame:NSMakeRect(180, 332, 120, 20)];
+        [gInfoVideoBoucle setButtonType:NSButtonTypeSwitch];
+        [gInfoVideoBoucle setTitle:@"Looping"];
+        [gInfoVideoBoucle setState:obj->player_boucle ? NSControlStateValueOn : NSControlStateValueOff];
+        [c addSubview:gInfoVideoBoucle];
+        [gInfoStyle setTarget:self];
+        [gInfoStyle setAction:@selector(infoStyleChange:)];
+        [self infoStyleChange:gInfoStyle];
+    }
 
     // --- cases a cocher ---
     gInfoShowName = [[NSButton alloc] initWithFrame:NSMakeRect(224, 178, 120, 20)];
@@ -1973,6 +2006,15 @@ void hcicon_panel_stack_closing(Object *stack)
 
 
 
+/* Le style choisi décide si les réglages du player sont actifs : on les
+ * voit toujours, pour que la fiche garde sa forme, mais grisés ailleurs. */
+- (void)infoStyleChange:(id)sender {
+    (void)sender;
+    BOOL oui = [[gInfoStyle titleOfSelectedItem] isEqualToString:@"player"];
+    [gInfoVideo setEnabled:oui];
+    [gInfoVideoBarre setEnabled:oui];
+    [gInfoVideoBoucle setEnabled:oui];
+}
 - (void)infoOK:(id)sender {
     Object *o = gInfoTarget;
         if (o) {
@@ -1989,6 +2031,13 @@ void hcicon_panel_stack_closing(Object *stack)
             o->enabled    = ([gInfoEnabled state]    == NSControlStateValueOn);
             o->shared_hilite = ([gInfoSharedHilite state] == NSControlStateValueOn);
             o->icon = [[gInfoIconField stringValue] intValue];
+            /* Le player : son fichier est son contenu (the filename), et
+             * ses deux réglages. Rien n'est touché sur un autre style. */
+            if (hc_est_player(o)) {
+                set_cstr(&o->contents, [gInfoVideo stringValue]);
+                o->player_sans_barre = ([gInfoVideoBarre state] != NSControlStateValueOn);
+                o->player_boucle     = ([gInfoVideoBoucle state] == NSControlStateValueOn);
+            }
             /* Le rang EST le numéro : index 0 = None = pas de famille.
              *
              * On passe par hc_set_family plutôt que d'écrire o->family :

@@ -26,6 +26,7 @@ int hcdlg_ajoute_modules(Object *pile, NSArray<NSURL *> *urls);
 
 - (void)infoOK:(id)sender;
 - (void)infoCancel:(id)sender;
+- (void)infoStyleChange:(id)sender;   /* les réglages du player, actifs au style « player » */
 - (void)infoScript:(id)sender;
 - (void)infoIcon:(id)sender;
 - (void)editIcon:(id)sender;   /* Édition › Icône… */
