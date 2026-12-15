@@ -8,6 +8,7 @@
 #include <mach/mach.h>     // host_statistics64, pour « the heapSpace »
 #import <QuartzCore/QuartzCore.h>  // CATransaction, pour pousser les pixels a l ecran
 #import <AVFoundation/AVFoundation.h>  // AVAudioEngine, pour « play » (cocoa_play)
+#import <AVKit/AVKit.h>                // AVPlayerView, pour les players (hcv_lecteurs_synchronise)
 #include <os/lock.h>       // os_unfair_lock, pour « the sound » (gSonVerrou)
 #import "icons.h"
 #import "HCglobals.h"
@@ -509,6 +510,7 @@ static NSTimer *gAntsTimer = nil;
 static CGFloat  gAntsPhase = 0.0;
 
 @interface HCView ()
+@property (nonatomic) BOOL lecteursEnAttente;   /* voir drawRect: et les players */
 - (void)popupFlashTick:(NSTimer *)timer;
 - (void)startAntsTimer;
 - (void)stopAntsTimer;
@@ -1352,6 +1354,14 @@ static void draw_part(Object *o) {
     if (!o->visible) return;
 
     NSRect r = NSMakeRect(o->x, o->y, o->w, o->h);
+
+    /* Un player : du noir sous son film (la vue vidéo se pose par-dessus,
+     * hcv_lecteurs_synchronise), visible tant qu'aucun film n'est chargé. */
+    if (hc_est_player(o)) {
+        [[NSColor blackColor] setFill];
+        NSRectFill(r);
+        return;
+    }
 
     if (o->type == OBJ_BUTTON) {
         const char *st = o->style ? o->style : "rectangle";
@@ -5120,6 +5130,148 @@ static void hcv_demande_son(const char *name, NSData *notes) {
 /* Les crochets de l'hôte. Les notes n'appartiennent qu'à l'appel : on les
  * recopie avant de partir sur la file. */
 static void cocoa_play(const char *name) { hcv_demande_son(name, nil); }
+
+/* ═══ LE PLAYER : UN FILM INCRUSTÉ DANS LA CARTE ═══════════════════════════
+ *
+ * La neuvième pièce de HC, décidée par l'utilisatrice le 14 décembre
+ * (CLAUDE.md, docs/mesures/quicktime.txt), faite dans HC-Web le 16 puis ici
+ * le même jour, à sa demande : un bouton de style « player » montre un film
+ * dans son rectangle, avec les mots de LiveCode (the filename, the
+ * showController, the looping, start / stop player, the currentTime).
+ *
+ * Le noyau ne sait que l'objet ; ici, une AVPlayerView par player de la
+ * carte affichée, posée par-dessus la vue de la carte. Elle passe DEVANT
+ * les boutons et les champs que HC dessine lui-même : une vue ne peut pas
+ * se glisser entre deux dessins. Elle ne prend les clics qu'à l'outil
+ * Browse ; aux autres, ils passent à la carte, qui choisit et édite le
+ * player comme un bouton (le même défaut, rapporté dans HC-Web le 16).
+ *
+ * Le film se cherche comme les sons (hcv_chemin_son) : un chemin absolu, ou
+ * dans le dossier « videos » à côté des piles ouvertes et du dossier de
+ * travail, sous-dossier nommé explicitement (« westerns/Rio Bravo.mp4 »,
+ * décidé par elle le 14), puis à côté des piles elles-mêmes.
+ *
+ * COMPILÉ PAR LA CI ; NON EXÉCUTÉ ici (Linux). À jouer DANS HC (l'application). */
+@interface HCLecteurVue : AVPlayerView
+@property (nonatomic) BOOL boucle;
+@property (nonatomic, copy) NSString *chemin;
+@end
+@implementation HCLecteurVue
+- (NSView *)hitTest:(NSPoint)p {
+    if (gTool != TOOL_BROWSE) return nil;    /* les clics vont à la carte */
+    return [super hitTest:p];
+}
+- (void)finDuFilm:(NSNotification *)n {
+    (void)n;
+    if (!self.boucle || !self.player) return;
+    [self.player seekToTime:kCMTimeZero];
+    [self.player play];
+}
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; }
+@end
+
+/* Les vues des players, par adresse d'objet. */
+static NSMutableDictionary<NSValue *, HCLecteurVue *> *gLecteurs;
+
+static NSString *hcv_chemin_video(NSString *f)
+{
+    if (![f length]) return nil;
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if ([f isAbsolutePath]) return [fm isReadableFileAtPath:f] ? f : nil;
+    for (NSString *d in hc_dossiers_des_piles()) {
+        NSString *p = [[d stringByAppendingPathComponent:@"videos"] stringByAppendingPathComponent:f];
+        if ([fm isReadableFileAtPath:p]) return p;
+    }
+    for (NSString *d in hc_dossiers_des_piles()) {
+        NSString *p = [d stringByAppendingPathComponent:f];
+        if ([fm isReadableFileAtPath:p]) return p;
+    }
+    return nil;
+}
+
+static void hcv_lecteur_oublie(Object *o)
+{
+    if (!gLecteurs || !o) return;
+    NSValue *cle = [NSValue valueWithPointer:o];
+    HCLecteurVue *v = gLecteurs[cle];
+    if (!v) return;
+    [v.player pause];
+    [v removeFromSuperview];
+    [gLecteurs removeObjectForKey:cle];
+}
+
+/* Les players de la carte montrée par `vue`, et rien d'autre : une vue par
+ * player visible, à sa place, avec son fichier, sa barre et sa boucle. Ceux
+ * d'une autre carte de cette vue s'en vont (le film reprendra au début). */
+static void hcv_lecteurs_synchronise(NSView *vue, Object *card)
+{
+    if (!gLecteurs) gLecteurs = [NSMutableDictionary dictionary];
+    NSMutableSet<NSValue *> *vus = [NSMutableSet set];
+    Object *couches[2] = { card ? card->bg : NULL, card };
+    for (int k = 0; k < 2; k++) {
+        Object *c = couches[k];
+        for (int i = 0; c && i < c->nparts; i++) {
+            Object *o = c->parts[i];
+            if (!hc_est_player(o) || !o->visible) continue;
+            NSValue *cle = [NSValue valueWithPointer:o];
+            [vus addObject:cle];
+            NSString *chemin = hcv_chemin_video(o->contents ? hcv_texte(o->contents) : @"");
+            HCLecteurVue *v = gLecteurs[cle];
+            if (v && !((chemin == nil && v.chemin == nil) || [chemin isEqualToString:v.chemin])) {
+                hcv_lecteur_oublie(o); v = nil;
+            }
+            if (!v) {
+                v = [[HCLecteurVue alloc] initWithFrame:NSMakeRect(o->x, o->y, o->w, o->h)];
+                v.chemin = chemin;
+                if (chemin) {
+                    AVPlayer *pl = [AVPlayer playerWithURL:[NSURL fileURLWithPath:chemin]];
+                    pl.actionAtItemEnd = AVPlayerActionAtItemEndPause;
+                    v.player = pl;
+                    [[NSNotificationCenter defaultCenter] addObserver:v selector:@selector(finDuFilm:)
+                        name:AVPlayerItemDidPlayToEndTimeNotification object:pl.currentItem];
+                }
+                v.videoGravity = AVLayerVideoGravityResizeAspect;
+                gLecteurs[cle] = v;
+            }
+            if ([v superview] != vue) { [v removeFromSuperview]; [vue addSubview:v]; }
+            NSRect r = NSMakeRect(o->x, o->y, o->w, o->h);
+            if (!NSEqualRects([v frame], r)) [v setFrame:r];
+            v.controlsStyle = o->player_sans_barre ? AVPlayerViewControlsStyleNone
+                                                   : AVPlayerViewControlsStyleInline;
+            v.boucle = o->player_boucle != 0;
+        }
+    }
+    for (NSValue *cle in [gLecteurs allKeys]) {
+        HCLecteurVue *v = gLecteurs[cle];
+        if ([v superview] == vue && ![vus containsObject:cle]) {
+            [v.player pause];
+            [v removeFromSuperview];
+            [gLecteurs removeObjectForKey:cle];
+        }
+    }
+}
+
+/* Le crochet du noyau : start, stop, currentTime, duration, setTime. */
+static int cocoa_player(Object *o, const char *op, const char *val, char *out, int outlen)
+{
+    HCLecteurVue *v = gLecteurs ? gLecteurs[[NSValue valueWithPointer:o]] : nil;
+    AVPlayer *pl = v.player;
+    if (!pl || !op) return 0;
+    if (!strcmp(op, "start")) { [pl play]; return 1; }
+    if (!strcmp(op, "stop"))  { [pl pause]; return 1; }
+    if (!strcmp(op, "setTime")) {
+        double t = val ? atof(val) : 0;
+        [pl seekToTime:CMTimeMakeWithSeconds(t < 0 ? 0 : t, 600)];
+        return 1;
+    }
+    double s = 0;
+    if (!strcmp(op, "currentTime")) s = CMTimeGetSeconds([pl currentTime]);
+    else if (!strcmp(op, "duration")) s = CMTimeGetSeconds(pl.currentItem.asset.duration);
+    else return 0;
+    if (!isfinite(s)) s = 0;
+    if (out && outlen > 0) snprintf(out, (size_t)outlen, "%g", round(s * 1000) / 1000);
+    return 1;
+}
 
 static void cocoa_play_notes(const char *name, const HcNote *notes, int n) {
     if (!notes || n <= 0) { hcv_demande_son(name, nil); return; }
@@ -9808,6 +9960,15 @@ static NSArray<NSURL *> *modules_deposes(id<NSDraggingInfo> info)
 - (void)drawRect:(NSRect)dirtyRect
 {
     [self dessineSansFlash:dirtyRect];
+    /* Les vues des players, APRÈS le dessin : poser une vue pendant
+     * drawRect: dérange AppKit. Une seule demande en attente à la fois. */
+    if (!self.lecteursEnAttente) {
+        self.lecteursEnAttente = YES;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self.lecteursEnAttente = NO;
+            hcv_lecteurs_synchronise(self, [self documentCard]);
+        });
+    }
     if (self == gFlashVue) {
         [[NSColor whiteColor] setFill];
         NSRectFillUsingOperation([self bounds], NSCompositingOperationDifference);
@@ -11482,6 +11643,9 @@ static void cocoa_object_gone(Object *mort)
 {
     if (!mort) return;
 
+    /* Un player qui meurt emporte sa vue et son film. */
+    hcv_lecteur_oublie(mort);
+
     /* Chaque fenêtre de script tient l'adresse de son objet. */
     hcv_editions_oublient(mort);
 
@@ -11691,6 +11855,7 @@ static void hcv_survol(HCView *v, Object *carte)
     host.play_sound    = cocoa_play;
     host.stop_sound    = cocoa_stop_sound;
     host.play_notes    = cocoa_play_notes;
+    host.player        = cocoa_player;
     host.flash_screen  = cocoa_flash_screen;
     host.choose_tool   = cocoa_choose_tool;
     host.drag          = cocoa_drag;

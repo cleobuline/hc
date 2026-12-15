@@ -994,7 +994,7 @@ static void info_couleurs_ferme(void)
     [gInfoStyle addItemsWithTitles:@[@"transparent", @"opaque", @"rectangle",
                                          @"shadow", @"roundRect", @"checkBox",
                                          @"radioButton", @"standard", @"default",
-                                         @"oval", @"popup", @"polygon"]];
+                                         @"oval", @"popup", @"polygon", @"player"]];
     /* « polygon » : l'extension de HC. Il FAUT qu'il soit dans la liste —
      * select_style retombe sur le premier article, « transparent », pour un
      * style qu'elle ignore, et la validation l'écrirait : ouvrir l'Info d'un
