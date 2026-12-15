@@ -5287,13 +5287,22 @@ static void hcv_lecteur_masque(HCLecteurVue *v, NSView *vue, Object *card, Objec
     [v setWantsLayer:YES];
     if (!cache) { v.layer.mask = nil; return; }
 
-    CGColorSpaceRef gris = CGColorSpaceCreateDeviceGray();
-    CGDataProviderRef fournisseur = CGDataProviderCreateWithCFData((__bridge CFDataRef)alpha);
-    CGImageRef image = CGImageCreate((size_t)w, (size_t)h, 8, 8, (size_t)w, gris,
-                                     (CGBitmapInfo)kCGImageAlphaOnly, fournisseur, NULL, false,
-                                     kCGRenderingIntentDefault);
+    /* UNE IMAGE RVBA, et non « transparence seule » : la première version
+     * demandait kCGImageAlphaOnly dans un espace GRIS, mélange que
+     * CGImageCreate refuse — il rendait NULL, le pochoir tombait, et le film
+     * restait devant la trame (relevé DANS HC par l'utilisatrice le 16
+     * décembre). Ici, du noir dont seule l'opacité compte, prémultiplié. */
+    NSMutableData *rvba = [NSMutableData dataWithLength:(NSUInteger)w * (NSUInteger)h * 4];
+    unsigned char *q = [rvba mutableBytes];
+    for (size_t k = 0; k < (size_t)w * (size_t)h; k++) q[k * 4 + 3] = a[k];
+    CGColorSpaceRef rvb = CGColorSpaceCreateDeviceRGB();
+    CGDataProviderRef fournisseur = CGDataProviderCreateWithCFData((__bridge CFDataRef)rvba);
+    CGImageRef image = CGImageCreate((size_t)w, (size_t)h, 8, 32, (size_t)w * 4, rvb,
+                                     (CGBitmapInfo)kCGImageAlphaPremultipliedLast, fournisseur,
+                                     NULL, false, kCGRenderingIntentDefault);
     CGDataProviderRelease(fournisseur);
-    CGColorSpaceRelease(gris);
+    CGColorSpaceRelease(rvb);
+    if (!image) NSLog(@"[player] le pochoir n'a pas pu se faire (%d x %d)", w, h);
     if (!image) { v.layer.mask = nil; return; }
     CALayer *masque = [CALayer layer];
     masque.frame = v.layer.bounds;
