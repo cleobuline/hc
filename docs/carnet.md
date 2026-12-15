@@ -583,6 +583,22 @@ smart. » Elle avait inventé cette forêt de lettres seule, « à mon usage
 sans avoir rien lu dessus » ; les informaticiens l'appellent un trie. Et
 l'index faisait « à peu près la même taille que le texte originel ».
 
+Retrouvé le même jour, à sa demande (« oui note ça servira aux héritiers
+de notre dépôt ») : le texte est « Le vade mecum des radios locales
+associatives » de Jean-Claude Karsenti, Ministère de la Communication,
+Paris, 1991, brochure de 56 pages — le paysage radiophonique, un guide
+des partenariats entre administrations et radios associatives, un
+annuaire des radios. VÉRIFIÉ dans la notice n° 5188 de la bibliothèque du
+réseau RECI (biblio.reseau-reci.org), après un aperçu de Gemini qui l'avait
+trouvé : un exemplaire papier y est encore, à l'ORIV. Jean-Claude Karsenti,
+juriste et haut fonctionnaire des médias, au SJTI du Premier ministre
+(d'après cet aperçu, non vérifié plus avant). C'était une commande de
+l'État pour les radios associatives ; elle a défendu son projet « devant
+des cols blancs à Matignon », pour 300 000 francs. Ses mots : « bin oui
+c'est moi qui ai indexé son vademecum ». La version papier a survécu ; la
+version Minitel, avec sa forêt de lettres, n'a laissé aucune trace en
+ligne.
+
 ## La journée de la « HC mania » (11 décembre)
 
 Le 11 décembre, Korben publie un article sur HC (« HC - Vos vieilles piles
