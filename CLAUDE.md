@@ -38,6 +38,11 @@ Quand HC imite une erreur d'HyperCard, le bon texte anglais est celui
 d'HyperCard, au mot près : il se mesure DANS HYPERCARD (Basilisk II), et
 s'écrit « non mesuré » tant qu'il ne l'est pas.
 
+Mais pour la passe des messages d'erreur du NOYAU, elle a assoupli la règle
+le 16 décembre : « c'est pas grave si les messages sont un peu différents
+d'Apple ». Un bon anglais clair suffit ; pas de mesure dans Basilisk II pour
+chacun. Ce qui n'est pas mesuré reste dit non mesuré.
+
 ## « the skipErrors » EST UN SECRET
 
 Propriété propre à HC, ajoutée le 1er octobre à la demande de l'utilisatrice
