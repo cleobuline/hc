@@ -157,7 +157,9 @@ l'extension. Tout est dans docs/mesures/quicktime.txt, le non-mesuré
 compris. L'INCRUSTATION EST FAITE le 16 décembre (PR #302 à #304) :
 l'objet « player » de LiveCode, un bouton de style « player », dans HC-Web
 (<video>) et sur Mac (AVKit, avec un pochoir pour l'empilement), mesurée
-par elle dans les deux. Reste à faire : « Movie » en fenêtre.
+par elle dans les deux. « Movie » en fenêtre : gardé pour plus tard, le 16
+décembre, à « percoler-distiller » par elle ; l'incrustation lui semble plus
+smart.
 
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
