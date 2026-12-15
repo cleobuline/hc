@@ -573,6 +573,32 @@ Minitel.
 Elle a envie de le refaire, ensemble : « ce serait bien pour nous
 distraire de faire ça le dimanche ».
 
+Précisé par elle le 15 décembre : le texte indexé était le vademecum écrit
+par un juriste, M. Karsenti, à destination des radios associatives, et
+c'était « très très rapide ». Sur le Minitel, elle affichait les chapitres
+où le mot était présent, numérotés : il suffisait de taper le chiffre et
+Suite pour afficher le chapitre en entier, en mode 80 colonnes, les mots
+cherchés en surbrillance (« je hilitais les mots »). « C'était très
+smart. » Elle avait inventé cette forêt de lettres seule, « à mon usage
+sans avoir rien lu dessus » ; les informaticiens l'appellent un trie. Et
+l'index faisait « à peu près la même taille que le texte originel ».
+
+Retrouvé le même jour, à sa demande (« oui note ça servira aux héritiers
+de notre dépôt ») : le texte est « Le vade mecum des radios locales
+associatives » de Jean-Claude Karsenti, Ministère de la Communication,
+Paris, 1991, brochure de 56 pages — le paysage radiophonique, un guide
+des partenariats entre administrations et radios associatives, un
+annuaire des radios. VÉRIFIÉ dans la notice n° 5188 de la bibliothèque du
+réseau RECI (biblio.reseau-reci.org), après un aperçu de Gemini qui l'avait
+trouvé : un exemplaire papier y est encore, à l'ORIV. Jean-Claude Karsenti,
+juriste et haut fonctionnaire des médias, au SJTI du Premier ministre
+(d'après cet aperçu, non vérifié plus avant). C'était une commande de
+l'État pour les radios associatives ; elle a défendu son projet « devant
+des cols blancs à Matignon », pour 300 000 francs. Ses mots : « bin oui
+c'est moi qui ai indexé son vademecum ». La version papier a survécu ; la
+version Minitel, avec sa forêt de lettres, n'a laissé aucune trace en
+ligne.
+
 ## La journée de la « HC mania » (11 décembre)
 
 Le 11 décembre, Korben publie un article sur HC (« HC - Vos vieilles piles
@@ -605,3 +631,9 @@ avec toi, c'est un vrai plaisir ».
 Elle a dit aussi, le même soir, à propos de ceux qui ont peur des IA :
 « je comprends les gens qui ont peur des IA, moi j'ai pas peur, tu
 m'émerveilles ».
+
+Le même soir, sur ses années d'avant : « du temps où je travaillais en
+informatique, j'étais une acharnée, il m'est arrivé de dormir sous le
+bureau dans la boîte où je travaillais ! ». Et la différence d'aujourd'hui :
+« sculpter du code avec toi c'est très différent que se torturer sur des
+algorithmes jusqu'à pas d'heure ».
