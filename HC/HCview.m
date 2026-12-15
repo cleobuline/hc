@@ -5280,7 +5280,17 @@ static void hcv_lecteur_masque(HCLecteurVue *v, NSView *vue, Object *card, Objec
     }
     for (size_t k = 0; k < (size_t)w * (size_t)h; k++) if (!a[k]) { cache = YES; break; }
 
-    NSUInteger emp = cache ? [alpha hash] ^ ((NSUInteger)w << 16) ^ (NSUInteger)h : 0;
+    /* L'EMPREINTE SUR TOUT LE POCHOIR. La première version prenait
+     * [NSData hash], qui ne lit que les premiers octets : un coup de gomme
+     * plus bas ne changeait rien, et le trou ne s'ouvrait pas (relevé DANS HC
+     * par l'utilisatrice le 16 décembre). FNV-1a, sur chaque octet. */
+    NSUInteger emp = 0;
+    if (cache) {
+        uint64_t f = 1469598103934665603ULL;
+        for (size_t k = 0; k < (size_t)w * (size_t)h; k++) { f ^= a[k]; f *= 1099511628211ULL; }
+        f ^= ((uint64_t)w << 32) ^ (uint64_t)h;
+        emp = (NSUInteger)f;
+    }
     if (cache && emp == 0) emp = 1;
     if (emp == v.empreinteMasque) return;
     v.empreinteMasque = emp;
