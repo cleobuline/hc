@@ -5155,6 +5155,7 @@ static void cocoa_play(const char *name) { hcv_demande_son(name, nil); }
 @interface HCLecteurVue : AVPlayerView
 @property (nonatomic) BOOL boucle;
 @property (nonatomic, copy) NSString *chemin;
+@property (nonatomic) NSUInteger empreinteMasque;   /* le pochoir posé, voir hcv_lecteur_masque */
 @end
 @implementation HCLecteurVue
 - (NSView *)hitTest:(NSPoint)p {
@@ -5198,6 +5199,109 @@ static void hcv_lecteur_oublie(Object *o)
     [v.player pause];
     [v removeFromSuperview];
     [gLecteurs removeObjectForKey:cle];
+}
+
+
+/* LE POCHOIR D'UN PLAYER — pour qu'il se range dans l'empilement d'HyperCard
+ * comme dans HC-Web, alors que sa vue est posée PAR-DESSUS la carte.
+ * Demandé par l'utilisatrice le 16 décembre : dans HC-Web, un player du FOND
+ * se voyait à travers un TROU découpé dans le dessin de la carte ; ici, la
+ * vue passait devant tout.
+ *
+ * Le pochoir cache la vidéo là où quelque chose est dessiné APRÈS le player
+ * dans l'ordre d'HyperCard (fond, objets du fond, dessin de la carte, objets
+ * de la carte) :
+ *   · pour un player du fond : le dessin de la carte (ses pixels non
+ *     transparents — un trou laisse voir le film), les objets de la carte,
+ *     et les objets du fond venus après lui ;
+ *   · pour un player de la carte : les objets de la carte venus après lui.
+ * Un objet invisible ou de style « transparent » ne cache rien.
+ * Le pochoir ne se repose que s'il a changé (son empreinte), et pas à chaque
+ * image du film : il ne dépend que du dessin et des objets.
+ *
+ * COMPILÉ PAR LA CI, NON EXÉCUTÉ ici. L'orientation de l'image dans la
+ * couche (la première ligne en haut) est supposée, non mesurée. */
+static BOOL hcv_cache_le_film(Object *p)
+{
+    if (!p || !p->visible) return NO;
+    return !(p->style && strcasecmp(p->style, "transparent") == 0);
+}
+
+static void hcv_lecteur_masque(HCLecteurVue *v, NSView *vue, Object *card, Object *o)
+{
+    int w = o->w, h = o->h;
+    if (w <= 0 || h <= 0) return;
+    BOOL du_fond = (o->owner == card->bg);
+    BOOL carte_vue = couche_carte_visible();
+
+    NSMutableData *alpha = [NSMutableData dataWithLength:(NSUInteger)w * (NSUInteger)h];
+    unsigned char *a = [alpha mutableBytes];
+    memset(a, 255, (size_t)w * (size_t)h);
+    BOOL cache = NO;
+
+    /* les objets d'une couche venus après `depuis` (ou tous si depuis < 0) */
+    void (^objets)(Object *, int) = ^(Object *couche, int depuis) {
+        for (int i = depuis + 1; couche && i < couche->nparts; i++) {
+            Object *p = couche->parts[i];
+            if (p == o || !hcv_cache_le_film(p)) continue;
+            int x0 = MAX(p->x - o->x, 0), y0 = MAX(p->y - o->y, 0);
+            int x1 = MIN(p->x + p->w - o->x, w), y1 = MIN(p->y + p->h - o->y, h);
+            for (int y = y0; y < y1; y++) { memset(a + (size_t)y * w + x0, 0, (size_t)MAX(x1 - x0, 0)); }
+        }
+    };
+    int rang = -1;
+    for (int i = 0; i < o->owner->nparts; i++) if (o->owner->parts[i] == o) { rang = i; break; }
+
+    if (du_fond) {
+        objets(card->bg, rang);
+        /* le dessin de la carte, s'il se voit */
+        if (!gEditBackground && card->show_pict) {
+            NSRect b = [vue bounds];
+            NSBitmapImageRep *rep = paint_bitmap(card, (int)b.size.width, (int)b.size.height);
+            unsigned char *px = [rep bitmapData];
+            NSInteger bpr = [rep bytesPerRow], spp = [rep samplesPerPixel];
+            NSInteger pw = [rep pixelsWide], ph = [rep pixelsHigh];
+            NSInteger ia = ([rep bitmapFormat] & NSBitmapFormatAlphaFirst) ? 0 : spp - 1;
+            if (px && [rep hasAlpha] && ![rep isPlanar] && [rep bitsPerSample] == 8) {
+                for (int y = 0; y < h; y++) {
+                    NSInteger sy = o->y + y;
+                    if (sy < 0 || sy >= ph) continue;
+                    for (int x = 0; x < w; x++) {
+                        NSInteger sx = o->x + x;
+                        if (sx < 0 || sx >= pw) continue;
+                        if (px[sy * bpr + sx * spp + ia]) a[(size_t)y * w + x] = 0;
+                    }
+                }
+            }
+        }
+        if (carte_vue) objets(card, -1);
+    } else {
+        objets(card, rang);
+    }
+    for (size_t k = 0; k < (size_t)w * (size_t)h; k++) if (!a[k]) { cache = YES; break; }
+
+    NSUInteger emp = cache ? [alpha hash] ^ ((NSUInteger)w << 16) ^ (NSUInteger)h : 0;
+    if (cache && emp == 0) emp = 1;
+    if (emp == v.empreinteMasque) return;
+    v.empreinteMasque = emp;
+    [v setWantsLayer:YES];
+    if (!cache) { v.layer.mask = nil; return; }
+
+    CGColorSpaceRef gris = CGColorSpaceCreateDeviceGray();
+    CGDataProviderRef fournisseur = CGDataProviderCreateWithCFData((__bridge CFDataRef)alpha);
+    CGImageRef image = CGImageCreate((size_t)w, (size_t)h, 8, 8, (size_t)w, gris,
+                                     (CGBitmapInfo)kCGImageAlphaOnly, fournisseur, NULL, false,
+                                     kCGRenderingIntentDefault);
+    CGDataProviderRelease(fournisseur);
+    CGColorSpaceRelease(gris);
+    if (!image) { v.layer.mask = nil; return; }
+    CALayer *masque = [CALayer layer];
+    masque.frame = v.layer.bounds;
+    masque.contents = (__bridge id)image;
+    masque.contentsGravity = kCAGravityResize;
+    masque.magnificationFilter = kCAFilterNearest;
+    CGImageRelease(image);
+    v.layer.mask = masque;
 }
 
 /* Les players de la carte montrée par `vue`, et rien d'autre : une vue par
@@ -5248,6 +5352,7 @@ static void hcv_lecteurs_synchronise(NSView *vue, Object *card)
                                                                    : AVPlayerViewControlsStyleInline;
             if (v.controlsStyle != barre) v.controlsStyle = barre;
             v.boucle = o->player_boucle != 0;
+            hcv_lecteur_masque(v, vue, card, o);
         }
     }
     for (NSValue *cle in [gLecteurs allKeys]) {
