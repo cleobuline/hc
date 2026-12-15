@@ -230,8 +230,9 @@ const char *hct_type_objet_nom(HctTypeObjet t)
      * « message », et les menus, articles, familles imprimaient « ? ». */
     static const char *n[] = { "stack", "background", "card", "button",
                                "field", "part", "me", "target", "message",
-                               "menu", "menuItem", "family", "window" };
-    return (t >= 0 && t <= HCT_OBJ_WINDOW) ? n[t] : "?";
+                               "menu", "menuItem", "family", "window",
+                               "player" };
+    return (t >= 0 && t <= HCT_OBJ_PLAYER) ? n[t] : "?";
 }
 
 const char *hct_portee_nom(HctPortee p)

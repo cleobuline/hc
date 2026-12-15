@@ -148,6 +148,8 @@ static Object *clone_part(Object *o)
     c->textheight    = o->textheight;
     c->family        = o->family;
     c->titlewidth    = o->titlewidth;
+    c->player_sans_barre = o->player_sans_barre;
+    c->player_boucle     = o->player_boucle;
     /* L'extension : les couleurs, et les sommets — un tableau, donc DUPPÉ :
      * partagé, le second hc_free le libérerait une seconde fois. */
     c->backcolor     = o->backcolor;

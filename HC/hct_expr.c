@@ -654,6 +654,9 @@ static const struct { const char *mot; HctTypeObjet type; } TYPES_OBJ[] = {
      * désignateur le suit. « card window » et « message window » sont lus
      * avant d'arriver ici. */
     { "window",     HCT_OBJ_WINDOW     },
+    /* Pas de pluriel, et un garde plus STRICT que celui des menus : voir
+     * designateur_strict. « players » resterait une variable. */
+    { "player",     HCT_OBJ_PLAYER     },
     { NULL, 0 }
 };
 
@@ -765,10 +768,29 @@ static int designateur_suit(HctAnalyseur *a)
  * L'argument dit donc au garde qu'un désignateur a DÉJÀ été lu. Il n'est vrai
  * qu'aux deux appels qui suivent un ordinal ; partout ailleurs il vaut zéro, et
  * le garde travaille comme avant. */
+/* LE GARDE DU PLAYER, plus strict que celui des menus : seuls une chaîne,
+ * un nombre, « id » ou une parenthèse détachée le désignent. Un mot nu, non :
+ * « put player into x », « add 1 to player », « put player score into … »
+ * sont des VARIABLES dans les piles de jeux, et elles ne doivent pas changer
+ * de sens. « player n » (le rang dans une variable) s'écrit donc
+ * « player (n) ». */
+static int designateur_strict(HctAnalyseur *a)
+{
+    int k = a->i + 1;
+    if (k >= a->lot->n) return 0;
+    const HctJeton *j = &a->lot->jetons[k];
+    if (j->genre == HCT_CHAINE || j->genre == HCT_NOMBRE) return 1;
+    if (mot_est(j, "id")) return 1;
+    if (op_est(j, "(")) return j->deb != ici(a)->deb + ici(a)->len;
+    return 0;
+}
+
 static int type_obj_ici_d(HctAnalyseur *a, HctTypeObjet *t, int deja_designe)
 {
     for (int k = 0; TYPES_OBJ[k].mot; k++)
         if (mot_ici(a, TYPES_OBJ[k].mot)) {
+            if (TYPES_OBJ[k].type == HCT_OBJ_PLAYER && !deja_designe && !designateur_strict(a))
+                return 0;                 /* une variable, pas un player */
             if ((TYPES_OBJ[k].type == HCT_OBJ_MENU ||
                  TYPES_OBJ[k].type == HCT_OBJ_MENUITEM ||
                  TYPES_OBJ[k].type == HCT_OBJ_FAMILY ||
@@ -805,7 +827,7 @@ static int portee_ici(HctAnalyseur *a, HctPortee *p)
     HctTypeObjet t;
     if (type_obj_ici(a, &t) &&
         (t == HCT_OBJ_BUTTON || t == HCT_OBJ_FIELD || t == HCT_OBJ_PART ||
-         t == HCT_OBJ_FAMILY))
+         t == HCT_OBJ_FAMILY || t == HCT_OBJ_PLAYER))
         return 1;                 /* le type suivant sera lu par l'appelant */
     a->i = garde;
     *p = HCT_PORTEE_AUCUNE;

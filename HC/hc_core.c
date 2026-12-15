@@ -3848,11 +3848,23 @@ static const char *find_handler(const char *script, const char *message,
  * corriger le rang en laissant le nom et l'identifiant au champ aurait
  * refabriqué la même divergence un cran plus bas. */
 #define HC_PART_QUELCONQUE (-1)
+/* « player 2 » : le deuxième PLAYER, pas le deuxième bouton. Un player est
+ * un bouton de style « player » (hct_arbre.h, HCT_OBJ_PLAYER) ; les rangs,
+ * les noms et les ids se cherchent parmi eux seuls. « button 2 » continue de
+ * compter tous les boutons, players compris : une pile d'HyperCard n'en a
+ * pas, et rien n'y change. */
+#define HC_PART_PLAYER (-2)
+
+int hc_est_player(const Object *o)
+{
+    return o && o->type == OBJ_BUTTON && o->style && ci_equal(o->style, "player");
+}
 
 static int part_du_type(const Object *p, int type)
 {
     if (type == HC_PART_QUELCONQUE)
         return p->type == OBJ_BUTTON || p->type == OBJ_FIELD;
+    if (type == HC_PART_PLAYER) return hc_est_player(p);
     return (int)p->type == type;
 }
 
@@ -4647,9 +4659,13 @@ static Object *resolve_local(const char *ref)
         }
     }
 
-    ObjType t;
+    int t;
     if (ci_word(ref, "button") || ci_word(ref, "btn")) { t = OBJ_BUTTON; }
     else if (ci_word(ref, "field") || ci_word(ref, "fld")) { t = OBJ_FIELD; }
+    /* Le player : « set » rebâtit sa cible en texte et la confie à ce
+     * résolveur-ci. Sans cette ligne, « set the filename of player "x" »
+     * rendait « objet introuvable » alors que la lecture marchait. */
+    else if (ci_word(ref, "player")) { t = HC_PART_PLAYER; }
     else return NULL;
     while (*ref && !isspace((unsigned char)*ref) && *ref != '"') ref++;
     ref = skip_spaces(ref);
@@ -4657,7 +4673,7 @@ static Object *resolve_local(const char *ref)
     /* Où chercher d'abord, et où se replier : une fois pour toutes les formes
      * qui suivent — l'identifiant, le rang, le rang calculé, le nom. */
     Object *premier, *repli;
-    couche_implicite(t, want_bg, want_card, card, bg, &premier, &repli);
+    couche_implicite(t == HC_PART_PLAYER ? OBJ_BUTTON : t, want_bg, want_card, card, bg, &premier, &repli);
 
     /* --- button id N / field id N --- */
     if (ci_word(ref, "id")) {
@@ -7124,7 +7140,9 @@ static int is_prop_name(const char *w, int len)
         "selectedtext", "selectedchunk",
         "textfont", "scroll", "textstyle", "hilite", "highlight", "autohilite",
         "textsize", "textheight", "script", "text", "contents", "style",
-        "partnumber", NULL
+        "partnumber",
+        "filename", "showcontroller", "looping", "currenttime", "duration",
+        NULL
     };
     for (int i = 0; tab[i]; i++)
         if ((int)strlen(tab[i]) == len && ci_nequal(w, tab[i], len)) return 1;
@@ -7376,6 +7394,22 @@ static int obj_prop_read(Object *o, const char *prop, int forme,
     if (ci_equal(prop, "icon")) { snprintf(out, outlen, "%d", o->icon); return 1; }
     if (ci_equal(prop, "family")) { snprintf(out, outlen, "%d", o->family); return 1; }
     if (ci_equal(prop, "titlewidth")) { snprintf(out, outlen, "%d", o->titlewidth); return 1; }
+    /* LE PLAYER (la neuvième pièce, avec les mots de LiveCode). Ses
+     * propriétés n'existent que sur un player : sur un autre bouton, elles
+     * restent inconnues, comme avant. */
+    if (hc_est_player(o)) {
+        if (ci_equal(prop, "filename")) { snprintf(out, outlen, "%s", o->contents ? o->contents : ""); return 1; }
+        if (ci_equal(prop, "showcontroller")) { snprintf(out, outlen, "%s", o->player_sans_barre ? "false" : "true"); return 1; }
+        if (ci_equal(prop, "looping")) { snprintf(out, outlen, "%s", o->player_boucle ? "true" : "false"); return 1; }
+        if (ci_equal(prop, "currenttime") || ci_equal(prop, "duration")) {
+            char v[64] = "0";
+            if (!(g_host && g_host->player && g_host->player(o, ci_equal(prop, "duration") ? "duration" : "currentTime",
+                                                 NULL, v, (int)sizeof v)))
+                snprintf(v, sizeof v, "0");
+            snprintf(out, outlen, "%s", v);
+            return 1;
+        }
+    }
     /* L'extension : vide tant que rien n'est posé — une pile d'HyperCard ne
      * porte ni couleur ni sommet. */
     if (ci_equal(prop, "points") && o->type == OBJ_BUTTON) {
@@ -8502,10 +8536,12 @@ static Object *hct_resout_corps(HctContexte *ctx, const HctNoeud *n)
 
         case HCT_OBJ_BUTTON:
         case HCT_OBJ_FIELD:
-        case HCT_OBJ_PART: {
+        case HCT_OBJ_PART:
+        case HCT_OBJ_PLAYER: {
             g_resout_carte = card;   /* voir g_resout_carte */
             /* « part » prend les deux, et c'est tout le propos du mot. */
             int t = (n->typeobj == HCT_OBJ_PART)   ? HC_PART_QUELCONQUE
+                  : (n->typeobj == HCT_OBJ_PLAYER) ? HC_PART_PLAYER
                   : (n->typeobj == HCT_OBJ_BUTTON) ? OBJ_BUTTON : OBJ_FIELD;
 
             /* La portée décide où chercher. Sans portée écrite, un CHAMP se
@@ -8519,7 +8555,9 @@ static Object *hct_resout_corps(HctContexte *ctx, const HctNoeud *n)
                 premier = (n->portee == HCT_PORTEE_FOND) ? bg : card;
                 repli   = (n->portee == HCT_PORTEE_AUCUNE) ? bg : NULL;
             } else
-                couche_implicite(t, n->portee == HCT_PORTEE_FOND,
+                /* Un player se cherche comme un bouton : la carte, puis le fond. */
+                couche_implicite(t == HC_PART_PLAYER ? OBJ_BUTTON : t,
+                                 n->portee == HCT_PORTEE_FOND,
                                  n->portee == HCT_PORTEE_CARTE,
                                  card, bg, &premier, &repli);
 
@@ -9222,6 +9260,7 @@ static int v3_prop_exige_un_objet(const char *prop)
         "locktext", "widemargins", "fixedlineheight", "showlines",
         "autotab", "dontsearch", "cantdelete", "showpict", "sharedtext", "sharedhilite",
         "autoselect", "multiplelines", "dontwrap",
+        "filename", "showcontroller", "looping", "currenttime", "duration",
         "script", NULL
     };
     for (int i = 0; OBJET_SEUL[i]; i++)
@@ -14089,6 +14128,20 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
     } else if (ci_equal(prop, "titlewidth")) {
         o->titlewidth = hc_entier(val, 0, HC_TEXTE_MAX, o->titlewidth);
         notify_field(o);
+    } else if (hc_est_player(o) && ci_equal(prop, "filename")) {
+        char *neuf = dupstr(val);
+        if (!neuf) hc_memoire_epuisee("filename of a player");
+        free(o->contents);
+        o->contents = neuf;
+        notify_field(o);
+    } else if (hc_est_player(o) && ci_equal(prop, "showcontroller")) {
+        o->player_sans_barre = !ci_equal(skip_spaces(val), "true");
+        notify_field(o);
+    } else if (hc_est_player(o) && ci_equal(prop, "looping")) {
+        o->player_boucle = ci_equal(skip_spaces(val), "true");
+        notify_field(o);
+    } else if (hc_est_player(o) && ci_equal(prop, "currenttime")) {
+        if (g_host && g_host->player) g_host->player(o, "setTime", val, NULL, 0);
     } else if (ci_equal(prop, "points") && o->type == OBJ_BUTTON) {
         /* L'extension : le rectangle se cale sur les sommets. Un texte qui
          * n'est pas une liste de points ne touche à rien, et le dit. */
@@ -17182,10 +17235,24 @@ static int v3_cmd_save(HctContexte *ctx, const HctNoeud *n)
  * « go to stack » affiche. */
 static int v3_cmd_using(HctContexte *ctx, const HctNoeud *n)
 {
-    if (!v3_est_motcle(n, 0, "using")) return 0;
-    if (n->nfils < 2) return 0;
-
     int demarrer = ci_equal(n->op, "start");
+
+    /* « start player "x" », « stop player "x" » : le lecteur vidéo, avec
+     * les mots de LiveCode. L'objet doit être un player ; tout autre reste
+     * une faute, comme avant (« using » manquait). */
+    if (!v3_est_motcle(n, 0, "using")) {
+        if (n->nfils < 1) return 0;
+        Object *o = hct_resout(ctx, n->fils[0]);
+        if (ctx->erreur) return 1;
+        if (!hc_est_player(o)) {
+            set_result("expected a player");
+            emit(HC_ERR, "   !! %s: expected \"using\" or a player", n->op);
+            return 1;
+        }
+        if (g_host && g_host->player) g_host->player(o, demarrer ? "start" : "stop", NULL, NULL, 0);
+        return 1;
+    }
+    if (n->nfils < 2) return 0;
 
     char nom[256];
     v3_nom_pile(ctx, n->fils[1], nom, sizeof nom);

@@ -1,0 +1,35 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== un bouton devient un player ==
+   true false
+   westerns/Rio Bravo.mp4
+   false true
+   card button "Bande"
+   3
+
+== les propriétés n'existent que sur un player ==
+   [ERR]    !! Can't understand arguments of "put". (line 2 of button "Essai", mouseUp)
+
+== « player » reste une variable quand rien ne le désigne ==
+   6 12
+   Alice
+
+== un player introuvable ==
+   [ERR]    !! no such object (line 2 of button "Essai", mouseUp)
+
+== start et stop, sans hôte qui lise les films ==
+   0
+
+== start, stop, currentTime et duration, par l'hôte ==
+   [hôte] start Bande
+   [hôte] currentTime Bande
+   [hôte] duration Bande
+   12.25 93.5
+   [hôte] setTime Bande 30
+   [hôte] stop Bande
+
+== start sur ce qui n'est pas un player ==
+   [ERR]    !! start: expected "using" or a player
+
+== enregistré puis relu ==
+   player : oui, fichier « westerns/Rio Bravo.mp4 », barre cachée, boucle oui
+   le bouton ordinaire est un player : non

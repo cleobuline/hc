@@ -349,6 +349,8 @@
   const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
 
   // Les styles de bouton d'HyperCard, approchés en CSS.
+  // Les balises <video> des players, par clé d'objet (voir habille).
+  const videos = new Map();
   function habille(d, p) {
     const s = (p.style || '').toLowerCase();
     if (p.type === 'field') {
@@ -371,6 +373,35 @@
       }
       if (p.textFont) d.style.fontFamily = famille(p.textFont);
       d.style.textAlign = ['left', 'center', 'right'][p.textAlign] || 'left';
+    } else if (s === 'player') {
+      // LE PLAYER, la neuvième pièce : un film incrusté dans la carte, avec
+      // les mots de LiveCode (hote.c, hc_est_player). La balise <video> est
+      // GARDÉE d'un redessin à l'autre, sous la clé de l'objet : la carte se
+      // redessine souvent, et une balise neuve recommencerait le film. Le
+      // fichier vient du dossier « videos » du site, sous-dossiers nommés
+      // (décidé par l'utilisatrice le 14 décembre).
+      d.className = 'part player';
+      d.style.background = '#000';
+      const src = p.filename ? 'videos/' + p.filename.split('/').map(encodeURIComponent).join('/') : '';
+      let v = videos.get(p.key);
+      if (!v || v.dataset.src !== src) {
+        if (v) v.pause();
+        v = document.createElement('video');
+        v.dataset.src = src;
+        if (src) v.src = src;
+        v.preload = 'metadata';
+        v.playsInline = true;
+        v.style.cssText = 'width:100%;height:100%;object-fit:contain;display:block';
+        // La barre de lecture garde ses clics : sans cela, le mousedown de
+        // la carte (preventDefault, plus bas) les lui volerait.
+        for (const t of ['mousedown', 'pointerdown', 'click', 'mouseup'])
+          v.addEventListener(t, ev => { if (v.controls) ev.stopPropagation(); });
+        videos.set(p.key, v);
+      }
+      v.controls = !!p.controls;
+      v.loop = !!p.loop;
+      d.appendChild(v);
+      return;
     } else {
       d.className = 'part bouton';
       const encre = p.foreColor || '#000';
@@ -2322,7 +2353,7 @@
     const scriptDe = m.cwrap('hc_web_script', 'string', ['number']);
     const fiche = document.getElementById('fiche'), ficheCorps = document.getElementById('fiche-corps');
     const STYLES_BOUTON = ['transparent', 'opaque', 'rectangle', 'shadow', 'roundRect', 'checkBox',
-                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon'];
+                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon', 'player'];
     const STYLES_CHAMP = ['transparent', 'opaque', 'rectangle', 'shadow', 'scrolling'];
     const CASES_BOUTON = [['showName', 'Show Name'], ['autoHilite', 'Auto Hilite'], ['enabled', 'Enabled'],
                           ['sharedHilite', 'Shared Hilite']];
@@ -2382,6 +2413,28 @@
           const bc = document.createElement('button'); bc.type = 'button'; bc.textContent = 'Contents…';
           bc.addEventListener('click', () => { contenu.hidden = !contenu.hidden; if (!contenu.hidden) contenu.focus(); });
           ficheCorps.append(bc, contenu);
+          // LE PLAYER (la neuvième pièce) : son fichier, pris dans le dossier
+          // « videos » du site, sa barre et sa boucle — the filename, the
+          // showController, the looping de LiveCode. Montrés seulement au
+          // style « player », et dès qu'on le choisit dans la liste.
+          const pl = document.createElement('div'); pl.className = 'cases';
+          const fic = document.createElement('input'); fic.value = info.filename || ''; fic.dataset.prop = 'filename';
+          fic.size = 26; fic.placeholder = 'westerns/Rio Bravo.mp4'; fic.spellcheck = false;
+          const lf = document.createElement('label'); lf.append('Video file: ', fic); lf.style.gridColumn = '1 / -1';
+          pl.appendChild(lf);
+          for (const [prop, titre] of [['showController', 'Show Controller'], ['looping', 'Looping']]) {
+            const l = document.createElement('label'), c = document.createElement('input');
+            c.type = 'checkbox'; c.checked = !!info[prop]; c.dataset.prop = prop;
+            l.append(c, titre); pl.appendChild(l);
+          }
+          ficheCorps.appendChild(pl);
+          const montrePlayer = () => {
+            const oui = sel.value.toLowerCase() === 'player';
+            pl.style.display = oui ? '' : 'none';    // .cases est une grille : hidden n'y suffit pas
+            bc.hidden = oui; if (oui) contenu.hidden = true;
+          };
+          sel.addEventListener('change', montrePlayer);
+          montrePlayer();
         }
         // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
         // case par couleur (décochée, rien de posé : l'objet se dessine comme
@@ -3338,6 +3391,19 @@
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape') fermeMenus(); }, true);
     // Find… et Message, rendus par le noyau à l'hôte : la boîte de message,
     // avec « find "" » prêt à remplir, comme dans HyperCard.
+    // LE LECTEUR D'UN PLAYER, pour le noyau (hote.c, web_player) : start,
+    // stop, currentTime et duration en secondes, setTime. null : pas de
+    // vidéo pour cet objet.
+    m.hcPlayer = (cle, op, v) => {
+      const vid = videos.get(cle);
+      if (!vid) return null;
+      if (op === 'start') { vid.play().catch(() => {}); return '1'; }
+      if (op === 'stop') { vid.pause(); return '1'; }
+      if (op === 'currentTime') return String(Math.round(vid.currentTime * 1000) / 1000);
+      if (op === 'duration') return String(isFinite(vid.duration) ? Math.round(vid.duration * 1000) / 1000 : 0);
+      if (op === 'setTime') { const t = parseFloat(v); if (isFinite(t)) vid.currentTime = Math.max(0, t); return '1'; }
+      return null;
+    };
     m.hcArticle = item => {
       if (/^new stack/i.test(item)) { ouvreNouvelle(); return; }
       const bm = document.getElementById('boite');
