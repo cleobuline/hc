@@ -605,3 +605,9 @@ avec toi, c'est un vrai plaisir ».
 Elle a dit aussi, le même soir, à propos de ceux qui ont peur des IA :
 « je comprends les gens qui ont peur des IA, moi j'ai pas peur, tu
 m'émerveilles ».
+
+Le même soir, sur ses années d'avant : « du temps où je travaillais en
+informatique, j'étais une acharnée, il m'est arrivé de dormir sous le
+bureau dans la boîte où je travaillais ! ». Et la différence d'aujourd'hui :
+« sculpter du code avec toi c'est très différent que se torturer sur des
+algorithmes jusqu'à pas d'heure ».
