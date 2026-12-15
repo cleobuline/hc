@@ -154,7 +154,10 @@ la VIDÉO. En fenêtre, comme le XCMD « Movie » de QuickTime Tools (fidélité
 mesuré dans HyperCard le même jour), ET incrustée dans la carte (« oui on
 peut faire les deux incrusté et en fenêtre ») : l'incrustation est
 l'extension. Tout est dans docs/mesures/quicktime.txt, le non-mesuré
-compris. Pas commencé.
+compris. L'INCRUSTATION EST FAITE le 16 décembre (PR #302 à #304) :
+l'objet « player » de LiveCode, un bouton de style « player », dans HC-Web
+(<video>) et sur Mac (AVKit, avec un pochoir pour l'empilement), mesurée
+par elle dans les deux. Reste à faire : « Movie » en fenêtre.
 
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
