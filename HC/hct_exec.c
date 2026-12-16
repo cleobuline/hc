@@ -1640,7 +1640,7 @@ void hct_exec(HctExec *x, const HctNoeud *n)
                 const HctNoeud *faute = faute_de_ligne(n, i);
                 if (faute) {
                     hct_ctx_faute(&x->ctx, faute,
-                                  faute->msg ? faute->msg : "instruction invalide");
+                                  faute->msg ? faute->msg : "invalid statement");
                     if (saute_la_faute(x)) continue;
                     return;
                 }
@@ -1750,7 +1750,7 @@ void hct_exec(HctExec *x, const HctNoeud *n)
         }
 
         case HCTN_ERREUR:
-            hct_ctx_faute(&x->ctx, n, n->msg ? n->msg : "instruction invalide");
+            hct_ctx_faute(&x->ctx, n, n->msg ? n->msg : "invalid statement");
             return;
 
         default: {

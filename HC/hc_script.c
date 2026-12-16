@@ -234,7 +234,7 @@ static void v3_dis_les_fautes_r(Object *o, const HctNoeud *n, int *reste)
         }
 
         hc_emet_diagnostic( "   !! script, line %d column %d: %s",
-             n->jeton.ligne, n->jeton.col, n->msg ? n->msg : "forme non comprise");
+             n->jeton.ligne, n->jeton.col, n->msg ? n->msg : "form not understood");
         if (*ligne) hc_emet_diagnostic( "      %s", ligne);
         (*reste)--;
     }

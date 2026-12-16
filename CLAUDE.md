@@ -293,9 +293,9 @@ MacGeneration (Pierre Dandumont, « via Korben », deux vidéos : le flipper
 et le casse-briques), 25launches, et d'autres. Le courriel à Christophe
 Laporte (MacGeneration, le 9) attend toujours sa réponse à elle.
 
-Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
-(« objet introuvable », « propriété inconnue »…, une cinquantaine), une
-passe proposée, pas lancée.
+Les messages d'erreur du NOYAU encore en français (« morceau hors limites »,
+« fichier non ouvert », « mémoire épuisée »…) sont passés en anglais le 16
+décembre : il en restait une vingtaine, pas la cinquantaine annoncée.
 
 ## HC DESKTOP : PAS DE MA PROPRE INITIATIVE
 

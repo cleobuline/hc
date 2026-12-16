@@ -375,7 +375,7 @@ static void recolte_erreurs(const HctNoeud *n, HctRapport *r, int dans_gestionna
     if (n->genre == HCTN_ERREUR)
         ajoute(r, dans_gestionnaire ? HCT_V_ERREUR : HCT_V_AVERTISSEMENT,
                n->jeton.ligne, n->jeton.col,
-               n->msg ? n->msg : "forme invalide", n->jeton.deb, n->jeton.len);
+               n->msg ? n->msg : "invalid form", n->jeton.deb, n->jeton.len);
     if (n->genre == HCTN_GESTIONNAIRE) dans_gestionnaire = 1;
     for (int i = 0; i < n->nfils; i++) recolte_erreurs(n->fils[i], r, dans_gestionnaire);
 }
@@ -409,7 +409,7 @@ int hct_verifie(const char *src, HctRapport *rap, int avec_avertissements)
         const HctJeton *j = &lot.jetons[i];
         if (j->genre == HCT_ERREUR)
             ajoute(rap, niveau_selon_place(&dedans, j->deb), j->ligne, j->col,
-                   j->msg ? j->msg : "jeton invalide", j->deb, j->len);
+                   j->msg ? j->msg : "invalid token", j->deb, j->len);
     }
 
     /* La racine n'est pas un gestionnaire : on part donc « dehors », et seuls
