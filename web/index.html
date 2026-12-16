@@ -110,6 +110,8 @@
      Rapporté par l'utilisatrice le 16 décembre : à l'outil Bouton, un clic
      lançait la vidéo au lieu de choisir l'objet. */
   #carte.peint .part.player video { pointer-events:none; }
+  /* « flash » : la carte inversée, le temps d'un clignement (hote.c, web_flash). */
+  #carte.flash { filter:invert(1); }
   /* Le champ en saisie : pas de contour de focus du navigateur ; le
      curseur suffit, comme dans HyperCard. */
   #carte .part.edition { outline:none; cursor:text; z-index:5; }
