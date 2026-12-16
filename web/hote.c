@@ -2314,6 +2314,12 @@ int hc_web_ouvre(const char *fichier)
         h.type_text = tape;
         h.object_gone = disparu;
         h.open_stack = ouvre_pile;
+        /* « start using » : la pile chargée SANS être montrée (charge ne
+         * change pas de carte), comme le load_stack de Cocoa. Le crochet
+         * manquait : « start using » d'une pile pas encore ouverte disait
+         * « using: no such stack » (rapporté par l'utilisatrice le 16
+         * décembre). */
+        h.load_stack = ouvre_pile;
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
         h.field_changed = champ_change;
