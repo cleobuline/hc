@@ -40,6 +40,8 @@
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
   .champ .selection { background:#000; color:#fff; }
+  .champ .finsel { position:relative; }
+  .champ .finsel::after { content:''; position:absolute; left:0; top:0; bottom:0; width:4000px; background:#000; }
   .popup { display:flex; align-items:stretch; gap:6px; }
   .titre-popup { display:flex; align-items:center; white-space:nowrap; padding-left:2px; }
   .boite-popup { flex:1; position:relative; border:1px solid #000; margin:0 3px 3px 0;
@@ -671,7 +673,21 @@
       const choisi = sel && sel[1] > 0 && a >= sel[0] && a < sel[0] + sel[1];
       if (!r && !choisi) { morceaux.push(t); continue; }
       const sp = document.createElement('span');
-      sp.textContent = t;
+      // UN RETOUR CHOISI SURLIGNE JUSQU'AU BORD DROIT, comme TextEdit dans
+      // HyperCard : « select char 5 to 14 », retour compris, noircit la
+      // ligne entière, et pas seulement ses lettres. Le navigateur ne donne
+      // au retour aucune largeur : une marque vide, posée juste avant lui,
+      // porte un noir qui file à droite et que le champ (overflow hidden)
+      // coupe à son bord. Elle n'a pas de texte : la saisie ne la relit pas.
+      // Rapporté par l'utilisatrice le 16 décembre, sur le sommaire de
+      // MACCAM FORTH.
+      if (choisi && t.includes('\n')) {
+        t.split('\n').forEach((bout, k) => {
+          if (k) { const f = document.createElement('span'); f.className = 'finsel';
+                   sp.append(f, '\n'); }
+          if (bout) sp.append(bout);
+        });
+      } else sp.textContent = t;
       if (r) {
         // La plage, gardée sur le morceau : la saisie la relit (recolte).
         sp.dataset.run = JSON.stringify([r[2], r[3], r[4], r[5]]);
