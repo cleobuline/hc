@@ -2313,7 +2313,12 @@
       }
       const p = objetSous(x, y, genre);
       if (p) {
-        const t = performance.now();
+        // L'HEURE DU GESTE, et non celle du traitement : sur une carte
+        // chargée (« test boutons » de demo.stack, 36 boutons), le premier
+        // clic redessine la carte, et le second était lu trop tard pour
+        // faire un double-clic (rapporté par l'utilisatrice le 16 décembre).
+        // ev.timeStamp est noté par le navigateur à l'instant du clic.
+        const t = ev.timeStamp;
         if (t - dernierObjet.t < 400 && dernierObjet.cle === p.key) {
           dernierObjet = { t: 0, cle: 0 };
           ouvreFiche(p.key);
@@ -3797,7 +3802,7 @@
       // clic, comme la fermeture d'office, passe par le noyau (« click twice
       // at »), comme pour le polygone.
       if (outil === 'curve') {
-        const t = performance.now();
+        const t = ev.timeStamp;   // l'heure du geste (voir objetDown)
         if (t - dernierClic.t < 400 && Math.abs(x - dernierClic.x) < 5 && Math.abs(y - dernierClic.y) < 5) {
           dernierClic = { t: 0, x: -99, y: -99 };
           geste('twice', x, y, x, y, ev);
@@ -3819,7 +3824,7 @@
         geste('click', x, y, x, y, ev);
         trace = null;
       } else if (outil === 'polygon') {
-        const t = performance.now();
+        const t = ev.timeStamp;   // l'heure du geste (voir objetDown)
         const double = t - dernierClic.t < 400 && Math.abs(x - dernierClic.x) < 5 && Math.abs(y - dernierClic.y) < 5;
         geste(double ? 'twice' : 'click', x, y, x, y, ev);
         dernierClic = double ? { t: 0, x: -99, y: -99 } : { t, x, y };
