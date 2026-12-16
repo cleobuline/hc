@@ -273,6 +273,16 @@ static int player(Object *o, const char *op, const char *v, char *out, int outle
     free(r);
     return 1;
 }
+/* « flash » : la carte inversée (1), puis remise (0), comme
+ * cocoa_flash_screen. Le noyau tient chaque état (v3_cmd_flash, attends) et
+ * rend la main au navigateur entre les deux, qui peint l'inversion. Le
+ * crochet manquait : « flash » ne faisait rien dans HC-Web (rapporté par
+ * l'utilisatrice le 16 décembre). */
+EM_JS(void, web_flash, (int inverse), {
+    var c = document.getElementById('carte');
+    if (c) c.classList.toggle('flash', !!inverse);
+});
+static void flash(int inverse) { web_flash(inverse); }
 static void parle(const char *t, const char *voix, const char *genre)
 {
     (void)genre;
@@ -2291,6 +2301,7 @@ int hc_web_ouvre(const char *fichier)
         h.play_sound = joue;
         h.play_notes = joue_notes;
         h.player = player;
+        h.flash_screen = flash;
         h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
@@ -2303,6 +2314,12 @@ int hc_web_ouvre(const char *fichier)
         h.type_text = tape;
         h.object_gone = disparu;
         h.open_stack = ouvre_pile;
+        /* « start using » : la pile chargée SANS être montrée (charge ne
+         * change pas de carte), comme le load_stack de Cocoa. Le crochet
+         * manquait : « start using » d'une pile pas encore ouverte disait
+         * « using: no such stack » (rapporté par l'utilisatrice le 16
+         * décembre). */
+        h.load_stack = ouvre_pile;
         h.do_menu = article_hote;
         h.style_menu = style_peinture;
         h.field_changed = champ_change;
