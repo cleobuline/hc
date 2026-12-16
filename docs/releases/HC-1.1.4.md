@@ -102,14 +102,16 @@ Mac.
 
 ### Test status
 
-- C kernel: **@TESTS@ checks, all green**, including under AddressSanitizer,
+- C kernel: **347 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
   words, its hooks, saving and reading it back) and `nomfichier` (a stack's
   name from its file).
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
-- Stack fuzzing: @FUZZ@
+- Stack fuzzing: **no reports on 80,000 damaged stacks** (60,000 in HC's
+  format, 20,000 in Apple's), after the canary check caught its three
+  planted faults.
 - The player was tried by the author in the Mac app and in HC-Web, in
   Firefox, Safari, Chrome and Opera.
 
