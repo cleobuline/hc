@@ -712,7 +712,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
 {
     if (nparts > 0) {
         k->parts = calloc(nparts, sizeof *k->parts);
-        if (!k->parts) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)deb_parts); return 0; }
+        if (!k->parts) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)deb_parts); return 0; }
     }
 
     size_t p = deb_parts;
@@ -811,7 +811,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
             if (nom) {
                 size_t ln = strlen(nom) + 1;
                 pt->police = malloc(ln);
-                if (!pt->police) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return 0; }
+                if (!pt->police) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)p); return 0; }
                 memcpy(pt->police, nom, ln);
             }
         }
@@ -822,7 +822,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
             return 0;
         }
         pt->nom = dit(v, p + 0x1E, ln);
-        if (!pt->nom) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return 0; }
+        if (!pt->nom) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)p); return 0; }
 
         /* Après le nom : rien du tout si la part n'a pas de script, sinon un
          * octet nul puis le script. Les deux sources le disent ainsi. */
@@ -844,7 +844,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
                 while (z < f && v->o[z]) z++;
                 if (z > d) {
                     pt->script = dit(v, d, (long)(z - d));
-                    if (!pt->script) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)d); return 0; }
+                    if (!pt->script) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)d); return 0; }
                 }
             }
         }
@@ -879,7 +879,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
      * texte laissé vide plutôt que pris n'importe où. */
     if (ncontenus > 0) {
         k->contenus = calloc(ncontenus, sizeof *k->contenus);
-        if (!k->contenus) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return 0; }
+        if (!k->contenus) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)p); return 0; }
     }
     for (unsigned i = 0; i < ncontenus; i++) {
         int      ident  = s16(v, p + 0);
@@ -923,7 +923,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
         }
 
         ct->texte = dit(v, debut, len);
-        if (!ct->texte) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)debut); return 0; }
+        if (!ct->texte) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)debut); return 0; }
 
         /* LES PLAGES DE STYLE, ET LEURS DÉCALAGES REPORTÉS EN UTF-8.
          *
@@ -942,7 +942,7 @@ static size_t lit_les_parts(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
             ct->plages         = calloc((size_t)nplages, sizeof *ct->plages);
             ct->decalages_utf8 = calloc((size_t)nplages, sizeof *ct->decalages_utf8);
             if (!ct->plages || !ct->decalages_utf8) {
-                motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)deb_plages);
+                motif(pourquoi, npourquoi, "out of memory", (unsigned long)deb_plages);
                 return 0;
             }
             for (int j = 0; j < nplages; j++) {
@@ -1011,14 +1011,14 @@ static int lit_la_couche(Vue *v, HcOrigCouche *k, HcOrigPile *pile,
         return -1;
     }
     k->nom = dit(v, p, ln);
-    if (!k->nom) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return -1; }
+    if (!k->nom) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)p); return -1; }
 
     size_t d = p + (size_t)ln + 1;
     size_t z = d;
     while (z < bloc_fin && v->o[z]) z++;
     if (z > d) {
         k->script = dit(v, d, (long)(z - d));
-        if (!k->script) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)d); return -1; }
+        if (!k->script) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)d); return -1; }
     }
     return 0;
 }
@@ -1144,7 +1144,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
     /* --- 1. le recensement, qui se valide seul --- */
     int cap = 64;
     pile->blocs = malloc((size_t)cap * sizeof *pile->blocs);
-    if (!pile->blocs) { motif(pourquoi, npourquoi, "memoire epuisee", 0); return -1; }
+    if (!pile->blocs) { motif(pourquoi, npourquoi, "out of memory", 0); return -1; }
 
     size_t p = 0;
     int recouvrees = 0;              /* tailles réparées : voir plus bas */
@@ -1189,7 +1189,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
             if (cap >= BLOCS_MAX) { motif(pourquoi, npourquoi, "too many blocks", (unsigned long)p); return -1; }
             cap *= 2;
             HcOrigBloc *neuf = realloc(pile->blocs, (size_t)cap * sizeof *pile->blocs);
-            if (!neuf) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)p); return -1; }
+            if (!neuf) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)p); return -1; }
             pile->blocs = neuf;
         }
         HcOrigBloc *b = &pile->blocs[pile->nblocs++];
@@ -1257,7 +1257,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
         while (z < f && octets[z]) z++;
         if (z > d) {
             pile->script = dit(v, d, (long)(z - d));
-            if (!pile->script) { motif(pourquoi, npourquoi, "memoire epuisee", 0x600); return -1; }
+            if (!pile->script) { motif(pourquoi, npourquoi, "out of memory", 0x600); return -1; }
         }
     }
 
@@ -1281,7 +1281,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
      * écrit parce qu'il n'est pas MESURÉ : aucune pile 1.x n'est passée ici. Le
      * jour où il y en a une, ce refus dira exactement quoi faire. */
     if (pile->format < 9) {
-        motif(pourquoi, npourquoi, "pile HyperCard 1.x : blocs decales, lecture non ecrite", 0x10);
+        motif(pourquoi, npourquoi, "HyperCard 1.x stack: this format can't be read yet", 0x10);
         return -1;
     }
 
@@ -1307,7 +1307,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
         if (combien > (unsigned long)(pile->blocs[i].taille) / 3) { perdu(pile); break; }
 
         pile->polices = calloc(combien, sizeof *pile->polices);
-        if (!pile->polices) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)bloc); return -1; }
+        if (!pile->polices) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)bloc); return -1; }
 
         size_t q = bloc + 0x18;
         for (unsigned long j = 0; j < combien; j++) {
@@ -1315,7 +1315,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
             if (ln < 0 || q + 2 + (size_t)ln + 1 > fin) { perdu(pile); break; }
             pile->polices[j].id  = s16(v, q);
             pile->polices[j].nom = dit(v, q + 2, ln);
-            if (!pile->polices[j].nom) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)q); return -1; }
+            if (!pile->polices[j].nom) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)q); return -1; }
             pile->npolices = (int)(j + 1);
             q += 2 + (size_t)ln + 1;
             if ((q - bloc) % 2) q++;          /* calage sur 16 bits */
@@ -1356,7 +1356,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
             break;
         }
         pile->decos = calloc(combien, sizeof *pile->decos);
-        if (!pile->decos) { motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)bloc); return -1; }
+        if (!pile->decos) { motif(pourquoi, npourquoi, "out of memory", (unsigned long)bloc); return -1; }
 
         size_t q = bloc + 0x18;
         for (unsigned long j = 0; j < combien; j++) {
@@ -1389,7 +1389,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
                 if (nm) {
                     pile->decos[j].police_nom = malloc(strlen(nm) + 1);
                     if (!pile->decos[j].police_nom) {
-                        motif(pourquoi, npourquoi, "memoire epuisee", (unsigned long)q);
+                        motif(pourquoi, npourquoi, "out of memory", (unsigned long)q);
                         return -1;
                     }
                     memcpy(pile->decos[j].police_nom, nm, strlen(nm) + 1);
@@ -1418,11 +1418,11 @@ static int lit_interne(const unsigned char *octets, size_t n,
 
     if (pile->nfonds) {
         pile->fonds = calloc(pile->nfonds, sizeof *pile->fonds);
-        if (!pile->fonds) { motif(pourquoi, npourquoi, "memoire epuisee", 0x24); return -1; }
+        if (!pile->fonds) { motif(pourquoi, npourquoi, "out of memory", 0x24); return -1; }
     }
     if (pile->ncartes) {
         pile->cartes = calloc(pile->ncartes, sizeof *pile->cartes);
-        if (!pile->cartes) { motif(pourquoi, npourquoi, "memoire epuisee", 0x2C); return -1; }
+        if (!pile->cartes) { motif(pourquoi, npourquoi, "out of memory", 0x2C); return -1; }
     }
 
     /* L'ORDRE D'ABORD, LES CARTES ENSUITE. Sans lui on ne saurait pas où ranger
@@ -1436,7 +1436,7 @@ static int lit_interne(const unsigned char *octets, size_t n,
         occupe   = calloc(pile->ncartes, sizeof *occupe);
         if (!ordre || !drapeaux || !occupe) {
             free(ordre); free(drapeaux); free(occupe);
-            motif(pourquoi, npourquoi, "memoire epuisee", 0x34); return -1;
+            motif(pourquoi, npourquoi, "out of memory", 0x34); return -1;
         }
         pile->ordre_lu = lit_l_ordre(v, pile, octets, ordre, drapeaux);
     }

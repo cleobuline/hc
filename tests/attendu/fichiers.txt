@@ -53,7 +53,7 @@
    [abc]
 
 ── fichier non ouvert
-   [ERR]    !! read : fichier non ouvert : /tmp/hc_absent.txt
+   [ERR]    !! read: file is not open: /tmp/hc_absent.txt
 
 ── disque plein pendant « write »
    [ERR]    !! write: the disk refused the write (not all 15 bytes arrived)

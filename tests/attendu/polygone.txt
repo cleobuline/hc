@@ -30,9 +30,9 @@
 320,290
 300,315
    set the points of button "aile" to "10,20abc"
-      [ERR]    !! points are written "x,y", one per line, deux au moins
+      [ERR]    !! points are written "x,y", one per line, at least two
    set the points of button "aile" to "10,20"
-      [ERR]    !! points are written "x,y", one per line, deux au moins
+      [ERR]    !! points are written "x,y", one per line, at least two
    put the points of button "aile"
       200,300
 320,290

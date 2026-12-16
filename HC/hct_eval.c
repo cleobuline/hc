@@ -1078,7 +1078,7 @@ static HctValeur appel_valeurs(HctContexte *ctx, const HctNoeud *n,
                  * conversion, et le harnais qui teste random(10^300) ne
                  * pouvait pas le voir : la suite tourne avec
                  * detect_leaks=0. */
-                hct_ctx_faute(ctx, n, "random : borne hors limites");
+                hct_ctx_faute(ctx, n, "random: bound out of range");
                 r = hct_val_vide(); fait = 1;
                 m = 0;                   /* ne pas tirer au sort en plus */
             } else {
@@ -1799,7 +1799,7 @@ HctValeur hct_evalue(HctContexte *ctx, const HctNoeud *n)
         case HCTN_OBJET:   return objet(ctx, n);
 
         case HCTN_ERREUR:
-            hct_ctx_faute(ctx, n, n->msg ? n->msg : "expression invalide");
+            hct_ctx_faute(ctx, n, n->msg ? n->msg : "invalid expression");
             return hct_val_vide();
 
         default:

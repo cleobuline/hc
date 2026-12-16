@@ -29,12 +29,12 @@
    — read d'un fichier non ouvert
      read from file "nexistepas" for 4
    avant
-   [ERR]    !! read : fichier non ouvert : nexistepas
+   [ERR]    !! read: file is not open: nexistepas
    APRÈS
    — write vers un fichier non ouvert
      write "x" to file "nexistepas"
    avant
-   [ERR]    !! write : fichier non ouvert : nexistepas
+   [ERR]    !! write: file is not open: nexistepas
    APRÈS
    — reset mal formé
      reset zorglub

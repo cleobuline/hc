@@ -6,7 +6,7 @@
 >>> write simple
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"
-      !! write : fichier non ouvert : /tmp/hc_test_rw.txt
+      !! write: file is not open: /tmp/hc_test_rw.txt
 >>> open + write + close
 → message "mouseUp" à button "GoBtn"
    · traité par button "GoBtn"

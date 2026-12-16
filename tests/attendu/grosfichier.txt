@@ -20,7 +20,7 @@
    lu : 65535
 
 ── read ... at <mot qui n'est pas un nombre>
-   [ERR]    !! read : position illisible : canard
+   [ERR]    !! read: unreadable position: canard
    the result = [Bad file position]
    it = [it]
 
@@ -29,11 +29,11 @@
    the result = [Bad parameter]
 
 ── read ... at <position démesurée>
-   [ERR]    !! read : position hors bornes : 1e300
+   [ERR]    !! read: position out of range: 1e300
    the result = [Bad file position]
 
 ── write ... at <mot qui n'est pas un nombre> n'écrit nulle part
-   [ERR]    !! write : position illisible : canard
+   [ERR]    !! write: unreadable position: canard
    the result = [Bad file position]
 
    le fichier fait toujours 65535 octets

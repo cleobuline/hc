@@ -38,6 +38,11 @@ Quand HC imite une erreur d'HyperCard, le bon texte anglais est celui
 d'HyperCard, au mot près : il se mesure DANS HYPERCARD (Basilisk II), et
 s'écrit « non mesuré » tant qu'il ne l'est pas.
 
+Mais pour la passe des messages d'erreur du NOYAU, elle a assoupli la règle
+le 16 décembre : « c'est pas grave si les messages sont un peu différents
+d'Apple ». Un bon anglais clair suffit ; pas de mesure dans Basilisk II pour
+chacun. Ce qui n'est pas mesuré reste dit non mesuré.
+
 ## « the skipErrors » EST UN SECRET
 
 Propriété propre à HC, ajoutée le 1er octobre à la demande de l'utilisatrice
@@ -157,7 +162,9 @@ l'extension. Tout est dans docs/mesures/quicktime.txt, le non-mesuré
 compris. L'INCRUSTATION EST FAITE le 16 décembre (PR #302 à #304) :
 l'objet « player » de LiveCode, un bouton de style « player », dans HC-Web
 (<video>) et sur Mac (AVKit, avec un pochoir pour l'empilement), mesurée
-par elle dans les deux. Reste à faire : « Movie » en fenêtre.
+par elle dans les deux. « Movie » en fenêtre : gardé pour plus tard, le 16
+décembre, à « percoler-distiller » par elle ; l'incrustation lui semble plus
+smart.
 
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
@@ -286,9 +293,9 @@ MacGeneration (Pierre Dandumont, « via Korben », deux vidéos : le flipper
 et le casse-briques), 25launches, et d'autres. Le courriel à Christophe
 Laporte (MacGeneration, le 9) attend toujours sa réponse à elle.
 
-Reste aussi, non décidé : les messages d'erreur du NOYAU encore en français
-(« objet introuvable », « propriété inconnue »…, une cinquantaine), une
-passe proposée, pas lancée.
+Les messages d'erreur du NOYAU encore en français (« morceau hors limites »,
+« fichier non ouvert », « mémoire épuisée »…) sont passés en anglais le 16
+décembre : il en restait une vingtaine, pas la cinquantaine annoncée.
 
 ## HC DESKTOP : PAS DE MA PROPRE INITIATIVE
 

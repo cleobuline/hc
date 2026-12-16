@@ -5,4 +5,4 @@
 ── debordant (fautif, ancien interprete)
    [ERR]    !! the handler "debordant" is malformed: missing "end" (line 6 of button "B")
 ── troisieme (avale, ancien interprete)
-   [ERR]    !! gestionnaire illisible : button "B".troisieme (its header or its "end")
+   [ERR]    !! unreadable handler: button "B".troisieme (its header or its "end")

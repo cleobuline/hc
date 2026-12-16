@@ -215,7 +215,7 @@ format 10, 1 fond(s), 2 carte(s), 512x342, somme juste, 11 blocs, chaine N'ATTEI
 --- les memes quatre octets, AVEC une taille reparee : REFUSE — impossible block size, and the repair doesn't land right (offset 0x0)
 --- premier bloc pas STAK : REFUSE — the first block is not STAK (offset 0x0)
 --- pile a acces prive : REFUSE — private access stack: the blocks are encrypted (offset 0x4C)
---- pile HyperCard 1.x : REFUSE — pile HyperCard 1.x : blocs decales, lecture non ecrite (offset 0x10)
+--- pile HyperCard 1.x : REFUSE — HyperCard 1.x stack: this format can't be read yet (offset 0x10)
 --- plus de cartes que de blocs : REFUSE — more cards or backgrounds than blocks (offset 0x24)
 --- taille de la liste des parts fausse d'un octet : REFUSE — the part list doesn't end where its size says (offset 0x8EE)
 --- somme de la LISTE fausse d'un bit : lu

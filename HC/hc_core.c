@@ -13995,10 +13995,10 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
                 char dsc[64]; hc_describe(ob, dsc, sizeof dsc);
                 set_result("chunk of an object without text");
                 emit(HC_ERR, "   !! %s has no text: no chunk to"
-                             " designer", dsc);
+                             " designate", dsc);
             } else {
-                set_result("morceau hors limites");
-                emit(HC_ERR, "   !! morceau hors limites : %s", refbuf);
+                set_result("chunk out of range");
+                emit(HC_ERR, "   !! chunk out of range: %s", refbuf);
             }
         } else {
             set_result("no such object");
@@ -14117,7 +14117,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         if (v < 0 || v > 15) {
             emit(HC_ERR, "   !! a button's family goes from 0 to 15 "
                          "(0 = none); got \"%s\"", val);
-            set_result("famille hors bornes");
+            set_result("family out of range");
             g_atop = sauve; return 1;
         }
         /* Une seule porte, partagée avec le dialogue Infos bouton : c'est
@@ -14147,8 +14147,8 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
          * n'est pas une liste de points ne touche à rien, et le dit. */
         if (!hc_pose_sommets(o, val)) {
             emit(HC_ERR, "   !! points are written \"x,y\", one per line, "
-                         "deux au moins");
-            set_result("points invalides");
+                         "at least two");
+            set_result("invalid points");
             g_atop = sauve; return 1;
         }
         notify_field(o);
@@ -14718,7 +14718,7 @@ static int v3_fichier_place(FILE *f, const char *quoi, const char *pv)
 {
     if (!hct_est_nombre(pv)) {
         set_result("Bad file position");
-        emit(HC_ERR, "   !! %s : position illisible : %s", quoi, pv);
+        emit(HC_ERR, "   !! %s: unreadable position: %s", quoi, pv);
         return 0;
     }
     double d = hct_vers_nombre(pv);
@@ -14727,7 +14727,7 @@ static int v3_fichier_place(FILE *f, const char *quoi, const char *pv)
      * long indéfinie, exactement le défaut qu'on ferme ici. */
     if (!(d > -(double)LONG_MAX && d < (double)LONG_MAX)) {
         set_result("Bad file position");
-        emit(HC_ERR, "   !! %s : position hors bornes : %s", quoi, pv);
+        emit(HC_ERR, "   !! %s: position out of range: %s", quoi, pv);
         return 0;
     }
     long lpos = (long)d;
@@ -14779,7 +14779,7 @@ static int v3_cmd_read(HctContexte *ctx, const HctNoeud *n)
     FILE *f = file_find(nom);
     if (!f) {
         set_result("File is not open");
-        emit(HC_ERR, "   !! read : fichier non ouvert : %s", nom);
+        emit(HC_ERR, "   !! read: file is not open: %s", nom);
         g_atop = sauve; return 1;
     }
 
@@ -14922,7 +14922,7 @@ static int v3_cmd_write(HctContexte *ctx, const HctNoeud *n)
     FILE *f = file_find(nom);
     if (!f) {
         set_result("File is not open");
-        emit(HC_ERR, "   !! write : fichier non ouvert : %s", nom);
+        emit(HC_ERR, "   !! write: file is not open: %s", nom);
         hct_val_libere(&vtxt); g_atop = sauve; return 1;
     }
 
@@ -15727,7 +15727,7 @@ static int v3_cmd_push(HctContexte *ctx, const HctNoeud *n)
         dst = o;
     }
     if (!dst || dst->type != OBJ_CARD) dst = g_current_card;
-    if (!dst) { set_result("aucune carte a empiler"); return 1; }
+    if (!dst) { set_result("no card to push"); return 1; }
 
     if (g_navtop >= NAVSTACK_MAX) {          /* pile pleine : on decale */
         for (int i = 1; i < NAVSTACK_MAX; i++) g_navstack[i-1] = g_navstack[i];
@@ -15769,8 +15769,8 @@ static int v3_cmd_pop(HctContexte *ctx, const HctNoeud *n)
         ref[len] = '\0';
         if (!obj_prop_read(dst, "id", HC_NOM_LONG, id, (int)sizeof id)) id[0] = '\0';
         if (!container_set(ref, id, mode)) {
-            set_result("destination invalide");
-            emit(HC_ERR, "   !! destination invalide : %s", ref);
+            set_result("invalid destination");
+            emit(HC_ERR, "   !! invalid destination: %s", ref);
             return 1;
         }
         set_result("");
@@ -19625,7 +19625,7 @@ static int hc_send_args_k_body(Object *target, const char *message,
                  * script fautif. Le confier à un moteur plus permissif, qui en
                  * devinerait la moitié, est pire que de le dire. */
                 v1_compte("v1 refusée", porte);
-                emit(HC_ERR, "   !! gestionnaire illisible : %s "
+                emit(HC_ERR, "   !! unreadable handler: %s "
                              "(its header or its \"end\")", porte);
             }
             g_v1_porte = sauve_v1;
