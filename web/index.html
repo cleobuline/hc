@@ -695,8 +695,13 @@
         sp.style.fontWeight = 'normal'; sp.style.fontStyle = 'normal'; sp.style.textDecoration = 'none';
         if (r[3]) sp.style.fontSize = r[3] + 'px';
         if (r[4]) sp.style.fontFamily = famille(r[4]);
-        if (r[5] >= 0) sp.style.color = hexa(r[5]);
-        habilleStyle(sp, r[2], r[5] >= 0 ? hexa(r[5]) : null);
+        // Choisi, le texte s'inverse, blanc sur noir, quelle que soit sa
+        // couleur : une plage noire posée exprès (« run …,0 », le sommaire
+        // de demo.stack) restait noire sur le noir de la sélection, illisible
+        // (rapporté par l'utilisatrice le 16 décembre).
+        const teinte = choisi ? '#fff' : (r[5] >= 0 ? hexa(r[5]) : null);
+        if (teinte) sp.style.color = teinte;
+        habilleStyle(sp, r[2], teinte);
       }
       if (choisi) sp.classList.add('selection');
       morceaux.push(sp);
