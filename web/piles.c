@@ -264,6 +264,59 @@ static void icones(Object *st)
         disque(15, 19, 2, 0xf0c030); disque(18, 25, 2, 0xffe060); disque(12, 26, 1, 0xffe060);
         pave(8, 29, 23, 30, 0x6a3a1a);             /* les bûches */
     }
+    /* Graph Maker (Graph Maker.stack, sur le serveur de l'utilisatrice,
+     * ajoutée à la Home le 17 décembre) : des barres de couleur qui
+     * montent, sur leurs deux axes. */
+    nouvelle_icone(st, 3011, "Graph Maker");
+    if (ic) {
+        pave(0, 0, 31, 31, 0xffffff);
+        static const int H[] = { 8, 14, 11, 20, 25 };
+        static const int C[] = { 0xe04040, 0xf09030, 0x40b060, 0x4080e0, 0x9050c0 };
+        for (int k = 0; k < 5; k++) {
+            pave(6 + k * 5, 28 - H[k], 9 + k * 5, 27, 0x202020);
+            pave(7 + k * 5, 29 - H[k], 8 + k * 5, 27, C[k]);
+        }
+        pave(3, 2, 4, 29, 0x000000);               /* l'axe vertical */
+        pave(3, 28, 30, 29, 0x000000);             /* l'axe horizontal */
+    }
+    /* Space Invaders (Space Invaders.stack, la pile de l'utilisatrice) :
+     * un alien vert en gros pixels, dessiné ici, le canon et son tir. */
+    nouvelle_icone(st, 3012, "Space Invaders");
+    if (ic) {
+        static const char *const A[] = {
+            "...XXXXX...",
+            ".XXXXXXXXX.",
+            "XX.XX.XX.XX",
+            "XXXXXXXXXXX",
+            "..XX...XX..",
+            ".XX.XXX.XX.",
+            "XX.......XX",
+        };
+        pave(0, 0, 31, 31, 0x000000);
+        for (int r = 0; r < 7; r++)
+            for (int x = 0; x < 11; x++)
+                if (A[r][x] == 'X') pave(5 + x * 2, 3 + r * 2, 6 + x * 2, 4 + r * 2, 0x40e060);
+        pave(15, 19, 16, 22, 0xffffff);            /* le tir */
+        pave(11, 28, 20, 30, 0x40c0f0);            /* le canon */
+        pave(14, 26, 17, 27, 0x40c0f0);
+        pave(15, 25, 16, 25, 0x40c0f0);
+        pixel(2, 25, 0xffffff); pixel(29, 21, 0xffffff); pixel(27, 2, 0xc8cee6);
+    }
+    /* Gobe-Prout (Gobe-Prout.stack, la pile de l'utilisatrice : un glouton,
+     * des pastilles, quatre fantômes) : le glouton jaune, la bouche
+     * ouverte sur ses pastilles, et derrière lui le petit nuage vert. */
+    nouvelle_icone(st, 3013, "Gobe-Prout");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x000010);
+        pave(0, 4, 31, 5, 0x2030c0); pave(0, 26, 31, 27, 0x2030c0);   /* les murs */
+        disque(16, 16, 7, 0xf0d020);
+        for (int y = 9; y <= 23; y++)              /* la bouche, vers la droite */
+            for (int x = 16; x <= 23; x++)
+                if (abs(y - 16) * 5 <= (x - 16) * 3) pixel(x, y, 0x000010);
+        pixel(16, 12, 0x000000);                   /* l'œil */
+        pave(25, 15, 26, 16, 0xf0e0c0); pave(29, 15, 30, 16, 0xf0e0c0);   /* les pastilles */
+        disque(5, 18, 3, 0x70c040); disque(3, 14, 2, 0x90d060); disque(7, 13, 2, 0x70c040);
+    }
 }
 
 static Object *home(void)
@@ -276,20 +329,9 @@ static Object *home(void)
     champ(c, "Titre", 0, 8, 512, 36, 26, HC_BOLD, 1, "HC");
     champ(c, "Sous-titre", 0, 44, 512, 20, 12, HC_ITALIC, 1,
           "HyperCard stacks in your browser, on HC's real kernel");
-    /* L'AVANT-PREMIÈRE, voulue par l'utilisatrice le 8 décembre : Alien
-     * Musk mis en avant. Un cadre, son icône, une phrase ; un clic n'importe
-     * où dedans mène au jeu. */
-    static const char ALLER_ALIEN[] = "on mouseUp\n  go to stack \"AlienMusk\"\nend mouseUp\n";
-    Object *cadre = bouton(c, "Preview", "roundRect", 96, 70, 320, 58, ALLER_ALIEN);
-    cadre->showname = 0;
-    hc_do("set the backColor of button \"Preview\" to \"255,244,200\"");
-    Object *ia = bouton(c, "Preview icon", "transparent", 104, 74, 50, 50, ALLER_ALIEN);
-    ia->showname = 0; ia->icon = 3008;
-    Object *pf = champ(c, "Nouveau", 158, 76, 252, 46, 11, 0, 0,
-          "NEW: Alien Musk, a horizontal shoot'em up written in HyperTalk. "
-          "Click to play!");
-    pf->locktext = 1;            /* verrouillé : le clic y arrive en mouseUp */
-    hc_set_script(pf, ALLER_ALIEN);
+    /* L'AVANT-PREMIÈRE d'Alien Musk, voulue par l'utilisatrice le 8
+     * décembre, est retirée le 17 à sa demande : le jeu reste une icône
+     * parmi les autres, et la grille remonte à sa place. */
     static const struct { const char *nom, *pile; int icone; } P[] = {
         { "Pendu",      "Pendu",     3001 },
         { "Tetris",     "Tetris",    3002 },
@@ -301,8 +343,14 @@ static Object *home(void)
         { "Pinball",    "pinball",   3007 },
         { "Alien Musk", "AlienMusk", 3008 },
         { "Fireplace",  "cheminee",  3010 },
+        { "Graph Maker", "Graph Maker", 3011 },
+        { "Invaders",   "Space Invaders", 3012 },
+        { "Gobe-Prout", "Gobe-Prout", 3013 },
     };
-    /* Dix icônes sur deux rangées, cinq et cinq, centrées : 72 de pas. La
+    /* Treize icônes sur trois rangées, cinq, cinq et trois, centrées : 72
+     * de pas. Graph Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le
+     * 17 décembre, à la demande de l'utilisatrice ; leurs piles sont sur son
+     * serveur seulement. La
      * cheminée s'y est ajoutée le 16 décembre, à la demande de
      * l'utilisatrice ; sa pile, comme les quatre ci-dessous, est sur son
      * serveur seulement, et son film dans le dossier « videos ».
@@ -315,9 +363,11 @@ static Object *home(void)
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
         int total = (int)(sizeof P / sizeof *P);
-        int rang = i < 5 ? 0 : 1, k = i < 5 ? i : i - 5, n = i < 5 ? 5 : total - 5;
+        int rang = i / 5, k = i % 5, n = total - rang * 5 < 5 ? total - rang * 5 : 5;
         int x0 = (512 - n * 72) / 2;
-        Object *b = bouton(c, P[i].nom, "transparent", x0 + 1 + k * 72, 140 + rang * 68, 70, 60, script);
+        /* 78 de large au pas de 72, centrés sur leur place : « Graph Maker »
+         * passait sur deux lignes dans 70. */
+        Object *b = bouton(c, P[i].nom, "transparent", x0 - 3 + k * 72, 76 + rang * 68, 78, 60, script);
         b->icon = P[i].icone;
     }
     champ(c, "Aide", 0, 280, 512, 56, 10, 0, 1,
