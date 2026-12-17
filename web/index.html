@@ -1350,15 +1350,25 @@
                  + g.textSize + 'px ' + JSON.stringify(g.textFont) + ', Geneva, Verdana, sans-serif';
         ctx.fillStyle = rgba(g.fore); ctx.textBaseline = 'alphabetic';
         const pas = Math.round(g.textSize * 1.25);
+        // COMME stamp_text SUR MAC : la ligne de base SUR le point cliqué
+        // (elle tombait une taille de texte plus bas), et « textAlign » :
+        // centré sur le point, ou fini à lui. Les scripts qui tapent par
+        // « click at » le supposent — Graph Maker ajoute lui-même the
+        // textHeight là où il le faut, et ses étiquettes en « right »
+        // recouvraient les barres (rapporté par l'utilisatrice le 17
+        // décembre).
+        const aligne = (g.textAlign || '').toLowerCase();
         plume.texte.split(/\r\n|\r|\n/).forEach((l, i) => {
-          const y = plume.y0 + g.textSize + i * pas;
-          if (/shadow/i.test(st)) ctx.fillText(l, plume.x0 + 2, y + 2);
+          const y = plume.y0 + i * pas;
+          const larg = ctx.measureText(l).width;
+          const x = aligne === 'center' ? plume.x0 - larg / 2 : aligne === 'right' ? plume.x0 - larg : plume.x0;
+          if (/shadow/i.test(st)) ctx.fillText(l, x + 2, y + 2);
           if (/outline|shadow/i.test(st)) {
             // Le contour : la lettre évidée, en blanc dans un trait d'encre.
             ctx.save(); ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = 2; ctx.lineJoin = 'round';
-            ctx.strokeText(l, plume.x0, y); ctx.fillStyle = '#fff'; ctx.fillText(l, plume.x0, y); ctx.restore();
-          } else ctx.fillText(l, plume.x0, y);
-          if (/underline/i.test(st) && l) ctx.fillRect(plume.x0, y + 2, ctx.measureText(l).width, 1);
+            ctx.strokeText(l, x, y); ctx.fillStyle = '#fff'; ctx.fillText(l, x, y); ctx.restore();
+          } else ctx.fillText(l, x, y);
+          if (/underline/i.test(st) && l) ctx.fillRect(x, y + 2, larg, 1);
         });
         return;
       }

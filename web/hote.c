@@ -692,6 +692,11 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoute_json(&geste, val("textFont"));
     ajoute(&geste, ",\"textStyle\":");
     ajoute_json(&geste, val("textStyle"));
+    /* L'alignement du texte peint, comme stamp_text sur Mac : centré sur
+     * le point cliqué, ou fini à lui. Graph Maker tape ses étiquettes en
+     * « right », juste à gauche de l'axe (le 17 décembre). */
+    ajoute(&geste, ",\"textAlign\":");
+    ajoute_json(&geste, val("textAlign"));
     ajoute(&geste, ",\"mods\":");
     ajoute_json(&geste, mods ? mods : "");
     ajoute(&geste, ",\"text\":");
