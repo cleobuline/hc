@@ -1279,6 +1279,20 @@ static void champ_change(Object *f)
  * (Module.hcGel), et la retire au déverrouillage. Seulement à ce moment :
  * un jeu qui verrouille, dessine et déverrouille sans rendre la main ne
  * paie rien. Le noyau déverrouille de lui-même en fin de message. */
+/* LES EFFETS VISUELS, comme cocoa_visual_effect (HCvisual.m). Le noyau
+ * appelle juste AVANT de changer de carte — ou juste avant de déverrouiller,
+ * pour « unlock screen with visual » : la page photographie l'écran de
+ * départ (ou reprend la photographie du verrou), la pose par-dessus, et la
+ * dévoile à la forme de l'effet dès que la carte d'arrivée est dessinée
+ * dessous (Module.hcVisuel). Le crochet manquait : « visual effect » ne
+ * faisait rien dans HC-Web (inventaire des crochets, le 17 décembre). */
+EM_JS(void, web_visuel, (const char *effet, const char *vitesse, const char *image), {
+    if (Module.hcVisuel) Module.hcVisuel(UTF8ToString(effet), UTF8ToString(vitesse), UTF8ToString(image));
+});
+static void visuel(const char *effet, const char *vitesse, const char *image)
+{
+    web_visuel(effet ? effet : "", vitesse ? vitesse : "", image ? image : "");
+}
 EM_JS(void, web_gel, (int pose), {
     if (Module.hcGel) Module.hcGel(pose);
 });
@@ -2302,6 +2316,7 @@ int hc_web_ouvre(const char *fichier)
         h.play_notes = joue_notes;
         h.player = player;
         h.flash_screen = flash;
+        h.visual_effect = visuel;
         h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
