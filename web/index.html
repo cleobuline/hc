@@ -426,8 +426,12 @@
         d.style.background = p.backColor || '#fff';
         if (s === 'shadow') d.style.boxShadow = '2px 2px 0 ' + encre;
       } else if (s === 'oval') {
+        // Rempli de sa couleur de fond, blanc à défaut, comme draw_part sur
+        // Mac (btn_fond) : transparent, il disparaissait sur un fond noir —
+        // les boutons bar, column, Fever et pie de Graph Maker (rapporté par
+        // l'utilisatrice le 17 décembre).
         d.style.border = '1px solid ' + encre; d.style.borderRadius = '50%';
-        d.style.background = p.backColor || 'transparent';
+        d.style.background = p.backColor || '#fff';
       }
       // Allumée, une case se coche et un bouton radio se remplit (plus bas) :
       // ni l'une ni l'autre ne passe en blanc sur noir, comme dans HC.
@@ -467,6 +471,13 @@
         d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
         const i = document.createElement('img'); i.src = icone(p.icon);
         i.width = i.height = 32; i.draggable = false;
+        // Allumé, l'encre d'une icône noir et blanc passe au blanc, comme
+        // draw_part sur Mac (hcicon_draw en blanc) : noire sur le noir de
+        // l'allumage, elle disparaissait — le « ? » ovale de Graph Maker (le
+        // 17 décembre). Les icônes en couleur gardent leurs couleurs. Le
+        // bouton transparent allumé, que le Mac inverse à la forme de
+        // l'icône, n'est pas refait ici.
+        if (p.hilite && s !== 'transparent' && !p.icon.px) i.style.filter = 'invert(1)';
         // Compté depuis le bord EXTÉRIEUR, comme o->y sur Mac : le cadre
         // déjà posé décale le contenu d'autant.
         const bord = parseFloat(d.style.borderTopWidth) || 0;
