@@ -48,6 +48,8 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+
+static void gele_si_verrou(void);   /* le verrou d'écran, plus bas */
 #include <stdint.h>
 #include <zlib.h>
 #include "hc_wasm.h"
@@ -706,6 +708,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoute_rgba(&geste, "back", val("backColor"), 1);
     if (apercu) ajoute(&geste, ",\"preview\":1");
     ajoute(&geste, "}");
+    gele_si_verrou();         /* avant le premier coup de pinceau sous verrou */
     web_peint(geste.s);
 }
 
@@ -1280,10 +1283,10 @@ static void champ_change(Object *f)
  *
  * Verrouillé, l'hôte ne montre plus la carte : le changement attend le
  * déverrouillage. Mais la peinture va droit aux toiles de la page, qui se
- * voient dès que le navigateur reprend la main. Au premier souffle sous
+ * voient dès que le navigateur reprend la main. Au premier coup de pinceau sous
  * verrou, la page pose donc une PHOTOGRAPHIE de la carte par-dessus
- * (Module.hcGel), et la retire au déverrouillage. Seulement à ce moment :
- * un jeu qui verrouille, dessine et déverrouille sans rendre la main ne
+ * (Module.hcGel), et la retire au déverrouillage. Seulement alors (gele_si_verrou) :
+ * un jeu qui verrouille pour bouger ses boutons, sans peindre, ne
  * paie rien. Le noyau déverrouille de lui-même en fin de message. */
 /* LES EFFETS VISUELS, comme cocoa_visual_effect (HCvisual.m). Le noyau
  * appelle juste AVANT de changer de carte — ou juste avant de déverrouiller,
@@ -1303,6 +1306,18 @@ EM_JS(void, web_gel, (int pose), {
     if (Module.hcGel) Module.hcGel(pose);
 });
 static int ecran_verrouille, gel_pose;
+/* LA PHOTOGRAPHIE AU PREMIER COUP DE PINCEAU, et non plus au premier
+ * souffle sous verrou. Seule la peinture d'un script touche la page pendant
+ * un verrou (les toiles) ; les boutons et les champs n'y bougent qu'au
+ * déverrouillage. Posée au souffle, la photographie tombait au hasard dans
+ * les verrous d'un jeu qui ne peint pas : Gobe-Prout verrouille à chaque
+ * image pour bouger son glouton, et ses 609 objets étaient photographiés,
+ * posés, retirés — « je vois de temps en temps la page se redessiner »
+ * (l'utilisatrice, le 17 décembre, dans Firefox). */
+static void gele_si_verrou(void)
+{
+    if (ecran_verrouille && !gel_pose) { gel_pose = 1; web_gel(1); }
+}
 
 /* NE PAS REFAIRE UNE CARTE QUI N'A PAS CHANGÉ. Le noyau marque l'écran
  * sale à chaque « drag », « click at » ou « set » : sur Mac, ce n'est
@@ -1361,9 +1376,7 @@ static void souffle(void)
     prochaine += 1000.0 / 60.0;
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
-    if (ecran_verrouille) {
-        if (!gel_pose) { gel_pose = 1; web_gel(1); }
-    } else if (a_montrer) { a_montrer = 0; montre_si_change(); }
+    if (!ecran_verrouille && a_montrer) { a_montrer = 0; montre_si_change(); }
     /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
      * à travers lui (modules.c). On dessine, sans plus. */
     if (!hc_module_actif()) web_souffle();
