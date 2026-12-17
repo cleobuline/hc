@@ -367,8 +367,11 @@
     const s = (p.style || '').toLowerCase();
     if (p.type === 'field') {
       d.className = 'part champ';
-      if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
-                                 d.style.border = '1px solid ' + (p.foreColor || '#000'); }
+      // « opaque » : le fond seul, SANS cadre, comme draw_part sur Mac ;
+      // HC-Web le cadrait (les champs de Graph Maker, vu par l'utilisatrice
+      // le 17 décembre).
+      if (s !== 'transparent') d.style.background = p.backColor || '#fff';
+      if (s !== 'transparent' && s !== 'opaque') d.style.border = '1px solid ' + (p.foreColor || '#000');
       if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
       // Le texte, découpé aux bornes de ses plages de style et de la
       // sélection (blanc sur noir, comme dans HyperCard). Les bornes viennent
