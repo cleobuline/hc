@@ -363,6 +363,7 @@
   // Les styles de bouton d'HyperCard, approchés en CSS.
   // Les balises <video> des players, par clé d'objet (voir habille).
   const videos = new Map();
+  const departsEnAttente = new Set();   // start player avant la balise, voir m.hcPlayer
   function habille(d, p) {
     const s = (p.style || '').toLowerCase();
     if (p.type === 'field') {
@@ -412,6 +413,7 @@
         for (const t of ['mousedown', 'pointerdown', 'click', 'mouseup'])
           v.addEventListener(t, ev => { if (v.controls) ev.stopPropagation(); });
         videos.set(p.key, v);
+        if (departsEnAttente.delete(p.key)) v.play().catch(() => {});
       }
       v.controls = !!p.controls;
       v.loop = !!p.loop;
@@ -3467,6 +3469,14 @@
     // vidéo pour cet objet.
     m.hcPlayer = (cle, op, v) => {
       const vid = videos.get(cle);
+      // « start player » dans un openCard arrive AVANT que la page ait fait
+      // la balise <video> : la demande se retenait nulle part, et le film
+      // restait arrêté (la pile de la pluie, le 17 décembre). Elle attend
+      // maintenant la balise (habille), et stop l'annule.
+      if (!vid && (op === 'start' || op === 'stop')) {
+        if (op === 'start') departsEnAttente.add(cle); else departsEnAttente.delete(cle);
+        return '1';
+      }
       if (!vid) return null;
       if (op === 'start') { vid.play().catch(() => {}); return '1'; }
       if (op === 'stop') { vid.pause(); return '1'; }
