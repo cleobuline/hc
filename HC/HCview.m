@@ -5173,6 +5173,14 @@ static void cocoa_play(const char *name) { hcv_demande_son(name, nil); }
 
 /* Les vues des players, par adresse d'objet. */
 static NSMutableDictionary<NSValue *, HCLecteurVue *> *gLecteurs;
+/* LES DÉPARTS EN ATTENTE : « start player » dans un openCard arrive AVANT
+ * la vue du lecteur, qui ne naît qu'au dessin de la carte (la
+ * synchronisation, après drawRect). La demande se perdait, et le film
+ * restait arrêté — la pile de la pluie dans la flaque, rapporté par
+ * l'utilisatrice le 17 décembre, DANS HC (l'application). Elle attend
+ * maintenant la vue ; stop l'annule. Le même correctif que HC-Web
+ * (index.html, departsEnAttente). */
+static NSMutableSet<NSValue *> *gDepartsEnAttente;
 
 static NSString *hcv_chemin_video(NSString *f)
 {
@@ -5192,6 +5200,7 @@ static NSString *hcv_chemin_video(NSString *f)
 
 static void hcv_lecteur_oublie(Object *o)
 {
+    if (o) [gDepartsEnAttente removeObject:[NSValue valueWithPointer:o]];
     if (!gLecteurs || !o) return;
     NSValue *cle = [NSValue valueWithPointer:o];
     HCLecteurVue *v = gLecteurs[cle];
@@ -5357,6 +5366,10 @@ static void hcv_lecteurs_synchronise(NSView *vue, Object *card)
                 v.controlsStyle = o->player_sans_barre ? AVPlayerViewControlsStyleNone
                                                        : AVPlayerViewControlsStyleInline;
                 gLecteurs[cle] = v;
+                if ([gDepartsEnAttente containsObject:cle]) {
+                    [gDepartsEnAttente removeObject:cle];
+                    [v.player play];
+                }
             }
             /* RIEN NE SE REPOSE SANS AVOIR CHANGÉ. Cette synchronisation
              * suit chaque dessin de la carte ; reposer la barre ou la place
@@ -5389,6 +5402,13 @@ static int cocoa_player(Object *o, const char *op, const char *val, char *out, i
 {
     HCLecteurVue *v = gLecteurs ? gLecteurs[[NSValue valueWithPointer:o]] : nil;
     AVPlayer *pl = v.player;
+    if (!v && o && op && (!strcmp(op, "start") || !strcmp(op, "stop"))) {
+        if (!gDepartsEnAttente) gDepartsEnAttente = [NSMutableSet set];
+        NSValue *cle = [NSValue valueWithPointer:o];
+        if (!strcmp(op, "start")) [gDepartsEnAttente addObject:cle];
+        else [gDepartsEnAttente removeObject:cle];
+        return 1;
+    }
     if (!pl || !op) return 0;
     if (!strcmp(op, "start")) { [pl play]; return 1; }
     if (!strcmp(op, "stop"))  { [pl pause]; return 1; }
