@@ -126,6 +126,8 @@
   .modale[hidden] { display:none; }
   .modale .liens { margin:0; padding-left:20px; display:grid; gap:4px; }
   #carte > .gel { position:absolute; inset:0; z-index:4500; pointer-events:none; overflow:hidden; }
+  #carte > .visuel { position:absolute; inset:0; z-index:4600; pointer-events:none; overflow:hidden; }
+  #carte > .visuel > .visuel-photo, #carte > .visuel > .visuel-teinte { position:absolute; inset:0; overflow:hidden; }
   .cadre-fond { position:absolute; inset:2px; border:4px dashed rgb(153,102,51); pointer-events:none; z-index:3; }
   .modale .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:8px; width:min(440px, 94vw);
                      max-height:92vh; overflow:auto; }
@@ -365,8 +367,11 @@
     const s = (p.style || '').toLowerCase();
     if (p.type === 'field') {
       d.className = 'part champ';
-      if (s !== 'transparent') { d.style.background = p.backColor || '#fff';
-                                 d.style.border = '1px solid ' + (p.foreColor || '#000'); }
+      // « opaque » : le fond seul, SANS cadre, comme draw_part sur Mac ;
+      // HC-Web le cadrait (les champs de Graph Maker, vu par l'utilisatrice
+      // le 17 décembre).
+      if (s !== 'transparent') d.style.background = p.backColor || '#fff';
+      if (s !== 'transparent' && s !== 'opaque') d.style.border = '1px solid ' + (p.foreColor || '#000');
       if (s === 'shadow') d.style.boxShadow = '2px 2px 0 #000';
       // Le texte, découpé aux bornes de ses plages de style et de la
       // sélection (blanc sur noir, comme dans HyperCard). Les bornes viennent
@@ -424,8 +429,12 @@
         d.style.background = p.backColor || '#fff';
         if (s === 'shadow') d.style.boxShadow = '2px 2px 0 ' + encre;
       } else if (s === 'oval') {
+        // Rempli de sa couleur de fond, blanc à défaut, comme draw_part sur
+        // Mac (btn_fond) : transparent, il disparaissait sur un fond noir —
+        // les boutons bar, column, Fever et pie de Graph Maker (rapporté par
+        // l'utilisatrice le 17 décembre).
         d.style.border = '1px solid ' + encre; d.style.borderRadius = '50%';
-        d.style.background = p.backColor || 'transparent';
+        d.style.background = p.backColor || '#fff';
       }
       // Allumée, une case se coche et un bouton radio se remplit (plus bas) :
       // ni l'une ni l'autre ne passe en blanc sur noir, comme dans HC.
@@ -465,6 +474,13 @@
         d.style.flexDirection = 'column'; d.style.justifyContent = 'flex-start';
         const i = document.createElement('img'); i.src = icone(p.icon);
         i.width = i.height = 32; i.draggable = false;
+        // Allumé, l'encre d'une icône noir et blanc passe au blanc, comme
+        // draw_part sur Mac (hcicon_draw en blanc) : noire sur le noir de
+        // l'allumage, elle disparaissait — le « ? » ovale de Graph Maker (le
+        // 17 décembre). Les icônes en couleur gardent leurs couleurs. Le
+        // bouton transparent allumé, que le Mac inverse à la forme de
+        // l'icône, n'est pas refait ici.
+        if (p.hilite && s !== 'transparent' && !p.icon.px) i.style.filter = 'invert(1)';
         // Compté depuis le bord EXTÉRIEUR, comme o->y sur Mac : le cadre
         // déjà posé décale le contenu d'autant.
         const bord = parseFloat(d.style.borderTopWidth) || 0;
@@ -1348,15 +1364,25 @@
                  + g.textSize + 'px ' + JSON.stringify(g.textFont) + ', Geneva, Verdana, sans-serif';
         ctx.fillStyle = rgba(g.fore); ctx.textBaseline = 'alphabetic';
         const pas = Math.round(g.textSize * 1.25);
+        // COMME stamp_text SUR MAC : la ligne de base SUR le point cliqué
+        // (elle tombait une taille de texte plus bas), et « textAlign » :
+        // centré sur le point, ou fini à lui. Les scripts qui tapent par
+        // « click at » le supposent — Graph Maker ajoute lui-même the
+        // textHeight là où il le faut, et ses étiquettes en « right »
+        // recouvraient les barres (rapporté par l'utilisatrice le 17
+        // décembre).
+        const aligne = (g.textAlign || '').toLowerCase();
         plume.texte.split(/\r\n|\r|\n/).forEach((l, i) => {
-          const y = plume.y0 + g.textSize + i * pas;
-          if (/shadow/i.test(st)) ctx.fillText(l, plume.x0 + 2, y + 2);
+          const y = plume.y0 + i * pas;
+          const larg = ctx.measureText(l).width;
+          const x = aligne === 'center' ? plume.x0 - larg / 2 : aligne === 'right' ? plume.x0 - larg : plume.x0;
+          if (/shadow/i.test(st)) ctx.fillText(l, x + 2, y + 2);
           if (/outline|shadow/i.test(st)) {
             // Le contour : la lettre évidée, en blanc dans un trait d'encre.
             ctx.save(); ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = 2; ctx.lineJoin = 'round';
-            ctx.strokeText(l, plume.x0, y); ctx.fillStyle = '#fff'; ctx.fillText(l, plume.x0, y); ctx.restore();
-          } else ctx.fillText(l, plume.x0, y);
-          if (/underline/i.test(st) && l) ctx.fillRect(plume.x0, y + 2, ctx.measureText(l).width, 1);
+            ctx.strokeText(l, x, y); ctx.fillStyle = '#fff'; ctx.fillText(l, x, y); ctx.restore();
+          } else ctx.fillText(l, x, y);
+          if (/underline/i.test(st) && l) ctx.fillRect(x, y + 2, larg, 1);
         });
         return;
       }
@@ -1430,9 +1456,19 @@
       decodees.set(p.key, { id: p.id, cv });
       return cv;
     }
+    // La peinture en PNG, gardée tant qu'elle ne change pas : refaite à chaque
+    // redessin, l'image se redécodait soixante fois par seconde dans un jeu.
+    const peintures = new Map();
+    function peintureGardee(cle, png) {
+      const g = peintures.get(cle);
+      if (g && g.png === png) return g.el;
+      const el = peinture(png);
+      peintures.set(cle, { png, el });
+      return el;
+    }
     function couche(cle, png) {
       const t = toiles.get(cle);
-      const el = t ? t.cv : png && typeof png === 'object' ? decode(png) : peinture(png);
+      const el = t ? t.cv : png && typeof png === 'object' ? decode(png) : peintureGardee(cle, png);
       if (el) el.dataset.couche = cle;       // GetCardPicture la retrouve (hcNoir)
       return el;
     }
@@ -2274,6 +2310,7 @@
     // moins), un glisser dans le vide en trace un neuf, un double-clic ouvre
     // sa fiche, Retour arrière le supprime. Les deux calques sont à portée,
     // comme sur Mac.
+    let elementsParts = new Map();   // clé d'objet → { sig, el }, voir dessineDepuis
     let derniereCarte = null, geste_objet = null, dernierObjet = { t: 0, cle: 0 };
     const OUTILS_OBJET = { button: 'button', field: 'field' };
     const sommetsDe = m.cwrap('hc_web_sommets', 'string', ['number']);
@@ -3466,15 +3503,15 @@
     // LA PHOTOGRAPHIE DU VERROU D'ÉCRAN (hote.c, verrou_ecran) : une copie
     // de la carte, toiles comprises, posée par-dessus tant que le script
     // tient l'écran verrouillé. Les clics passent au travers.
-    m.hcGel = pose => {
-      const ancien = carte.querySelector(':scope > .gel');
-      if (ancien) ancien.remove();
-      if (!pose) return;
-      const gel = document.createElement('div');
-      gel.className = 'gel';
-      gel.style.background = getComputedStyle(carte).backgroundColor;
+    // Une photographie de la carte telle qu'on la voit, toiles comprises :
+    // pour le verrou d'écran et pour les effets visuels.
+    function photographie(classe) {
+      const ph = document.createElement('div');
+      ph.className = classe;
+      ph.style.background = getComputedStyle(carte).backgroundColor;
       const defiles = [];
       for (const n of carte.children) {
+        if (n.classList.contains('visuel')) continue;
         const k = n.cloneNode(true);
         if (n.tagName === 'CANVAS') k.getContext('2d').drawImage(n, 0, 0);
         else {
@@ -3482,11 +3519,114 @@
           a.forEach((cv, i) => b[i].getContext('2d').drawImage(cv, 0, 0));
         }
         if (n.scrollTop) defiles.push([k, n.scrollTop]);
-        gel.appendChild(k);
+        ph.appendChild(k);
       }
+      return [ph, defiles];
+    }
+    m.hcGel = pose => {
+      const ancien = carte.querySelector(':scope > .gel');
+      if (ancien) ancien.remove();
+      if (!pose) return;
+      const [gel, defiles] = photographie('gel');
       carte.appendChild(gel);
       for (const [k, t] of defiles) k.scrollTop = t;   // une fois dans la page
     };
+
+    // LES EFFETS VISUELS (hote.c, web_visuel), comme HCvisual.m : la carte
+    // de départ, photographiée, se pose par-dessus ; la carte d'arrivée se
+    // dessine dessous ; puis la photographie s'efface à la forme de l'effet.
+    // La zone DÉVOILÉE est celle de visual_reveal_rect sur Mac ; la photo
+    // garde le reste (un chemin evenodd : la carte entière, moins la zone).
+    // Les fermetures que le Mac rend en fondu (iris close, zoom close, barn
+    // door close), les stores et le damier ont ici leur vraie forme.
+    // « to black », « to white », « to gray » : la couleur se dévoile au
+    // lieu de la carte. Le script n'attend pas la fin de l'animation ; un
+    // second effet achève le premier.
+    let visuel = null;
+    const IMAGES_VISUEL = { 'very fast': 4, 'fast': 8, 'slow': 24, 'slowly': 24, 'very slow': 40, 'very slowly': 40 };
+    function finVisuel() {
+      if (!visuel) return;
+      cancelAnimationFrame(visuel.raf); clearTimeout(visuel.secours);
+      visuel.el.remove(); visuel = null;
+    }
+    m.hcVisuel = (effet, vitesse, image) => {
+      finVisuel();
+      // Sous « unlock screen with visual », le départ est l'écran gelé.
+      let el = carte.querySelector(':scope > .gel'), defiles = [];
+      if (el) { el.classList.remove('gel'); el.classList.add('visuel'); }
+      else { [el, defiles] = photographie('visuel'); carte.appendChild(el); for (const [k, t] of defiles) k.scrollTop = t; }
+      const photo = document.createElement('div');
+      photo.className = 'visuel-photo';
+      photo.style.background = el.style.background;
+      photo.append(...el.childNodes);
+      for (const [k, t] of defiles) k.scrollTop = t;
+      el.style.background = 'transparent';
+      const teintes = { black: '#000', white: '#fff', gray: '#808080', grey: '#808080' };
+      const teinte = teintes[(image || '').toLowerCase()];
+      if (teinte) { const t = document.createElement('div'); t.className = 'visuel-teinte'; t.style.background = teinte; t.style.opacity = '0'; el.appendChild(t); }
+      el.appendChild(photo);
+      visuel = { el, photo, teinte: el.querySelector('.visuel-teinte'), nom: (effet || 'dissolve').toLowerCase().replace(/\s+/g, ' ').trim(),
+                 images: Math.min(60, IMAGES_VISUEL[(vitesse || '').toLowerCase()] || 14), parti: false, raf: 0 };
+      // Si la carte d'arrivée tarde à se dessiner, l'effet part quand même.
+      visuel.secours = setTimeout(lanceVisuel, 2000);
+    };
+    // La zone dévoilée à l'instant t (0 → 1), en rectangles [x, y, w, h] ;
+    // null : un fondu. inverse : la PHOTO ne garde que ces rectangles.
+    function zoneVisuel(nom, t, W, H) {
+      const R = (x, y, w, h) => [[x, y, w, h]];
+      switch (nom) {
+        case 'wipe right': case 'scroll right': case 'push right': return { z: R(0, 0, W * t, H) };
+        case 'wipe left': case 'scroll left': case 'push left': return { z: R(W * (1 - t), 0, W * t, H) };
+        case 'wipe up': case 'scroll up': case 'push up': case 'shrink to bottom': case 'stretch from bottom': return { z: R(0, H * (1 - t), W, H * t) };
+        case 'wipe down': case 'scroll down': case 'push down': case 'shrink to top': case 'stretch from top': return { z: R(0, 0, W, H * t) };
+        case 'iris open': case 'zoom open': case 'zoom out': return { z: R(W * (1 - t) / 2, H * (1 - t) / 2, W * t, H * t) };
+        case 'iris close': case 'zoom close': case 'zoom in': return { z: R(W * t / 2, H * t / 2, W * (1 - t), H * (1 - t)), inverse: true };
+        case 'barn door open': return { z: R(W * (1 - t) / 2, 0, W * t, H) };
+        case 'barn door close': return { z: R(W * t / 2, 0, W * (1 - t), H), inverse: true };
+        case 'plain': case 'cut': return { z: R(0, 0, W, H) };
+        case 'venetian blinds': {
+          const lame = 16, z = [];
+          for (let y = 0; y < H; y += lame) z.push([0, y, W, lame * t]);
+          return { z };
+        }
+        case 'checkerboard': {
+          // Comme le Mac : deux vagues, les cases paires puis les impaires.
+          const cote = 32, cols = Math.ceil(W / cote), rows = Math.ceil(H / cote), z = [];
+          for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const seuil = ((r + c) & 1) * 0.5 + (r * cols + c) / (cols * rows) * 0.5;
+            if (t >= seuil) z.push([c * cote, r * cote, cote, cote]);
+          }
+          return { z };
+        }
+        default: return null;              // dissolve, et ce qu'on ne connaît pas
+      }
+    }
+    function lanceVisuel() {
+      const v = visuel;
+      if (!v || v.parti) return;
+      v.parti = true; clearTimeout(v.secours);
+      const W = carte.clientWidth, H = carte.clientHeight;
+      let i = 0;
+      const pas = () => {
+        if (visuel !== v) return;
+        i++;
+        const t = Math.min(1, i / v.images);
+        const zone = zoneVisuel(v.nom, t, W, H);
+        if (!zone) {
+          // Le fondu : la photo s'efface, ou la couleur monte puis s'en va.
+          v.photo.style.opacity = String(1 - t);
+          if (v.teinte) v.teinte.style.opacity = String(t);
+        } else {
+          const rects = zone.z.map(([x, y, w, h]) => `M${x} ${y}h${w}v${h}h${-w}z`).join('');
+          v.photo.style.clipPath = zone.inverse ? `path('${rects || 'M0 0'}')`
+                                                : `path(evenodd, 'M0 0H${W}V${H}H0z${rects}')`;
+          if (v.teinte) v.teinte.style.opacity = '1';
+        }
+        if (t < 1) v.raf = requestAnimationFrame(pas);
+        else finVisuel();
+      };
+      v.raf = requestAnimationFrame(pas);
+    }
     function dessineDepuis(c) {
       if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); }
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
@@ -3498,20 +3638,34 @@
       const menuOuvert = document.getElementById('menu-popup');
       // Tout s'efface, sauf la zone de saisie : la sortir du document lui
       // ferait perdre le focus et la sélection à chaque redessin.
-      for (const n of [...carte.childNodes])
-        if ((!edition || n !== edition.el) && !(n.classList && n.classList.contains('gel'))) n.remove();
+      // NE REFAIRE QUE CE QUI CHANGE. La carte entière était reconstruite à
+      // chaque redessin : dans un jeu, soixante fois par seconde, les 600
+      // pastilles et les murs de Gobe-Prout avec le glouton — 10 images par
+      // seconde, « pas jouable » (l'utilisatrice, le 17 décembre). Chaque
+      // objet garde maintenant son élément tant que sa description ne change
+      // pas (anciens, sous sa clé) ; la page se réordonne à la fin (pose),
+      // sans toucher à ce qui est déjà à sa place.
+      const garde = [];
+      for (const n of carte.childNodes)
+        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel')))) garde.push(n);
+      const voulus = [...garde];
+      const carte_ = { appendChild: n => { voulus.push(n); return n; } };
+      const anciens = elementsParts, neufs = new Map();
       // L'empilement d'HyperCard : dessin du fond, parts du fond, dessin de
       // la carte, parts de la carte.
-      const fond = couche(c.bgKey, c.bgPaint); if (fond) carte.appendChild(fond);
+      const fond = couche(c.bgKey, c.bgPaint); if (fond) carte_.appendChild(fond);
       // En édition de fond, la peinture de la carte disparaît : on voit le
       // fond seul, et l'on peut y dessiner (HCview.m, drawRect:).
       let dessinCarte = !!c.editBkgnd;
       for (const p of c.parts) {
         if (!p.bg && !dessinCarte) {
-          const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc);
+          const pc = couche(c.cardKey, c.cardPaint); if (pc) carte_.appendChild(pc);
           dessinCarte = true;
         }
         if (!p.visible) continue;
+        const sig = JSON.stringify(p) + (c.edit === p.key ? '|choisi' : '') + (c.editing === p.key ? '|saisie' : '');
+        const vieux = anciens.get(p.key);
+        if (vieux && vieux.sig === sig) { neufs.set(p.key, vieux); carte_.appendChild(vieux.el); continue; }
         const d = document.createElement('div');
         d.style.left = p.x + 'px'; d.style.top = p.y + 'px';
         d.style.width = p.w + 'px'; d.style.height = p.h + 'px';
@@ -3519,9 +3673,11 @@
         d.dataset.part = p.key;
         if (c.edit === p.key) d.classList.add('choisi');
         if (c.editing === p.key) d.style.visibility = 'hidden';
-        carte.appendChild(d);
+        neufs.set(p.key, { sig, el: d });
+        carte_.appendChild(d);
       }
-      if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte.appendChild(pc); }
+      elementsParts = neufs;
+      if (!dessinCarte) { const pc = couche(c.cardKey, c.cardPaint); if (pc) carte_.appendChild(pc); }
       // Les poignées de l'objet choisi, aux quatre coins (1 haut-gauche,
       // 2 haut-droite, 3 bas-gauche, 4 bas-droite, comme handle_at sur Mac).
       derniereCarte = c;
@@ -3538,7 +3694,7 @@
           h.className = 'sommet';
           if (sommetChoisi && sommetChoisi.cle === choisi.key && sommetChoisi.i === i / 2) h.classList.add('plein');
           h.style.left = (xy[i] - 3) + 'px'; h.style.top = (xy[i + 1] - 3) + 'px';
-          carte.appendChild(h);
+          carte_.appendChild(h);
         }
       }
       if (choisi) [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([i, j], k) => {
@@ -3546,7 +3702,7 @@
         h.className = 'poignee'; h.dataset.coin = k + 1;
         h.style.left = (choisi.x + i * choisi.w - 3) + 'px';
         h.style.top = (choisi.y + j * choisi.h - 3) + 'px';
-        carte.appendChild(h);
+        carte_.appendChild(h);
       });
       // Le champ en saisie : l'éditeur survit au redessin ; il naît quand
       // l'hôte annonce une édition, et s'efface si elle a fini sans lui.
@@ -3555,23 +3711,34 @@
         if (edition && edition.cle !== c.editing) { edition.el.remove(); edition = null; }
         if (!edition && p) ouvreEdition(c, p);
       } else if (edition) { edition.el.remove(); edition = null; }
+      if (edition && !voulus.includes(edition.el)) voulus.push(edition.el);
       // Le cadre de l'édition de fond, celui de l'appli Mac : tireté brun,
       // quatre points, à quatre points du bord.
       if (c.editBkgnd) {
         const f = document.createElement('div');
         f.className = 'cadre-fond';
-        carte.appendChild(f);
+        carte_.appendChild(f);
       }
       if (apercu.width !== c.width || apercu.height !== c.height) {
         apercu.width = c.width; apercu.height = c.height; fourmis();
       }
-      carte.appendChild(apercu);
-      if (menuOuvert) carte.appendChild(menuOuvert);
+      carte_.appendChild(apercu);
+      if (menuOuvert) carte_.appendChild(menuOuvert);
+      // La page prend l'ordre voulu : ce qui est déjà à sa place ne bouge
+      // pas, le reste s'insère, et ce qui n'est plus voulu s'en va.
+      let ici = carte.firstChild;
+      for (const n of voulus) {
+        if (n === ici) { ici = ici.nextSibling; continue; }
+        carte.insertBefore(n, ici);
+      }
+      while (ici) { const suivant = ici.nextSibling; ici.remove(); ici = suivant; }
       // Le défilement des champs scrolling : celui du noyau, posé une fois le
       // champ dans la page ; et celui de la molette, rendu au noyau dès
       // qu'aucun script ne tourne.
       for (const d of carte.querySelectorAll('[data-key]:not(.edition)')) {
-        d.scrollTop = +d.dataset.scroll;
+        if (d.scrollTop !== +d.dataset.scroll) d.scrollTop = +d.dataset.scroll;
+        if (d.dataset.ecoute) continue;          // un élément gardé l'a déjà
+        d.dataset.ecoute = '1';
         d.addEventListener('scroll', () => {
           defilements.set(+d.dataset.key, Math.round(d.scrollTop));
           if (!occupe) rendDefilements();
@@ -3581,6 +3748,8 @@
       if (j) document.getElementById('journal').textContent += j;
       document.getElementById('msg').textContent = message();
       reglagesLus();
+      // La carte d'arrivée est dessinée : l'effet visuel en attente part.
+      if (visuel && !visuel.parti) { carte.appendChild(visuel.el); lanceVisuel(); }
     }
     function dessine() { dessineDepuis(JSON.parse(carteJson())); }
     // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.

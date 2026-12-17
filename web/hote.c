@@ -47,6 +47,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <ctype.h>
+
+static void gele_si_verrou(void);   /* le verrou d'écran, plus bas */
 #include <stdint.h>
 #include <zlib.h>
 #include "hc_wasm.h"
@@ -692,6 +695,11 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoute_json(&geste, val("textFont"));
     ajoute(&geste, ",\"textStyle\":");
     ajoute_json(&geste, val("textStyle"));
+    /* L'alignement du texte peint, comme stamp_text sur Mac : centré sur
+     * le point cliqué, ou fini à lui. Graph Maker tape ses étiquettes en
+     * « right », juste à gauche de l'axe (le 17 décembre). */
+    ajoute(&geste, ",\"textAlign\":");
+    ajoute_json(&geste, val("textAlign"));
     ajoute(&geste, ",\"mods\":");
     ajoute_json(&geste, mods ? mods : "");
     ajoute(&geste, ",\"text\":");
@@ -700,6 +708,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoute_rgba(&geste, "back", val("backColor"), 1);
     if (apercu) ajoute(&geste, ",\"preview\":1");
     ajoute(&geste, "}");
+    gele_si_verrou();         /* avant le premier coup de pinceau sous verrou */
     web_peint(geste.s);
 }
 
@@ -1274,15 +1283,41 @@ static void champ_change(Object *f)
  *
  * Verrouillé, l'hôte ne montre plus la carte : le changement attend le
  * déverrouillage. Mais la peinture va droit aux toiles de la page, qui se
- * voient dès que le navigateur reprend la main. Au premier souffle sous
+ * voient dès que le navigateur reprend la main. Au premier coup de pinceau sous
  * verrou, la page pose donc une PHOTOGRAPHIE de la carte par-dessus
- * (Module.hcGel), et la retire au déverrouillage. Seulement à ce moment :
- * un jeu qui verrouille, dessine et déverrouille sans rendre la main ne
+ * (Module.hcGel), et la retire au déverrouillage. Seulement alors (gele_si_verrou) :
+ * un jeu qui verrouille pour bouger ses boutons, sans peindre, ne
  * paie rien. Le noyau déverrouille de lui-même en fin de message. */
+/* LES EFFETS VISUELS, comme cocoa_visual_effect (HCvisual.m). Le noyau
+ * appelle juste AVANT de changer de carte — ou juste avant de déverrouiller,
+ * pour « unlock screen with visual » : la page photographie l'écran de
+ * départ (ou reprend la photographie du verrou), la pose par-dessus, et la
+ * dévoile à la forme de l'effet dès que la carte d'arrivée est dessinée
+ * dessous (Module.hcVisuel). Le crochet manquait : « visual effect » ne
+ * faisait rien dans HC-Web (inventaire des crochets, le 17 décembre). */
+EM_JS(void, web_visuel, (const char *effet, const char *vitesse, const char *image), {
+    if (Module.hcVisuel) Module.hcVisuel(UTF8ToString(effet), UTF8ToString(vitesse), UTF8ToString(image));
+});
+static void visuel(const char *effet, const char *vitesse, const char *image)
+{
+    web_visuel(effet ? effet : "", vitesse ? vitesse : "", image ? image : "");
+}
 EM_JS(void, web_gel, (int pose), {
     if (Module.hcGel) Module.hcGel(pose);
 });
 static int ecran_verrouille, gel_pose;
+/* LA PHOTOGRAPHIE AU PREMIER COUP DE PINCEAU, et non plus au premier
+ * souffle sous verrou. Seule la peinture d'un script touche la page pendant
+ * un verrou (les toiles) ; les boutons et les champs n'y bougent qu'au
+ * déverrouillage. Posée au souffle, la photographie tombait au hasard dans
+ * les verrous d'un jeu qui ne peint pas : Gobe-Prout verrouille à chaque
+ * image pour bouger son glouton, et ses 609 objets étaient photographiés,
+ * posés, retirés — « je vois de temps en temps la page se redessiner »
+ * (l'utilisatrice, le 17 décembre, dans Firefox). */
+static void gele_si_verrou(void)
+{
+    if (ecran_verrouille && !gel_pose) { gel_pose = 1; web_gel(1); }
+}
 
 /* NE PAS REFAIRE UNE CARTE QUI N'A PAS CHANGÉ. Le noyau marque l'écran
  * sale à chaque « drag », « click at » ou « set » : sur Mac, ce n'est
@@ -1341,9 +1376,7 @@ static void souffle(void)
     prochaine += 1000.0 / 60.0;
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
-    if (ecran_verrouille) {
-        if (!gel_pose) { gel_pose = 1; web_gel(1); }
-    } else if (a_montrer) { a_montrer = 0; montre_si_change(); }
+    if (!ecran_verrouille && a_montrer) { a_montrer = 0; montre_si_change(); }
     /* Pas au milieu de l'appel d'un module : la main ne peut pas repasser
      * à travers lui (modules.c). On dessine, sans plus. */
     if (!hc_module_actif()) web_souffle();
@@ -2289,6 +2322,9 @@ static void ouvre_sur(Object *premiere)
     }
 }
 
+static int icone_par_texte(const char *s);   /* plus bas, avec les icônes */
+static int icone_d_origine(int id);
+
 EMSCRIPTEN_KEEPALIVE
 int hc_web_ouvre(const char *fichier)
 {
@@ -2302,6 +2338,9 @@ int hc_web_ouvre(const char *fichier)
         h.play_notes = joue_notes;
         h.player = player;
         h.flash_screen = flash;
+        h.visual_effect = visuel;
+        hc_set_icon_resolver(icone_par_texte);
+        hc_set_icon_builtin_check(icone_d_origine);
         h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
@@ -2402,6 +2441,58 @@ static Object *pile_de(Object *o)
 typedef struct { int id; const char *name; unsigned char bits[128]; void *couleur; } HCIcon;
 extern const HCIcon HCICONS[];
 extern const int NUM_HCICONS;
+
+/* UN NOM D'ICÔNE, comme hcicon_id_for_text (HCicons.m) : « set the icon of
+ * me to "Grow Box" » doit marcher comme par numéro. Le noyau le demande par
+ * hc_set_icon_resolver, que HC-Web ne posait pas : il se rabattait sur atoi,
+ * les numéros marchaient, les noms non — le bouton grow de Graph Maker
+ * perdait son icône après un glisser (rapporté par l'utilisatrice le 17
+ * décembre). Un nombre ; sinon la pile courante, puis HyperCard ; casse et
+ * espaces de bord ignorés. */
+static int icone_meme_nom(const char *a, const char *b)
+{
+    if (!a || !b) return 0;
+    while (*a == ' ' || *a == '\t') a++;
+    while (*b == ' ' || *b == '\t') b++;
+    const char *ea = a + strlen(a), *eb = b + strlen(b);
+    while (ea > a && (ea[-1] == ' ' || ea[-1] == '\t')) ea--;
+    while (eb > b && (eb[-1] == ' ' || eb[-1] == '\t')) eb--;
+    if (ea - a != eb - b) return 0;
+    for (; a < ea; a++, b++)
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+    return 1;
+}
+static int icone_par_texte(const char *s)
+{
+    if (!s) return 0;
+    while (*s == ' ' || *s == '\t') s++;
+    if (!*s) return 0;
+    if (*s == '-' || (*s >= '0' && *s <= '9')) {
+        char *fin = NULL;
+        long v = strtol(s, &fin, 10);
+        while (fin && (*fin == ' ' || *fin == '\t')) fin++;
+        if (fin && !*fin) return (int)v;
+    }
+    Object *c = hc_current_card(), *st = c ? c->owner : NULL;
+    while (st && st->type != OBJ_STACK) st = st->owner;
+    if (st) {
+        int n = hc_icon_count(st);
+        for (int i = 0; i < n; i++) {
+            struct StackIcon *ic = hc_icon_at(st, i);
+            if (ic && icone_meme_nom(ic->name, s)) return ic->id;
+        }
+    }
+    for (int i = 0; i < NUM_HCICONS; i++)
+        if (icone_meme_nom(HCICONS[i].name, s)) return HCICONS[i].id;
+    return 0;
+}
+/* Et le numéro pris par une icône d'origine, comme hcicon_builtin_has. */
+static int icone_d_origine(int id)
+{
+    for (int i = 0; i < NUM_HCICONS; i++)
+        if (HCICONS[i].id == id) return 1;
+    return 0;
+}
 
 /* LA PILE D'ABORD, puis HyperCard : l'ordre de hcicon_find (HCicons.m), qui
  * permet à une pile de redessiner une icône d'origine sous le même numéro.
