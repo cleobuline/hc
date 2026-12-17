@@ -47,6 +47,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <ctype.h>
 #include <stdint.h>
 #include <zlib.h>
 #include "hc_wasm.h"
@@ -2308,6 +2309,9 @@ static void ouvre_sur(Object *premiere)
     }
 }
 
+static int icone_par_texte(const char *s);   /* plus bas, avec les icônes */
+static int icone_d_origine(int id);
+
 EMSCRIPTEN_KEEPALIVE
 int hc_web_ouvre(const char *fichier)
 {
@@ -2322,6 +2326,8 @@ int hc_web_ouvre(const char *fichier)
         h.player = player;
         h.flash_screen = flash;
         h.visual_effect = visuel;
+        hc_set_icon_resolver(icone_par_texte);
+        hc_set_icon_builtin_check(icone_d_origine);
         h.stop_sound = web_son_stop;
         h.parle = parle;
         h.idle = souffle;
@@ -2422,6 +2428,58 @@ static Object *pile_de(Object *o)
 typedef struct { int id; const char *name; unsigned char bits[128]; void *couleur; } HCIcon;
 extern const HCIcon HCICONS[];
 extern const int NUM_HCICONS;
+
+/* UN NOM D'ICÔNE, comme hcicon_id_for_text (HCicons.m) : « set the icon of
+ * me to "Grow Box" » doit marcher comme par numéro. Le noyau le demande par
+ * hc_set_icon_resolver, que HC-Web ne posait pas : il se rabattait sur atoi,
+ * les numéros marchaient, les noms non — le bouton grow de Graph Maker
+ * perdait son icône après un glisser (rapporté par l'utilisatrice le 17
+ * décembre). Un nombre ; sinon la pile courante, puis HyperCard ; casse et
+ * espaces de bord ignorés. */
+static int icone_meme_nom(const char *a, const char *b)
+{
+    if (!a || !b) return 0;
+    while (*a == ' ' || *a == '\t') a++;
+    while (*b == ' ' || *b == '\t') b++;
+    const char *ea = a + strlen(a), *eb = b + strlen(b);
+    while (ea > a && (ea[-1] == ' ' || ea[-1] == '\t')) ea--;
+    while (eb > b && (eb[-1] == ' ' || eb[-1] == '\t')) eb--;
+    if (ea - a != eb - b) return 0;
+    for (; a < ea; a++, b++)
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+    return 1;
+}
+static int icone_par_texte(const char *s)
+{
+    if (!s) return 0;
+    while (*s == ' ' || *s == '\t') s++;
+    if (!*s) return 0;
+    if (*s == '-' || (*s >= '0' && *s <= '9')) {
+        char *fin = NULL;
+        long v = strtol(s, &fin, 10);
+        while (fin && (*fin == ' ' || *fin == '\t')) fin++;
+        if (fin && !*fin) return (int)v;
+    }
+    Object *c = hc_current_card(), *st = c ? c->owner : NULL;
+    while (st && st->type != OBJ_STACK) st = st->owner;
+    if (st) {
+        int n = hc_icon_count(st);
+        for (int i = 0; i < n; i++) {
+            struct StackIcon *ic = hc_icon_at(st, i);
+            if (ic && icone_meme_nom(ic->name, s)) return ic->id;
+        }
+    }
+    for (int i = 0; i < NUM_HCICONS; i++)
+        if (icone_meme_nom(HCICONS[i].name, s)) return HCICONS[i].id;
+    return 0;
+}
+/* Et le numéro pris par une icône d'origine, comme hcicon_builtin_has. */
+static int icone_d_origine(int id)
+{
+    for (int i = 0; i < NUM_HCICONS; i++)
+        if (HCICONS[i].id == id) return 1;
+    return 0;
+}
 
 /* LA PILE D'ABORD, puis HyperCard : l'ordre de hcicon_find (HCicons.m), qui
  * permet à une pile de redessiner une icône d'origine sous le même numéro.
