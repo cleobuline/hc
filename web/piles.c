@@ -317,6 +317,46 @@ static void icones(Object *st)
         pave(25, 15, 26, 16, 0xf0e0c0); pave(29, 15, 30, 16, 0xf0e0c0);   /* les pastilles */
         disque(5, 18, 3, 0x70c040); disque(3, 14, 2, 0x90d060); disque(7, 13, 2, 0x70c040);
     }
+    /* Boulder-Prout (Boulder-Prout.stack, la pile de l'utilisatrice : une
+     * creuseuse, des rochers, des diamants) : la terre brune, un gros rocher
+     * gris, un diamant cyan qui brille, et la creuseuse. */
+    nouvelle_icone(st, 3014, "Boulder-Prout");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x7a4a24);
+        for (int y = 1; y < 32; y += 4)               /* le grain de la terre */
+            for (int x = (y / 4) % 2 ? 1 : 3; x < 32; x += 4) pixel(x, y, 0x5a3418);
+        pave(0, 0, 31, 2, 0x606878); pave(0, 29, 31, 31, 0x606878);   /* l'acier */
+        disque(9, 10, 6, 0x303038); disque(9, 10, 5, 0x9098a0);       /* le rocher */
+        disque(7, 8, 2, 0xc8d0d8);
+        for (int k = 0; k <= 5; k++) {                /* le diamant */
+            segment(23 - k, 6 + k, 23 + k, 6 + k, 0x60e8f8);
+            segment(23 - k, 16 - k, 23 + k, 16 - k, 0x30a8d8);
+        }
+        pixel(21, 9, 0xffffff); pixel(26, 4, 0xffffff); pixel(28, 6, 0xffffff);
+        pave(18, 17, 28, 28, 0x000000);               /* le tunnel creusé */
+        disque(23, 20, 2, 0xf0c090);                  /* la creuseuse */
+        pave(21, 23, 25, 26, 0xe03030);
+        pave(21, 27, 22, 28, 0x303060); pave(24, 27, 25, 28, 0x303060);
+    }
+    /* Astro-Prout (Astro-Prout.stack, la pile de l'utilisatrice : un
+     * vaisseau, des rochers, une soucoupe, au trait blanc) : l'espace noir,
+     * le vaisseau triangulaire, deux rochers anguleux et un tir. */
+    nouvelle_icone(st, 3015, "Astro-Prout");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x000000);
+        static const int R1[] = { 3,4, 9,2, 13,5, 12,10, 7,12, 2,9, 3,4 };
+        static const int R2[] = { 20,18, 26,17, 29,22, 27,28, 21,29, 18,24, 20,18 };
+        for (int k = 0; k + 3 < (int)(sizeof R1 / sizeof *R1); k += 2)
+            segment(R1[k], R1[k + 1], R1[k + 2], R1[k + 3], 0xffffff);
+        for (int k = 0; k + 3 < (int)(sizeof R2 / sizeof *R2); k += 2)
+            segment(R2[k], R2[k + 1], R2[k + 2], R2[k + 3], 0xffffff);
+        segment(10, 27, 15, 16, 0xffffff);            /* le vaisseau, vers le haut à droite */
+        segment(15, 16, 16, 28, 0xffffff);
+        segment(10, 27, 13, 25, 0xffffff);
+        segment(13, 25, 16, 28, 0xffffff);
+        pixel(18, 12, 0xffffff); pixel(20, 8, 0xffffff);   /* le tir */
+        pixel(27, 4, 0x9090a0); pixel(4, 22, 0x9090a0); pixel(29, 12, 0x9090a0);
+    }
 }
 
 static Object *home(void)
@@ -346,11 +386,13 @@ static Object *home(void)
         { "Graph Maker", "Graph Maker", 3011 },
         { "Invaders",   "Space Invaders", 3012 },
         { "Gobe-Prout", "Gobe-Prout", 3013 },
+        { "Boulder-Prout", "Boulder-Prout", 3014 },
+        { "Astro-Prout", "Astro-Prout", 3015 },
     };
-    /* Treize icônes sur trois rangées, cinq, cinq et trois, centrées : 72
-     * de pas. Graph Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le
-     * 17 décembre, à la demande de l'utilisatrice ; leurs piles sont sur son
-     * serveur seulement. La
+    /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
+     * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,
+     * Boulder-Prout et Astro-Prout le 18, à la demande de l'utilisatrice ;
+     * leurs piles sont sur son serveur seulement. La
      * cheminée s'y est ajoutée le 16 décembre, à la demande de
      * l'utilisatrice ; sa pile, comme les quatre ci-dessous, est sur son
      * serveur seulement, et son film dans le dossier « videos ».
@@ -365,9 +407,11 @@ static Object *home(void)
         int total = (int)(sizeof P / sizeof *P);
         int rang = i / 5, k = i % 5, n = total - rang * 5 < 5 ? total - rang * 5 : 5;
         int x0 = (512 - n * 72) / 2;
-        /* 78 de large au pas de 72, centrés sur leur place : « Graph Maker »
-         * passait sur deux lignes dans 70. */
-        Object *b = bouton(c, P[i].nom, "transparent", x0 - 3 + k * 72, 76 + rang * 68, 78, 60, script);
+        /* 86 de large au pas de 72, centrés sur leur place : « Graph
+         * Maker », puis « Boulder-Prout », passaient sur deux lignes. Les
+         * voisins se chevauchent de quelques points, sur les bords vides. */
+        Object *b = bouton(c, P[i].nom, "transparent", x0 - 7 + k * 72, 76 + rang * 68, 86, 60, script);
+        b->textsize = 10;          /* les noms en 10 : « Boulder-Prout » touchait « Astro-Prout » */
         b->icon = P[i].icone;
     }
     champ(c, "Aide", 0, 280, 512, 56, 10, 0, 1,
