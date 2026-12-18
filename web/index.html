@@ -516,12 +516,33 @@
         }
       } else if (p.showName) d.textContent = p.name;
       if (p.points && p.points.length >= 6) {   // bouton polygone
-        const pts = [];
-        for (let i = 0; i < p.points.length; i += 2)
-          pts.push((p.points[i] * 100 / (p.pointsw || p.w)) + '% ' + (p.points[i + 1] * 100 / (p.pointsh || p.h)) + '%');
-        d.style.clipPath = 'polygon(' + pts.join(',') + ')';
+        // REMPLI PUIS TRACÉ, comme draw_btn_frame sur Mac : le dedans à la
+        // couleur de fond (pair-impair, comme le clic), puis le tour d'un
+        // trait d'un point à la foreColor. HC-Web ne faisait que découper
+        // une forme remplie, sans trait : les rochers et le vaisseau
+        // d'Astro-Prout, tracés en blanc sur un fond transparent, ne se
+        // voyaient pas (rapporté par l'utilisatrice le 18 décembre).
+        const kx = p.w / (p.pointsw || p.w), ky = p.h / (p.pointsh || p.h), pts = [];
+        for (let i = 0; i + 1 < p.points.length; i += 2)
+          pts.push((p.points[i] * kx + 0.5).toFixed(2) + ',' + (p.points[i + 1] * ky + 0.5).toFixed(2));
         d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
-        d.style.background = p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000');
+        d.style.background = 'transparent';
+        // Le trait d'un sommet posé sur le bord du rectangle en dépasse d'un
+        // demi-point : coupé par l'overflow de .part, le contour paraissait
+        // ouvert (« les polygones sont pas fermés », le 18 décembre).
+        d.style.overflow = 'visible';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', p.w); svg.setAttribute('height', p.h);
+        svg.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;pointer-events:none';
+        const f = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+        f.setAttribute('points', pts.join(' '));
+        f.setAttribute('fill', p.hilite ? (p.hiliteColor || '#000') : (p.backColor || '#000'));
+        f.setAttribute('fill-rule', 'evenodd');
+        f.setAttribute('stroke', p.foreColor || '#000');
+        f.setAttribute('stroke-width', '1');
+        f.setAttribute('stroke-linejoin', 'miter');
+        svg.appendChild(f);
+        d.insertBefore(svg, d.firstChild);
       }
     }
     if (p.textSize) d.style.fontSize = p.textSize + 'px';
