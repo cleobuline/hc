@@ -882,6 +882,11 @@ static const char *palette_fenetre_ici(HctAnalyseur *a)
     if (!mot_apres(a, 1, "window")) return NULL;
     if (mot_ici(a, "tool"))    return "Tools";
     if (mot_ici(a, "pattern")) return "Patterns";
+    /* « scroll window » : la troisième palette du guide (« The Scroll window
+     * is referred to as scroll window or window "Scroll" »). Relevé sur
+     * « HyperEnvelope » et « HyperPatterns » (1992-1993) : « set loc of scroll
+     * window to 0,240 ». « scroll » seul reste un mot ordinaire. */
+    if (mot_ici(a, "scroll"))  return "Scroll";
     return NULL;
 }
 
@@ -1176,6 +1181,30 @@ static int nom_agregat(const HctJeton *j)
     return 0;
 }
 
+/* Les CONSTANTES de HyperTalk — la liste de CONSTANTES, dans hct_eval.c.
+ * Aucune n'est une propriété : « quote of type » ne veut rien dire, et un
+ * nom de constante ne prend donc jamais « of » derrière lui.
+ *
+ * Relevé sur « HyperPatterns » (1992) :
+ *
+ *     answer file "Find " & quote & "HyperPatterns Template" & quote of type painting
+ *
+ * « quote of type » se lisait « la propriété quote de l'objet type », le motif
+ * de « answer file » (« e [of type e] ») ne trouvait plus son « of type », et
+ * « painting » restait en fin de ligne. Toute ligne qui colle ici était
+ * refusée : aucune ne change de sens. */
+static int nom_constante(const HctJeton *j)
+{
+    static const char *N[] = {
+        "empty", "return", "space", "tab", "comma", "quote", "colon",
+        "linefeed", "formfeed", "true", "false", "up", "down",
+        "zero", "one", "two", "three", "four", "five", "six", "seven",
+        "eight", "nine", "ten", NULL
+    };
+    for (int k = 0; N[k]; k++) if (mot_est(j, N[k])) return 1;
+    return 0;
+}
+
 /* « the » facultatif devant une propriété, une fonction ou un ordinal.
  *
  * On le CONSOMME comme avant, mais on en garde la trace sur le nœud produit.
@@ -1362,8 +1391,10 @@ static HctNoeud *chunk_ou_of_corps(HctAnalyseur *a)
         n = appel;
     }
 
-    /* « X of Y » : propriété, ou appartenance. */
-    while (!a->sans_of && (mot_ici(a, "of") || (mot_ici(a, "in") && !a->sans_in))) {
+    /* « X of Y » : propriété, ou appartenance. Jamais derrière une constante
+     * (voir nom_constante). */
+    while (!a->sans_of && (mot_ici(a, "of") || (mot_ici(a, "in") && !a->sans_in))
+           && !(n && n->genre == HCTN_IDENT && nom_constante(&n->jeton))) {
 
         /* « the average of 1,2,3 » : les fonctions d'agrégat acceptent une
          * LISTE derrière « of ». On en fait un APPEL — average(1,2,3) —, forme

@@ -7244,6 +7244,46 @@ static int cocoa_fenetre(const char *nom, const char *quoi, const char *prop,
 {
     if (nom && quoi && hcv_palette_hc_nom(nom))
         return hcv_palette_fenetre(nom, quoi, prop, valeur, out, outlen);
+    /* « scroll window », la palette d'HyperCard qui fait défiler une carte
+     * plus grande que sa fenêtre. HC n'en a pas : ses cartes tiennent dans
+     * leur fenêtre. On l'accepte donc SANS RIEN AFFICHER, en retenant ce
+     * qu'on lui pose pour le rendre à la lecture — sans quoi « set loc of
+     * scroll window to 0,240 » (HyperEnvelope, 1993) arrêtait son openStack
+     * sur « No such window. ». NON MESURÉ : ce qu'HyperCard rendait pour sa
+     * loc avant tout « set ». */
+    if (nom && quoi && strcasecmp(nom, "Scroll") == 0) {
+        static BOOL visible = NO;
+        static char loc[32] = "0,0";
+        if (!strcmp(quoi, "existe")) return 1;
+        if (!strcmp(quoi, "montre")) { visible = YES; return 1; }
+        if (!strcmp(quoi, "cache") || !strcmp(quoi, "ferme")) { visible = NO; return 1; }
+        if (!prop) return -1;
+        if (!strcmp(quoi, "lit")) {
+            if (!out || outlen <= 0) return -1;
+            if (!strcasecmp(prop, "visible"))
+                snprintf(out, (size_t)outlen, "%s", visible ? "true" : "false");
+            else if (!strcasecmp(prop, "name"))
+                snprintf(out, (size_t)outlen, "Scroll");
+            else if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") ||
+                     !strcasecmp(prop, "topLeft"))
+                snprintf(out, (size_t)outlen, "%s", loc);
+            else return -1;
+            return 1;
+        }
+        if (!strcmp(quoi, "pose")) {
+            const char *v = valeur ? valeur : "";
+            if (!strcasecmp(prop, "visible")) { visible = !strcasecmp(v, "true"); return 1; }
+            if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") ||
+                !strcasecmp(prop, "topLeft")) {
+                int g, h;
+                if (sscanf(v, "%d , %d", &g, &h) != 2) return -1;
+                snprintf(loc, sizeof loc, "%d,%d", g, h);
+                return 1;
+            }
+            return -1;
+        }
+        return -1;
+    }
     /* « show window "Message Watcher" », « hide window … ». NON MESURÉ : si
      * HyperCard l'acceptait ainsi, et ses autres propriétés. */
     if (nom && quoi && strcasecmp(nom, "Message Watcher") == 0) {
