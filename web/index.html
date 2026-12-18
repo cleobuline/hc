@@ -549,6 +549,18 @@
         f.setAttribute('stroke-linejoin', 'miter');
         svg.appendChild(f);
         d.insertBefore(svg, d.firstChild);
+        // LE NOM PAR-DESSUS. Le dessin, placé en absolu, se peint APRÈS le
+        // texte resté dans le flux, et le cachait : l'étoile rose de Graph
+        // Maker sans son nom (vu par l'utilisatrice DANS HC-Web, le 18
+        // décembre). Un texte placé en relatif se peint dans l'ordre du
+        // document, donc après le dessin.
+        for (const n of [...d.childNodes]) {
+          if (n === svg) continue;
+          if (n.nodeType === 3) {
+            const sp = document.createElement('span'); n.replaceWith(sp); sp.appendChild(n);
+            sp.style.position = 'relative';
+          } else if (n.style) n.style.position = n.style.position || 'relative';
+        }
       }
     }
     if (p.textSize) d.style.fontSize = p.textSize + 'px';
