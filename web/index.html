@@ -1013,6 +1013,21 @@
     // garde le cadre en backColor, MESURÉ DANS HC le 24 novembre
     // (docs/mesures/polygone.txt) ; HyperCard, NON MESURÉ.
     const cadre = g => rgba(g.fore);
+    // LE STYLO PEND SOUS LE POINT ET À SA DROITE, comme celui de QuickDraw,
+    // et comme l'appli Mac depuis le 4 novembre (hcv_centre_trait,
+    // docs/mesures/crayon.txt). Pour le canevas, l'entier N est la frontière
+    // entre deux pixels : un trait d'un pixel posé dessus se répandait en
+    // gris sur deux rangées, et son bout carré mordait le pixel d'avant. La
+    // sortie de l'horloge de Wireworld, tirée à l'outil ligne dans MAC•CAM,
+    // touchait ainsi l'anneau sur deux rangées, et les électrons tournaient
+    // en rond (rapporté par l'utilisatrice DANS HC-Web, le 18 décembre). Le
+    // trait est donc décalé de la moitié de son épaisseur. L'outil ligne
+    // seul : les côtés du polygone et de la courbe se referment sur une forme
+    // remplie qui, elle, n'est pas décalée (non essayé : laissés tels quels).
+    function traitPendu(ctx, x1, y1, x2, y2, style, largeur, bout) {
+      const d = (largeur > 0 ? largeur : 0) / 2;
+      trait(ctx, x1 + d, y1 + d, x2 + d, y2 + d, style, largeur, bout);
+    }
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
       if (!(largeur > 0)) return;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
@@ -1103,7 +1118,7 @@
     function apercuDessine(g) {
       actx.clearRect(0, 0, apercu.width, apercu.height);
       if (g.tool === 'select') { selection = [g.x1, g.y1, g.x2, g.y2]; fourmis(); selection = null; return; }
-      if (g.tool === 'line') { trait(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
+      if (g.tool === 'line') { traitPendu(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
         actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
@@ -1478,7 +1493,7 @@
       // épais qui se rejoignent ferment leur coin. Au bout rond, le coin
       // restait ouvert — un point blanc en haut à gauche des rectangles de
       // Mondrian, rapporté par l'utilisatrice le 11 décembre.
-      else if (outil === 'line') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square');
+      else if (outil === 'line') traitPendu(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square');
       else if (outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
