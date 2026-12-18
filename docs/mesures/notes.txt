@@ -87,5 +87,38 @@ NON MESURÉ, choisi ici — bancs demandés DANS HYPERCARD (Basilisk II)
     d'avant ; la durée qui se garde est la dernière écrite, point compris ;
   · un tempo nul ou négatif (HC : 120), une hauteur hors de 0 à 127 (HC : la
     borne) ;
-  · deux « play » à notes l'un derrière l'autre : HyperCard les met-il en file
-    ? HC les superpose, comme ses autres sons.
+  · deux « play » à notes l'un derrière l'autre : MESURÉ depuis, voir
+    ci-dessous.
+
+
+DEUX MÉLODIES DE SUITE : EN FILE
+--------------------------------
+
+MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice, le 18 décembre, sur
+le banc demandé de ce côté :
+
+    play "harpsichord" tempo 120 "c d e f"
+    play "harpsichord" tempo 120 "g a b c5"
+    wait until the sound is "done"          253 ticks
+
+Deux fois quatre noires à 30 ticks : 248 à la suite, 124 superposées. 253 :
+HyperCard les MET EN FILE, la seconde part à la fin de la première. (HC, qui
+superposait, aurait rendu environ 124 : le relevé ne peut pas venir de lui.)
+
+Venu d'un riff de bongo écrit coup par coup, un « play » par frappe : dans
+HC-Web, les vingt-quatre coups partaient d'un bloc, « bradadam ».
+
+  HC-Web (web/hote.c)   web_joue_pcm pose chaque mélodie à la fin de la
+                        précédente (Module.hcFinNotes) ; « play stop » vide
+                        la file. Essayé dans Chromium : la seconde part
+                        2 s après la première, « the sound » dit « done »
+                        après les deux, et après « play stop » une note
+                        repart aussitôt.
+  HC (l'application)    SUPERPOSE ENCORE (hcv_sert_son sert chaque demande
+                        dès qu'elle arrive). Non touché : l'appli ne change
+                        que sur décision de l'utilisatrice.
+
+NON MESURÉ : un son SANS notes (« play "boing" ») derrière une mélodie, ou
+derrière un autre son — HyperCard le met-il en file aussi ? HC-Web et HC le
+jouent tout de suite, par-dessus. Les jeux comptent sur un son immédiat :
+ne pas y toucher sans le banc.
