@@ -864,15 +864,46 @@ static void disparu(Object *o)
  * du site, <nom>.stack, à côté de la page. Il se charge une fois : la
  * seconde demande retrouve la pile déjà ouverte, même si son nom n'est pas
  * celui du fichier (« Arka-prout » dans Arkaprout.stack). */
-EM_ASYNC_JS(int, web_va_chercher, (const char *fichier), {
+/*
+ * LA CASSE NE COMPTE PAS, comme dans HyperCard. Le serveur, sous Linux, la
+ * regarde : « go stack maccam » ne trouvait pas MACCAM.stack (pof, sur
+ * #linux, le 18 décembre). Faute de pouvoir lire le dossier du serveur, on
+ * essaie le nom tel quel, puis en minuscules, en MAJUSCULES, et avec une
+ * capitale à chaque mot (« gobe-prout » → Gobe-Prout, « graph maker » →
+ * Graph Maker). Une autre casse encore (« AlienMusk ») ne se devine pas :
+ * le remède entier est côté serveur (mod_speling d'Apache, CheckCaseOnly).
+ * Le fichier est rangé sous le nom DEMANDÉ, et la pile prend le nom du
+ * fichier TROUVÉ (« Tetris », pas « tetris »), comme HyperCard. Rend ce nom
+ * (à libérer), ou 0.
+ *
+ * ET LA MONTRE PENDANT LE CHARGEMENT : MACCAM pèse plusieurs centaines de
+ * kilo-octets, et rien ne disait qu'il venait ; pof cliquait une dizaine
+ * de fois. Le curseur d'attente, comme la montre d'HyperCard. */
+EM_ASYNC_JS(char *, web_va_chercher, (const char *fichier), {
     var f = UTF8ToString(fichier);
+    /* Sans barre oblique inverse : EM_JS les perd en route. */
+    var p = f.toLowerCase().endsWith(".stack") ? f.slice(0, -6) : f;
+    var cap = "", debut = true;
+    for (var k = 0; k < p.length; k++) {
+        var c = p.charAt(k);
+        cap += debut ? c.toUpperCase() : c.toLowerCase();
+        debut = (c === " " || c === "-" || c === "_");
+    }
+    var essais = [f, p.toLowerCase() + ".stack", p.toUpperCase() + ".stack", cap + ".stack",
+                  cap.split(" ").join("") + ".stack"]
+        .filter(function (x, i, t) { return t.indexOf(x) === i; });
+    document.documentElement.classList.add("charge");
     try {
-        var r = await fetch(encodeURIComponent(f));
-        if (!r.ok) return 0;
-        var b = new Uint8Array(await r.arrayBuffer());
-        FS.writeFile("/" + f, b);
-        return 1;
+        for (var i = 0; i < essais.length; i++) {
+            var r = await fetch(encodeURIComponent(essais[i]));
+            if (!r.ok) continue;
+            var b = new Uint8Array(await r.arrayBuffer());
+            FS.writeFile("/" + f, b);
+            return stringToNewUTF8(essais[i]);    /* le nom trouvé, à libérer */
+        }
+        return 0;
     } catch (e) { return 0; }
+    finally { document.documentElement.classList.remove("charge"); }
 });
 
 /* LES PILES AU FORMAT D'APPLE, comme importeAuFormatHyperCard: dans
@@ -997,15 +1028,22 @@ static Object *charge(const char *fichier)
     char chemin[160];
     snprintf(chemin, sizeof chemin, "/%s", fichier);
     FILE *f = fopen(chemin, "rb");
+    char trouve[128];
+    snprintf(trouve, sizeof trouve, "%s", fichier);
     if (f) fclose(f);
-    else if (!web_va_chercher(fichier)) return NULL;
+    else {
+        char *t = web_va_chercher(fichier);
+        if (!t) return NULL;
+        snprintf(trouve, sizeof trouve, "%s", t);
+        free(t);
+    }
     import_mot[0] = '\0';
     int refus = 0;
-    Object *p = importe_apple(chemin, fichier, &refus);
+    Object *p = importe_apple(chemin, trouve, &refus);
     if (!p && refus) return NULL;
     if (!p) {
         p = hc_load(chemin);
-        if (p) hc_stack_nom_du_fichier(p, fichier);   /* le nom du fichier, comme HyperCard */
+        if (p) hc_stack_nom_du_fichier(p, trouve);    /* le nom du fichier, comme HyperCard */
     }
     if (!p) return NULL;
     hc_register_stack(p);
