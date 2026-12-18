@@ -2441,8 +2441,13 @@ static NSString *const HC_URL_COMMENTAIRES = @"https://hc.labynet.fr/commentaire
      * Bores, premier contributeur (#221, #249), et Fr\u00E9d\u00E9ric Rinaldi, l'auteur
      * de l'XFCN FullDrag (1990-1992), refait en WebAssembly
      * (xcmd/exemples/fulldrag.c). */
-    ajoute(@"With contributions by Patrick Bores \u00B7 FullDrag XFCN by Fr\u00E9d\u00E9ric Rinaldi\n", texte);
-    ajoute(@"Avec les contributions de Patrick Bores \u00B7 XFCN FullDrag de Fr\u00E9d\u00E9ric Rinaldi\n", doux);
+    /* Et, le 18 d\u00E9cembre, \u00E0 sa demande : mkculp (PR #311, les formes du
+     * guide relev\u00E9es sur 23 vraies piles), et Yamael, son ami, \u00E0 qui HC
+     * doit l'id\u00E9e de la vid\u00E9o dans les cartes et la souris xylophoniste. */
+    ajoute(@"With contributions by Patrick Bores and mkculp \u00B7 FullDrag XFCN by Fr\u00E9d\u00E9ric Rinaldi\n", texte);
+    ajoute(@"Avec les contributions de Patrick Bores et mkculp \u00B7 XFCN FullDrag de Fr\u00E9d\u00E9ric Rinaldi\n", doux);
+    ajoute(@"Ideas by Yamael: video in cards, the xylophone mouse\n", texte);
+    ajoute(@"Id\u00E9es de Yamael : la vid\u00E9o dans les cartes, la souris xylophoniste\n", doux);
     ajoute(@"Free software, MIT licence \u00B7 Logiciel libre, licence MIT", doux);
 
     [NSApp orderFrontStandardAboutPanelWithOptions:@{

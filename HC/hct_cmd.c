@@ -214,7 +214,18 @@ static const HctCommande TABLE[] = {
     { "subtract",   "e from c" },
     { "tabkey",     "" },
     { "type",       "e [with *]" },
-    { "unlock",     "*" },
+    /* « unlock screen with [visual [effect]] <effet> [vitesse] [to <image>] »,
+     * la forme du guide. Le nom de l'effet est fait de MOTS, comme pour
+     * « visual » (W) : sous « * », « zoom in » se lisait « zoom » suivi de
+     * l'opérateur « in » sans opérande — « name expected » en fin de ligne.
+     * Relevé sur « Audio Help » (Apple, HyperCard Player 2.2) :
+     * « unlock screen with visual effect zoom in ». « zoom in fast » passait,
+     * par hasard, parce que « fast » servait d'opérande à « in ».
+     *
+     * v3_cmd_verrou n'a pas à changer : il joint les mots des enfants
+     * (v3_mots) à partir du deuxième, mots-clés compris, et relit « with
+     * [visual] [effect] » dans ce texte, comme avant. */
+    { "unlock",     "* [with [visual] [effect] W]" },
     { "unmark",     "[cards] [where e]"
                     " [by finding [international]"
                     " [characters|character|words|word|string|whole]"

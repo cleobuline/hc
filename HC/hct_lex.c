@@ -77,6 +77,22 @@ char *hct_texte(const HctJeton *j, char *out, size_t taille)
     return out;
 }
 
+/* Le mot [p, p+len[ a-t-il la forme d'une note de « play » ? Une lettre de
+ * a à g, puis seulement des altérations (# ou b), des chiffres d'octave et
+ * des lettres de durée (w h q e s t x) : « cw », « d5q », « a#2q », « g ».
+ * Voir le point des notes pointées, dans la branche des mots. */
+static int mot_de_note(const char *p, int len)
+{
+    if (len < 1) return 0;
+    char c = (char)tolower((unsigned char)p[0]);
+    if (c < 'a' || c > 'g') return 0;
+    for (int i = 1; i < len; i++) {
+        char k = (char)tolower((unsigned char)p[i]);
+        if (!isdigit((unsigned char)k) && !strchr("#bwhqestx", k)) return 0;
+    }
+    return 1;
+}
+
 /* ------------------------------------------------- lettres accentuées
  *
  * HyperCard nommait ses variables et ses gestionnaires en Mac Roman, et les
@@ -366,6 +382,29 @@ static int lexe(const char *src, HctLot *lot)
                 if (isalnum((unsigned char)*q) || *q == '_' || *q == '#') { q++; continue; }
                 if (lettre_accentuee(q)) { q += 2; continue; }
                 break;
+            }
+            /* LE POINT D'UNE NOTE POINTÉE, MÊME RAISON QUE LE DIÈSE.
+             *
+             * Le guide (« Play », chapitre 10) : « You can use a period ( . )
+             * or numeral 3 following duration to specify a dotted or triplet
+             * note ». Le 3 passait déjà, c'est un chiffre ; le point partait
+             * en « caractère inattendu » avant que v3_cmd_play ne voie la
+             * note, alors que hc_notes.c sait la lire. Relevé sur de vraies
+             * piles de 1989-1993 : « play diala cw. cw. cw. cw. », « play
+             * chord2 a4 c5 d5q. a4q », « play "train whistle" cw. ».
+             *
+             * LE POINT N'EST PRIS QUE DERRIÈRE UN MOT QUI A LA FORME D'UNE
+             * NOTE — une lettre de a à g, puis des altérations, des chiffres
+             * d'octave et des lettres de durée — et seulement s'il n'est pas
+             * suivi d'une lettre ou d'un chiffre : « x.y » reste une faute.
+             * HyperTalk ne donne au point aucun autre rôle hors d'un nombre,
+             * si bien qu'aucune ligne valide ne change de sens : celles qui
+             * collent ici étaient toutes refusées. */
+            if (*q == '.' && mot_de_note(p, (int)(q - p))) {
+                const char *r = q;
+                while (*r == '.') r++;
+                if (!isalnum((unsigned char)*r) && *r != '_' && !lettre_accentuee(r))
+                    q = r;
             }
             int len = (int)(q - p);
             if (!pousse(lot, HCT_IDENT, p, len, ligne, col,

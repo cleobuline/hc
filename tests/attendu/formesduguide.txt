@@ -1,0 +1,81 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. les notes pointées de play ==
+   accepte play diala cw. cw. cw. cw.
+   accepte play "train whistle" cw.
+   accepte play chord2 a4 c5 d5q. a4q c5q d#5e d5h
+   accepte play harpsichord c4q.. d
+   play harpsichord c4q c4q.
+      -> hôte : play « harpsichord », 2 note(s) : 60/0.500s 60/0.750s
+   play harpsichord "c4q c4q."
+      -> hôte : play « harpsichord », 2 note(s) : 60/0.500s 60/0.750s
+   play harpsichord tempo 75 a4 c5 d5q. a4q
+      -> hôte : play « harpsichord », 4 note(s) : 69/0.800s 72/0.800s 74/1.200s 69/0.800s
+
+== 2. unlock screen with visual effect zoom in ==
+   accepte unlock screen with visual effect zoom in
+   accepte unlock screen with visual effect zoom out slowly
+   accepte unlock screen with zoom in
+   accepte unlock screen with visual effect zoom in fast to black
+   lock screen
+  unlock screen with visual effect zoom in
+      -> hôte : effet « zoom in » vitesse «  » vers «  »
+   lock screen
+  unlock screen with zoom in very fast
+      -> hôte : effet « zoom in » vitesse « very fast » vers «  »
+   lock screen
+  unlock screen with visual effect zoom out slowly to black
+      -> hôte : effet « zoom out » vitesse « slowly » vers « black »
+   accepte unlock screen
+   accepte unlock messages
+   accepte unlock recent
+   accepte unlock error dialogs
+   accepte unlock screen with visual effect theEffect
+   accepte unlock screen with visual "iris open"
+
+== 3. scroll window ==
+   accepte set loc of scroll window to 0,240
+   accepte set the loc of scroll window to 430,223
+   accepte get the visible of scroll window
+   set loc of scroll window to 0,240
+      -> hôte : pose Scroll loc = 0,240
+   put the loc of scroll window
+      -> hôte : lit Scroll loc
+      msg : 0,240
+   show scroll window
+      -> hôte : montre Scroll
+   put the visible of scroll window
+      -> hôte : lit Scroll visible
+      msg : true
+   hide scroll window
+      -> hôte : cache Scroll
+   put the visible of scroll window
+      -> hôte : lit Scroll visible
+      msg : false
+   put the visible of window "Scroll"
+      -> hôte : lit Scroll visible
+      msg : false
+
+== 4. une constante ne prend pas « of » ==
+   accepte answer file "Find " & quote & "HyperPatterns Template" & quote of type painting
+   accepte answer file "x" & quote of type text
+   accepte answer file "x" of type painting
+   answer file "Find " & quote & "HyperPatterns Template" & quote of type painting
+      -> hôte : answer file « Find "HyperPatterns Template" »
+   put quote & "a" & quote & space & empty & "b"
+      msg : "a" b
+   put char 2 of ("x" & return & "y") is return
+      msg : true
+   put one + ten
+      msg : 11
+
+== 5. ce qui doit rester refusé ==
+   REFUSE  put x.y into z
+           (unexpected character)
+   REFUSE  put x. into y
+           (unexpected character)
+   REFUSE  play diala cw.x
+           (unexpected character)
+   REFUSE  put 1.2.3 into x
+           (malformed number)
+   REFUSE  put # into x
+           (unexpected character)
