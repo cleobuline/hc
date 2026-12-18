@@ -4784,8 +4784,9 @@ void hc_restore_cursor(void) {
  * une voix ne joue que le format avec lequel elle est branchée), prises à
  * tour de rôle. Les sons se superposent donc, comme avant ; quand toutes les
  * voix d'un format jouent, la plus ancienne est coupée par le nouveau son.
- * NON MESURÉ : ce que fait HyperCard d'un « play » donné pendant qu'un son
- * joue encore.
+ * NON MESURÉ : ce que fait HyperCard d'un « play » SANS notes donné pendant
+ * qu'un son joue encore. Deux MÉLODIES, elles, se mettent en file : mesuré,
+ * voir gFinNotes.
  *
  * UN SON LONG — plus de HCV_TAMPON_MAX secondes — n'est pas chargé en
  * mémoire : il est lu depuis son fichier, ouvert à chaque « play ».
@@ -5067,6 +5068,20 @@ static double hcv_joue_son(NSString *chemin)
  * HCV_MELODIE_MAX secondes est coupée là — une borne de mémoire. */
 #define HCV_MELODIE_MAX 120.0
 
+/* LES MÉLODIES SE METTENT EN FILE. MESURÉ DANS HYPERCARD (Basilisk II) par
+ * l'utilisatrice le 18 décembre : deux « play » à notes de quatre noires, à
+ * tempo 120, puis « wait until the sound is "done" » : 253 ticks — à la
+ * suite (superposés : 124). HC les posait l'un sur l'autre : un riff de
+ * bongo écrit coup par coup, un « play » par frappe, partait d'un bloc.
+ * Chaque mélodie part donc à la fin de la précédente : gFinNotes. « play
+ * stop » vide la file en changeant de génération, et les départs prévus
+ * d'avant se taisent. Les sons SANS notes partent toujours aussitôt (non
+ * mesuré, et les jeux comptent sur un son immédiat). Comme HC-Web,
+ * web_joue_pcm. docs/mesures/notes.txt. Tout ceci ne se touche que depuis
+ * gFileSons. */
+static CFTimeInterval gFinNotes = 0;
+static unsigned long gGenerationNotes = 0;
+
 static double hcv_joue_notes(NSString *chemin, NSData *donnees)
 {
     id son = hcv_son(chemin);
@@ -5087,7 +5102,20 @@ static double hcv_joue_notes(NSString *chemin, NSData *donnees)
         hc_notes_rends([b floatChannelData][c], (long)[b frameLength], fe,
                        notes, k, [m floatChannelData][c], (long)trames);
     [m setFrameLength:trames];
-    return hcv_pose_tampon(m);
+    CFTimeInterval maintenant = CACurrentMediaTime();
+    CFTimeInterval depart = MAX(maintenant, gFinNotes);
+    double longueur = (double)trames / fe;
+    gFinNotes = depart + longueur;
+    if (depart - maintenant < 0.002) return hcv_pose_tampon(m);
+    /* Derrière une mélodie qui joue : posée à son tour. La durée rendue
+     * compte l'attente, pour que « the sound » tienne jusqu'au bout. */
+    unsigned long generation = gGenerationNotes;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 (int64_t)((depart - maintenant) * NSEC_PER_SEC)),
+                   gFileSons, ^{
+        if (generation == gGenerationNotes) (void)hcv_pose_tampon(m);
+    });
+    return (depart - maintenant) + longueur;
 }
 
 /* Sur gFileSons : la demande numéro j — un son, ou une mélodie si `notes`
@@ -5444,6 +5472,8 @@ static void cocoa_stop_sound(void) {
     dispatch_async(gFileSons, ^{
         for (NSArray<AVAudioPlayerNode *> *l in [gVoix allValues])
             for (AVAudioPlayerNode *v in l) [v stop];
+        gFinNotes = 0;                    /* la file des mélodies se vide */
+        gGenerationNotes++;               /* et ses départs prévus se taisent */
         gSilenceDes = CACurrentMediaTime();
     });
 }

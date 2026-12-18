@@ -198,10 +198,20 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
     Module.hcSons = Module.hcSons || [];
     Module.hcSons.push(s); Module.hcSonNom = UTF8ToString(nom);
     s.onended = function () { var i = Module.hcSons.indexOf(s); if (i >= 0) Module.hcSons.splice(i, 1); };
-    s.start();
+    /* LES MÉLODIES SE METTENT EN FILE. MESURÉ DANS HYPERCARD (Basilisk II)
+     * par l'utilisatrice le 18 décembre : deux « play » à notes de quatre
+     * noires chacun, à tempo 120, puis « wait until the sound is "done" » :
+     * 253 ticks, les deux à la suite (superposés, 124). HC-Web les lançait
+     * l'un sur l'autre : un riff de bongo écrit coup par coup partait d'un
+     * bloc, « bradadam ». Chaque mélodie part donc à la fin de la
+     * précédente, et « the sound » reste celui-là tant que la file joue. */
+    var t = Math.max(a.currentTime, Module.hcFinNotes || 0);
+    Module.hcFinNotes = t + n / frequence;
+    s.start(t);
 });
 /* « play stop » : tout ce qui joue se tait. */
 EM_JS(void, web_son_stop, (void), {
+    Module.hcFinNotes = 0;              /* la file des mélodies se vide aussi */
     (Module.hcSons || []).splice(0).forEach(function (s) {
         try { if (s.stop) s.stop(); else { s.pause(); s.currentTime = 0; } } catch (e) {}
     });
