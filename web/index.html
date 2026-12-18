@@ -527,6 +527,10 @@
           pts.push((p.points[i] * kx + 0.5).toFixed(2) + ',' + (p.points[i + 1] * ky + 0.5).toFixed(2));
         d.style.border = 'none'; d.style.borderRadius = '0'; d.style.boxShadow = 'none';
         d.style.background = 'transparent';
+        // Le trait d'un sommet posé sur le bord du rectangle en dépasse d'un
+        // demi-point : coupé par l'overflow de .part, le contour paraissait
+        // ouvert (« les polygones sont pas fermés », le 18 décembre).
+        d.style.overflow = 'visible';
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.setAttribute('width', p.w); svg.setAttribute('height', p.h);
         svg.style.cssText = 'position:absolute;left:0;top:0;overflow:visible;pointer-events:none';
