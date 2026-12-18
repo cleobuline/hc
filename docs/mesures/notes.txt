@@ -119,8 +119,11 @@ HC-Web, les vingt-quatre coups partaient d'un bloc, « bradadam ».
                         file des sons ; « play stop » vide la file en
                         changeant de génération (gGenerationNotes). Fait le
                         même jour, à la demande de l'utilisatrice (« oui
-                        corrige l'appli »). Vérifié par la compilation
-                        seulement ; À ESSAYER DANS HC (l'application).
+                        corrige l'appli »). ESSAYÉ DANS HC (l'application)
+                        par elle, compilée depuis la branche : le riff de
+                        bongo, un « play » par frappe et sans « wait »,
+                        « ça fait plus la mitraillette ». HC-Web, avec le
+                        nouveau zip : pas encore essayé par elle.
 
 NON MESURÉ : un son SANS notes (« play "boing" ») derrière une mélodie, ou
 derrière un autre son — HyperCard le met-il en file aussi ? HC-Web et HC le
