@@ -114,9 +114,13 @@ HC-Web, les vingt-quatre coups partaient d'un bloc, « bradadam ».
                         2 s après la première, « the sound » dit « done »
                         après les deux, et après « play stop » une note
                         repart aussitôt.
-  HC (l'application)    SUPERPOSE ENCORE (hcv_sert_son sert chaque demande
-                        dès qu'elle arrive). Non touché : l'appli ne change
-                        que sur décision de l'utilisatrice.
+  HC (l'application)    hcv_joue_notes pose chaque mélodie à la fin de la
+                        précédente (gFinNotes), par un dispatch_after sur la
+                        file des sons ; « play stop » vide la file en
+                        changeant de génération (gGenerationNotes). Fait le
+                        même jour, à la demande de l'utilisatrice (« oui
+                        corrige l'appli »). Vérifié par la compilation
+                        seulement ; À ESSAYER DANS HC (l'application).
 
 NON MESURÉ : un son SANS notes (« play "boing" ») derrière une mélodie, ou
 derrière un autre son — HyperCard le met-il en file aussi ? HC-Web et HC le
