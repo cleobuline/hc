@@ -8,6 +8,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>HC-Web</title>
 <style>
+  /* La montre pendant qu'une pile arrive du serveur (web_va_chercher). */
+  html.charge, html.charge * { cursor: progress !important; }
   :root { --ink:#000; --paper:#fff; --desk:#c0c0c0; }
   body { margin:0; background:var(--desk); color:var(--ink);
          font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
