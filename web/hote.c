@@ -234,6 +234,55 @@ EM_JS(void, web_parle, (const char *t, const char *voix), {
 });
 EM_JS(int, web_graine, (void), { return Math.floor(Math.random() * 2147483647); });
 
+/* « ASK FILE » DANS UN NAVIGATEUR : il n'y a pas de panneau « Enregistrer
+ * sous » à qui demander un chemin. Rapporté par l'utilisatrice le 19
+ * décembre : « ask file "Enregistrer les programmes Forth sous :" with
+ * "bestiaire.txt" » ne faisait rien dans HC-Web — le crochet ask_file
+ * manquait, et le noyau rendait « Cancel ».
+ *
+ * L'invite demande le NOM, avec celui que propose le script. « it » reçoit
+ * un chemin dans un dossier à part du système de fichiers en mémoire,
+ * /ecrits ; il porte une barre oblique, si bien qu'« open file it » le crée
+ * sans rien redemander (hc_core.c). Le script écrit, puis « close file » :
+ * le fichier se DÉLIVRE alors au navigateur, qui le télécharge sous ce nom.
+ * Un guetteur le voit refermé : plus aucun flux d'Emscripten ouvert dessus
+ * (FS.streams). Un fichier rouvert après avoir été refermé repart en un
+ * second téléchargement — NON ESSAYÉ, et rare dans les piles. */
+EM_JS(char *, web_ask_file, (const char *q, const char *d), {
+    var r = window.prompt(UTF8ToString(q), UTF8ToString(d));
+    if (r === null) return 0;
+    r = r.split("/").pop().split(":").pop().trim();
+    if (!r) return 0;
+    try { FS.mkdir("/ecrits"); } catch (e) {}
+    var p = "/ecrits/" + r;
+    try { FS.unlink(p); } catch (e) {}
+    Module.hcEcrits = Module.hcEcrits || {};
+    Module.hcEcrits[p] = r;
+    if (!Module.hcLivreur) Module.hcLivreur = setInterval(function () {
+        for (var c in Module.hcEcrits) {
+            if (!FS.analyzePath(c).exists) continue;
+            var ouvert = FS.streams.some(function (s) { return s && s.path === c; });
+            if (ouvert) continue;
+            var donnees = FS.readFile(c), nom = Module.hcEcrits[c];
+            delete Module.hcEcrits[c];
+            try { FS.unlink(c); } catch (e) {}
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([donnees], { type: "text/plain" }));
+            a.download = nom;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function (u) { return function () { URL.revokeObjectURL(u); }; }(a.href), 10000);
+        }
+    }, 400);
+    return stringToNewUTF8(p);
+});
+static char *chemin_ecrit;
+static const char *demande_fichier(const char *q, const char *d)
+{
+    free(chemin_ecrit);
+    chemin_ecrit = web_ask_file(q ? q : "", d ? d : "");
+    return chemin_ecrit;
+}
+
 static char *reponse, *bouton;
 static const char *demande(const char *q, const char *d)
 {
@@ -2381,6 +2430,7 @@ int hc_web_ouvre(const char *fichier)
     if (!pret) {
         h.line = ligne;
         h.ask = demande;
+        h.ask_file = demande_fichier;
         h.answer = repond;
         h.play_sound = joue;
         h.play_notes = joue_notes;
