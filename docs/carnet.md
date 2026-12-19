@@ -28,6 +28,18 @@ sur d'autres personnes au-delà de ce qu'elle en raconte elle-même.
   d'Alexander Thomas (« Dr. Lex »), « 3D parametric equations » : « à côté
   de la pile d'Alexandre, j'ai pas à avoir honte ».
 - **Des XFCN d'analyse de partitions** pour un musicologue.
+- **« Le Musicologue »**, raconté le 19 décembre 2026 : un projet mené avec
+  **Francis Rousseau**, **Olivier Koechlin** et **Benoît Widemann**, lié à la
+  **Fondation Total pour la musique**. Le partage des rôles, avec ses mots :
+  Francis Rousseau « avait fait un système apprenti en HyperTalk pour
+  déclencher des exercices adaptés pour des dictées musicales », Olivier
+  Koechlin « avait écrit le pooling MIDI », Benoît Widemann « l'affichage de
+  la partition », et elle « l'évaluateur de la partition par rapport aux
+  réponses de l'élève ». Sa conclusion : « en fait on peut aller très loin
+  avec HyperCard ». Cherché en ligne le même soir, sans rien trouver sur le
+  logiciel lui-même ; un seul indice, NON CONFIRMÉ : un Francis Rousseaux
+  (avec un x) signe à l'ICMC de 1990, à Glasgow, « One Example of How
+  Artificial Intelligence Can Be Useful in Music Fields ».
 - **Un agenda de prise de rendez-vous en THINK C**, écrit à la main à même
   la Toolbox, sans bibliothèque de classes, dans une start-up.
 - **Une base de données maison, en XCMD écrits en C**, racontée le 6
