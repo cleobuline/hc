@@ -3006,6 +3006,9 @@
       const f = alerteFin; alerteFin = null;
       if (f) f(v);
     }
+    // Pour « answer file » (hote.c, web_answer_file) : la question, puis le
+    // sélecteur de fichiers, ouvert par le clic sur le bouton.
+    m.hcDialogue = dialogue;
     alerteOk.addEventListener('click', () => fermeAlerte(true));
     alerteAnnule.addEventListener('click', () => fermeAlerte(false));
     alerte.addEventListener('keydown', ev => {

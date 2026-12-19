@@ -275,6 +275,42 @@ EM_JS(char *, web_ask_file, (const char *q, const char *d), {
     }, 400);
     return stringToNewUTF8(p);
 });
+/* « ANSWER FILE » : le chemin du retour, demandé le même jour (« faisons
+ * answer »). Un navigateur n'ouvre son sélecteur de fichiers que dans la
+ * foulée d'un geste de l'utilisateur ; le script, lui, a pu tourner
+ * longtemps depuis le clic. La question passe donc d'abord par l'alerte de
+ * la page (Module.hcDialogue), avec son invite : c'est le clic sur « Choose
+ * File… » qui ouvre le sélecteur. Le fichier choisi est recopié à la racine
+ * du système de fichiers en mémoire, et « it » reçoit son chemin : « open
+ * file it » le lit, et une pile s'y ouvre aussi (ouvre_pile cherche à la
+ * racine). Annuler l'un ou l'autre rend « Cancel », comme sur Mac. */
+EM_ASYNC_JS(char *, web_answer_file, (const char *q), {
+    if (!Module.hcDialogue) return 0;
+    var ok = await Module.hcDialogue("Open", UTF8ToString(q), "Choose File" + String.fromCharCode(8230));
+    if (!ok) return 0;
+    var f = await new Promise(function (r) {
+        var i = document.createElement("input");
+        i.type = "file";
+        i.onchange = function () { r(i.files && i.files[0] ? i.files[0] : null); };
+        i.oncancel = function () { r(null); };
+        i.click();
+    });
+    if (!f) return 0;
+    try {
+        var b = new Uint8Array(await f.arrayBuffer());
+        var nom = f.name.split("/").pop();
+        FS.writeFile("/" + nom, b);
+        return stringToNewUTF8("/" + nom);
+    } catch (e) { return 0; }
+});
+static char *chemin_lu;
+static const char *repond_fichier(const char *q)
+{
+    free(chemin_lu);
+    chemin_lu = web_answer_file(q ? q : "");
+    return chemin_lu;
+}
+
 static char *chemin_ecrit;
 static const char *demande_fichier(const char *q, const char *d)
 {
@@ -2431,6 +2467,7 @@ int hc_web_ouvre(const char *fichier)
         h.line = ligne;
         h.ask = demande;
         h.ask_file = demande_fichier;
+        h.answer_file = repond_fichier;
         h.answer = repond;
         h.play_sound = joue;
         h.play_notes = joue_notes;
