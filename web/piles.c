@@ -381,14 +381,6 @@ static void icones(Object *st)
 
     /* ---- La deuxième carte : l'aide et les références (le 19 décembre) ---- */
 
-    /* HyperCard Help (la pile d'Apple, sur le serveur de l'utilisatrice) :
-     * deux cartes empilées, et le point d'interrogation. */
-    nouvelle_icone(st, 3016, "HyperCard Help");
-    if (ic) {
-        pave(7, 2, 30, 24, 0x000000); pave(8, 3, 29, 23, 0xe8e8e8);
-        pave(2, 7, 25, 29, 0x000000); pave(3, 8, 24, 28, 0xffffff);
-        glyphe(7, 10, QUESTION, 2, 0x2050d0);
-    }
     /* MAC•CAM Help : les ronds de la pluie de MAC•CAM, et la question. */
     nouvelle_icone(st, 3017, "MAC•CAM Help");
     if (ic) {
@@ -421,20 +413,6 @@ static void icones(Object *st)
         pave(4, 5, 5, 6, 0xb0ffb0);                /* « : » en tête */
         pave(13, 21, 14, 22, 0xb0ffb0);            /* « ; » à la fin */
         pave(4, 25, 7, 27, 0xb0ffb0);              /* le curseur */
-    }
-    /* HyperTalk Reference (la pile d'Apple, sur le serveur de
-     * l'utilisatrice, ajoutée le même jour) : une page de script, « on » et
-     * « end » en bleu, les lignes du milieu en retrait. */
-    nouvelle_icone(st, 3020, "HyperTalk Reference");
-    if (ic) {
-        pave(3, 1, 28, 30, 0x000000); pave(4, 2, 27, 29, 0xffffff);
-        pave(23, 2, 27, 6, 0xc0c0c0);              /* le coin corné */
-        segment(23, 2, 27, 6, 0x000000);
-        pave(6, 6, 9, 7, 0x2050d0); pave(11, 6, 19, 7, 0x202020);       /* on mouseUp */
-        pave(9, 11, 14, 12, 0x2050d0); pave(16, 11, 24, 12, 0x606060); /* put … */
-        pave(9, 15, 13, 16, 0x2050d0); pave(15, 15, 22, 16, 0x606060);
-        pave(9, 19, 15, 20, 0x2050d0); pave(17, 19, 21, 20, 0x606060);
-        pave(6, 24, 10, 25, 0x2050d0); pave(12, 24, 19, 25, 0x202020); /* end mouseUp */
     }
 }
 
@@ -513,8 +491,12 @@ static Object *home(void)
     champ(c2, "Sous-titre", 0, 44, 512, 20, 12, HC_ITALIC, 1,
           "How HyperCard, HC and MAC•CAM work, from the stacks themselves");
     static const struct { const char *nom, *pile; int icone; } A[] = {
-        { "HyperCard Help", "HyperCard Help", 3016 },
-        { "HyperTalk Reference", "HyperTalk Reference", 3020 },
+        /* Les deux piles d'Apple prennent les icônes d'HyperCard, celles
+         * de sa Home : « HC Help » (24694) et « HT Reference » (31885),
+         * que HC porte déjà (HCicons.m) — « on a déjà HC Help ! », dit
+         * l'utilisatrice le 19 décembre. */
+        { "HyperCard Help", "HyperCard Help", 24694 },
+        { "HyperTalk Reference", "HyperTalk Reference", 31885 },
         { "MAC•CAM Help", "Maccam Help.Stack", 3017 },
         { "HC Help",        "HC Help",        3018 },
         { "MAC•CAM FORTH", "MACCAM FORTH", 3019 },
