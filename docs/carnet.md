@@ -28,6 +28,34 @@ sur d'autres personnes au-delà de ce qu'elle en raconte elle-même.
   d'Alexander Thomas (« Dr. Lex »), « 3D parametric equations » : « à côté
   de la pile d'Alexandre, j'ai pas à avoir honte ».
 - **Des XFCN d'analyse de partitions** pour un musicologue.
+- **« Le Musicologue »**, raconté le 19 décembre 2026 : un projet mené avec
+  **Francis Rousseaux**, **Olivier Koechlin** et **Benoît Widemann**, lié à la
+  **Fondation Total pour la musique**. Le partage des rôles, avec ses mots :
+  Francis Rousseaux « avait fait un système apprenti en HyperTalk pour
+  déclencher des exercices adaptés pour des dictées musicales », Olivier
+  Koechlin « avait écrit le pooling MIDI », Benoît Widemann « l'affichage de
+  la partition », et elle « l'évaluateur de la partition par rapport aux
+  réponses de l'élève ». Sa conclusion : « en fait on peut aller très loin
+  avec HyperCard ». Francis Rousseaux, avec un x — « oui c'est lui »,
+  confirmé par elle —, a signé à l'ICMC de 1990, à Glasgow, « One Example of
+  How Artificial Intelligence Can Be Useful in Music Fields ». Et son site,
+  qu'elle a donné (francisrousseaux.fr, page « Le système Musicologue »), le
+  décrit : « LE MUSICOLOGUE (Enseignement assisté de la musique) », 1987 ;
+  trois ans de développement, de septembre 1987 à septembre 1990, lui chef
+  de projet, une équipe de 4 personnes, chez ACT Informatique et au LAFORIA
+  (Paris VI) ; « HyperCard sur Macintosh, drivers et séquenceurs en C,
+  éditeur graphique de partition en C++ » — les quatre parts qu'elle
+  raconte. Présenté au ministère de la Culture et au salon Musicora, premier
+  prix de l'application multimédia au concours Paris-Cité 1990, prix Euréka
+  1991 des éditions Belfond. Sa thèse, en février 1990, porte sur « un
+  modèle d'enseignement de l'écoute musicale » par l'intelligence
+  artificielle et l'apprentissage symbolique. La Fondation Total n'y est
+  pas nommée : c'est elle qui en parle. Gemini, de Google, avait aussi
+  retrouvé ses références, dit-elle.
+  « C'était une belle aventure, le Musicologue. » Elle débutait en C, et
+  c'est Francis Rousseaux qui l'a initiée à la récursivité, « pour explorer
+  la partition qui était un arbre ». Le 19 décembre, elle lui a écrit pour
+  lui annoncer HC : « ça lui rappellera des souvenirs ».
 - **Un agenda de prise de rendez-vous en THINK C**, écrit à la main à même
   la Toolbox, sans bibliothèque de classes, dans une start-up.
 - **Une base de données maison, en XCMD écrits en C**, racontée le 6
