@@ -109,6 +109,27 @@ static void segment(int x0, int y0, int x1, int y1, int rvb)
     }
 }
 
+/* Un caractère en points, grossi de `k` : les X sont peints. */
+static const char *const QUESTION[] = {
+    ".XXXXX.", "XX...XX", ".....XX", "....XX.", "...XX..", "...XX..", ".......", "...XX..", NULL,
+};
+static void glyphe(int x0, int y0, const char *const *g, int k, int rvb)
+{
+    for (int r = 0; g[r]; r++)
+        for (int c = 0; g[r][c]; c++)
+            if (g[r][c] == 'X') pave(x0 + c * k, y0 + r * k, x0 + c * k + k - 1, y0 + r * k + k - 1, rvb);
+}
+/* Un cercle d'un point d'épaisseur. */
+static void anneau(int cx, int cy, int r, int rvb)
+{
+    for (int y = cy - r - 1; y <= cy + r + 1; y++)
+        for (int x = cx - r - 1; x <= cx + r + 1; x++) {
+            int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+            if (x >= 0 && x < 32 && y >= 0 && y < 32 && d2 >= r * r - r && d2 <= r * r + r)
+                pixel(x, y, rvb);
+        }
+}
+
 static void nouvelle_icone(Object *st, int id, const char *nom)
 {
     ic = hc_icon_add(st, id, nom);
@@ -357,6 +378,64 @@ static void icones(Object *st)
         pixel(18, 12, 0xffffff); pixel(20, 8, 0xffffff);   /* le tir */
         pixel(27, 4, 0x9090a0); pixel(4, 22, 0x9090a0); pixel(29, 12, 0x9090a0);
     }
+
+    /* ---- La deuxième carte : l'aide et les références (le 19 décembre) ---- */
+
+    /* HyperCard Help (la pile d'Apple, sur le serveur de l'utilisatrice) :
+     * deux cartes empilées, et le point d'interrogation. */
+    nouvelle_icone(st, 3016, "HyperCard Help");
+    if (ic) {
+        pave(7, 2, 30, 24, 0x000000); pave(8, 3, 29, 23, 0xe8e8e8);
+        pave(2, 7, 25, 29, 0x000000); pave(3, 8, 24, 28, 0xffffff);
+        glyphe(7, 10, QUESTION, 2, 0x2050d0);
+    }
+    /* MAC•CAM Help : les ronds de la pluie de MAC•CAM, et la question. */
+    nouvelle_icone(st, 3017, "MAC•CAM Help");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x000000);
+        anneau(16, 16, 14, 0x40e0f0);
+        anneau(16, 16, 12, 0x207080);
+        glyphe(9, 7, QUESTION, 2, 0xffffff);
+    }
+    /* HC Help (la pile d'aide de HC, bilingue) : un livre ouvert, ses
+     * lignes, et le signet rouge. */
+    nouvelle_icone(st, 3018, "HC Help");
+    if (ic) {
+        pave(1, 6, 30, 27, 0x5a3a2a);              /* la couverture */
+        pave(2, 5, 15, 25, 0xffffff); pave(16, 5, 29, 25, 0xffffff);
+        pave(15, 5, 16, 26, 0x404040);             /* la reliure */
+        for (int y = 8; y <= 22; y += 3) {
+            segment(4, y, 13, y, 0x9098a8);
+            segment(18, y, y % 2 ? 24 : 27, y, 0x9098a8);
+        }
+        pave(24, 2, 26, 11, 0xd02020);             /* le signet */
+        pixel(25, 12, 0xd02020);
+    }
+    /* MAC•CAM FORTH : un écran de terminal, des lignes de FORTH en vert,
+     * le deux-points du début, le point-virgule de la fin, le curseur. */
+    nouvelle_icone(st, 3019, "MAC•CAM FORTH");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x606878); pave(2, 2, 29, 29, 0x001408);
+        static const int L[][2] = { { 4, 14 }, { 8, 24 }, { 8, 20 }, { 8, 26 }, { 4, 12 } };
+        for (int k = 0; k < 5; k++) pave(L[k][0], 5 + k * 4, L[k][1], 6 + k * 4, 0x40e060);
+        pave(4, 5, 5, 6, 0xb0ffb0);                /* « : » en tête */
+        pave(13, 21, 14, 22, 0xb0ffb0);            /* « ; » à la fin */
+        pave(4, 25, 7, 27, 0xb0ffb0);              /* le curseur */
+    }
+    /* HyperTalk Reference (la pile d'Apple, sur le serveur de
+     * l'utilisatrice, ajoutée le même jour) : une page de script, « on » et
+     * « end » en bleu, les lignes du milieu en retrait. */
+    nouvelle_icone(st, 3020, "HyperTalk Reference");
+    if (ic) {
+        pave(3, 1, 28, 30, 0x000000); pave(4, 2, 27, 29, 0xffffff);
+        pave(23, 2, 27, 6, 0xc0c0c0);              /* le coin corné */
+        segment(23, 2, 27, 6, 0x000000);
+        pave(6, 6, 9, 7, 0x2050d0); pave(11, 6, 19, 7, 0x202020);       /* on mouseUp */
+        pave(9, 11, 14, 12, 0x2050d0); pave(16, 11, 24, 12, 0x606060); /* put … */
+        pave(9, 15, 13, 16, 0x2050d0); pave(15, 15, 22, 16, 0x606060);
+        pave(9, 19, 15, 20, 0x2050d0); pave(17, 19, 21, 20, 0x606060);
+        pave(6, 24, 10, 25, 0x2050d0); pave(12, 24, 19, 25, 0x202020); /* end mouseUp */
+    }
 }
 
 static Object *home(void)
@@ -418,6 +497,44 @@ static Object *home(void)
           "Click an icon. The message box under the card takes HyperTalk:\n"
           "try  go next,  put the date,  play \"boing\",  answer \"Hello\".\n"
           "Made with HC, a clone of HyperCard for macOS — free on GitHub.");
+    bouton(c, "Help →", "roundRect", 440, 308, 66, 24,
+           "on mouseUp\n  go next card\nend mouseUp\n");
+
+    /* LA DEUXIÈME CARTE : L'AIDE ET LES RÉFÉRENCES, voulue par
+     * l'utilisatrice le 19 décembre. Ses cinq piles sont sur son serveur
+     * seulement, jamais commises : la pile d'aide d'Apple et sa référence
+     * d'HyperTalk, l'aide de
+     * MAC•CAM, l'aide de HC (bilingue, hors du dépôt, CLAUDE.md) et le
+     * FORTH de MAC•CAM. Les noms de fichiers sont ceux qu'elle a donnés ;
+     * « go stack » les cherche aussi sans la casse. */
+    Object *c2 = hc_new_card(st, bg, "Help");
+    hc_set_current_card(c2);
+    champ(c2, "Titre", 0, 8, 512, 36, 26, HC_BOLD, 1, "Help & references");
+    champ(c2, "Sous-titre", 0, 44, 512, 20, 12, HC_ITALIC, 1,
+          "How HyperCard, HC and MAC•CAM work, from the stacks themselves");
+    static const struct { const char *nom, *pile; int icone; } A[] = {
+        { "HyperCard Help", "HyperCard Help", 3016 },
+        { "HyperTalk Reference", "HyperTalk Reference", 3020 },
+        { "MAC•CAM Help", "Maccam Help.Stack", 3017 },
+        { "HC Help",        "HC Help",        3018 },
+        { "MAC•CAM FORTH", "MACCAM FORTH", 3019 },
+    };
+    /* 110 de large au pas de 96 : « HyperTalk Reference » tient sur une
+     * ligne ; les voisins se chevauchent sur leurs bords vides. */
+    int na = (int)(sizeof A / sizeof *A), xa = (512 - na * 96) / 2;
+    for (int i = 0; i < na; i++) {
+        char script[160];
+        snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n", A[i].pile);
+        Object *b = bouton(c2, A[i].nom, "transparent", xa - 7 + i * 96, 110, 110, 60, script);
+        b->textsize = 10;
+        b->icon = A[i].icone;
+    }
+    champ(c2, "Aide", 0, 200, 512, 56, 10, 0, 1,
+          "HyperCard Help and HyperTalk Reference are Apple's own stacks.\n"
+          "HC Help is in English and French.\n"
+          "MAC•CAM Help and FORTH explain the cellular automata machine.");
+    bouton(c2, "← Home", "roundRect", 6, 308, 66, 24,
+           "on mouseUp\n  go first card\nend mouseUp\n");
     hc_set_current_card(c);
     return st;
 }
