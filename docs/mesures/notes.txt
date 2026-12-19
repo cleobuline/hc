@@ -125,7 +125,19 @@ HC-Web, les vingt-quatre coups partaient d'un bloc, « bradadam ».
                         « ça fait plus la mitraillette ». HC-Web, avec le
                         nouveau zip : pas encore essayé par elle.
 
-NON MESURÉ : un son SANS notes (« play "boing" ») derrière une mélodie, ou
-derrière un autre son — HyperCard le met-il en file aussi ? HC-Web et HC le
-jouent tout de suite, par-dessus. Les jeux comptent sur un son immédiat :
-ne pas y toucher sans le banc.
+LES SONS SANS NOTES, EN FILE AUSSI. MESURÉ DANS HYPERCARD (Basilisk II) par
+l'utilisatrice, le 19 décembre, à l'oreille :
+
+    on mouseUp
+      play boing
+      play boing
+      play boing
+      play boing
+    end mouseUp
+
+HyperCard « attend la fin de chaque boing » : quatre boings à la suite.
+HC-Web et HC, eux, les jouent tout de suite, par-dessus. NON CHANGÉ : les
+jeux de HC (Arka-prout, le flipper, Gobe-Prout…) font sonner un « play » à
+chaque choc, et une file les ferait traîner derrière l'image. À décider par
+elle. Non mesuré encore : un son sans notes derrière une MÉLODIE, et le
+temps que prend HyperCard pour quatre boings (au tick près).
