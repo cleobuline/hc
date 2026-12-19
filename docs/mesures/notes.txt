@@ -136,8 +136,9 @@ l'utilisatrice, le 19 décembre, à l'oreille :
     end mouseUp
 
 HyperCard « attend la fin de chaque boing » : quatre boings à la suite.
-HC-Web et HC, eux, les jouent tout de suite, par-dessus. NON CHANGÉ : les
-jeux de HC (Arka-prout, le flipper, Gobe-Prout…) font sonner un « play » à
-chaque choc, et une file les ferait traîner derrière l'image. À décider par
-elle. Non mesuré encore : un son sans notes derrière une MÉLODIE, et le
+HC-Web et HC, eux, les jouent tout de suite, par-dessus. ÉCART VOULU, décidé
+par l'utilisatrice le même jour (« on garde comme c'est ») : les jeux de HC
+(Arka-prout, le flipper, Gobe-Prout…) font sonner un « play » à chaque choc,
+et une file les ferait traîner derrière l'image. Qui veut l'enchaînement
+d'HyperCard l'écrit : « wait until the sound is "done" » entre deux sons. Non mesuré encore : un son sans notes derrière une MÉLODIE, et le
 temps que prend HyperCard pour quatre boings (au tick près).
