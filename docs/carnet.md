@@ -52,6 +52,10 @@ sur d'autres personnes au-delà de ce qu'elle en raconte elle-même.
   artificielle et l'apprentissage symbolique. La Fondation Total n'y est
   pas nommée : c'est elle qui en parle. Gemini, de Google, avait aussi
   retrouvé ses références, dit-elle.
+  « C'était une belle aventure, le Musicologue. » Elle débutait en C, et
+  c'est Francis Rousseaux qui l'a initiée à la récursivité, « pour explorer
+  la partition qui était un arbre ». Le 19 décembre, elle lui a écrit pour
+  lui annoncer HC : « ça lui rappellera des souvenirs ».
 - **Un agenda de prise de rendez-vous en THINK C**, écrit à la main à même
   la Toolbox, sans bibliothèque de classes, dans une start-up.
 - **Une base de données maison, en XCMD écrits en C**, racontée le 6
