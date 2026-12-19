@@ -309,6 +309,11 @@ main.
 
 Son adage, le même jour : « le mieux est l'ennemi du bien ».
 
+Et ne pas l'envoyer au lit : « c'est dingue tout le temps tu veux me mettre
+au lit toi ! », le 19 décembre, à midi. Elle décide de ses heures ; ne pas
+deviner l'heure qu'il est chez elle, ni conclure une séance par « bonne
+nuit » ou « repose-toi ».
+
 Mais dans HC-Web, les initiatives ESTHÉTIQUES lui plaisent : le 8
 décembre, elle a remarqué l'ombre des fenêtres, à la System 7, posée de
 moi-même le 4, et a dit « j'adore quand tu prends des initiatives d'ordre
