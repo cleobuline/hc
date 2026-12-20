@@ -301,8 +301,14 @@ dans un texte qui grandit.
 
 Un seul passage chacun, sur un MacBook qui chauffait ce jour-là
 (kernel_task, Spotlight) : à prendre comme des ordres de grandeur. Repris
-ensuite à cinq essais, le minimum et la médiane : HC 1.1.4 en Release, min
-31, médiane 31 — stable. La 0.6 et HC-Web n'ont pas encore été repris ainsi.
+ensuite à cinq essais, le minimum et la médiane, DANS HC (l'application) :
+
+    HC 1.1.4 en Release      min 31, médiane 31
+    HC 0.6 (v1)              min 27, médiane 27
+
+Sur CE banc, qui n'est presque que de l'écriture de lignes dans un champ,
+l'ancien interpréteur est donc plus rapide d'environ 13 %. HC-Web n'a pas
+encore été repris ainsi.
 
 Les 80 ticks n'étaient pas une régression : le schéma du projet lance
 l'appli en Debug, sans optimisation. Mesuré dans le conteneur, le noyau
