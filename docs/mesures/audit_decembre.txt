@@ -325,6 +325,9 @@ essais, DANS HC (l'application) :
     HC 0.6                   min 31, médiane 31    fib 2584
     HC 1.1.4 en Release      min 30, médiane 30    fib 2584
 
-À égalité, et c'est normal : la v3 est arrivée avec la 0.5.9, dit
-l'utilisatrice — la 0.6 l'avait déjà. Les versions d'avant la v3 ne tournent
+À égalité, et c'est normal : la v3 est arrivée avec la 0.5.9 — la
+HC-0.5.9.3, publiée le 1er septembre 2026, dont les notes disaient : « Cette
+version change l'exécuteur de HyperTalk. Les scripts de vos piles devraient
+se comporter comme avant, en plus rapide — et là où ce n'est pas le cas, on
+veut le savoir. » La 0.6 l'avait déjà. Les versions d'avant la v3 ne tournent
 plus sur son Mac : l'écart avec la v1 ne se mesure pas ainsi.

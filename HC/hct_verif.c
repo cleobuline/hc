@@ -523,22 +523,3 @@ int hct_gestionnaires(const char *src, HctGestionnaire *out, int max)
     }
     return k;
 }
-
-int hct_rapport_texte(const HctRapport *r, char *out, int outlen)
-{
-    int p = 0;
-    out[0] = '\0';
-    for (int i = 0; i < r->n && p < outlen - 1; i++) {
-        const HctSignalement *s = &r->liste[i];
-        int n = snprintf(out + p, (size_t)(outlen - p),
-                         "%s ligne %d, colonne %d : %s%s%s%s\n",
-                         s->niveau == HCT_V_ERREUR ? "Erreur" : "Attention",
-                         s->ligne, s->col, s->message,
-                         s->extrait[0] ? "  [" : "",
-                         s->extrait[0] ? s->extrait : "",
-                         s->extrait[0] ? "]" : "");
-        if (n < 0) break;
-        p += n;
-    }
-    return p;
-}

@@ -68,9 +68,6 @@ void hct_lot_libere(HctLot *lot);
  * Comparaison insensible à la casse. */
 const char *hct_synonyme(const char *mot, int len);
 
-/* Nom lisible d'un genre, pour l'affichage et les messages. */
-const char *hct_genre_nom(HctGenre g);
-
 /* Le texte d'un jeton, recopié dans `out` et terminé par un zéro.
  * Rend `out`. Tronque si nécessaire. */
 char *hct_texte(const HctJeton *j, char *out, size_t taille);
