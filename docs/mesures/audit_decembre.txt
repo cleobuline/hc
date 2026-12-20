@@ -251,3 +251,31 @@ Le banc s'est trompé trois fois avant de mesurer quoi que ce soit — « the
 keysDown » sans hôte, des boutons absents après « go next », chaque fois une
 boucle arrêtée au premier tour et une mémoire « plate » qui ne prouvait
 rien. Le score final, vérifié, a démasqué les trois.
+
+LE SCÉNARIO B : CRÉER ET DÉTRUIRE. Une carte neuve à chaque tour, un
+bouton et un champ créés, nommés, scriptés, remplis, une carte marquée,
+« find », les marques effacées, un menu créé, rempli et supprimé, « sort »,
+puis tout détruit, la carte comprise (doMenu servi par le banc comme par
+l'hôte web). 60 000 cartes et 120 000 objets créés puis détruits en 4
+secondes, sans une faute : la mémoire reste à 3,3 Mo, 8 Ko de plus au
+début. Le noyau rend tout ce qu'il prend. Le banc, là encore, a dû être
+redressé deux fois sur son propre compteur (doMenu sans hôte : « objets vus
+0 »).
+
+RELEVÉ EN CHEMIN, NON MESURÉ : « create menu "M" & 3 », sans parenthèses,
+passe le vérificateur et l'exécution dit « can't do » ; « create menu ("M"
+& 3) » et « create menu n » marchent. HyperCard prend-il une expression
+entière derrière « create menu » ? Banc à demander DANS HYPERCARD.
+
+LES TAMPONS DE LA PAGE : le JSON de la carte, le journal, les menus, les
+réglages passent par des tampons fixes (Tampon, web/hote.c), vidés à chaque
+image et jamais réalloués sans être rendus. Rien ne grossit dans la mémoire
+WebAssembly à chaque dessin.
+
+TRENTE MINUTES DANS HC-WEB, APRÈS LA CORRECTION, AVEC DE VRAIS CLICS :
+Dessins feuilleté par son bouton « > » (11 643 cartes), la Home d'où l'on
+ouvre nos piles par leurs icônes et où l'on revient par le lien Home
+(1 480 allers et retours), Tetris et Alien Musk joués sans arrêt (8 419 et
+8 602 tours). À la 30e minute comme à la première : les écouteurs à 454 ou
+455, les nœuds au même niveau à quelques dizaines près, le tas JavaScript
+entre 2,7 et 3,2 Mo. Aucune faute.
