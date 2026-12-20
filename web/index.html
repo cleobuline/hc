@@ -1011,16 +1011,61 @@
       } else return false;
       return true;
     }
+    // LA PEINTURE SANS LISSAGE, comme l'appli Mac (paint_shape et paint_stroke
+    // posent setShouldAntialias:NO) et comme HyperCard. Le canevas lisse tout
+    // ce qu'il trace, sans interrupteur : les bords sortaient en gris, et
+    // FatBits le montrait (rapporté par l'utilisatrice le 20 décembre). Donc
+    // chaque tracé passe par un MASQUE : la géométrie y est tracée en noir,
+    // chaque pixel couvert à moitié au moins devient plein, les autres
+    // vides, puis la couleur ou le motif remplit le masque et se pose UNE
+    // fois — une encre transparente ne charge pas sur ses propres bords.
+    // geom(c) trace et remplit (ou trace le trait) avec le style déjà posé ;
+    // b = [x0, y0, x1, y1] borne le travail, toute la toile sans lui.
+    const netToiles = {};
+    function netToile(k, W, H) {
+      let c = netToiles[k];
+      if (!c || c.width !== W || c.height !== H) {
+        c = netToiles[k] = document.createElement('canvas'); c.width = W; c.height = H;
+      }
+      return c;
+    }
+    function net(ctx, style, geom, b) {
+      const W = ctx.canvas.width, H = ctx.canvas.height;
+      const bx = Math.max(0, Math.floor(b ? b[0] : 0)), by = Math.max(0, Math.floor(b ? b[1] : 0));
+      const bw = Math.min(W, Math.ceil(b ? b[2] : W) + 1) - bx, bh = Math.min(H, Math.ceil(b ? b[3] : H) + 1) - by;
+      if (bw <= 0 || bh <= 0) return;
+      const M = netToile('m', W, H), mc = M.getContext('2d', { willReadFrequently: true });
+      mc.clearRect(bx, by, bw, bh);
+      mc.save(); mc.fillStyle = mc.strokeStyle = '#000'; geom(mc); mc.restore();
+      const img = mc.getImageData(bx, by, bw, bh), d = img.data;
+      let vu = false;
+      for (let i = 3; i < d.length; i += 4) { if (d[i] >= 128) { d[i] = 255; vu = true; } else d[i] = 0; }
+      if (!vu) return;
+      mc.putImageData(img, bx, by);
+      const R = netToile('r', W, H), rc = R.getContext('2d');
+      rc.clearRect(bx, by, bw, bh);
+      rc.fillStyle = style; rc.fillRect(bx, by, bw, bh);
+      rc.globalCompositeOperation = 'destination-in';
+      rc.drawImage(M, bx, by, bw, bh, bx, by, bw, bh);
+      rc.globalCompositeOperation = 'source-over';
+      ctx.drawImage(R, bx, by, bw, bh, bx, by, bw, bh);
+    }
+    // Un chemin, plein et bordé, sans lissage : le dedans au motif, puis le
+    // bord. chem(c) trace le chemin seul.
+    function cheminNet(ctx, chem, plein, bord, largeur, joint) {
+      if (plein) net(ctx, plein, c => { chem(c); c.fill(); });
+      if (bord && largeur > 0)
+        net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); });
+    }
     function forme(ctx, g) {
       if (!chemin(ctx, g)) return;
-      if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-      // Épaisseur 0 : pas de bord du tout (un lineWidth de 0 serait ignoré
-      // par le canevas, qui garderait l'ancienne épaisseur).
-      // Le rectangle aux coins VIFS, comme le crayon carré de QuickDraw : au
-      // coin arrondi, le pixel du coin restait vide — un point blanc en haut
-      // à gauche des rectangles sombres de Mondrian (le 11 décembre).
-      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line;
-                        ctx.lineJoin = g.tool === 'rectangle' ? 'miter' : 'round'; ctx.stroke(); }
+      // Épaisseur 0 : pas de bord du tout (cheminNet ne trace pas un bord de
+      // largeur nulle). Le rectangle aux coins VIFS, comme le crayon carré
+      // de QuickDraw : au coin arrondi, le pixel du coin restait vide — un
+      // point blanc en haut à gauche des rectangles sombres de Mondrian (le
+      // 11 décembre).
+      cheminNet(ctx, c => chemin(c, g), g.filled && motif(ctx, g), g.line > 0 && cadre(g), g.line,
+                g.tool === 'rectangle' ? 'miter' : 'round');
     }
     // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
     // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
@@ -1046,8 +1091,28 @@
     }
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
       if (!(largeur > 0)) return;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
-      ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
+      // UN PIXEL : point par point, Bresenham, comme le crayon de QuickDraw.
+      // Le masque (net) trouerait une diagonale fine.
+      if (largeur === 1) {
+        let x = Math.floor(x1), y = Math.floor(y1);
+        const xf = Math.floor(x2), yf = Math.floor(y2);
+        const dx = Math.abs(xf - x), dy = Math.abs(yf - y), sx = x < xf ? 1 : -1, sy = y < yf ? 1 : -1;
+        let err = dx - dy;
+        ctx.fillStyle = style;
+        for (;;) {
+          ctx.fillRect(x, y, 1, 1);
+          if (x === xf && y === yf) break;
+          const e2 = 2 * err;
+          if (e2 > -dy) { err -= dy; x += sx; }
+          if (e2 < dx) { err += dx; y += sy; }
+        }
+        return;
+      }
+      const L = largeur + 1;
+      net(ctx, style, c => {
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
+        c.lineWidth = largeur; c.lineCap = bout || 'round'; c.stroke();
+      }, [Math.min(x1, x2) - L, Math.min(y1, y2) - L, Math.max(x1, x2) + L, Math.max(y1, y2) + L]);
     }
     // LE PINCEAU, comme brush_stamp et paint_brush_line dans HC/graphics.m :
     // la forme de la brosse (BRUSHES de HCpalettes.m, « set the brush to N »)
@@ -1203,19 +1268,15 @@
       if (g.tool === 'line') { traitPendu(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
-        actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
-        actx.lineTo(g.x2, g.y2);
-        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line > 0 ? g.line : 1; actx.lineJoin = 'round';
-        actx.stroke();
+        cheminNet(actx, c => { c.beginPath(); sommets.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.lineTo(g.x2, g.y2); },
+                  null, rgba(g.fore), g.line > 0 ? g.line : 1);
         return;
       }
       forme(actx, g);
       // Épaisseur 0 : la forme posée n'aura pas de bord, mais PENDANT le
       // geste un trait fin la montre, sans quoi l'on ne voit rien et l'on
       // croit l'outil cassé. Voulu par l'utilisatrice le 9 décembre.
-      if (!(g.line > 0) && chemin(actx, g)) {
-        actx.strokeStyle = rgba(g.fore); actx.lineWidth = 1; actx.lineJoin = 'round'; actx.stroke();
-      }
+      if (!(g.line > 0) && chemin(actx, g)) cheminNet(actx, c => chemin(c, g), null, rgba(g.fore), 1);
     }
     // Les pixels d'une toile, pour les transformations du menu Paint, qui se
     // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
@@ -1554,9 +1615,8 @@
         // motif puis le tour entier, comme fill_freeform puis
         // paint_freeform ; au double-clic sans Filled, le trait seul.
         if (courbe.length >= 3) {
-          ctx.beginPath(); courbe.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath();
-          if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-          if (g.line > 0) { ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+          cheminNet(ctx, c => { c.beginPath(); courbe.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
+                    g.filled && motif(ctx, g), rgba(g.fore), g.line);
         }
         courbe = [];
         return;
@@ -1565,9 +1625,11 @@
         if (outil === 'polygon') {
           sommets.push([g.x1, g.y1]);
           if (g.op === 'twice' && sommets.length >= 2) {
-            ctx.beginPath(); sommets.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
-            if (g.filled) { ctx.closePath(); ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-            if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+            const sp = sommets.slice();
+            if (g.filled) cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
+                                    motif(ctx, g), null, 0);
+            cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (g.filled) c.closePath(); },
+                      null, cadre(g), g.line);
             sommets = [];
           }
           return;
