@@ -316,3 +316,14 @@ seul sur ce banc : clang -O0 403 ms, clang -O2 110 ms, 3,7 fois. Le DMG et
 l'App Store reçoivent la Release. Pour une mesure de vitesse DANS HC
 (l'application), passer le schéma en Release (Product ▸ Scheme ▸ Edit
 Scheme… ▸ Run ▸ Build Configuration).
+
+UN BANC QUI FAIT TRAVAILLER L'INTERPRÉTEUR, sans toucher à un champ :
+20 000 tours de calcul (mod, div, if / else if / else), près de 3 000 appels
+d'une fonction carre, et fib(18) récursif (environ 8 000 appels). Cinq
+essais, DANS HC (l'application) :
+
+    HC 0.6                   min 31, médiane 31    fib 2584
+    HC 1.1.4 en Release      min 30, médiane 30    fib 2584
+
+À égalité. NON ÉTABLI : la 0.6 avait-elle déjà l'exécuteur v3 ? Si oui, la
+v1 lente est dans une version plus ancienne, et ce banc ne la mesure pas.
