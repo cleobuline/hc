@@ -267,6 +267,17 @@ HctValeur hct_chunk_lit(const char *s, HctSorteChunk sorte,
     if (!s) return hct_val_vide();
     HctBornes b = hct_chunk_bornes(s, sorte, n, n2, delim);
     if (!b.trouve) return hct_val_vide();
+    /* UNE PLAGE DE MOTS S'ARRÊTE AU DERNIER MOT. MESURÉ DANS HYPERCARD
+     * (Basilisk II) par l'utilisatrice le 20 décembre : « word 1 to 5 of
+     * "x y " » rend « x y », sans l'espace de la fin — alors que « item 1 to
+     * 4 of "a,b," » rend « a,b, » et « line 1 to 9 » de deux lignes finies
+     * par un retour garde ce retour (comme HC, hct_chunk_bornes). HC rendait
+     * « x y␣ ». Dans les limites, une plage de mots finit déjà sur un mot :
+     * rien ne change. NON MESURÉ, et laissé : l'écriture et la suppression
+     * d'une telle plage (« put "Z" into word 1 to 9 of … »). Trouvé à l'audit,
+     * contre un modèle de référence. */
+    if (sorte == HCT_CH_WORD && n2 > 0 && n2 != n)
+        while (b.fin > b.deb && est_blanc(s[b.fin - 1])) b.fin--;
     return hct_val_texte_n(s + b.deb, b.fin - b.deb);
 }
 
