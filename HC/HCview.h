@@ -230,6 +230,7 @@ void    hcv_selectionne(Object *o);
 - (void)showPatternPalette;
 - (void)showToolPalette;
 - (void)togglePalette:(id)sender;
+- (void)toggleAntialias:(id)sender;
 - (BOOL)paletteVisibleForTag:(NSInteger)tag;
 - (void)showWidthPalette;
 /* La boîte « Polygon Sides » : le double-clic sur l'outil l'ouvre, et

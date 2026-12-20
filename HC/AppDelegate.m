@@ -863,6 +863,16 @@ static NSMenu *gRecentMenu = nil;
         [mi setTarget:view];
         [toolsMenu addItem:mi];
     }
+    /* L'ANTIALIASING (gAntialias, HCglobals.h) : une coche, décochée au
+     * lancement. Voulu par l'utilisatrice le 20 décembre. */
+    [toolsMenu addItem:[NSMenuItem separatorItem]];
+    {
+        NSMenuItem *aa = [[NSMenuItem alloc] initWithTitle:@"Antialiasing"
+                                                    action:@selector(toggleAntialias:)
+                                             keyEquivalent:@""];
+        [aa setTarget:view];
+        [toolsMenu addItem:aa];
+    }
     [toolsItem setSubmenu:toolsMenu];
     [mainMenu addItem:toolsItem];
 

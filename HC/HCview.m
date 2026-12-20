@@ -8671,6 +8671,11 @@ static BOOL hcv_presse_image_systeme(void)
         return YES;
     }
 
+    if (a == @selector(toggleAntialias:)) {
+        [item setState:gAntialias ? NSControlStateValueOn : NSControlStateValueOff];
+        return YES;
+    }
+
     if (a == @selector(togglePalette:)) {
         [item setState:[self paletteVisibleForTag:[item tag]]
                         ? NSControlStateValueOn : NSControlStateValueOff];
@@ -12273,6 +12278,13 @@ static NSTextField  *gSprayDensityLabel = nil;
 - (void)showToolPalette {
     if (!gToolPanel) [self installToolPalette];
     else [gToolPanel makeKeyAndOrderFront:nil];
+}
+
+/* L'antialiasing des tracés de peinture : voir gAntialias (HCglobals.h). Ne
+ * change que ce qu'on peindra ensuite ; le dessin déjà posé reste tel quel. */
+- (void)toggleAntialias:(id)sender {
+    (void)sender;
+    gAntialias = !gAntialias;
 }
 
 - (void)togglePalette:(id)sender {

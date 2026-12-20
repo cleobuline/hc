@@ -38,6 +38,12 @@
   #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
            font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
   #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
+  /* FATBITS : la carte grossie huit fois, en carrés nets (voir appliqueFat). */
+  #carte.fat { transform-origin:0 0; }
+  #carte.fat canvas, #carte.fat img { image-rendering:pixelated; }
+  .fenetre.fat-cadre { overflow:hidden; position:relative; }
+  .fenetre.fat-cadre > .titre { position:relative; z-index:5001; }
+  #fat-grille { position:absolute; pointer-events:none; z-index:5000; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
@@ -1005,16 +1011,67 @@
       } else return false;
       return true;
     }
+    // LA PEINTURE SANS LISSAGE, comme l'appli Mac (paint_shape et paint_stroke
+    // posent setShouldAntialias:NO) et comme HyperCard. Le canevas lisse tout
+    // ce qu'il trace, sans interrupteur : les bords sortaient en gris, et
+    // FatBits le montrait (rapporté par l'utilisatrice le 20 décembre). Donc
+    // chaque tracé passe par un MASQUE : la géométrie y est tracée en noir,
+    // chaque pixel couvert à moitié au moins devient plein, les autres
+    // vides, puis la couleur ou le motif remplit le masque et se pose UNE
+    // fois — une encre transparente ne charge pas sur ses propres bords.
+    // geom(c) trace et remplit (ou trace le trait) avec le style déjà posé ;
+    // b = [x0, y0, x1, y1] borne le travail, toute la toile sans lui.
+    // L'ANTIALIASING, au menu Tools : décoché au lancement, la peinture est
+    // nette ; coché, net() laisse le canevas lisser. Voulu par l'utilisatrice
+    // le 20 décembre, dans HC et dans HC-Web (gAntialias dans l'appli Mac) ;
+    // un geste de l'interface, rien en HyperTalk.
+    var lisse = false;
+    const netToiles = {};
+    function netToile(k, W, H) {
+      let c = netToiles[k];
+      if (!c || c.width !== W || c.height !== H) {
+        c = netToiles[k] = document.createElement('canvas'); c.width = W; c.height = H;
+      }
+      return c;
+    }
+    function net(ctx, style, geom, b) {
+      if (lisse) { ctx.save(); ctx.fillStyle = ctx.strokeStyle = style; geom(ctx); ctx.restore(); return; }
+      const W = ctx.canvas.width, H = ctx.canvas.height;
+      const bx = Math.max(0, Math.floor(b ? b[0] : 0)), by = Math.max(0, Math.floor(b ? b[1] : 0));
+      const bw = Math.min(W, Math.ceil(b ? b[2] : W) + 1) - bx, bh = Math.min(H, Math.ceil(b ? b[3] : H) + 1) - by;
+      if (bw <= 0 || bh <= 0) return;
+      const M = netToile('m', W, H), mc = M.getContext('2d', { willReadFrequently: true });
+      mc.clearRect(bx, by, bw, bh);
+      mc.save(); mc.fillStyle = mc.strokeStyle = '#000'; geom(mc); mc.restore();
+      const img = mc.getImageData(bx, by, bw, bh), d = img.data;
+      let vu = false;
+      for (let i = 3; i < d.length; i += 4) { if (d[i] >= 128) { d[i] = 255; vu = true; } else d[i] = 0; }
+      if (!vu) return;
+      mc.putImageData(img, bx, by);
+      const R = netToile('r', W, H), rc = R.getContext('2d');
+      rc.clearRect(bx, by, bw, bh);
+      rc.fillStyle = style; rc.fillRect(bx, by, bw, bh);
+      rc.globalCompositeOperation = 'destination-in';
+      rc.drawImage(M, bx, by, bw, bh, bx, by, bw, bh);
+      rc.globalCompositeOperation = 'source-over';
+      ctx.drawImage(R, bx, by, bw, bh, bx, by, bw, bh);
+    }
+    // Un chemin, plein et bordé, sans lissage : le dedans au motif, puis le
+    // bord. chem(c) trace le chemin seul.
+    function cheminNet(ctx, chem, plein, bord, largeur, joint) {
+      if (plein) net(ctx, plein, c => { chem(c); c.fill(); });
+      if (bord && largeur > 0)
+        net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); });
+    }
     function forme(ctx, g) {
       if (!chemin(ctx, g)) return;
-      if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-      // Épaisseur 0 : pas de bord du tout (un lineWidth de 0 serait ignoré
-      // par le canevas, qui garderait l'ancienne épaisseur).
-      // Le rectangle aux coins VIFS, comme le crayon carré de QuickDraw : au
-      // coin arrondi, le pixel du coin restait vide — un point blanc en haut
-      // à gauche des rectangles sombres de Mondrian (le 11 décembre).
-      if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line;
-                        ctx.lineJoin = g.tool === 'rectangle' ? 'miter' : 'round'; ctx.stroke(); }
+      // Épaisseur 0 : pas de bord du tout (cheminNet ne trace pas un bord de
+      // largeur nulle). Le rectangle aux coins VIFS, comme le crayon carré
+      // de QuickDraw : au coin arrondi, le pixel du coin restait vide — un
+      // point blanc en haut à gauche des rectangles sombres de Mondrian (le
+      // 11 décembre).
+      cheminNet(ctx, c => chemin(c, g), g.filled && motif(ctx, g), g.line > 0 && cadre(g), g.line,
+                g.tool === 'rectangle' ? 'miter' : 'round');
     }
     // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
     // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
@@ -1040,8 +1097,28 @@
     }
     function trait(ctx, x1, y1, x2, y2, style, largeur, bout) {
       if (!(largeur > 0)) return;
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
-      ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
+      // UN PIXEL : point par point, Bresenham, comme le crayon de QuickDraw.
+      // Le masque (net) trouerait une diagonale fine.
+      if (largeur === 1 && !lisse) {
+        let x = Math.floor(x1), y = Math.floor(y1);
+        const xf = Math.floor(x2), yf = Math.floor(y2);
+        const dx = Math.abs(xf - x), dy = Math.abs(yf - y), sx = x < xf ? 1 : -1, sy = y < yf ? 1 : -1;
+        let err = dx - dy;
+        ctx.fillStyle = style;
+        for (;;) {
+          ctx.fillRect(x, y, 1, 1);
+          if (x === xf && y === yf) break;
+          const e2 = 2 * err;
+          if (e2 > -dy) { err -= dy; x += sx; }
+          if (e2 < dx) { err += dx; y += sy; }
+        }
+        return;
+      }
+      const L = largeur + 1;
+      net(ctx, style, c => {
+        c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
+        c.lineWidth = largeur; c.lineCap = bout || 'round'; c.stroke();
+      }, [Math.min(x1, x2) - L, Math.min(y1, y2) - L, Math.max(x1, x2) + L, Math.max(y1, y2) + L]);
     }
     // LE PINCEAU, comme brush_stamp et paint_brush_line dans HC/graphics.m :
     // la forme de la brosse (BRUSHES de HCpalettes.m, « set the brush to N »)
@@ -1197,19 +1274,15 @@
       if (g.tool === 'line') { traitPendu(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
-        actx.beginPath(); sommets.forEach((p, i) => actx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
-        actx.lineTo(g.x2, g.y2);
-        actx.strokeStyle = rgba(g.fore); actx.lineWidth = g.line > 0 ? g.line : 1; actx.lineJoin = 'round';
-        actx.stroke();
+        cheminNet(actx, c => { c.beginPath(); sommets.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.lineTo(g.x2, g.y2); },
+                  null, rgba(g.fore), g.line > 0 ? g.line : 1);
         return;
       }
       forme(actx, g);
       // Épaisseur 0 : la forme posée n'aura pas de bord, mais PENDANT le
       // geste un trait fin la montre, sans quoi l'on ne voit rien et l'on
       // croit l'outil cassé. Voulu par l'utilisatrice le 9 décembre.
-      if (!(g.line > 0) && chemin(actx, g)) {
-        actx.strokeStyle = rgba(g.fore); actx.lineWidth = 1; actx.lineJoin = 'round'; actx.stroke();
-      }
+      if (!(g.line > 0) && chemin(actx, g)) cheminNet(actx, c => chemin(c, g), null, rgba(g.fore), 1);
     }
     // Les pixels d'une toile, pour les transformations du menu Paint, qui se
     // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
@@ -1397,6 +1470,7 @@
     // « Quelque chose est choisi » sans la sélection rectangulaire de
     // l'hôte : ce qui flotte, ou le lasso.
     m.hcFlotte = () => flotte || lasso ? 1 : 0;
+    let instantane = null;     // l’instantané de Keep : { cle, img }
     m.hcImage = (op, cle, x1, y1, x2, y2) => {
       if ((op === 'copy' || op === 'cut') && !flotte && lasso) {
         const pris = prendLasso(op === 'cut');
@@ -1428,6 +1502,18 @@
         if (!flotte && lasso) { effaceLasso(); return 1; }
         const v = flotte ? 1 : 0; jetteFlotte(); return v;
       }
+      // KEEP ET REVERT (hote.c) : l'instantané d'une couche, qu'un Revert
+      // repose autant de fois qu'on veut ; changer de carte l'oublie.
+      if (op === 'keep' || op === 'revert') {
+        poseFlotte();
+        const t = toiles.get(cle);
+        if (!t) return 0;
+        if (op === 'keep') { instantane = { cle, img: t.ctx.getImageData(0, 0, t.cv.width, t.cv.height) }; return 1; }
+        if (!instantane || instantane.cle !== cle) return 0;
+        t.ctx.putImageData(instantane.img, 0, 0);
+        touche();
+        return 1;
+      }
       if (op === 'dither') {
         if (flotte) {
           tramage(flotte.cv.getContext('2d'), 0, 0, flotte.cv.width, flotte.cv.height);
@@ -1453,6 +1539,8 @@
     }
 
     m.hcPeint = g => {
+      // Le dernier point peint, main ou script : FatBits s'y centre.
+      if ((g.op === 'drag' || g.op === 'click' || g.op === 'twice') && fat) fat.dernier = [g.x2, g.y2];
       if (flotte && g.op !== 'preview' && g.op !== 'toile' && g.op !== 'move') poseFlotte();
       if (g.op === 'choose') { sommets = []; plume = null; selection = null; lasso = null; fourmis(); return; }
       if (g.op === 'preview' && g.tool === 'polygon') { apercuDessine(g); return; }
@@ -1533,9 +1621,8 @@
         // motif puis le tour entier, comme fill_freeform puis
         // paint_freeform ; au double-clic sans Filled, le trait seul.
         if (courbe.length >= 3) {
-          ctx.beginPath(); courbe.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1])); ctx.closePath();
-          if (g.filled) { ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-          if (g.line > 0) { ctx.strokeStyle = rgba(g.fore); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+          cheminNet(ctx, c => { c.beginPath(); courbe.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
+                    g.filled && motif(ctx, g), rgba(g.fore), g.line);
         }
         courbe = [];
         return;
@@ -1544,9 +1631,11 @@
         if (outil === 'polygon') {
           sommets.push([g.x1, g.y1]);
           if (g.op === 'twice' && sommets.length >= 2) {
-            ctx.beginPath(); sommets.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](p[0], p[1]));
-            if (g.filled) { ctx.closePath(); ctx.fillStyle = motif(ctx, g); ctx.fill(); }
-            if (g.line > 0) { ctx.strokeStyle = cadre(g); ctx.lineWidth = g.line; ctx.lineJoin = 'round'; ctx.stroke(); }
+            const sp = sommets.slice();
+            if (g.filled) cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
+                                    motif(ctx, g), null, 0);
+            cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (g.filled) c.closePath(); },
+                      null, cadre(g), g.line);
             sommets = [];
           }
           return;
@@ -1717,6 +1806,53 @@
     let reglages = { tool: 'browse' };
     const palette = document.getElementById('palette');
     const hex = c => '#' + c.slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join('');
+    // FATBITS, comme l'appli Mac (HCview.m, FATBITS) : la carte grossie huit
+    // fois, pour poser les pixels un par un. TOUT TIENT DANS UNE
+    // TRANSFORMATION — un transform CSS sur #carte — et dans UNE conversion,
+    // ou(), qui lit le grossissement sur la boîte de la carte : aucun geste
+    // n'a rien à savoir. Actif seulement sous un outil qui peint : la main,
+    // le bouton et le champ en sortent, l'état reste et revient avec le
+    // crayon. Option- ou ⌘-glisser déplace la fenêtre grossie, comme dans
+    // HyperCard (mesuré DANS HYPERCARD par l'utilisatrice le 27 octobre,
+    // pour Option). La grille grise de chaque pixel, et tous les huit pixels
+    // un trait plus foncé, comme drawFatGrid. Ajouté le 20 décembre (audit
+    // des menus).
+    var fat = { on: false, ox: 0, oy: 0, dernier: [0, 0] };
+    const FAT = 8;
+    const fatActif = () => fat.on && !['browse', 'button', 'field'].includes(reglages.tool);
+    function fatBorne() {
+      const W = carte.offsetWidth, H = carte.offsetHeight;
+      fat.ox = Math.max(0, Math.min(W - W / FAT, Math.round(fat.ox)));
+      fat.oy = Math.max(0, Math.min(H - H / FAT, Math.round(fat.oy)));
+    }
+    function fatCentre([x, y]) {
+      fat.ox = x - carte.offsetWidth / FAT / 2; fat.oy = y - carte.offsetHeight / FAT / 2;
+      fatBorne();
+    }
+    function appliqueFat() {
+      if (!fat) return;
+      const cadre = carte.parentElement, actif = fatActif();
+      let grille = document.getElementById('fat-grille');
+      carte.classList.toggle('fat', actif);
+      cadre.classList.toggle('fat-cadre', actif);
+      if (!actif) { carte.style.transform = ''; if (grille) grille.remove(); return; }
+      carte.style.transform = `scale(${FAT}) translate(${-fat.ox}px, ${-fat.oy}px)`;
+      if (!grille) { grille = document.createElement('div'); grille.id = 'fat-grille'; cadre.appendChild(grille); }
+      const dx = (fat.ox % 8) * FAT, dy = (fat.oy % 8) * FAT;
+      Object.assign(grille.style, {
+        left: carte.offsetLeft + 'px', top: carte.offsetTop + 'px',
+        width: carte.offsetWidth + 'px', height: carte.offsetHeight + 'px',
+        backgroundImage: 'linear-gradient(to right, #808080 1px, transparent 1px), linear-gradient(#808080 1px, transparent 1px),' +
+                         'linear-gradient(to right, #ccc 1px, transparent 1px), linear-gradient(#ccc 1px, transparent 1px)',
+        backgroundSize: `${8 * FAT}px ${8 * FAT}px, ${8 * FAT}px ${8 * FAT}px, ${FAT}px ${FAT}px, ${FAT}px ${FAT}px`,
+        backgroundPosition: `${-dx}px 0, 0 ${-dy}px, 0 0, 0 0`,
+      });
+    }
+    function basculeFat() {
+      fat.on = !fat.on;
+      if (fat.on) fatCentre(fat.dernier);
+      appliqueFat();
+    }
     function reglagesLus() {
       try { reglages = JSON.parse(reglagesJson()); } catch (e) { return; }
       carte.classList.toggle('peint', reglages.tool !== 'browse');
@@ -1736,6 +1872,7 @@
         b.classList.toggle('choisi', +b.dataset.cotes === reglages.polySides);
       for (const b of document.querySelectorAll('#brosses button[data-brosse]'))
         b.classList.toggle('choisi', +b.dataset.brosse === reglages.brush);
+      appliqueFat();
     }
     // La palette parle à l'hôte directement, sans passer par un script, et
     // jamais pendant qu'un script tourne : il a la main sur les réglages.
@@ -2560,13 +2697,18 @@
       if (g.coin === 4) { rw += dx; rh += dy; }
       return [rx, ry, Math.max(8, rw), Math.max(8, rh)];
     }
+    // Les OBJETS se calent aussi, grille allumée : une extension de l'appli
+    // Mac (HCview.m, LA GRILLE), qu'HyperCard ne faisait pas. On cale le
+    // RÉSULTAT — la place et la taille —, pour que deux boutons posés
+    // tombent exactement au même x.
+    const caleObjet = r => reglages.grid ? r.map(v => Math.round(v / 8) * 8) : r;   // 8 : GRILLE, plus bas
     function objetMove(ev) {
       const g = geste_objet;
       if (!g) return;
       const [x, y] = ou(ev);
       if (g.mode === 'sommet') {
         m.ccall('hc_web_sommet', 'number', ['number', 'number', 'number', 'number', 'number'],
-                [g.cle, 1, g.i, x, y]);
+                [g.cle, 1, g.i, ...caleObjet([x, y])]);
         dessine();
         return;
       }
@@ -2577,7 +2719,7 @@
         actx.restore();
         return;
       }
-      m.ccall('hc_web_objet_rect', null, ['number', 'number', 'number', 'number', 'number'], [g.p.key, ...rectDe(g, x, y)]);
+      m.ccall('hc_web_objet_rect', null, ['number', 'number', 'number', 'number', 'number'], [g.p.key, ...caleObjet(rectDe(g, x, y))]);
       touche();
       dessine();
     }
@@ -2587,7 +2729,7 @@
       if (!g || g.mode !== 'trace') return;
       actx.clearRect(0, 0, apercu.width, apercu.height);
       const [x, y] = ou(ev);
-      const r = [Math.min(g.x0, x), Math.min(g.y0, y), Math.abs(x - g.x0), Math.abs(y - g.y0)];
+      const r = caleObjet([Math.min(g.x0, x), Math.min(g.y0, y), Math.abs(x - g.x0), Math.abs(y - g.y0)]);
       if (r[2] < 8 || r[3] < 8) return;
       touche();
       lance('hc_web_objet_neuf', ['number', 'number', 'number', 'number', 'number'],
@@ -3523,6 +3665,7 @@
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
         { text: 'Show Keyboard', faire: () => montreClavier(clavier.hidden), coche: () => !clavier.hidden },
+        { text: 'Antialiasing', faire: () => { lisse = !lisse; }, coche: () => lisse },
         '-',
         ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
           faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),
@@ -3533,13 +3676,17 @@
         { text: 'Card Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.cardKey) },
         { text: 'Bkgnd Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.bgKey) },
         { text: 'Stack Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.stackKey) },
-        '-', 'Bring Closer', 'Send Farther', '-', 'New Button', 'New Field'] },
+        '-', 'Bring Closer', 'Send Farther', '-', 'New Button', 'New Field', 'New Background'] },
       { name: 'Paint', items: ['Select All', 'Clear Picture', '-', 'Fill', 'Invert', 'Darken', 'Lighten',
                                'Trace Edges', 'Dither Selection', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
-                               { text: 'Transparent', coche: () => !!reglages.transparent }] },
+                               { text: 'Transparent', coche: () => !!reglages.transparent }, '-',
+                               'Keep', { text: 'Revert', grise: () => !instantane }] },
       { name: 'Options', items: [
+        { text: 'Grid', faire: () => regle('grid', !reglages.grid), coche: () => !!reglages.grid },
+        { text: 'FatBits', faire: basculeFat, coche: () => fat.on,
+          grise: () => ['browse', 'button', 'field'].includes(reglages.tool) },
         { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
         { text: 'Draw Multiple', faire: () => regle('multiple', !reglages.multiple), coche: () => !!reglages.multiple },
         { text: 'Brush Shape…', faire: montreBrosses },
@@ -3624,7 +3771,7 @@
       barre.appendChild(mn);
     }
     // Les articles qui changent la pile (Edit, Objects, Paint).
-    const ARTICLES_MODIFIANT = /^(cut|paste|clear|new card|delete card|cut card|paste card|new button|new field|bring closer|send farther|fill|invert|darken|lighten|trace edges|rotate|flip|dither selection)\b/i;
+    const ARTICLES_MODIFIANT = /^(cut|paste|clear|new card|new background|delete card|cut card|paste card|new button|new field|bring closer|send farther|fill|invert|darken|lighten|trace edges|rotate|flip|dither selection)\b/i;
     function lanceArticle(a) {
       if (a.menu === undefined && ARTICLES_MODIFIANT.test(a.text)) touche();
       if (/^(copy|cut)\b/i.test(a.text)) etranger = false;   // la dernière copie est d'ici
@@ -3667,6 +3814,21 @@
     };
     m.hcArticle = item => {
       if (/^new stack/i.test(item)) { ouvreNouvelle(); return; }
+      // Les fenêtres que le clic ouvrait déjà, et « doMenu » non (hote.c,
+      // article_fenetre) : le même chemin que le menu.
+      if (/^polygon sides/i.test(item)) { montreCotes(); return; }
+      if (/^brush shape/i.test(item)) { montreBrosses(); return; }
+      if (/^fatbits$/i.test(item)) { basculeFat(); return; }
+      const info = /^(card|bkgnd|stack) info/i.exec(item);
+      if (info) {
+        // La fiche ne s'ouvre pas pendant un script (ouvreFiche) : elle
+        // attend qu'il ait rendu la main, comme le dialogue modal de l'appli
+        // Mac s'ouvre au milieu du sien.
+        const cle = { card: 'cardKey', bkgnd: 'bgKey', stack: 'stackKey' }[info[1].toLowerCase()];
+        const ouvre = () => { if (occupe) setTimeout(ouvre, 50); else if (derniereCarte) ouvreFiche(derniereCarte[cle]); };
+        ouvre();
+        return;
+      }
       const bm = document.getElementById('boite');
       if (/^find/i.test(item)) { bm.value = 'find ""'; bm.focus(); bm.setSelectionRange(6, 6); }
       else bm.focus();
@@ -3818,7 +3980,7 @@
       v.raf = requestAnimationFrame(pas);
     }
     function dessineDepuis(c) {
-      if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); }
+      if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); instantane = null; }
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
@@ -4003,6 +4165,10 @@
 
     function ou(ev) {
       const r = carte.getBoundingClientRect();
+      // Sous FatBits, la boîte est grossie : le pixel de calque est le carré
+      // sous la souris (voir appliqueFat).
+      const k = carte.offsetWidth ? r.width / carte.offsetWidth : 1;
+      if (k > 1.5) return [Math.floor((ev.clientX - r.left) / k), Math.floor((ev.clientY - r.top) / k)];
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
     }
     document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); etat.cx = ev.clientX; etat.cy = ev.clientY; });
@@ -4112,6 +4278,13 @@
     let courbe = [];                  // les points de la dernière courbe
     const MAIN_LEVEE = ['pencil', 'brush', 'eraser', 'spray', 'curve'];
     const FORMES_MULTIPLES = ['line', 'rectangle', 'oval', 'round rect', 'regular polygon'];
+    // LA GRILLE, comme hcv_cale_pt dans HCview.m : huit pixels, le côté d'une
+    // trame. Ce qui a des COINS se cale — les formes et le rectangle de
+    // sélection —, jamais la main levée. Les scripts ne se calent pas, comme
+    // sur Mac. Ajoutée le 20 décembre (audit des menus).
+    const GRILLE = 8;
+    const calable = o => !!reglages.grid && (FORMES_MULTIPLES.includes(o) || o === 'select');
+    const cale = (o, p) => calable(o) ? p.map(v => Math.round(v / GRILLE) * GRILLE) : p;
     function geste(op, x1, y1, x2, y2, ev) {
       // Tracer une sélection ou un lasso, ou un aperçu, ne change rien.
       if (op !== 'preview' && op !== 'lasso' && !(op === 'drag' && reglages.tool === 'select')) touche();
@@ -4134,6 +4307,11 @@
           !carte.contains(document.activeElement)) document.activeElement.blur();
       carte.setPointerCapture(ev.pointerId);
       if (OUTILS_OBJET[outil]) { objetDown(ev); return; }
+      // Option- ou ⌘-glisser déplace la fenêtre grossie, avant tout le reste.
+      if (fatActif() && (ev.altKey || ev.metaKey || etat.optionEcran)) {
+        trace = { fatGlisse: { cx: ev.clientX, cy: ev.clientY, ox: fat.ox, oy: fat.oy } };
+        return;
+      }
       const [x, y] = ou(ev);
       if ((outil === 'select' || outil === 'lasso') && poigneeTouchee(x, y)) {
         trace = { poignee: poigneeCommence(poigneeTouchee(x, y)) };
@@ -4189,7 +4367,7 @@
         }
         dernierClic = { t, x, y };
       }
-      trace = { x0: x, y0: y, x, y };
+      { const [gx, gy] = cale(outil, [x, y]); trace = { x0: gx, y0: gy, x: gx, y: gy }; }
       // Une courbe ne remplace la précédente qu'une fois tracée (lache), et
       // un simple clic n'en dessine rien, comme sur Mac : sinon le premier
       // clic du double-clic effaçait la courbe à fermer.
@@ -4214,7 +4392,13 @@
       const outil = reglages.tool;
       if (outil === 'browse' || occupe) return;
       if (OUTILS_OBJET[outil]) { objetMove(ev); return; }
-      const [x, y] = ou(ev);
+      if (trace && trace.fatGlisse) {
+        const g = trace.fatGlisse;
+        fat.ox = g.ox - (ev.clientX - g.cx) / FAT; fat.oy = g.oy - (ev.clientY - g.cy) / FAT;
+        fatBorne(); appliqueFat();
+        return;
+      }
+      let [x, y] = ou(ev);
       if (trace && trace.poignee) { if (flotte) poigneeTire(trace.poignee, x, y, ev.shiftKey); return; }
       if (trace && trace.lasso) {
         const d = trace.lasso[trace.lasso.length - 1];
@@ -4238,6 +4422,7 @@
         if (outil === 'polygon' && sommets.length) geste('preview', x, y, x, y, ev);
         return;
       }
+      if (calable(outil)) [x, y] = cale(outil, [x, y]);
       if (MAIN_LEVEE.includes(outil)) geste('drag', trace.x, trace.y, x, y, ev);
       else if (reglages.multiple && FORMES_MULTIPLES.includes(outil)) {
         // DRAW MULTIPLE, comme mouseDragged dans HCview.m : une copie gravée
@@ -4259,7 +4444,7 @@
       if (OUTILS_OBJET[reglages.tool]) { objetUp(ev); return; }
       if (!trace) return;
       const t = trace; trace = null;
-      if (t.flotte || t.poignee) return;
+      if (t.flotte || t.poignee || t.fatGlisse) return;
       if (t.lasso) {
         // Trois points au moins, et une couche connue : le lasso est posé.
         lasso = t.lasso.length >= 3 && t.layer ? { pts: t.lasso, layer: t.layer } : null;
@@ -4273,7 +4458,7 @@
         if (reglages.filled && courbe.length >= 3) geste('twice', t.x, t.y, t.x, t.y, ev);
       }
       if (MAIN_LEVEE.includes(reglages.tool)) return;
-      const [x, y] = ou(ev);
+      const [x, y] = cale(reglages.tool, ou(ev));
       actx.clearRect(0, 0, apercu.width, apercu.height);
       if (reglages.tool === 'select' && x === t.x0 && y === t.y0) {
         // Un clic sans glisser lâche la sélection.
