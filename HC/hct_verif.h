@@ -74,8 +74,4 @@ typedef struct {
 
 int hct_gestionnaires(const char *src, HctGestionnaire *out, int max);
 
-/* Rédige le rapport en texte, une ligne par signalement. Rend le nombre
- * d'octets écrits. */
-int hct_rapport_texte(const HctRapport *rap, char *out, int outlen);
-
 #endif

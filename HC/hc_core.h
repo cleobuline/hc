@@ -803,7 +803,7 @@ void    hc_set_current_card(Object *card);
  *
  * kind identifie la nature de la ligne :
  *   HC_MSG    contenu de la boîte de message (« put » sans destination)
- *   HC_TRACE  bavardage du dispatcher (activé par hc_trace)
+ *   HC_TRACE  bavardage du dispatcher
  *   HC_ERR    erreurs et avertissements (« !! », « ?? »)
  *   HC_INFO   retours d'action (« → x ← … », « ♪ beep »)
  * depth est la profondeur d'imbrication des messages (pour l'indentation). */
@@ -1450,7 +1450,6 @@ void        hc_describe(Object *o, char *buf, int buflen);
 #define HC_NOM_ABREGE 1
 #define HC_NOM_LONG   2
 void        hc_nom_de(Object *o, int forme, char *out, int outlen);
-void        hc_trace(int on);
 
 /* Résout une référence d'objet (« button "toto" », « the field "notes" »,
    « this card »…) dans le contexte de la carte courante. NULL si introuvable. */

@@ -54,20 +54,6 @@ const char *hct_synonyme(const char *mot, int len)
 
 /* ------------------------------------------------------------------ genres */
 
-const char *hct_genre_nom(HctGenre g)
-{
-    switch (g) {
-        case HCT_FIN:    return "fin";
-        case HCT_EOL:    return "eol";
-        case HCT_IDENT:  return "ident";
-        case HCT_NOMBRE: return "nombre";
-        case HCT_CHAINE: return "chaine";
-        case HCT_OP:     return "op";
-        case HCT_ERREUR: return "ERREUR";
-    }
-    return "?";
-}
-
 char *hct_texte(const HctJeton *j, char *out, size_t taille)
 {
     size_t n = (size_t)j->len;

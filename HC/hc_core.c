@@ -439,7 +439,6 @@ static Object *g_me     = NULL;  /* l'objet dont le script s'exécute      → `
 static Object *g_target = NULL;  /* le destinataire initial du message    → `the target` */
 static int     g_depth = 0;   /* profondeur, pour l'indentation de la trace */
 
-void hc_trace(int on) { g_trace = on; }
 /* CHANGER DE PILE REMET LE numberFormat À SON DÉFAUT.
  *
  * MESURÉ dans Basilisk II : « set the numberFormat to 0.0 » dans une pile,
