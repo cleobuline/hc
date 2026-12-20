@@ -891,6 +891,10 @@ static int forme_multiple(void)
         || !strcmp(t, "round rect") || !strcmp(t, "regular polygon");
 }
 
+/* Le geste vient de la souris (hc_web_geste), et non d'un « drag » de
+ * script : la page a déjà semé ses copies de Draw Multiple. */
+static int geste_souris;
+
 static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!strcmp(val("tool"), "browse")) return;
@@ -920,8 +924,11 @@ static void glisse(int x1, int y1, int x2, int y2, const char *mods)
      * du script glisse de 1 à 2, et une copie de la forme tombe sur le
      * chemin tous les « the multiSpace » pixels ; la dernière est 2. Le
      * même écart qu'à la main : le plus grand des deux déplacements.
-     * Demandé par l'utilisatrice le 20 décembre : l'article manquait. */
-    if (vrai("multiple") && forme_multiple()) {
+     * Demandé par l'utilisatrice le 20 décembre : l'article manquait.
+     * PAS POUR LA SOURIS : la page pose déjà une copie à chaque pas, et
+     * chacune ressemait ici toutes les petites depuis le coin de départ —
+     * « ça redessine des ronds derrière », vu par elle le même soir. */
+    if (vrai("multiple") && forme_multiple() && !geste_souris) {
         int dx = x2 - x1, dy = y2 - y1;
         int ecart = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
         int pas = entier("multiSpace", 1, 100);
@@ -2161,7 +2168,7 @@ EMSCRIPTEN_KEEPALIVE
 int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!op || !hc_current_card()) return 0;
-    if (!strcmp(op, "drag")) glisse(x1, y1, x2, y2, mods);
+    if (!strcmp(op, "drag")) { geste_souris = 1; glisse(x1, y1, x2, y2, mods); geste_souris = 0; }
     else if (!strcmp(op, "click")) clique(x1, y1, mods);
     else if (!strcmp(op, "twice")) double_clique(x1, y1, mods);
     else if (!strcmp(op, "eraseall")) {
