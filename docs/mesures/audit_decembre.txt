@@ -158,5 +158,14 @@ QUATRIÈME PASSE : LE VÉRIFICATEUR ET L'EXÉCUTEUR, PUIS LES MORCEAUX
        word 1 to 5 of "x y "       HC : x y␣      le modèle : x y
        line 1 to 9 of "l1⏎l2⏎"     HC : l1⏎l2⏎    le modèle : l1⏎l2
 
-   NON MESURÉ pour les mots, items et lignes (pour les caractères, c'est
-   pareil des deux côtés). Banc demandé DANS HYPERCARD (Basilisk II).
+   MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le même jour :
+
+       item 1 to 4 of "a,b,"       [a,b,]       comme HC
+       word 1 to 5 of "x y "       [x y]        HC disait [x y ]
+       line 1 to 9 of "l1⏎l2⏎"     [l1⏎l2⏎]     comme HC
+
+   Les items et les lignes vont jusqu'au bout de la chaîne ; une plage de
+   MOTS s'arrête au dernier mot. Corrigé à la lecture (hct_chunk_lit) ;
+   harnais plagefin. Le modèle redressé sur la mesure : 0 écart sur 24 000
+   chaînes. NON MESURÉ, laissé : l'écriture et la suppression d'une plage de
+   mots qui dépasse (« put "Z" into word 1 to 9 of … »).

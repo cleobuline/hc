@@ -1,0 +1,30 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== le banc d'HyperCard ==
+put item 1 to 4 of "a,b,"
+   [a,b,]
+put word 1 to 5 of "x y "
+   [x␣y]
+put line 1 to 9 of ("l1" & return & "l2" & return)
+   [l1⏎l2⏎]
+
+== les mots : la fin s'arrête au dernier mot ==
+put word 2 to 9 of "a  b c  "
+   [b␣c]
+put word 1 to 3 of ("a" & return & "b" & return & return)
+   [a⏎b]
+put word 1 to 2 of "a b "
+   [a␣b]
+put word 2 to 2 of "a b "
+   [b]
+put word 3 to 9 of "a b "
+   []
+
+== ce qui ne bouge pas ==
+put word 1 to 2 of "a b c"
+   [a␣b]
+put char 3 to 99 of "abcde"
+   [cde]
+put item 2 to 7 of "a,b,,"
+   [b,,]
+put word 1 of "x "
+   [x]
