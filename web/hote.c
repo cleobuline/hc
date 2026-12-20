@@ -2200,6 +2200,7 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
+    ajoutef(t, ",\"brush\":%d", entier("brush", 1, 12));
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, val("textFont"));
     ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
