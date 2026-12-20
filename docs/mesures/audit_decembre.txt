@@ -169,3 +169,22 @@ QUATRIÈME PASSE : LE VÉRIFICATEUR ET L'EXÉCUTEUR, PUIS LES MORCEAUX
    harnais plagefin. Le modèle redressé sur la mesure : 0 écart sur 24 000
    chaînes. NON MESURÉ, laissé : l'écriture et la suppression d'une plage de
    mots qui dépasse (« put "Z" into word 1 to 9 of … »).
+
+
+CINQUIÈME PASSE : L'ÉCRITURE DES MORCEAUX, PUIS L'ARITHMÉTIQUE
+--------------------------------------------------------------
+
+1. L'ÉCRITURE contre un modèle bâti SEULEMENT sur des règles mesurées : put
+   into, after, before et delete sur char, word, item, line, dans les
+   limites ; au-delà de la fin, « put into » seulement, sur les règles
+   mesurées le 27 septembre (morceaux.txt) — un mot ajouté se colle au
+   dernier (« Sun Mon TueX »), un item ou une ligne pose les séparateurs
+   manquants (« a,b,,c »). Les cas jamais mesurés sont écartés : délimiteur
+   ou blanc en queue, after et before au-delà. 12 000 écritures : 0 écart.
+   Un cas faux glissé exprès est attrapé : l'instrument entend.
+
+2. L'ARITHMÉTIQUE et l'affichage des nombres (numberFormat par défaut, au
+   plus six décimales, sans zéros de queue) : + - * / ^ sur entiers et
+   décimaux, positifs et négatifs, 9 000 calculs : 0 écart, piège attrapé.
+   -7 div 2 = -3 et -7 mod 3 = -1 sont déjà MESURÉS DANS HYPERCARD (pile de
+   torture 3) : même réponse.
