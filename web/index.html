@@ -1646,7 +1646,9 @@
       carte.classList.toggle('peint', reglages.tool !== 'browse');
       carte.classList.toggle('edite-button', reglages.tool === 'button');
       carte.classList.toggle('edite-field', reglages.tool === 'field');
-      carte.style.cursor = reglages.tool === 'browse' || OUTILS_OBJET[reglages.tool] ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair';
+      // Le curseur posé par un script (« set the cursor », hote.c) l'emporte
+      // sur celui de l'outil, jusqu'au prochain changement d'outil.
+      carte.style.cursor = m.hcCurseur || (reglages.tool === 'browse' || OUTILS_OBJET[reglages.tool] ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair');
       carte.style.touchAction = reglages.tool === 'browse' ? '' : 'none';
       for (const b of palette.querySelectorAll('.outils button')) b.classList.toggle('choisi', b.dataset.outil === reglages.tool);
       for (const b of palette.querySelectorAll('.traits button')) b.classList.toggle('choisi', +b.dataset.trait === reglages.lineSize);

@@ -680,8 +680,10 @@ static void pose_reglage(const char *nom, const char *v)
 /* Ce que le noyau pose chez l'hôte : le verrou d'écran (plus bas), ou un
  * réglage de peinture. */
 static void verrou_ecran(int ferme);
+static void pose_curseur(const char *v);   /* plus bas, avec choisis */
 static void global_pose(const char *nom, const char *v)
 {
+    if (nom && !strcasecmp(nom, "cursor")) { pose_curseur(v); return; }
     if (nom && !strcasecmp(nom, "lockScreen")) {
         verrou_ecran(v && (!strcasecmp(v, "true") || !strcmp(v, "1")));
         return;
@@ -826,9 +828,37 @@ static void selection_change(Object *f, int debut, int len);
 static Object *clic_champ;
 static int clic_car;
 
+/* « set the cursor » : le pointeur au-dessus de la carte, comme
+ * cocoa_global_set sur Mac. Trouvé par l'utilisatrice le 20 décembre, sur sa
+ * carte « torture 4 » : « the cursor » disait « unknown property or
+ * function » dans HC-Web. Le vocabulaire d'HyperCard (arrow, busy, cross,
+ * hand, iBeam, none, plus, watch) devient celui du navigateur ; un mot
+ * inconnu pose la flèche, et « the cursor » rend le curseur RÉELLEMENT posé,
+ * comme sur Mac. Il tient jusqu'au prochain changement d'outil. */
+static char curseur[16] = "arrow";
+EM_JS(void, web_curseur, (const char *css), {
+    Module.hcCurseur = UTF8ToString(css);       /* relu par reglagesLus (index.html) */
+    var c = document.getElementById("carte");
+    if (c && Module.hcCurseur) c.style.cursor = Module.hcCurseur;
+});
+static void pose_curseur(const char *v)
+{
+    static const char *const C[][3] = {
+        { "arrow", "arrow", "default" }, { "busy", "watch", "wait" }, { "watch", "watch", "wait" },
+        { "cross", "cross", "crosshair" }, { "hand", "hand", "pointer" }, { "ibeam", "iBeam", "text" },
+        { "none", "none", "none" }, { "plus", "plus", "cell" },
+    };
+    int k = 0;
+    for (int i = 0; i < (int)(sizeof C / sizeof *C); i++)
+        if (v && !strcasecmp(v, C[i][0])) { k = i; break; }
+    snprintf(curseur, sizeof curseur, "%s", C[k][1]);
+    web_curseur(k ? C[k][2] : "");
+}
+
 static void choisis(const char *nom)
 {
     if (!nom) return;
+    if (strcmp(curseur, "arrow")) pose_curseur("arrow");   /* l'outil reprend le pointeur */
     /* Les noms de l'appli Mac (cocoa_choose_tool), ramenés à un seul. */
     static const char *const T[][2] = {
         { "spray can", "spray" }, { "rect", "rectangle" },
@@ -1335,6 +1365,7 @@ EM_JS(char *, web_fenetres, (void), {
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "cursor")) return curseur;
     if (!strcasecmp(nom, "windows")) {
         char *l = web_fenetres();
         snprintf(glob, sizeof glob, "%s", l ? l : "");
