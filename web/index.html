@@ -3815,10 +3815,26 @@
       }
       const j = journal();
       if (j) document.getElementById('journal').textContent += j;
-      document.getElementById('msg').textContent = message();
+      montreMessage(message());
       reglagesLus();
       // La carte d'arrivée est dessinée : l'effet visuel en attente part.
       if (visuel && !visuel.parti) { carte.appendChild(visuel.el); lanceVisuel(); }
+    }
+    // CE QU'UN SCRIPT MET DANS LA BOÎTE DE MESSAGES s'écrit DANS la boîte,
+    // comme dans HyperCard : « put truc » y affiche « truc ». Il s'écrivait
+    // sur une ligne à part, sous la boîte (vu par l'utilisatrice le 20
+    // décembre). La boîte ne change que quand le noyau change son texte :
+    // un redessin de jeu, cinquante fois par seconde, n'efface pas ce que le
+    // visiteur est en train de taper. Une boîte n'a qu'une ligne : un texte
+    // de plusieurs lignes s'y montre en entier en dessous, comme avant.
+    let dernierMessage = null;
+    function montreMessage(t) {
+      t = t || '';
+      if (t === dernierMessage) return;
+      dernierMessage = t;
+      const lignes = t.split('\n');
+      document.getElementById('boite').value = lignes.length > 1 ? lignes[0] : t;
+      document.getElementById('msg').textContent = lignes.length > 1 ? t : '';
     }
     function dessine() { dessineDepuis(JSON.parse(carteJson())); }
     // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
@@ -4258,6 +4274,7 @@
       // finirait son geste — un saut de ligne à la place de la sélection.
       ev.preventDefault();
       if (!boite.value.trim() || occupe) return;
+      document.getElementById('msg').textContent = '';   // la suite d'un texte d'avant
       lance('hc_web_do', ['string'], [boite.value]);
     });
     boite.addEventListener('keyup', ev => ev.stopPropagation());
