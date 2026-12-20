@@ -656,6 +656,16 @@ static void ecrit_contenu(Object *stack, FILE *f)
                 fprintf(f, "bghilite %d\n", c->bghilites[j].button_id);
 
         for (int j = 0; j < c->nbgtexts; j++) {
+            /* UN TEXTE VIDE NE S'ÉCRIT PAS. Le lecteur ne crée l'entrée qu'à
+             * « end bgtextdata », et put_block n'écrit pas de bloc vide : un
+             * « bgtext N » seul se perdait donc à la relecture, et une pile
+             * relue puis réenregistrée ne donnait pas le même fichier. Trouvé
+             * à l'audit du 20 décembre (aller-retour enregistrer, relire,
+             * réenregistrer), après « set the sharedText » à true puis false.
+             * Rien ne change pour qui lit la pile : pas d'entrée, c'est déjà
+             * un texte vide — et les styles d'un texte vide ne portent sur
+             * rien. */
+            if (!c->bgtexts[j].text || !c->bgtexts[j].text[0]) continue;
             fprintf(f, "bgtext %d\n", c->bgtexts[j].field_id);
             put_block(f, "bgtextdata", c->bgtexts[j].text);
             /* le style suit le texte : un champ de fond non partagé a un

@@ -1,0 +1,7 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+premier enregistrement : fait
+relecture : faite
+second enregistrement : fait
+les deux fichiers : identiques
+textes de fond écrits : 1 (le seul non vide, celui de la carte 2)
+le texte « plein » : présent
