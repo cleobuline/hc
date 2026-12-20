@@ -325,5 +325,6 @@ essais, DANS HC (l'application) :
     HC 0.6                   min 31, médiane 31    fib 2584
     HC 1.1.4 en Release      min 30, médiane 30    fib 2584
 
-À égalité. NON ÉTABLI : la 0.6 avait-elle déjà l'exécuteur v3 ? Si oui, la
-v1 lente est dans une version plus ancienne, et ce banc ne la mesure pas.
+À égalité, et c'est normal : la v3 est arrivée avec la 0.5.9, dit
+l'utilisatrice — la 0.6 l'avait déjà. Les versions d'avant la v3 ne tournent
+plus sur son Mac : l'écart avec la v1 ne se mesure pas ainsi.
