@@ -1193,12 +1193,21 @@ EM_JS(void, web_montre, (const char *json), {
 });
 /* Souffler un instant, le temps que la page traite ses événements et
  * peigne l'écran. Un MessageChannel plutôt que setTimeout(0), que les
- * navigateurs étirent à quatre millisecondes. */
+ * navigateurs étirent à quatre millisecondes.
+ *
+ * UN SEUL CANAL, CRÉÉ UNE FOIS. On en créait un neuf à chaque souffle, sans
+ * jamais le fermer ; un port ouvert qui porte un onmessage ne se ramasse pas.
+ * Trouvé à l'audit d'endurance du 20 décembre : dans Tetris, les écouteurs
+ * de la page passaient de 640 à 1 650 en vingt secondes de jeu, sans un
+ * geste — des dizaines de milliers de canaux sur une longue partie. Le
+ * canal unique sert chaque souffle à son tour. */
 EM_ASYNC_JS(void, web_souffle, (void), {
-    await new Promise(function (r) {
-        var c = new MessageChannel(); c.port1.onmessage = function () { r(); };
-        c.port2.postMessage(0);
-    });
+    var s = Module.hcSouffle;
+    if (!s) {
+        s = Module.hcSouffle = { c: new MessageChannel(), attente: [] };
+        s.c.port1.onmessage = function () { var f = s.attente.shift(); if (f) f(); };
+    }
+    await new Promise(function (r) { s.attente.push(r); s.c.port2.postMessage(0); });
 });
 
 static int clic_x, clic_y, clic_eu;
