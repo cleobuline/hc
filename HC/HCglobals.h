@@ -73,6 +73,12 @@ extern BOOL     gGrid;
  * toute l'application. Le détail de son fonctionnement est en tête de
  * HCview.m, là où vit la transformation. */
 extern BOOL     gFatBits;
+/* L'ANTIALIASING, au menu Tools : décoché, la peinture est nette, comme
+ * HyperCard ; coché, les tracés (lignes, bords des formes, crayon, courbe,
+ * polygone) sont lissés. Voulu par l'utilisatrice le 20 décembre, « question
+ * d'interface », dans HC et dans HC-Web ; un geste de l'interface, rien en
+ * HyperTalk. Les remplissages restent calculés au pixel (fill_shape). */
+extern BOOL     gAntialias;
 /* DESSIN CENTRÉ : les formes partent du CENTRE au lieu d'un coin.
  *
  * La touche Option le faisait déjà, et c'est pour cela que l'article de menu

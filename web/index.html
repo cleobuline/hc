@@ -1021,6 +1021,11 @@
     // fois — une encre transparente ne charge pas sur ses propres bords.
     // geom(c) trace et remplit (ou trace le trait) avec le style déjà posé ;
     // b = [x0, y0, x1, y1] borne le travail, toute la toile sans lui.
+    // L'ANTIALIASING, au menu Tools : décoché au lancement, la peinture est
+    // nette ; coché, net() laisse le canevas lisser. Voulu par l'utilisatrice
+    // le 20 décembre, dans HC et dans HC-Web (gAntialias dans l'appli Mac) ;
+    // un geste de l'interface, rien en HyperTalk.
+    var lisse = false;
     const netToiles = {};
     function netToile(k, W, H) {
       let c = netToiles[k];
@@ -1030,6 +1035,7 @@
       return c;
     }
     function net(ctx, style, geom, b) {
+      if (lisse) { ctx.save(); ctx.fillStyle = ctx.strokeStyle = style; geom(ctx); ctx.restore(); return; }
       const W = ctx.canvas.width, H = ctx.canvas.height;
       const bx = Math.max(0, Math.floor(b ? b[0] : 0)), by = Math.max(0, Math.floor(b ? b[1] : 0));
       const bw = Math.min(W, Math.ceil(b ? b[2] : W) + 1) - bx, bh = Math.min(H, Math.ceil(b ? b[3] : H) + 1) - by;
@@ -1093,7 +1099,7 @@
       if (!(largeur > 0)) return;
       // UN PIXEL : point par point, Bresenham, comme le crayon de QuickDraw.
       // Le masque (net) trouerait une diagonale fine.
-      if (largeur === 1) {
+      if (largeur === 1 && !lisse) {
         let x = Math.floor(x1), y = Math.floor(y1);
         const xf = Math.floor(x2), yf = Math.floor(y2);
         const dx = Math.abs(xf - x), dy = Math.abs(yf - y), sx = x < xf ? 1 : -1, sy = y < yf ? 1 : -1;
@@ -3659,6 +3665,7 @@
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
         { text: 'Show Keyboard', faire: () => montreClavier(clavier.hidden), coche: () => !clavier.hidden },
+        { text: 'Antialiasing', faire: () => { lisse = !lisse; }, coche: () => lisse },
         '-',
         ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
           faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),

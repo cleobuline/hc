@@ -15,6 +15,7 @@ int     gTextSize     = 16;
 BOOL    gTransparentBg = NO;
 BOOL    gGrid         = NO;
 BOOL    gFatBits      = NO;
+BOOL    gAntialias    = NO;
 BOOL    gCentered     = NO;
 int     gPolySides    = 4;
 BOOL    gDrawMultiple = NO;
