@@ -417,6 +417,17 @@ static void icones(Object *st)
         pave(3, 24, 4, 27, 0x202020); pave(6, 24, 7, 27, 0x202020);
     }
 
+    /* Music (Music.stack, faite ici le 20 décembre, voulue par
+     * l'utilisatrice) : trois touches blanches, deux noires, et une croche. */
+    nouvelle_icone(st, 3023, "Music");
+    if (ic) {
+        pave(1, 12, 30, 30, 0x000000);
+        for (int k = 0; k < 4; k++) pave(2 + k * 7, 13, 7 + k * 7, 29, 0xffffff);
+        pave(6, 13, 10, 22, 0x000000); pave(13, 13, 17, 22, 0x000000); pave(27, 13, 29, 22, 0x000000);
+        disque(19, 8, 2, 0xd02060); pave(21, 1, 21, 8, 0xd02060);   /* la croche */
+        segment(21, 1, 25, 4, 0xd02060);
+    }
+
     /* ---- La deuxième carte : l'aide et les références (le 19 décembre) ---- */
 
     /* MAC•CAM Help : les ronds de la pluie de MAC•CAM, et la question. */
@@ -485,6 +496,7 @@ static Object *home(void)
         { "Astro-Prout", "Astro-Prout", 3015 },
         { "Mondrian",   "Mondrian",  3021 },
         { "Pousse-Prout", "Pousse-Prout", 3022 },
+        { "Music",      "Music",     3023 },
     };
     /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
      * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,
@@ -564,6 +576,98 @@ static Object *home(void)
     return st;
 }
 
+/* LA PILE « MUSIC », voulue par l'utilisatrice le 20 décembre (« va zy
+ * fait la pile musique met les instruments dans un popup ») : un popup
+ * d'instruments, un clavier d'une octave, une mélodie qu'on tape et qu'on
+ * joue. Les sons viennent du dossier « sounds » : le piano, le boing, le
+ * canard, le coq et le sous-marin sont ceux de HC ; le clavecin, la flûte et
+ * les deux bongos, faits le 18 décembre, vivent dans le dossier « sounds »
+ * de son serveur. Chaque instrument est tenu pour un do4 (hc_notes.h). */
+static Object *musique(void)
+{
+    Object *st = hc_new_stack("Music");
+    Object *bg = hc_new_background(st, "Fond");
+    Object *c = hc_new_card(st, bg, "Music");
+    hc_set_current_card(c);
+    hc_set_script(c,
+        "-- Une touche : l'instrument du popup, à la hauteur de la touche.\n"
+        "-- « play stop » d'abord : la touche répond tout de suite.\n"
+        "on joue note\n"
+        "  play stop\n"
+        "  play instrument() tempo 200 note & \"q\"\n"
+        "end joue\n"
+        "\n"
+        "-- Le nom du son de l'article choisi (le fichier, dans sounds).\n"
+        "function instrument\n"
+        "  put the selectedText of button \"Instrument\" into i\n"
+        "  if i is \"Big bongo\" then return \"grandbongo\"\n"
+        "  if i is \"Duck\" then return \"canard\"\n"
+        "  if i is \"Rooster\" then return \"coq\"\n"
+        "  if i is empty then return \"piano\"\n"
+        "  return i\n"
+        "end instrument\n");
+    champ(c, "Titre", 0, 4, 512, 32, 24, HC_BOLD, 1, "Music");
+    champ(c, "Sous-titre", 0, 36, 512, 18, 11, HC_ITALIC, 1,
+          "Pick an instrument, then play the keys, or a melody");
+    Object *pop = bouton(c, "Instrument", "popup", 131, 60, 250, 22, "");
+    free(pop->contents);
+    pop->contents = strdup("Piano\nHarpsichord\nFlute\nBongo\nBig bongo\nBoing\nDuck\nRooster\nSubmarine");
+    pop->selectedline = 1;
+    pop->titlewidth = 86;
+
+    /* Le clavier : huit touches blanches, de do4 à do5, puis les cinq noires
+     * par-dessus (créées après, elles passent devant). Le nom de chaque
+     * touche est sa note ; il ne s'affiche pas. */
+    static const char *const BLANCHES[] = { "c4", "d4", "e4", "f4", "g4", "a4", "b4", "c5" };
+    static const struct { int apres; const char *note; } NOIRES[] = {
+        { 0, "c#4" }, { 1, "d#4" }, { 3, "f#4" }, { 4, "g#4" }, { 5, "a#4" },
+    };
+    int x0 = (512 - 8 * 44) / 2;
+    char script[160];
+    for (int k = 0; k < 8; k++) {
+        snprintf(script, sizeof script, "on mouseDown\n  joue \"%s\"\nend mouseDown\n", BLANCHES[k]);
+        Object *t = bouton(c, BLANCHES[k], "rectangle", x0 + k * 44, 92, 45, 130, script);
+        t->showname = 0;
+    }
+    for (int k = 0; k < 5; k++) {
+        snprintf(script, sizeof script, "on mouseDown\n  joue \"%s\"\nend mouseDown\n", NOIRES[k].note);
+        Object *t = bouton(c, NOIRES[k].note, "rectangle", x0 + (NOIRES[k].apres + 1) * 44 - 13, 92, 27, 80, script);
+        t->showname = 0;
+    }
+    for (int k = 0; k < 8; k++) {
+        char l[80]; snprintf(l, sizeof l, "set the backColor of button \"%s\" to white", BLANCHES[k]); hc_do(l);
+    }
+    for (int k = 0; k < 5; k++) {
+        char l[80]; snprintf(l, sizeof l, "set the backColor of button \"%s\" to black", NOIRES[k].note); hc_do(l);
+    }
+
+    /* La mélodie : des notes d'HyperCard, qu'on peut taper soi-même. */
+    Object *m = champ(c, "Melody", x0, 232, 8 * 44 + 1, 24, 11, 0, 0,
+                      "c4q c4 c4 d4 e4h d4h c4q e4 d4 d4 c4w");
+    free(m->style); m->style = strdup("rectangle");
+    m->locktext = 0;
+    bouton(c, "Play", "roundRect", x0, 264, 64, 22,
+           "on mouseUp\n"
+           "  put field \"Melody\" into notes\n"
+           "  play stop\n"
+           "  play instrument() tempo 160 notes\n"
+           "end mouseUp\n");
+    bouton(c, "Stop", "roundRect", x0 + 70, 264, 56, 22, "on mouseUp\n  play stop\nend mouseUp\n");
+    bouton(c, "Fr\xC3\xA8re Jacques", "roundRect", x0 + 132, 264, 108, 22,
+           "on mouseUp\n"
+           "  put \"c4q d4 e4 c4 c4 d4 e4 c4 e4 f4 g4h e4q f4 g4h g4e a4 g4 f4 e4q c4 g4e a4 g4 f4 e4q c4 c4 g3 c4h c4q g3 c4h\" into field \"Melody\"\n"
+           "end mouseUp\n");
+    bouton(c, "Clair de lune", "roundRect", x0 + 246, 264, 107, 22,
+           "on mouseUp\n"
+           "  put \"c4q c4 c4 d4 e4h d4h c4q e4 d4 d4 c4w\" into field \"Melody\"\n"
+           "end mouseUp\n");
+    champ(c, "Aide", 0, 292, 512, 18, 10, 0, 1,
+          "Each instrument is a sound in the sounds folder, played at the pitch of each note.");
+    bouton(c, "Home", "roundRect", 6, 314, 60, 22, "on mouseUp\n  go home\nend mouseUp\n");
+    hc_set_current_card(c);
+    return st;
+}
+
 /* Le nom d'un dessin : le fichier sans son dossier ni son « .ht ». */
 static void nom_de(const char *chemin, char *nom, size_t n)
 {
@@ -613,6 +717,15 @@ int main(int argc, char **argv)
     if (hc_save(a, argv[1]) != 0) { fprintf(stderr, "piles : %s refusé\n", argv[1]); return 1; }
     Object *d = dessins(argc - 3, argv + 3);
     if (hc_save(d, argv[2]) != 0) { fprintf(stderr, "piles : %s refusé\n", argv[2]); return 1; }
+    /* Music.stack, à côté de la Home. */
+    {
+        char chemin[1024];
+        snprintf(chemin, sizeof chemin, "%s", argv[1]);
+        char *bout = strrchr(chemin, '/');
+        snprintf(bout ? bout + 1 : chemin, sizeof chemin - (size_t)(bout ? bout + 1 - chemin : 0), "Music.stack");
+        Object *mu = musique();
+        if (hc_save(mu, chemin) != 0) { fprintf(stderr, "piles : %s refusé\n", chemin); return 1; }
+    }
     hc_free(a);
     hc_free(d);
     return 0;
