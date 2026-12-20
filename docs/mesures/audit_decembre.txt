@@ -231,3 +231,23 @@ Relevés, laissés :
     vrais clics, Dessins reste à 1 105 nœuds après 200 cartes ; le cliché de
     la mémoire ne montre aucun nœud détaché.
   · Le tas JavaScript reste entre 2,5 et 3 Mo partout.
+
+
+HUITIÈME PASSE : L'ENDURANCE DU NOYAU
+-------------------------------------
+
+LeakSanitizer ne voit que la mémoire perdue à la sortie ; une mémoire qui
+grossit en restant joignable (une table qui s'allonge, une pile sans fond)
+lui échappe. Une boucle de jeu en HyperTalk, 2 000 tours par appel, cent
+appels : un score global, un champ de fond mis à jour, douze boutons
+déplacés, des lignes ajoutées puis supprimées dans un champ, des morceaux
+lus, une chaîne qui grandit puis se vide, send, the value of, do, des
+styles posés, un hilite basculé, un changement de carte tous les 500 tours.
+
+200 000 tours en 5 secondes, score final 200 000 : la mémoire du processus
+reste à 3,1 Mo, 16 Ko de plus au début, puis plus rien.
+
+Le banc s'est trompé trois fois avant de mesurer quoi que ce soit — « the
+keysDown » sans hôte, des boutons absents après « go next », chaque fois une
+boucle arrêtée au premier tour et une mémoire « plate » qui ne prouvait
+rien. Le score final, vérifié, a démasqué les trois.
