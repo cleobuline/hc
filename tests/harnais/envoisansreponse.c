@@ -13,7 +13,14 @@
  * même jour, « send "put 5 into x" to me » puis « put x » y affiche 5.
  * Et « me », pendant la ligne envoyée, reste l'expéditeur : mesuré le même
  * jour, « send "put the name of me" to cd 1 », depuis un bouton, y affiche
- * card button "New Button". */
+ * card button "New Button".
+ *
+ * Mais un MESSAGE SYSTÈME que personne ne prend n'est pas une faute : il
+ * arrive chez HyperCard, qui le connaît. MESURÉ DANS HYPERCARD (Basilisk II)
+ * par l'utilisatrice le 20 décembre, sur une carte sans script : « send
+ * "openCard" to this card » passe sans rien dire, « send "zorglub" » dit
+ * « Can't understand » (gestionnaire x). Le même message écrit seul sur sa
+ * ligne : NON MESURÉ, traité pareil. */
 #include "hc_core.h"
 #include <stdio.h>
 #include <string.h>
@@ -51,6 +58,16 @@ int main(void){
     "on w\n"
     "  t2\n"
     "  put \"[\" & the result & \"]\"\n"
-    "end w\n");
-  hc_send(b,"t"); hc_send(b,"u"); hc_send(b,"v"); hc_send(b,"w");
+    "end w\n"
+    "on x\n"
+    "  send \"openCard\" to this card\n"
+    "  put \"openCard [\" & the result & \"]\"\n"
+    "  send \"IDLE\" to this stack\n"
+    "  send \"mouseUp\" to cd 1\n"
+    "  openCard\n"
+    "  put \"openCard seul [\" & the result & \"]\"\n"
+    "  send \"zorglub\" to this card\n"
+    "  put \"zorglub [\" & the result & \"]\"\n"
+    "end x\n");
+  hc_send(b,"t"); hc_send(b,"u"); hc_send(b,"v"); hc_send(b,"w"); hc_send(b,"x");
   hc_free(st);return 0;}

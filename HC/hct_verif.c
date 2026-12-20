@@ -103,6 +103,13 @@ static int connu(const char **table, const char *mot)
     return 0;
 }
 
+/* Un message SYSTÈME, que HyperCard connaît et prend lui-même quand aucun
+ * gestionnaire ne le prend (hct_verif.h). */
+int hct_message_systeme(const char *nom)
+{
+    return nom && connu(MESSAGES_SYSTEME, nom);
+}
+
 /* Distance d'édition, plafonnée. Deux chaînes qui diffèrent de plus de `max`
  * n'ont pas à être comparées jusqu'au bout : on rend max + 1 dès qu'on le
  * dépasse, ce qui suffit à les écarter.

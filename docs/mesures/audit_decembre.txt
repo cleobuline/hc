@@ -1,0 +1,83 @@
+L'AUDIT DU 20 DÉCEMBRE — avant la 1.1.4 de l'App Store
+======================================================
+
+Demandé par l'utilisatrice : « on fait un audit complet en profondeur a la
+recherche de bugs ? ». Tout ce qui a changé depuis la sortie de la 1.1.4 sur
+GitHub (PR #306), et HC-Web passé au crible des commandes courantes.
+
+
+LES PORTES DU NOYAU — toutes vertes
+-----------------------------------
+
+  make avertissements    zéro, gcc et clang, -O0 -O1 -O2
+  make analyse           zéro alerte
+  tests/lance.sh --asan  348 conformes, 0 en échec
+  le vérificateur        50 000 lignes de HyperTalk tirées au hasard, sous
+                         ASan et UBSan, dans le vocabulaire du code neuf de
+                         mkculp (PR #311) : le point des notes, les constantes
+                         devant « of », « unlock … zoom in », « scroll
+                         window ». Aucun incident.
+  cas limites            word one of, char ten of, repeat with i = one to
+                         three, length of quote… : tous justes.
+  make fuzz              non relancé : le lecteur de piles n'a pas changé
+                         depuis la campagne de la 1.1.4.
+
+Relevé, laissé tel quel : le point d'une note colle à tout mot qui a la forme
+d'une note. « put 3 into b. » range donc dans une variable « b. » au lieu
+d'être refusé. Une faute de frappe devient silencieuse ; aucune ligne juste
+ne change de sens.
+
+
+HC-WEB — une centaine de commandes dans la boîte de messages
+------------------------------------------------------------
+
+Trois trous, corrigés (web/hote.c) :
+
+  1. Le crochet « fenetre » manquait. « hide message box », « show tool
+     window »… disaient « No such window. » et ARRÊTAIENT le script : un
+     openStack d'époque qui commence par « hide msg » s'interrompait.
+  2. « the screenRect » : inconnu.
+  3. « the windows » : inconnu.
+
+Laissés, voulus : print, edit script, save stack (la vitrine n'est pas
+l'atelier), la palette Navigator. Inconnus partout, l'appli comprise :
+systemVersion, heapSpace, address — le noyau préfère avouer qu'il ne sait
+pas qu'inventer un chiffre.
+
+
+UN MESSAGE SYSTÈME SANS GESTIONNAIRE — corrigé dans le noyau
+-------------------------------------------------------------
+
+« send "openCard" to this card », sur une carte sans script, disait
+« Can't understand "openCard" » et arrêtait le script, dans l'appli comme
+dans HC-Web. MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le même
+jour, sur le banc :
+
+    on mouseUp
+      send "openCard" to this card
+      put the result into r1
+      send "zorglub" to this card
+      put r1 & " / " & the result
+    end mouseUp
+
+« ça affiche juste pour zorglub » : le message système passe en silence, le
+message inventé fait l'erreur (mesuré le 13 novembre).
+
+Correction : hct_message_systeme (hct_verif.c, la liste des messages
+système du vérificateur) ; v3_cmd_send et le recours de la ligne seule s'en
+servent. Harnais envoisansreponse, gestionnaire x.
+
+NON MESURÉ : the result après le message système (vide ici) ; le même
+message écrit seul sur sa ligne (« openCard »), traité pareil ; un message
+système à action par défaut (« keyDown », « returnInField ») : HyperCard
+tape-t-il le caractère ? HC ne fait rien.
+
+
+RELEVÉ À LA CONSTRUCTION DE HC-WEB, laissé tel quel
+----------------------------------------------------
+
+emcc avertit, dans hct_val.c (la lecture de « nan(…) ») : « code >
+0x7FFFFFFFFFFFF » est toujours faux. Dans le navigateur, unsigned long n'a
+que 32 bits : un « nan(99999999999) » y garde un code tronqué, au lieu d'être
+ramené à « sans code » comme sur Mac. Sans effet visible : seul le code
+caché d'un NaN diffère.

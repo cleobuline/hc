@@ -42,6 +42,11 @@ typedef struct {
 int  hct_verifie(const char *src, HctRapport *rap, int avec_avertissements);
 void hct_rapport_libere(HctRapport *rap);
 
+/* Le nom est-il un message SYSTÈME d'HyperCard (openCard, mouseUp, idle…) ?
+ * Insensible à la casse. Un tel message que personne ne prend arrive chez
+ * HyperCard, qui le connaît : ce n'est pas une faute (hc_core.c, v3_cmd_send). */
+int hct_message_systeme(const char *nom);
+
 /* Rend le signalement le plus grave, ou NULL si le rapport est vide.
  * Sert à l'éditeur, qui place le curseur sur la première faute. */
 const HctSignalement *hct_premier(const HctRapport *rap);
