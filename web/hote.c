@@ -2019,9 +2019,12 @@ static int article_edition(const char *item)
         }
         return 1;
     }
-    if (!strcasecmp(item, "New Card")) {
+    /* NEW BACKGROUND, comme newBackground: dans HCview.m : le noyau crée le
+     * fond et sa carte juste après la courante, avec les six messages
+     * d'HyperCard. Manquait à HC-Web (audit du 20 décembre). */
+    if (!strcasecmp(item, "New Card") || !strcasecmp(item, "New Background")) {
         objet_choisi = NULL;
-        hc_nouvelle_carte(0);
+        hc_nouvelle_carte(!strcasecmp(item, "New Background"));
         a_montrer = 1;
         return 1;
     }
@@ -2089,12 +2092,12 @@ int hc_web_presse(void)
     return r;
 }
 
-/* Un article qui ouvre une fenêtre de la page, avec ou sans ses points de
- * suspension. */
+/* Un article que la page seule sait faire — ouvrir une de ses fenêtres, ou
+ * FatBits, dont elle tient l'état —, avec ou sans ses points de suspension. */
 static int article_fenetre(const char *item)
 {
     static const char *const N[] = { "Polygon Sides", "Brush Shape", "Card Info",
-                                     "Bkgnd Info", "Stack Info" };
+                                     "Bkgnd Info", "Stack Info", "FatBits" };
     for (unsigned i = 0; i < sizeof N / sizeof *N; i++) {
         size_t n = strlen(N[i]);
         if (strncasecmp(item, N[i], n)) continue;
@@ -2161,8 +2164,10 @@ static void article_hote(const char *item)
     /* LES COCHES DU MENU OPTIONS, comme paintOpTag: dans HCview.m :
      * « doMenu "Draw Centered" » fait ce que fait le clic, il bascule ;
      * « set the centered » reste la porte pour poser une valeur. */
-    if (!strcasecmp(item, "Draw Centered") || !strcasecmp(item, "Draw Multiple")) {
-        Reglage *r = reglage(strcasecmp(item, "Draw Centered") ? "multiple" : "centered");
+    if (!strcasecmp(item, "Draw Centered") || !strcasecmp(item, "Draw Multiple")
+        || !strcasecmp(item, "Grid")) {
+        Reglage *r = reglage(!strcasecmp(item, "Grid") ? "grid"
+                             : strcasecmp(item, "Draw Centered") ? "multiple" : "centered");
         snprintf(r->val, sizeof r->val, "%s", strcasecmp(r->val, "true") ? "true" : "false");
         return;
     }
@@ -2269,6 +2274,7 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
     ajoutef(t, ",\"brush\":%d", entier("brush", 1, 12));
     ajoutef(t, ",\"multiple\":%d", vrai("multiple"));
+    ajoutef(t, ",\"grid\":%d", vrai("grid"));
     ajoutef(t, ",\"multiSpace\":%d", entier("multiSpace", 1, 100));
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, val("textFont"));
