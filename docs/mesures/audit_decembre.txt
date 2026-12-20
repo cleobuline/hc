@@ -279,3 +279,29 @@ ouvre nos piles par leurs icônes et où l'on revient par le lien Home
 8 602 tours). À la 30e minute comme à la première : les écouteurs à 454 ou
 455, les nœuds au même niveau à quelques dizaines près, le tas JavaScript
 entre 2,7 et 3,2 Mo. Aucune faute.
+
+
+UN BANC DE VITESSE, JOUÉ PAR L'UTILISATRICE LE MÊME JOUR
+--------------------------------------------------------
+
+    lock screen
+    repeat with i = 10000 down to 1
+      put i into line i of card field "test"
+    end repeat
+    unlock screen
+
+Dix mille lignes écrites de la dernière à la première : la première
+écriture pose 9 999 retours, chaque suivante remplit une ligne plus haut
+dans un texte qui grandit.
+
+    HC 1.1.4, lancé depuis Xcode (Debug, -O0)   80 ticks
+    HC 0.6, l'ancien interpréteur v1             37 ticks
+    HC-Web, le noyau en WebAssembly              42 ticks
+    HC 1.1.4, en Release                         32 ticks
+
+Les 80 ticks n'étaient pas une régression : le schéma du projet lance
+l'appli en Debug, sans optimisation. Mesuré dans le conteneur, le noyau
+seul sur ce banc : clang -O0 403 ms, clang -O2 110 ms, 3,7 fois. Le DMG et
+l'App Store reçoivent la Release. Pour une mesure de vitesse DANS HC
+(l'application), passer le schéma en Release (Product ▸ Scheme ▸ Edit
+Scheme… ▸ Run ▸ Build Configuration).
