@@ -1033,6 +1033,72 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
       ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
     }
+    // LE PINCEAU, comme brush_stamp et paint_brush_line dans HC/graphics.m :
+    // la forme de la brosse (BRUSHES de HCpalettes.m, « set the brush to N »)
+    // tamponnée à chaque point du segment, Bresenham, et l'encre MÉLANGÉE à
+    // chaque tampon comme hcp_melange (HC/hc_pixels.h) — un lavis qui charge
+    // quand on repasse. La page traçait un trait rond de 8 quelle que soit la
+    // brosse : avec « set the brush to 1 » (un point) et une encre d'alpha
+    // 100, les colonnes de l'arc-en-ciel de demo.stack se recouvraient huit
+    // fois et devenaient opaques, quand l'appli Mac restait translucide.
+    // Rapporté par l'utilisatrice le 20 décembre.
+    const BROSSES = [
+      [0,0,0,0,0,0,0,0x0080,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0x00C0,0x00C0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0x03C0,0x03C0,0x03C0,0x03C0,0,0,0,0,0,0,0],
+      [0,0,0,0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0,0,0,0],
+      [0,0,0,0,0,0x0180,0x03C0,0x03C0,0x03C0,0x0180,0,0,0,0,0,0],
+      [0,0,0,0x0180,0x07E0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x07E0,0x0180,0,0,0],
+      [0,0x0180,0x07E0,0x0FF0,0x1FF8,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x1FF8,0x0FF0,0x07E0,0x0180,0],
+      [0,0,0,0,0,0,0,0x3FFC,0x3FFC,0,0,0,0,0,0,0],
+      [0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180],
+      [0xC000,0xE000,0x7000,0x3800,0x1C00,0x0E00,0x0700,0x0380,0x01C0,0x00E0,0x0070,0x0038,0x001C,0x000E,0x0007,0x0003],
+      [0x0003,0x0007,0x000E,0x001C,0x0038,0x0070,0x00E0,0x01C0,0x0380,0x0700,0x0E00,0x1C00,0x3800,0x7000,0xE000,0xC000],
+      [0,0,0,0x0180,0x0180,0x0180,0x0180,0x0180,0x0FF0,0x0FF0,0x0180,0x0180,0x0180,0x0180,0x0180,0],
+    ];
+    function melange(d, i, c) {
+      const sa = c[3];
+      if (sa <= 0) return;
+      if (sa >= 255) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; return; }
+      const reste = Math.floor(d[i + 3] * (255 - sa) / 255), oa = sa + reste;
+      if (oa <= 0) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; return; }
+      for (let k = 0; k < 3; k++) d[i + k] = Math.floor((c[k] * sa + d[i + k] * reste) / oa);
+      d[i + 3] = oa;
+    }
+    function brosse(t, g) {
+      const W = t.cv.width, H = t.cv.height;
+      const forme = BROSSES[g.brush] || BROSSES[5], rangs = MOTIFS[g.pattern] || MOTIFS[1];
+      const x0 = Math.max(0, Math.min(g.x1, g.x2) - 8), y0 = Math.max(0, Math.min(g.y1, g.y2) - 8);
+      const x9 = Math.min(W, Math.max(g.x1, g.x2) + 8), y9 = Math.min(H, Math.max(g.y1, g.y2) + 8);
+      if (x9 <= x0 || y9 <= y0) return;
+      const img = t.ctx.getImageData(x0, y0, x9 - x0, y9 - y0), d = img.data, L = x9 - x0;
+      const fond = [g.back[0], g.back[1], g.back[2], 255];
+      const tampon = (cx, cy) => {
+        for (let by = 0; by < 16; by++) {
+          const rang = forme[by];
+          if (!rang) continue;
+          for (let bx = 0; bx < 16; bx++) {
+            if (!((rang >> (15 - bx)) & 1)) continue;
+            const x = cx - 8 + bx, y = cy - 8 + by;
+            if (x < x0 || x >= x9 || y < y0 || y >= y9) continue;
+            const i = ((y - y0) * L + (x - x0)) * 4;
+            if ((rangs[y & 7] >> (7 - (x & 7))) & 1) melange(d, i, g.fore);
+            else if (!g.transparent) melange(d, i, fond);
+          }
+        }
+      };
+      let x = g.x1, y = g.y1;
+      const dx = Math.abs(g.x2 - x), dy = Math.abs(g.y2 - y), sx = x < g.x2 ? 1 : -1, sy = y < g.y2 ? 1 : -1;
+      let err = dx - dy;
+      for (;;) {
+        tampon(x, y);
+        if (x === g.x2 && y === g.y2) break;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx) { err += dx; y += sy; }
+      }
+      t.ctx.putImageData(img, x0, y0);
+    }
     // La taille du nuage et le nombre de points par passe, comme gSprayRadius
     // et gSprayDensity dans l'appli Mac (graphics.m : 8 et 30) ; réglés dans
     // la fenêtre Spray, ouverte d'un double-clic sur l'outil. Demandé par
@@ -1483,7 +1549,7 @@
       }
       // Un glissement, ou un clic qui pose un point.
       if (outil === 'pencil') trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), 1, 'square');
-      else if (outil === 'brush') trait(ctx, g.x1, g.y1, g.x2, g.y2, motif(ctx, g), 8);
+      else if (outil === 'brush') brosse(t, g);
       else if (outil === 'eraser') {
         ctx.save(); ctx.globalCompositeOperation = 'destination-out';
         trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
