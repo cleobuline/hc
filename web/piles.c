@@ -379,6 +379,44 @@ static void icones(Object *st)
         pixel(27, 4, 0x9090a0); pixel(4, 22, 0x9090a0); pixel(29, 12, 0x9090a0);
     }
 
+    /* Mondrian (Mondrian.stack, la pile de l'utilisatrice, sur son serveur
+     * seulement) : la toile blanche, les traits noirs, un grand rouge, un
+     * bleu, un jaune — dans l'esprit du peintre. */
+    nouvelle_icone(st, 3021, "Mondrian");
+    if (ic) {
+        pave(0, 0, 31, 31, 0xf4f0e6);
+        pave(0, 0, 17, 17, 0xd02020);              /* le grand rouge */
+        pave(20, 22, 31, 31, 0x1840a0);            /* le bleu */
+        pave(0, 26, 8, 31, 0xf0c818);              /* le jaune */
+        pave(18, 0, 19, 31, 0x101010);             /* les traits */
+        pave(0, 18, 31, 19, 0x101010);
+        pave(9, 20, 10, 31, 0x101010);
+        pave(0, 24, 8, 25, 0x101010);
+        pave(20, 8, 31, 9, 0x101010);
+        pave(26, 10, 27, 17, 0x101010);
+        pave(20, 20, 31, 21, 0x101010);
+    }
+    /* Pousse-Prout (Pousse-Prout.stack, la pile de l'utilisatrice, sur son
+     * serveur seulement) : le pousseur de caisses — un mur de briques, une
+     * caisse de bois, le petit bonhomme qui pousse, et la case d'arrivée. */
+    nouvelle_icone(st, 3022, "Pousse-Prout");
+    if (ic) {
+        pave(0, 0, 31, 31, 0x303040);
+        pave(0, 0, 31, 5, 0xa04830);               /* le mur du haut */
+        for (int x = 0; x < 32; x += 6) pave(x, 0, x, 5, 0x602818);
+        pave(0, 3, 31, 3, 0x602818);
+        pave(23, 20, 30, 27, 0xe0d040);            /* la case d'arrivée */
+        pave(25, 22, 28, 25, 0x303040);
+        pave(11, 13, 22, 27, 0x6a4020);            /* la caisse */
+        pave(12, 14, 21, 26, 0xc08040);
+        segment(12, 14, 21, 26, 0x6a4020); segment(21, 14, 12, 26, 0x6a4020);
+        disque(5, 13, 3, 0xf0c090);                /* le pousseur */
+        pave(3, 17, 7, 23, 0x2070e0);
+        segment(7, 18, 10, 19, 0xf0c090);          /* les bras tendus */
+        segment(7, 20, 10, 21, 0xf0c090);
+        pave(3, 24, 4, 27, 0x202020); pave(6, 24, 7, 27, 0x202020);
+    }
+
     /* ---- La deuxième carte : l'aide et les références (le 19 décembre) ---- */
 
     /* MAC•CAM Help : les ronds de la pluie de MAC•CAM, et la question. */
@@ -445,6 +483,8 @@ static Object *home(void)
         { "Gobe-Prout", "Gobe-Prout", 3013 },
         { "Boulder-Prout", "Boulder-Prout", 3014 },
         { "Astro-Prout", "Astro-Prout", 3015 },
+        { "Mondrian",   "Mondrian",  3021 },
+        { "Pousse-Prout", "Pousse-Prout", 3022 },
     };
     /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
      * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,
@@ -462,12 +502,15 @@ static Object *home(void)
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
         int total = (int)(sizeof P / sizeof *P);
-        int rang = i / 5, k = i % 5, n = total - rang * 5 < 5 ? total - rang * 5 : 5;
-        int x0 = (512 - n * 72) / 2;
+        /* SIX COLONNES, voulues par l'utilisatrice le 19 décembre, pour
+         * faire de la place : Mondrian et Pousse-Prout s'y ajoutent le même
+         * jour. Au pas de 80 ; la dernière rangée, incomplète, se centre. */
+        int rang = i / 6, k = i % 6, n = total - rang * 6 < 6 ? total - rang * 6 : 6;
+        int x0 = (512 - n * 80) / 2;
         /* 86 de large au pas de 72, centrés sur leur place : « Graph
          * Maker », puis « Boulder-Prout », passaient sur deux lignes. Les
          * voisins se chevauchent de quelques points, sur les bords vides. */
-        Object *b = bouton(c, P[i].nom, "transparent", x0 - 7 + k * 72, 76 + rang * 68, 86, 60, script);
+        Object *b = bouton(c, P[i].nom, "transparent", x0 - 3 + k * 80, 76 + rang * 68, 86, 60, script);
         b->textsize = 10;          /* les noms en 10 : « Boulder-Prout » touchait « Astro-Prout » */
         b->icon = P[i].icone;
     }

@@ -21,6 +21,7 @@
 #include "hct_val.h"     /* valeurs  : étape 2 */
 #include "hct_exec.h"    /* exécuteur : étape 3 */
 #include "hct_eval.h"
+#include "hct_verif.h"   /* hct_message_systeme : send d'un message système */
 #define HC_MAX_LOOP 1000000
 /* ==================== outils chaînes ==================== */
 #define HC_V3_DEFAUT 1
@@ -13226,6 +13227,17 @@ static int v3_verbe_connu(const char *mot)
     return 0;
 }
 
+/* Le premier mot de la ligne est-il un message système ? (v3_cmd_send) */
+static int v3_message_systeme_ligne(const char *ligne)
+{
+    const char *nom = skip_spaces(ligne);
+    char m[64];
+    int k = 0;
+    while (nom[k] && nom[k] != ' ' && nom[k] != '\t' && k < (int)sizeof m - 1) { m[k] = nom[k]; k++; }
+    m[k] = '\0';
+    return hct_message_systeme(m);
+}
+
 static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
 {
     if (n->nfils < 3 || !v3_est_motcle(n, 1, "to")) return 0;
@@ -13344,10 +13356,20 @@ static int v3_cmd_send(HctContexte *ctx, const HctNoeud *n)
      * gestionnaire qui l'a envoyée. Elle passe donc par le chemin de « do ».
      * Et « me » y reste l'expéditeur : mesuré le même jour, « send "put the
      * name of me" to cd 1 », depuis un bouton, y affiche le nom du bouton. */
+    /* UN MESSAGE SYSTÈME, LUI, ARRIVE CHEZ HYPERCARD, QUI LE CONNAÎT. MESURÉ
+     * DANS HYPERCARD (Basilisk II) par l'utilisatrice le 20 décembre, sur
+     * une carte sans script : « send "openCard" to this card » passe sans
+     * rien dire, « send "zorglub" to this card » dit « Can't understand ».
+     * HC disait « Can't understand "openCard" » et arrêtait le script.
+     * NON MESURÉ : the result après le message système (vide ici), et ce
+     * que fait HyperCard d'un message dont il a une action par défaut
+     * (« keyDown », « returnInField ») : ici, rien. */
     if (!pris && g_depth < HC_MAX_DEPTH && !g_interrompu && !g_abandon &&
         msg[0]) {
         const char *ligne = skip_spaces(msgline);
-        if (!v3_verbe_connu(msg) || !v3_do_ligne(ligne)) {
+        if (!v3_verbe_connu(msg) && hct_message_systeme(msg)) {
+            /* rien : le résultat reste vide */
+        } else if (!v3_verbe_connu(msg) || !v3_do_ligne(ligne)) {
             /* Le texte d'HyperCard, au signe près : « Can't understand
              * "zorglub". », point final compris — mesuré DANS HYPERCARD
              * (Basilisk II) par l'utilisatrice le 26 novembre. Il était en
@@ -18349,7 +18371,14 @@ static int v3_commande_corps(void *d, const HctNoeud *n, HctContexte *ctx)
      * ce n'est pas la même faute pour qui lit, et HyperCard les nommait
      * différemment aussi. */
     v1_compte("v1 refusée", "recours v3");
-    if (n->genre == HCTN_MESSAGE) {
+    /* LE SITE JUMEAU de v3_cmd_send : le même message système écrit seul sur
+     * sa ligne (« openCard »), sans gestionnaire, passe en silence. NON
+     * MESURÉ sous cette forme ; mesuré sous la forme « send », et HyperCard
+     * fait passer les deux par le même chemin. */
+    if (n->genre == HCTN_MESSAGE && v3_message_systeme_ligne(ligne)) {
+        set_result("");
+    }
+    else if (n->genre == HCTN_MESSAGE) {
         /* Le même texte que plus haut, et le MESSAGE seul, sans ses
          * arguments : la ligne entière donnait des guillemets emboîtés,
          * « Can't understand "convert "hier"". », illisibles. NON MESURÉ :

@@ -13,3 +13,7 @@
    put seul [Can't understand]
    [ERR]    !! Can't understand "t2".
    [Can't understand]
+   openCard []
+   openCard seul []
+   [ERR]    !! Can't understand "zorglub".
+   zorglub [Can't understand]

@@ -1302,9 +1302,42 @@ EM_JS(int, web_coin_carte, (int *xy), {
     return 1;
 });
 
+/* « the screenRect » : l'écran du visiteur, comme NSScreen sur Mac
+ * (cocoa_global_get). Trouvé à l'audit du 20 décembre : HC-Web disait
+ * « unknown property or function », et une pile qui centre sa fenêtre
+ * sur l'écran s'arrêtait là. */
+EM_JS(int, web_ecran, (int *wh), {
+    HEAP32[wh >> 2] = (screen && screen.width) || window.innerWidth || 0;
+    HEAP32[(wh >> 2) + 1] = (screen && screen.height) || window.innerHeight || 0;
+    return HEAP32[wh >> 2] > 0 ? 1 : 0;
+});
+
+/* « the windows » : les fenêtres de la page, une par ligne, la carte d'abord
+ * (son titre est le nom de la pile), comme la liste des titres sur Mac. */
+EM_JS(char *, web_fenetres, (void), {
+    var l = [], t = document.getElementById("nom");
+    if (t && t.textContent) l.push(t.textContent);
+    l.push("Message");
+    var p = document.getElementById("palette");
+    if (p && !p.hidden) l.push("Tools");
+    return stringToNewUTF8(l.join(String.fromCharCode(10)));
+});
+
 static const char *monde(const char *nom)
 {
     if (!nom) return NULL;
+    if (!strcasecmp(nom, "windows")) {
+        char *l = web_fenetres();
+        snprintf(glob, sizeof glob, "%s", l ? l : "");
+        free(l);
+        return glob;
+    }
+    if (!strcasecmp(nom, "screenRect")) {
+        int wh[2];
+        if (!web_ecran(wh)) return NULL;
+        snprintf(glob, sizeof glob, "0,0,%d,%d", wh[0], wh[1]);
+        return glob;
+    }
     if (!strcasecmp(nom, "card window topLeft")) {
         int xy[2];
         if (!web_coin_carte(xy)) return NULL;
@@ -1431,6 +1464,75 @@ static void champ_change(Object *f)
 EM_JS(void, web_visuel, (const char *effet, const char *vitesse, const char *image), {
     if (Module.hcVisuel) Module.hcVisuel(UTF8ToString(effet), UTF8ToString(vitesse), UTF8ToString(image));
 });
+/* LES FENÊTRES DE L'HÔTE : le crochet « fenetre », que HC-Web n'avait pas.
+ * Trouvé à l'audit du 20 décembre : « hide message box », « show tool
+ * window », « set the loc of msg to … » disaient « No such window. » — et
+ * ce message arrêtait le script, si bien que l'openStack d'une pile
+ * d'époque, qui commence souvent par « hide msg », s'interrompait là.
+ * L'appli Mac répond par hcv_palette_fenetre (HCview.m) ; voici le site
+ * jumeau, à la mesure de la page :
+ *
+ *   « Tools » et « Patterns » : la palette d'outils de la page (#palette),
+ *     qui porte aussi les motifs, se montre et se cache pour de vrai ;
+ *   « Message » : la boîte de messages reste sous la carte — c'est la porte
+ *     d'entrée des visiteurs de la vitrine — mais la fenêtre tient son
+ *     état, visible et loc, et le rend ;
+ *   « Scroll » : sans fenêtre, comme sur Mac (cocoa_fenetre).
+ *
+ * Leur loc se pose et se relit sans bouger quoi que ce soit : la page n'a
+ * pas d'écran où les placer. NON MESURÉ : ce qu'un script en attend au-delà
+ * de ne pas s'arrêter. */
+EM_JS(int, web_palette, (int op), {
+    var p = document.getElementById("palette");
+    if (!p) return 0;
+    if (op === 1) p.hidden = false;
+    else if (op === 0) p.hidden = true;
+    return p.hidden ? 0 : 1;
+});
+static int fenetre(const char *nom, const char *quoi, const char *prop,
+                   const char *val, char *out, int outlen)
+{
+    static const char *const NOMS[] = { "Tools", "Patterns", "Message", "Scroll" };
+    static int visible[4] = { 0, 0, 1, 0 };
+    static char loc[4][32] = { "0,0", "0,0", "0,0", "0,0" };
+    int k = -1;
+    for (int i = 0; i < 4 && nom; i++) if (!strcasecmp(nom, NOMS[i])) k = i;
+    if (k < 0 || !quoi) return 0;
+    int palette = k < 2;
+    if (!strcmp(quoi, "existe")) return 1;
+    if (!strcmp(quoi, "palette")) return 0;          /* pas « palette Tools », comme sur Mac */
+    if (!strcmp(quoi, "envoie")) return -1;          /* elles ne reçoivent pas de message */
+    if (!strcmp(quoi, "montre")) { if (palette) web_palette(1); visible[k] = 1; return 1; }
+    if (!strcmp(quoi, "cache") || !strcmp(quoi, "ferme")) { if (palette) web_palette(0); visible[k] = 0; return 1; }
+    if (!prop) return -1;
+    if (palette) visible[k] = web_palette(-1);
+    if (!strcmp(quoi, "lit")) {
+        if (!out || outlen <= 0) return -1;
+        if (!strcasecmp(prop, "visible")) snprintf(out, (size_t)outlen, "%s", visible[k] ? "true" : "false");
+        else if (!strcasecmp(prop, "name")) snprintf(out, (size_t)outlen, "%s", NOMS[k]);
+        else if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") || !strcasecmp(prop, "topLeft"))
+            snprintf(out, (size_t)outlen, "%s", loc[k]);
+        else return -1;
+        return 1;
+    }
+    if (!strcmp(quoi, "pose")) {
+        const char *v = val ? val : "";
+        if (!strcasecmp(prop, "visible")) {
+            visible[k] = !strcasecmp(v, "true");
+            if (palette) web_palette(visible[k]);
+            return 1;
+        }
+        if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") || !strcasecmp(prop, "topLeft")) {
+            int g, h;
+            if (sscanf(v, "%d , %d", &g, &h) != 2) return -1;
+            snprintf(loc[k], sizeof loc[k], "%d,%d", g, h);
+            return 1;
+        }
+        return -1;
+    }
+    return -1;
+}
+
 static void visuel(const char *effet, const char *vitesse, const char *image)
 {
     web_visuel(effet ? effet : "", vitesse ? vitesse : "", image ? image : "");
@@ -2474,6 +2576,7 @@ int hc_web_ouvre(const char *fichier)
         h.player = player;
         h.flash_screen = flash;
         h.visual_effect = visuel;
+        h.fenetre = fenetre;
         hc_set_icon_resolver(icone_par_texte);
         hc_set_icon_builtin_check(icone_d_origine);
         h.stop_sound = web_son_stop;

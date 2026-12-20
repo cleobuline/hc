@@ -189,7 +189,7 @@ veux dans le dépôt »).
   a demandé l'accord), pinball.stack, MACCAM.stack, Cam.stack, et
   Souris.stack, la souris xylophoniste faite le 6 décembre sur une idée de
   son ami Yamael. D'où les exclusions :
-  `zip -qr hc-web.zip . -x 'demo*' -x '*urface*' -x 'copie*' -x 'Cam.stack' -x 'MACCAM*' -x '*inball*' -x 'Souris*' -x 'Surf*' -x 'cheminee*' -x 'Graph*' -x 'Space*' -x 'Invaders*' -x 'Gobe*' -x 'Boulder*' -x 'Astro*' -x 'Pluie*' -x 'HyperCard*' -x 'HyperTalk*' -x 'HC Help*' -x 'Maccam*'`
+  `zip -qr hc-web.zip . -x 'demo*' -x '*urface*' -x 'copie*' -x 'Cam.stack' -x 'MACCAM*' -x '*inball*' -x 'Souris*' -x 'Surf*' -x 'cheminee*' -x 'Graph*' -x 'Space*' -x 'Invaders*' -x 'Gobe*' -x 'Boulder*' -x 'Astro*' -x 'Pluie*' -x 'HyperCard*' -x 'HyperTalk*' -x 'HC Help*' -x 'Maccam*' -x 'Mondrian*' -x 'Pousse*'`
 - **Le cache** : la page charge `hc.js?v=…`, l'empreinte du noyau. La page
   elle-même, `index.html`, n'est pas versionnée : après un changement de la
   seule page, un rechargement forcé (⌘-Maj-R) est nécessaire. Le remède
