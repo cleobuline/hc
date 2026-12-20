@@ -203,3 +203,31 @@ l'autre…), les menus de la page, les alertes acceptées ou refusées.
 WebAssembly, la page vivante à la fin de chaque course. Seule ligne
 relevée : un 404, l'icône d'une pile de l'utilisatrice qui vit sur son
 serveur et pas dans le conteneur.
+
+
+SEPTIÈME PASSE : L'ENDURANCE DE HC-WEB
+--------------------------------------
+
+Quatre pages dans Chromium pendant 30 minutes (Tetris et Arka-prout qu'on
+joue sans arrêt, Dessins qu'on feuillette, la Home d'où l'on va de pile en
+pile), avec un relevé après ramasse-miettes : tas JavaScript, nœuds DOM,
+écouteurs d'événements.
+
+UN DÉFAUT, corrigé (web/hote.c, web_souffle) : chaque souffle du noyau — des
+dizaines par seconde pendant un jeu — créait un MessageChannel neuf, avec
+son onmessage, jamais fermé. Dans Tetris, les écouteurs passaient de 640 à
+1 650 en vingt secondes de jeu sans un geste. Mesuré honnêtement : le
+navigateur finissait par les rendre une fois le jeu arrêté (l'ancienne
+course redescend à 454 vers la 20e minute) — une accumulation tant que le jeu
+tourne, pas une fuite sans fin. Un canal unique, créé une fois, sert chaque
+souffle à son tour. Après : Tetris et Alien Musk à 455 écouteurs du début à
+la fin de dix minutes de jeu.
+
+Relevés, laissés :
+  · Arka-prout monte de 455 à 496 écouteurs, puis plafonne, avant comme
+    après : borné.
+  · Les nœuds de Dessins et de la Home, qui montaient d'un par commande :
+    l'outil de test, qui remplissait la boîte de messages. Feuilleté par de
+    vrais clics, Dessins reste à 1 105 nœuds après 200 cartes ; le cliché de
+    la mémoire ne montre aucun nœud détaché.
+  · Le tas JavaScript reste entre 2,5 et 3 Mo partout.
