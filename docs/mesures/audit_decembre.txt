@@ -106,3 +106,29 @@ HyperCard le remet à la fin des gestionnaires.
 
 Relevé, laissé : « the menus » ne nomme dans HC-Web que les menus créés par
 script ; la barre de la page (File, Edit, Go…) n'appartient pas au noyau.
+
+
+TROISIÈME PASSE : ENREGISTRER, RELIRE, RÉENREGISTRER
+----------------------------------------------------
+
+La propriété : une pile enregistrée (f1), relue, puis réenregistrée (f2)
+donne le même fichier, octet pour octet. Ce que l'écrivain pose et que le
+lecteur ne reprend pas se perd au second enregistrement, et se voit.
+
+Des piles modifiées par 1 à 25 commandes tirées au hasard dans 26 familles :
+styles et polices, morceaux en gras ou en couleur, textes accentués et sur
+plusieurs lignes, propriétés des boutons et des champs, styles, rect, noms,
+couleurs avec opacité, icônes, scripts, alignement, nouvelles cartes, texte
+de fond par carte, sharedText, sharedHilite, polygones et leurs sommets,
+player. Sous ASan et UBSan, 16 graines, 24 000 essais.
+
+UN DÉFAUT, corrigé (hc_file.c) : après « set the sharedText of bg field 1 »
+à true puis à false, la carte gardait une entrée de texte de fond VIDE.
+L'écrivain la posait seule (« bgtext N », sans bloc, put_block n'écrivant
+pas un bloc vide), le lecteur ne la recréait pas, et f2 perdait une ligne.
+Aucun texte perdu — vide ou absente, c'est le même texte —, mais
+l'enregistrement n'était pas stable. Deux écarts sur les 12 000 premiers
+essais, tous deux là. L'écrivain ne pose plus un texte vide. Harnais
+texteduvide, qui échoue sans la correction et passe avec.
+
+Après la correction : 0 écart sur 24 000 essais.
