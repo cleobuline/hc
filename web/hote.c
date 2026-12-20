@@ -43,6 +43,7 @@
 #include "hc_importe.h"
 #include "hct_chunk.h"
 #include <emscripten.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -623,7 +624,7 @@ static void ajoute_peinture(Tampon *t, const char *nom, Object *o)
  *     brush_stamp), la gomme (16 pixels), l'aérographe (rayon 8), le crayon,
  *     le seau, l'outil texte.
  * Ce que la page ne fait pas encore : les encres, la sélection, le lasso,
- * « draw multiple », et Maj qui
+ * et Maj qui
  * contraint le trait. CE N'EST PAS HC : le rendu se juge à côté de HC
  * (l'application). Le canevas est lissé, la peinture d'HyperCard ne l'était
  * pas. */
@@ -882,6 +883,14 @@ static void choisis(const char *nom)
     web_peint("{\"op\":\"choose\"}");
 }
 
+/* Les outils de Draw Multiple, comme hcv_outil_forme (HCglobals.h). */
+static int forme_multiple(void)
+{
+    const char *t = val("tool");
+    return !strcmp(t, "line") || !strcmp(t, "rectangle") || !strcmp(t, "oval")
+        || !strcmp(t, "round rect") || !strcmp(t, "regular polygon");
+}
+
 static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
     if (!strcmp(val("tool"), "browse")) return;
@@ -906,6 +915,19 @@ static void glisse(int x1, int y1, int x2, int y2, const char *mods)
         sel_active = 1;
         peint("select", x1, y1, x2, y2, NULL, NULL);   /* les fourmis */
         return;
+    }
+    /* DRAW MULTIPLE PAR SCRIPT, comme cocoa_drag dans HCview.m : la souris
+     * du script glisse de 1 à 2, et une copie de la forme tombe sur le
+     * chemin tous les « the multiSpace » pixels ; la dernière est 2. Le
+     * même écart qu'à la main : le plus grand des deux déplacements.
+     * Demandé par l'utilisatrice le 20 décembre : l'article manquait. */
+    if (vrai("multiple") && forme_multiple()) {
+        int dx = x2 - x1, dy = y2 - y1;
+        int ecart = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
+        int pas = entier("multiSpace", 1, 100);
+        for (int d = pas; d < ecart; d += pas)
+            peint("drag", x1, y1, x1 + (int)lround((double)dx * d / ecart),
+                  y1 + (int)lround((double)dy * d / ecart), mods, NULL);
     }
     peint("drag", x1, y1, x2, y2, mods, NULL);
 }
@@ -2201,6 +2223,8 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
     ajoutef(t, ",\"brush\":%d", entier("brush", 1, 12));
+    ajoutef(t, ",\"multiple\":%d", vrai("multiple"));
+    ajoutef(t, ",\"multiSpace\":%d", entier("multiSpace", 1, 100));
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, val("textFont"));
     ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
