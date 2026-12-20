@@ -132,3 +132,31 @@ essais, tous deux là. L'écrivain ne pose plus un texte vide. Harnais
 texteduvide, qui échoue sans la correction et passe avec.
 
 Après la correction : 0 écart sur 24 000 essais.
+
+
+QUATRIÈME PASSE : LE VÉRIFICATEUR ET L'EXÉCUTEUR, PUIS LES MORCEAUX
+-------------------------------------------------------------------
+
+1. D'ACCORD. Des lignes tirées au hasard ; quand le vérificateur en accepte
+   une, l'exécuteur doit savoir la lire. 33 260 lignes acceptées : aucune
+   faute d'ANALYSE à l'exécution. Le vérificateur est volontairement large
+   pour « lock », « show », « hide » et « select » (motif « * ») :
+   « lock with end if beep lock » passe le contrôle, et l'exécution dit
+   « can't do ». Laissé : une pile d'époque à la forme inhabituelle n'est pas
+   rejetée d'avance, et la faute se dit quand même.
+
+2. LES MORCEAUX contre un modèle de référence écrit à part (audit, hors du
+   dépôt) : char, word, item, line ; le morceau seul, « last », « the number
+   of », et les plages « a to b », sur 16 000 chaînes tirées au hasard
+   (lettres, espaces, retours, virgules, vides, délimiteurs doublés ou en
+   bout de chaîne). TOUT CONCORDE, sauf une seule forme, sans exception : une
+   PLAGE dont la fin dépasse le dernier morceau. HC rend alors jusqu'au bout
+   de la chaîne, délimiteurs de queue compris (hct_chunk_bornes, voulu :
+   « comme dans HyperCard ») :
+
+       item 1 to 4 of "a,b,"       HC : a,b,      le modèle : a,b
+       word 1 to 5 of "x y "       HC : x y␣      le modèle : x y
+       line 1 to 9 of "l1⏎l2⏎"     HC : l1⏎l2⏎    le modèle : l1⏎l2
+
+   NON MESURÉ pour les mots, items et lignes (pour les caractères, c'est
+   pareil des deux côtés). Banc demandé DANS HYPERCARD (Basilisk II).
