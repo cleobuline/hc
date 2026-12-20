@@ -188,3 +188,18 @@ CINQUIÈME PASSE : L'ÉCRITURE DES MORCEAUX, PUIS L'ARITHMÉTIQUE
    décimaux, positifs et négatifs, 9 000 calculs : 0 écart, piège attrapé.
    -7 div 2 = -3 et -7 mod 3 = -1 sont déjà MESURÉS DANS HYPERCARD (pile de
    torture 3) : même réponse.
+
+
+SIXIÈME PASSE : LE SINGE DANS HC-WEB
+------------------------------------
+
+Dans Chromium, sur nos six piles du zip (Home, Dessins, Tetris, Pendu,
+Arka-prout, Alien Musk), deux graines chacune, 2 000 gestes tirés au
+hasard : clics et doubles clics, glisser, touches (flèches, Retour,
+Effacement, Échap…), une quarantaine de commandes dans la boîte de messages
+(tous les outils, New Card, Copy, Paste, Clear, Undo, aller d'une pile à
+l'autre…), les menus de la page, les alertes acceptées ou refusées.
+24 000 gestes : AUCUNE erreur JavaScript, AUCUN abandon du noyau
+WebAssembly, la page vivante à la fin de chaque course. Seule ligne
+relevée : un 404, l'icône d'une pile de l'utilisatrice qui vit sur son
+serveur et pas dans le conteneur.
