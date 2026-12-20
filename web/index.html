@@ -185,18 +185,24 @@
   #clavier .touches button.tenue, #clavier .touches button.enclenchee { background:var(--ink); color:var(--paper); }
   /* LA PALETTE « Polygon Sides », comme PolySidesPalette (HCpalettes.m) :
      six cases de 46 pixels, la choisie en blanc cadrée de rouge. */
-  #cotes, #spray { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
-  #cotes[hidden], #spray[hidden] { display:none; }
-  #cotes .titre, #spray .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
+  #cotes, #spray, #brosses { position:fixed; left:140px; top:300px; z-index:16; user-select:none; touch-action:none; }
+  #cotes[hidden], #spray[hidden], #brosses[hidden] { display:none; }
+  #cotes .titre, #spray .titre, #brosses .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   #spray .reglage { display:grid; grid-template-columns:56px 150px 30px; align-items:center; gap:4px;
                     padding:6px 8px; background:#e6e6e6; font-size:12px; }
   #spray .reglage span:last-child { text-align:right; }
   #spray canvas { display:block; background:#fff; border-top:1px solid #999; }
-  #cotes .ferme, #spray .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
+  #cotes .ferme, #spray .ferme, #brosses .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
                   background:var(--paper); cursor:default; padding:0; }
   #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
   #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
   #cotes button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
+  /* LA PALETTE « Brushes », comme BrushPalette (HCpalettes.m) : douze
+     cases de 34 pixels sur quatre colonnes, la brosse en points de 2. */
+  #brosses .cases { display:grid; grid-template-columns:repeat(4, 34px); gap:3px; padding:6px; background:#e6e6e6; }
+  #brosses button { width:34px; height:34px; padding:0; border:1px solid #999; background:#d1d1d1; }
+  #brosses button canvas { display:block; margin:auto; }
+  #brosses button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
   /* LES FENÊTRES DES MODULES (NewXWindow) : la fenêtre CAM de MAC•CAM. */
   .xwin { position:fixed; z-index:14; user-select:none; touch-action:none; }
   .xwin[hidden] { display:none; }
@@ -250,6 +256,10 @@
   </div>
   <div id="cotes" class="fenetre" hidden role="toolbar" aria-label="Polygon Sides">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Polygon Sides</span></div>
+    <div class="cases"></div>
+  </div>
+  <div id="brosses" class="fenetre" hidden role="toolbar" aria-label="Brushes">
+    <div class="titre"><button class="ferme" title="Close" aria-label="Close"></button><span>Brushes</span></div>
     <div class="cases"></div>
   </div>
   <div id="spray" class="fenetre" hidden role="dialog" aria-label="Spray">
@@ -1033,6 +1043,72 @@
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 === x1 && y2 === y1 ? x2 + 0.01 : x2, y2);
       ctx.strokeStyle = style; ctx.lineWidth = largeur; ctx.lineCap = bout || 'round'; ctx.stroke();
     }
+    // LE PINCEAU, comme brush_stamp et paint_brush_line dans HC/graphics.m :
+    // la forme de la brosse (BRUSHES de HCpalettes.m, « set the brush to N »)
+    // tamponnée à chaque point du segment, Bresenham, et l'encre MÉLANGÉE à
+    // chaque tampon comme hcp_melange (HC/hc_pixels.h) — un lavis qui charge
+    // quand on repasse. La page traçait un trait rond de 8 quelle que soit la
+    // brosse : avec « set the brush to 1 » (un point) et une encre d'alpha
+    // 100, les colonnes de l'arc-en-ciel de demo.stack se recouvraient huit
+    // fois et devenaient opaques, quand l'appli Mac restait translucide.
+    // Rapporté par l'utilisatrice le 20 décembre.
+    const BROSSES = [
+      [0,0,0,0,0,0,0,0x0080,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0,0x00C0,0x00C0,0,0,0,0,0,0,0,0],
+      [0,0,0,0,0,0x03C0,0x03C0,0x03C0,0x03C0,0,0,0,0,0,0,0],
+      [0,0,0,0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0,0,0,0],
+      [0,0,0,0,0,0x0180,0x03C0,0x03C0,0x03C0,0x0180,0,0,0,0,0,0],
+      [0,0,0,0x0180,0x07E0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x0FF0,0x07E0,0x0180,0,0,0],
+      [0,0x0180,0x07E0,0x0FF0,0x1FF8,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x3FFC,0x1FF8,0x0FF0,0x07E0,0x0180,0],
+      [0,0,0,0,0,0,0,0x3FFC,0x3FFC,0,0,0,0,0,0,0],
+      [0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180,0x0180],
+      [0xC000,0xE000,0x7000,0x3800,0x1C00,0x0E00,0x0700,0x0380,0x01C0,0x00E0,0x0070,0x0038,0x001C,0x000E,0x0007,0x0003],
+      [0x0003,0x0007,0x000E,0x001C,0x0038,0x0070,0x00E0,0x01C0,0x0380,0x0700,0x0E00,0x1C00,0x3800,0x7000,0xE000,0xC000],
+      [0,0,0,0x0180,0x0180,0x0180,0x0180,0x0180,0x0FF0,0x0FF0,0x0180,0x0180,0x0180,0x0180,0x0180,0],
+    ];
+    function melange(d, i, c) {
+      const sa = c[3];
+      if (sa <= 0) return;
+      if (sa >= 255) { d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; return; }
+      const reste = Math.floor(d[i + 3] * (255 - sa) / 255), oa = sa + reste;
+      if (oa <= 0) { d[i] = d[i + 1] = d[i + 2] = d[i + 3] = 0; return; }
+      for (let k = 0; k < 3; k++) d[i + k] = Math.floor((c[k] * sa + d[i + k] * reste) / oa);
+      d[i + 3] = oa;
+    }
+    function brosse(t, g) {
+      const W = t.cv.width, H = t.cv.height;
+      const forme = BROSSES[g.brush] || BROSSES[5], rangs = MOTIFS[g.pattern] || MOTIFS[1];
+      const x0 = Math.max(0, Math.min(g.x1, g.x2) - 8), y0 = Math.max(0, Math.min(g.y1, g.y2) - 8);
+      const x9 = Math.min(W, Math.max(g.x1, g.x2) + 8), y9 = Math.min(H, Math.max(g.y1, g.y2) + 8);
+      if (x9 <= x0 || y9 <= y0) return;
+      const img = t.ctx.getImageData(x0, y0, x9 - x0, y9 - y0), d = img.data, L = x9 - x0;
+      const fond = [g.back[0], g.back[1], g.back[2], 255];
+      const tampon = (cx, cy) => {
+        for (let by = 0; by < 16; by++) {
+          const rang = forme[by];
+          if (!rang) continue;
+          for (let bx = 0; bx < 16; bx++) {
+            if (!((rang >> (15 - bx)) & 1)) continue;
+            const x = cx - 8 + bx, y = cy - 8 + by;
+            if (x < x0 || x >= x9 || y < y0 || y >= y9) continue;
+            const i = ((y - y0) * L + (x - x0)) * 4;
+            if ((rangs[y & 7] >> (7 - (x & 7))) & 1) melange(d, i, g.fore);
+            else if (!g.transparent) melange(d, i, fond);
+          }
+        }
+      };
+      let x = g.x1, y = g.y1;
+      const dx = Math.abs(g.x2 - x), dy = Math.abs(g.y2 - y), sx = x < g.x2 ? 1 : -1, sy = y < g.y2 ? 1 : -1;
+      let err = dx - dy;
+      for (;;) {
+        tampon(x, y);
+        if (x === g.x2 && y === g.y2) break;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx) { err += dx; y += sy; }
+      }
+      t.ctx.putImageData(img, x0, y0);
+    }
     // La taille du nuage et le nombre de points par passe, comme gSprayRadius
     // et gSprayDensity dans l'appli Mac (graphics.m : 8 et 30) ; réglés dans
     // la fenêtre Spray, ouverte d'un double-clic sur l'outil. Demandé par
@@ -1483,7 +1559,7 @@
       }
       // Un glissement, ou un clic qui pose un point.
       if (outil === 'pencil') trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), 1, 'square');
-      else if (outil === 'brush') trait(ctx, g.x1, g.y1, g.x2, g.y2, motif(ctx, g), 8);
+      else if (outil === 'brush') brosse(t, g);
       else if (outil === 'eraser') {
         ctx.save(); ctx.globalCompositeOperation = 'destination-out';
         trait(ctx, g.x1, g.y1, g.x2, g.y2, '#000', 16, 'square'); ctx.restore();
@@ -1658,6 +1734,8 @@
       plein.checked = !!reglages.filled; transp.checked = !!reglages.transparent;
       for (const b of document.querySelectorAll('#cotes button[data-cotes]'))
         b.classList.toggle('choisi', +b.dataset.cotes === reglages.polySides);
+      for (const b of document.querySelectorAll('#brosses button[data-brosse]'))
+        b.classList.toggle('choisi', +b.dataset.brosse === reglages.brush);
     }
     // La palette parle à l'hôte directement, sans passer par un script, et
     // jamais pendant qu'un script tourne : il a la main sur les réglages.
@@ -1694,6 +1772,7 @@
     const auPremierPlan = w => w.addEventListener('pointerdown', () => { w.style.zIndex = ++dessus; }, true);
     auPremierPlan(palette);
     auPremierPlan(document.getElementById('cotes'));
+    auPremierPlan(document.getElementById('brosses'));
     auPremierPlan(document.getElementById('clavier'));
 
     // LES FENÊTRES DES MODULES, comme cocoa_xw_… dans HCview.m : une
@@ -1878,6 +1957,42 @@
       });
     }
     function montreCotes() { cotes.hidden = false; reglagesLus(); }
+
+    // LA PALETTE « BRUSHES », comme BrushPalette (HCpalettes.m) : les douze
+    // brosses de BROSSES, chacune dessinée en points de 2. Choisir une brosse
+    // prend aussi le pinceau. Elle s'ouvre par un double-clic sur le pinceau,
+    // ou Options ▸ Brush Shape…, comme dans HyperCard. Demandée par
+    // l'utilisatrice le 20 décembre : HC-Web n'avait que la brosse du script.
+    const fenBrosses = document.getElementById('brosses');
+    {
+      const cases = fenBrosses.querySelector('.cases');
+      BROSSES.forEach((forme, i) => {
+        const b = document.createElement('button');
+        b.dataset.brosse = i + 1; b.title = 'Brush ' + (i + 1); b.setAttribute('aria-label', 'Brush ' + (i + 1));
+        const cv = document.createElement('canvas'); cv.width = cv.height = 32;
+        const c = cv.getContext('2d'); c.fillStyle = '#000';
+        for (let y = 0; y < 16; y++)
+          for (let x = 0; x < 16; x++)
+            if ((forme[y] >> (15 - x)) & 1) c.fillRect(2 * x, 2 * y, 2, 2);
+        b.appendChild(cv);
+        b.addEventListener('click', () => { regle('brush', i + 1); choisisOutil('brush'); });
+        cases.appendChild(b);
+      });
+      fenBrosses.querySelector('.ferme').addEventListener('click', () => { fenBrosses.hidden = true; });
+      const titre = fenBrosses.querySelector('.titre');
+      titre.addEventListener('pointerdown', ev => {
+        if (ev.target.closest('.ferme')) return;
+        const r = fenBrosses.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+        titre.setPointerCapture(ev.pointerId);
+        const bouge = e => {
+          fenBrosses.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+          fenBrosses.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+        };
+        titre.addEventListener('pointermove', bouge);
+        titre.addEventListener('pointerup', () => titre.removeEventListener('pointermove', bouge), { once: true });
+      });
+    }
+    function montreBrosses() { fenBrosses.hidden = false; reglagesLus(); }
 
     // LA FENÊTRE SPRAY, comme showSprayPalette dans l'appli Mac : la taille
     // du nuage et sa densité, avec un aperçu du nuage.
@@ -2305,13 +2420,15 @@
         b.setAttribute('aria-label', o.titre); b.dataset.outil = o.nom; b.disabled = !!o.gris;
         b.addEventListener('click', () => choisisOutil(o.nom));
         // Le double-clic, comme dans HyperCard : l'outil texte ouvre ses
-        // polices et ses styles, la gomme efface toute la couche.
+        // polices et ses styles, la gomme efface toute la couche, le pinceau
+        // ouvre ses brosses.
         b.addEventListener('dblclick', () => {
           if (occupe) return;
           if (o.nom === 'text') ouvreStyleTexte();
           else if (o.nom === 'regular polygon') montreCotes();
           else if (o.nom === 'eraser') geste('eraseall', 0, 0, 0, 0);
           else if (o.nom === 'spray') montreSpray();
+          else if (o.nom === 'brush') montreBrosses();
         });
         outils.appendChild(b);
       }
@@ -3424,6 +3541,7 @@
                                { text: 'Transparent', coche: () => !!reglages.transparent }] },
       { name: 'Options', items: [
         { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
+        { text: 'Brush Shape…', faire: montreBrosses },
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },
       // STYLE : celui de l'appli Mac (AppDelegate.m), relevé dans HyperCard

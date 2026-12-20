@@ -619,10 +619,11 @@ static void ajoute_peinture(Tampon *t, const char *nom, Object *o)
  *     centre au point d'arrivée, polySides côtés ;
  *   · « drag » avec l'outil polygone trace un segment ; « click at » en pose
  *     un sommet, et « click twice at » termine — plein si filled ;
- *   · le pinceau, la gomme (16 pixels), l'aérographe (rayon 8), le crayon,
+ *   · le pinceau (la forme de la brosse, tamponnée et mélangée comme
+ *     brush_stamp), la gomme (16 pixels), l'aérographe (rayon 8), le crayon,
  *     le seau, l'outil texte.
  * Ce que la page ne fait pas encore : les encres, la sélection, le lasso,
- * « draw multiple », les formes de pinceau autres que la ronde, et Maj qui
+ * « draw multiple », et Maj qui
  * contraint le trait. CE N'EST PAS HC : le rendu se juge à côté de HC
  * (l'application). Le canevas est lissé, la peinture d'HyperCard ne l'était
  * pas. */
@@ -783,6 +784,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"y2\":%d", y2);
     ajoutef(&geste, ",\"line\":%d", entier("lineSize", 0, 8));
     ajoutef(&geste, ",\"pattern\":%d", entier("pattern", 1, 38) - 1);
+    ajoutef(&geste, ",\"brush\":%d", entier("brush", 1, 12) - 1);
     ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
     ajoutef(&geste, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(&geste, ",\"centered\":%d", vrai("centered"));
@@ -2198,6 +2200,7 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
+    ajoutef(t, ",\"brush\":%d", entier("brush", 1, 12));
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, val("textFont"));
     ajoutef(t, ",\"textSize\":%d", entier("textSize", 4, 96));
