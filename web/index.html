@@ -1397,6 +1397,7 @@
     // « Quelque chose est choisi » sans la sélection rectangulaire de
     // l'hôte : ce qui flotte, ou le lasso.
     m.hcFlotte = () => flotte || lasso ? 1 : 0;
+    let instantane = null;     // l’instantané de Keep : { cle, img }
     m.hcImage = (op, cle, x1, y1, x2, y2) => {
       if ((op === 'copy' || op === 'cut') && !flotte && lasso) {
         const pris = prendLasso(op === 'cut');
@@ -1427,6 +1428,18 @@
         // Clear : ce qui flotte se jette ; le dedans du lasso s'efface.
         if (!flotte && lasso) { effaceLasso(); return 1; }
         const v = flotte ? 1 : 0; jetteFlotte(); return v;
+      }
+      // KEEP ET REVERT (hote.c) : l'instantané d'une couche, qu'un Revert
+      // repose autant de fois qu'on veut ; changer de carte l'oublie.
+      if (op === 'keep' || op === 'revert') {
+        poseFlotte();
+        const t = toiles.get(cle);
+        if (!t) return 0;
+        if (op === 'keep') { instantane = { cle, img: t.ctx.getImageData(0, 0, t.cv.width, t.cv.height) }; return 1; }
+        if (!instantane || instantane.cle !== cle) return 0;
+        t.ctx.putImageData(instantane.img, 0, 0);
+        touche();
+        return 1;
       }
       if (op === 'dither') {
         if (flotte) {
@@ -3538,7 +3551,8 @@
                                'Trace Edges', 'Dither Selection', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
-                               { text: 'Transparent', coche: () => !!reglages.transparent }] },
+                               { text: 'Transparent', coche: () => !!reglages.transparent }, '-',
+                               'Keep', { text: 'Revert', grise: () => !instantane }] },
       { name: 'Options', items: [
         { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
         { text: 'Draw Multiple', faire: () => regle('multiple', !reglages.multiple), coche: () => !!reglages.multiple },
@@ -3667,6 +3681,20 @@
     };
     m.hcArticle = item => {
       if (/^new stack/i.test(item)) { ouvreNouvelle(); return; }
+      // Les fenêtres que le clic ouvrait déjà, et « doMenu » non (hote.c,
+      // article_fenetre) : le même chemin que le menu.
+      if (/^polygon sides/i.test(item)) { montreCotes(); return; }
+      if (/^brush shape/i.test(item)) { montreBrosses(); return; }
+      const info = /^(card|bkgnd|stack) info/i.exec(item);
+      if (info) {
+        // La fiche ne s'ouvre pas pendant un script (ouvreFiche) : elle
+        // attend qu'il ait rendu la main, comme le dialogue modal de l'appli
+        // Mac s'ouvre au milieu du sien.
+        const cle = { card: 'cardKey', bkgnd: 'bgKey', stack: 'stackKey' }[info[1].toLowerCase()];
+        const ouvre = () => { if (occupe) setTimeout(ouvre, 50); else if (derniereCarte) ouvreFiche(derniereCarte[cle]); };
+        ouvre();
+        return;
+      }
       const bm = document.getElementById('boite');
       if (/^find/i.test(item)) { bm.value = 'find ""'; bm.focus(); bm.setSelectionRange(6, 6); }
       else bm.focus();
@@ -3818,7 +3846,7 @@
       v.raf = requestAnimationFrame(pas);
     }
     function dessineDepuis(c) {
-      if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); }
+      if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); instantane = null; }
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';

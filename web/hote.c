@@ -2089,6 +2089,21 @@ int hc_web_presse(void)
     return r;
 }
 
+/* Un article qui ouvre une fenêtre de la page, avec ou sans ses points de
+ * suspension. */
+static int article_fenetre(const char *item)
+{
+    static const char *const N[] = { "Polygon Sides", "Brush Shape", "Card Info",
+                                     "Bkgnd Info", "Stack Info" };
+    for (unsigned i = 0; i < sizeof N / sizeof *N; i++) {
+        size_t n = strlen(N[i]);
+        if (strncasecmp(item, N[i], n)) continue;
+        const char *reste = item + n;
+        if (!*reste || !strcmp(reste, "…") || !strcmp(reste, "...")) return 1;
+    }
+    return 0;
+}
+
 static void article_hote(const char *item)
 {
     if (!item) return;
@@ -2141,6 +2156,29 @@ static void article_hote(const char *item)
             web_image("dither", (int)(intptr_t)l, sel_x1, sel_y1, sel_x2, sel_y2);
         else
             web_image("dither", (int)(intptr_t)l, 0, 0, 1 << 15, 1 << 15);
+        return;
+    }
+    /* LES COCHES DU MENU OPTIONS, comme paintOpTag: dans HCview.m :
+     * « doMenu "Draw Centered" » fait ce que fait le clic, il bascule ;
+     * « set the centered » reste la porte pour poser une valeur. */
+    if (!strcasecmp(item, "Draw Centered") || !strcasecmp(item, "Draw Multiple")) {
+        Reglage *r = reglage(strcasecmp(item, "Draw Centered") ? "multiple" : "centered");
+        snprintf(r->val, sizeof r->val, "%s", strcasecmp(r->val, "true") ? "true" : "false");
+        return;
+    }
+    /* Les articles qui OUVRENT une fenêtre de la page : Polygon Sides,
+     * Brush Shape, les trois Info. Le clic les ouvrait ; « doMenu » les
+     * disait absents de HC-Web (audit du 20 décembre). */
+    if (article_fenetre(item)) { web_article(item); return; }
+    /* KEEP ET REVERT, comme keepPaint et revertPaint dans HCview.m : Keep
+     * prend un instantané de la couche, Revert y revient — autant de fois
+     * qu'on veut —, et quitter la carte l'oublie. La page tient l'instantané
+     * (Module.hcImage, « keep » et « revert »). */
+    if (!strcasecmp(item, "Keep") || !strcasecmp(item, "Revert")) {
+        Object *l = couche();
+        if (!l) return;
+        peint("toile", 0, 0, 0, 0, NULL, NULL);   /* la toile existe, au besoin */
+        web_image(strcasecmp(item, "Keep") ? "revert" : "keep", (int)(intptr_t)l, 0, 0, 0, 0);
         return;
     }
     if (transforme(item)) return;
