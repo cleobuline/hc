@@ -81,3 +81,28 @@ emcc avertit, dans hct_val.c (la lecture de « nan(…) ») : « code >
 que 32 bits : un « nan(99999999999) » y garde un code tronqué, au lieu d'être
 ramené à « sans code » comme sur Mac. Sans effet visible : seul le code
 caché d'un NaN diffère.
+
+
+DEUXIÈME PASSE, LE MÊME JOUR : EXÉCUTER DU HASARD
+-------------------------------------------------
+
+Non plus vérifier, mais EXÉCUTER : des scripts de une à trois lignes tirés
+dans un vocabulaire de 230 mots (put, set, chunks, fields, find, sort, mark,
+send, do, repeat, delete, select, push, pop…), sur une pile de deux cartes
+avec un champ de fond, un champ de carte et deux boutons, sous ASan et UBSan
+qui s'arrêtent à la première faute. 25 graines, environ 139 000 scripts :
+AUCUN INCIDENT dans le noyau.
+
+L'instrument n'était pas sourd : la graine 7 a levé un « heap-use-after-free »
+— dans le BANC, qui réutilisait le bouton qu'un script tiré au hasard venait
+de supprimer. Un hôte vérifie hc_object_is_live avant ; le banc l'a appris,
+et la graine 7 passe.
+
+HC-Web, une cinquantaine de commandes de plus (menus par script, champs,
+sélection, find, mark, sort, push et pop, propriétés) : toutes justes. Les
+variables de la boîte de messages survivent d'une ligne à l'autre ;
+l'itemDelimiter, lui, revient à la virgule entre deux lignes, comme
+HyperCard le remet à la fin des gestionnaires.
+
+Relevé, laissé : « the menus » ne nomme dans HC-Web que les menus créés par
+script ; la barre de la page (File, Edit, Go…) n'appartient pas au noyau.
