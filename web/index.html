@@ -43,11 +43,11 @@
   #carte.fat canvas, #carte.fat img { image-rendering:pixelated; }
   .fenetre.fat-cadre { overflow:hidden; position:relative; }
   .fenetre.fat-cadre > .titre { position:relative; z-index:5001; }
-  /* La grille FOND dans le dessin (multiply) : posée par-dessus, son trait
-     gris mangeait la première colonne de chaque carré noir, qui semblait
-     décalé d’un pixel (vu par l’utilisatrice le 21 décembre). Sur le noir
-     elle disparaît, sur le blanc elle reste grise. */
-  #fat-grille { position:absolute; pointer-events:none; z-index:5000; mix-blend-mode:multiply; }
+  /* La grille de FatBits, DANS la carte (voir appliqueFat). Elle FOND dans
+     le dessin (multiply) : par-dessus, son trait gris mangeait la première
+     colonne de chaque carré noir (vu par l’utilisatrice le 21 décembre). Sur
+     le noir elle disparaît, sur le blanc elle reste grise. */
+  #fat-grille { position:absolute; left:0; top:0; pointer-events:none; z-index:5000; mix-blend-mode:multiply; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
@@ -1841,16 +1841,29 @@
       cadre.classList.toggle('fat-cadre', actif);
       if (!actif) { carte.style.transform = ''; if (grille) grille.remove(); return; }
       carte.style.transform = `scale(${FAT}) translate(${-fat.ox}px, ${-fat.oy}px)`;
-      if (!grille) { grille = document.createElement('div'); grille.id = 'fat-grille'; cadre.appendChild(grille); }
-      const dx = (fat.ox % 8) * FAT, dy = (fat.oy % 8) * FAT;
-      Object.assign(grille.style, {
-        left: carte.offsetLeft + 'px', top: carte.offsetTop + 'px',
-        width: carte.offsetWidth + 'px', height: carte.offsetHeight + 'px',
-        backgroundImage: 'linear-gradient(to right, #808080 1px, transparent 1px), linear-gradient(#808080 1px, transparent 1px),' +
-                         'linear-gradient(to right, #ccc 1px, transparent 1px), linear-gradient(#ccc 1px, transparent 1px)',
-        backgroundSize: `${8 * FAT}px ${8 * FAT}px, ${8 * FAT}px ${8 * FAT}px, ${FAT}px ${FAT}px, ${FAT}px ${FAT}px`,
-        backgroundPosition: `${-dx}px 0, 0 ${-dy}px, 0 0, 0 0`,
-      });
+      // LA GRILLE VIT DANS LA CARTE, sous la même transformation que le
+      // dessin : quel que soit l'arrondi du navigateur, il s'applique aux
+      // deux. Posée à côté, elle s'arrondissait seule, et Firefox la
+      // décalait d'une colonne (capture de l'utilisatrice le 21 décembre ;
+      // Chromium restait aligné). Un trait est un rectangle d'un huitième de
+      // pixel de calque — une colonne d'écran —, au début de chaque pixel.
+      const ns = 'http://www.w3.org/2000/svg';
+      if (!grille) {
+        grille = document.createElementNS(ns, 'svg'); grille.id = 'fat-grille';
+        grille.setAttribute('shape-rendering', 'crispEdges');
+      }
+      if (grille.parentNode !== carte) carte.appendChild(grille);
+      const W = carte.offsetWidth, H = carte.offsetHeight;
+      grille.setAttribute('width', W); grille.setAttribute('height', H);
+      grille.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      const x0 = Math.floor(fat.ox), y0 = Math.floor(fat.oy);
+      const x1 = Math.min(W, x0 + Math.ceil(W / FAT) + 1), y1 = Math.min(H, y0 + Math.ceil(H / FAT) + 1);
+      const e = 1 / FAT, traits = [];
+      for (let x = x0; x <= x1; x++)
+        traits.push(`<rect x="${x}" y="${y0}" width="${e}" height="${y1 - y0}" fill="${x % 8 ? '#ccc' : '#808080'}"/>`);
+      for (let y = y0; y <= y1; y++)
+        traits.push(`<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${e}" fill="${y % 8 ? '#ccc' : '#808080'}"/>`);
+      grille.innerHTML = traits.join('');
     }
     function basculeFat() {
       fat.on = !fat.on;
@@ -4003,7 +4016,7 @@
       // sans toucher à ce qui est déjà à sa place.
       const garde = [];
       for (const n of carte.childNodes)
-        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel')))) garde.push(n);
+        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel'))) || n.id === 'fat-grille') garde.push(n);
       const voulus = [...garde];
       const carte_ = { appendChild: n => { voulus.push(n); return n; } };
       const anciens = elementsParts, neufs = new Map();
