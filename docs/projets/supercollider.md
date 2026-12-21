@@ -126,3 +126,7 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   d'instruments dans la pile, c'est déjà super ». Le métier d'HyperCard :
   une carte par instrument, ses réglages dans des champs, qu'on feuillette,
   qu'on retrouve par « find », qu'on copie et qu'on partage avec la pile.
+- **Le but, dit par elle le même soir** : « on prépare ça pour le prochain
+  festival SuperCollider ; on ira en Angleterre ou ailleurs faire une démo
+  live ». La rencontre de la communauté s'appelle le SuperCollider
+  Symposium ; sa prochaine date et son lieu : NON VÉRIFIÉS.
