@@ -56,7 +56,16 @@ Trois pièces :
   délai. Quelques lignes.
 - Le bac à sable : la permission `com.apple.security.network.client` dans
   `HC/HC.entitlements`, qui ne passe qu'avec une version soumise à Apple —
-  la 1.1.5.
+  la 1.1.5. Demandé par elle le 21 décembre : « si on cause sur le réseau
+  local, on n'a pas besoin de l'autorisation d'Apple ? » — à ma
+  connaissance si : le bac à sable bloque toute connexion sortante sans ce
+  droit, même vers 127.0.0.1 (NON MESURÉ ; à vérifier sur son Mac, un
+  premier essai sans le droit le dira). C'est une case dans Xcode
+  (Signing & Capabilities ▸ App Sandbox ▸ Outgoing Connections), un droit
+  courant, qu'il faut justifier en une phrase à l'examen d'Apple. Parler à
+  d'AUTRES machines du réseau local demanderait en plus la permission
+  « Réseau local » de macOS, demandée à l'utilisateur : le projet s'en
+  passe, il ne parle qu'au Mac lui-même.
 - HC-Web : un navigateur n'envoie pas d'UDP ; il faudrait un petit relais
   sur le Mac. Plus tard, ou jamais.
 
