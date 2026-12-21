@@ -98,8 +98,12 @@
                             align-items:center; }
   #palette .traits button span { display:block; width:100%; background:var(--ink); }
   #palette .traits button.choisi { outline:2px solid var(--ink); outline-offset:-2px; background:#ddd; }
-  #palette .motifs { grid-template-columns:repeat(4, 1fr); border-bottom:1px solid var(--ink); }
-  #palette .motifs canvas { width:100%; height:16px; display:block; border-right:1px solid #888;
+  /* Des cases de taille ENTIÈRE : 27 x 16, cadre compris, donc 26 x 15
+     points dessinés un pour un. En quatre colonnes « 1fr » de 27,5 points,
+     la vignette était étirée d'un facteur non entier, et les trames sortaient
+     déformées (relevé par l'utilisatrice le 21 décembre). */
+  #palette .motifs { grid-template-columns:repeat(4, 27px); justify-content:center; border-bottom:1px solid var(--ink); }
+  #palette .motifs canvas { width:27px; height:16px; display:block; border-right:1px solid #888;
                             border-bottom:1px solid #888; box-sizing:border-box; image-rendering:pixelated; }
   #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
@@ -2775,11 +2779,11 @@
       }
       const motifs = palette.querySelector('.motifs');
       MOTIFS.forEach((rangs, i) => {
-        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 16;
-        const c = cv.getContext('2d'), img = c.createImageData(24, 16);
-        for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) {
+        const cv = document.createElement('canvas'); cv.width = 26; cv.height = 15;
+        const c = cv.getContext('2d'), img = c.createImageData(26, 15);
+        for (let y = 0; y < 15; y++) for (let x = 0; x < 26; x++) {
           const v = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? 0 : 255;
-          img.data.set([v, v, v, 255], (y * 24 + x) * 4);
+          img.data.set([v, v, v, 255], (y * 26 + x) * 4);
         }
         c.putImageData(img, 0, 0);
         cv.dataset.motif = i + 1; cv.title = 'Pattern ' + (i + 1);
