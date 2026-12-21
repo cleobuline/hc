@@ -173,6 +173,17 @@ les tracés lissés (gAntialias, HCglobals.h ; net() dans web/index.html).
 Rien en HyperTalk, décidé par elle. Le même soir, HC-Web avait perdu le
 lissage que le canevas ajoutait partout.
 
+LE 21 DÉCEMBRE, une ONZIÈME PIÈCE, proposée et décidée par elle (« à côté
+de ditherring, une option qui construit des aplats d'une image couleur ») :
+FLATTEN COLORS…, à côté de Dither Selection, dans HC et dans HC-Web. Une
+fenêtre demande le nombre de couleurs (2 à 32, 8 au départ), l'aperçu en
+direct ; les zones sont nettoyées des points isolés — les deux choix sont
+d'elle. Le calcul est écrit une fois, en C : hcp_aplats (HC/hc_pixels.h),
+coupe médiane puis majorité du voisinage, vérifié par tests/harnais/pixels.c.
+Rien en HyperTalk que doMenu. Mesuré par elle dans HC-Web sur une photo
+(« excellent »). Elle s'annonce dans les notes de version, avec
+l'antialiasing.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit
