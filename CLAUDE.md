@@ -167,8 +167,8 @@ décembre, à « percoler-distiller » par elle ; l'incrustation lui semble plus
 smart.
 
 LE 20 DÉCEMBRE, une DIXIÈME PIÈCE, proposée et décidée par elle (« c'est une
-belle extension ») : la coche ANTIALIASING au menu Tools, dans HC et dans
-HC-Web. Décochée au lancement — la peinture nette, comme HyperCard ; cochée,
+belle extension ») : la coche ANTIALIASING au menu Options (d'abord au
+menu Tools ; déplacée le 21, voulu par elle), dans HC et dans HC-Web. Décochée au lancement — la peinture nette, comme HyperCard ; cochée,
 les tracés lissés (gAntialias, HCglobals.h ; net() dans web/index.html).
 Rien en HyperTalk, décidé par elle. Le même soir, HC-Web avait perdu le
 lissage que le canevas ajoutait partout.

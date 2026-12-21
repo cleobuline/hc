@@ -255,7 +255,7 @@ void paint_freeform(NSBitmapImageRep *rep, NSPoint *pts, int n, CGFloat width,
     if (!ctx) return;
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:ctx];
-    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Tools */
+    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Options */
 
     CGFloat H = [rep pixelsHigh];
     NSAffineTransform *flip = [NSAffineTransform transform];
@@ -373,7 +373,7 @@ void paint_shape(NSBitmapImageRep *rep, HCTool tool, NSPoint a, NSPoint b, NSCol
     if (!ctx) return;
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:ctx];
-    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Tools */
+    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Options */
 
     CGFloat H = [rep pixelsHigh];
     NSAffineTransform *flip = [NSAffineTransform transform];
@@ -645,7 +645,7 @@ void paint_stroke(NSBitmapImageRep *rep, NSPoint from, NSPoint to, NSColor *colo
     if (!ctx) return;
     [NSGraphicsContext saveGraphicsState];
     [NSGraphicsContext setCurrentContext:ctx];
-    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Tools */
+    [ctx setShouldAntialias:gAntialias];   /* gAntialias : le menu Options */
 
     CGFloat H = [rep pixelsHigh];
     NSAffineTransform *flip = [NSAffineTransform transform];
