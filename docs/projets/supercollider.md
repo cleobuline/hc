@@ -89,3 +89,22 @@ une première passe avait été écrite : la porte dans HC (crochet de l'hôte,
 quel dans `supercollider_brouillon.patch` (`git apply` depuis la racine).
 Il n'est ni compilé en module, ni testé, ni relu : un point de départ, pas
 un acquis.
+
+## La méthode, voulue par elle
+
+Dite le 21 décembre : « faut pas se précipiter, faire comme avec HC, pas à
+pas, des petits pas, des tests, des trucs simples au départ, genre
+connecter quelques oscillateurs, jouer une séquence, ensuite brancher un
+LFO sur les oscillateurs, etc. ; de proche en proche monter un système
+propre et bien pensé ». Et la veille de cette note : « la pile
+SuperCollider, c'est un gros projet qui doit être mûrement pensé ».
+
+Donc, dans l'ordre, chaque marche essayée et entendue par elle avant la
+suivante :
+
+1. un oscillateur qui sonne, depuis un bouton ;
+2. quelques oscillateurs ensemble ;
+3. une séquence jouée ;
+4. un LFO branché sur les oscillateurs ;
+5. de proche en proche, le reste — ce que la pile doit être se décide en
+   chemin, avec elle, et pas d'avance.
