@@ -267,6 +267,20 @@ veux dans le dépôt »).
   Mondrian reste juste dans HC-Web (« c'est guéri ! », le 11), la page
   trace comme QuickDraw : le cadre DANS la boîte (rectangle, rectangle
   arrondi, ovale), la ligne au bout CARRÉ, le rectangle aux coins VIFS.
+- **LES PIXELS EXACTS SE DESSINENT À LA MAIN, JAMAIS PAR LE NAVIGATEUR.**
+  Appris le 21 décembre sur FatBits, en trois défauts dans trois
+  navigateurs : un grossissement CSS (transform scale) de la carte n'est
+  fiable nulle part. Firefox arrondissait la grille à part et la décalait
+  d'une colonne ; Safari agrandissait une image calculée en petit, floue,
+  et la faisait déborder sur le menu ; Firefox encore composait la toile
+  qu'on dessine PAR-DESSUS la loupe, qui clignotait. Chromium ne montrait
+  aucun des trois. Le remède : une loupe, un canevas que la page redessine
+  elle-même (drawImage sans lissage, la grille au pixel d'écran), posé à
+  côté de la carte, la carte rendue invisible dessous (dessineLoupe,
+  web/index.html). Mesuré par elle dans Safari, Firefox, Chrome, Brave et
+  Opera. Même leçon pour le lissage : le canevas lisse tout, la peinture
+  nette passe par un masque (net()). Et un essai dans Chromium seul ne
+  prouve rien pour les autres moteurs : demander le sien.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
