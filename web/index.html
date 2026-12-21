@@ -951,8 +951,14 @@
         const src = decode(g.png);
         if (src) t.ctx.drawImage(src, 0, 0);
       } else if (g.png) {
-        // Le PNG de la couche passe DESSOUS ce qu'on aurait déjà peint
-        // pendant qu'il se décodait.
+        // L'image de la couche est déjà à l'écran, décodée : on la recopie
+        // TOUT DE SUITE. Attendre un nouveau décodage laissait la toile vide
+        // un instant au premier coup de crayon — le dessin disparaissait, et
+        // Firefox, plus lent à décoder, le montrait (le 21 décembre).
+        const vue = document.querySelector(`#carte img[data-couche="${g.layer}"]`);
+        if (vue && vue.complete && vue.naturalWidth) { t.ctx.drawImage(vue, 0, 0); return t; }
+        // Sinon, le PNG passe DESSOUS ce qu'on aurait déjà peint pendant
+        // qu'il se décodait.
         const i = new Image();
         i.onload = () => { t.ctx.save(); t.ctx.globalCompositeOperation = 'destination-over';
                            t.ctx.drawImage(i, 0, 0); t.ctx.restore(); };
@@ -1871,6 +1877,12 @@
       let L = document.getElementById('fat-loupe');
       const cadre = carte.parentElement, actif = fatActif();
       cadre.classList.toggle('fat-cadre', actif);
+      // Sous la loupe, la carte devient INVISIBLE mais pas inerte (elle
+      // reçoit toujours la souris) : Firefox composait la toile qu'on
+      // dessine par-dessus la loupe, qui clignotait avec la carte dessous,
+      // et seulement en dessinant (rapporté par l'utilisatrice le 21
+      // décembre). Plus rien dessous ne peut transparaître.
+      carte.style.opacity = actif ? '0' : '';
       if (!actif) { if (L) L.remove(); return; }
       if (!L) { L = document.createElement('canvas'); L.id = 'fat-loupe'; }
       if (L.parentNode !== cadre) cadre.appendChild(L);
