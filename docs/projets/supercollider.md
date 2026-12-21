@@ -1,0 +1,177 @@
+# HC et SuperCollider — le projet de la 1.1.5
+
+Noté le 21 décembre, à la demande de l'utilisatrice : « on attaquera ce
+projet ambitieux après la soumission de la 1.1.4, rien ne presse, ce sera
+la 1.1.5 ; laissons-nous le temps de faire une pile superbe que les
+musiciens vont adorer ».
+
+## L'idée
+
+Des cartes d'interface dans HC, qui pilotent SuperCollider : un clavier,
+des curseurs, des boutons de sons. L'idée de départ venait de moi (une
+interface pour SuperCollider) ; la forme est la sienne : **un jeu d'XCMD et
+des cartes d'interface en HC** (« une idée de toon »). Les XCMD étaient la
+manière d'HyperCard de s'étendre sans toucher au langage : aucun mot
+nouveau en HyperTalk, la fidélité reste entière.
+
+SuperCollider : https://github.com/supercollider/supercollider (logiciel
+libre, James McCartney, 1996). L'utilisatrice l'a sur son Mac et
+« bricole avec de temps en temps » ; pas la dernière version, ce qui ne
+gêne pas : le format OSC du serveur ne bouge plus.
+
+## Comment
+
+SuperCollider écoute des messages **OSC** (Open Sound Control) en UDP.
+Trois pièces :
+
+1. **Une seule porte nouvelle dans HC** (ce serait la douzième pièce) : un
+   rappel `SendOSC(octets, n, port, délai_ms)` prêté aux modules, qui envoie
+   un datagramme UDP **à 127.0.0.1 par défaut** — un module ne parle
+   qu'aux logiciels de la machine, ou du réseau local si on le règle
+   (voir plus bas, décidé le 21 décembre), jamais à Internet. Le délai laisse une
+   note s'arrêter seule après sa durée. Le même chemin que les bulles
+   d'aide : le kit (`xcmd/hc_xcmd.c`, `HC_RAPPEL`), WAMR (`HC/hc_wasm.c`,
+   une `Demande` D_OSC, la signature `"(*~ii)i"`), le noyau
+   (`hc_module_osc`, bornes vérifiées une fois), l'hôte (`HcHost.osc`).
+2. **Le module `supercollider.wasm`**, écrit avec le kit :
+   - `SCNote 440, 0.2, 1` — une note (fréquence ou nom « A4 », volume,
+     durée en secondes) avec le synthé « default » : `/s_new`, puis
+     `/n_set gate 0` après la durée ;
+   - `SCStart "default", "freq", 220`, `SCSet "freq", 330`, `SCStop` — un
+     son tenu, réglé en jouant (les curseurs) ;
+   - `SCStopAll` — `/n_set 1 gate 0`, tout le groupe relâché en douceur ;
+   - `SCSend "/s_new", …` — le message OSC brut, pour les connaisseurs ;
+   - `SCPort 57110` ; les XFCN `SCNoteNum("A4")` (69) et `SCFreq("A4")`
+     (440) ;
+   - si l'envoi échoue (HC-Web), le dire dans « the result ».
+   Le module fabrique lui-même les octets OSC : un cœur en C pur
+   (`osc_coeur.c`), vérifié octet par octet par un harnais natif, et le
+   module de bout en bout dans `tests/harnais/xcmd.c`, avec un faux hôte.
+3. **La pile d'instruments**, en HyperTalk, à nous : un clavier, des
+   curseurs (fréquence, volume, durée, filtre), des sons, une carte
+   « Read me » pour démarrer. Le cœur du projet : prendre le temps.
+
+## Côté Mac et App Store
+
+- L'hôte Cocoa : un `sendto` UDP vers 127.0.0.1, `dispatch_after` pour le
+  délai. Quelques lignes.
+- Le bac à sable : la permission `com.apple.security.network.client` dans
+  `HC/HC.entitlements`, qui ne passe qu'avec une version soumise à Apple —
+  la 1.1.5. Demandé par elle le 21 décembre : « si on cause sur le réseau
+  local, on n'a pas besoin de l'autorisation d'Apple ? » — à ma
+  connaissance si : le bac à sable bloque toute connexion sortante sans ce
+  droit, même vers 127.0.0.1 (NON MESURÉ ; à vérifier sur son Mac, un
+  premier essai sans le droit le dira). C'est une case dans Xcode
+  (Signing & Capabilities ▸ App Sandbox ▸ Outgoing Connections), un droit
+  courant, qu'il faut justifier en une phrase à l'examen d'Apple. Parler à
+  d'AUTRES machines du réseau local demanderait en plus la permission
+  « Réseau local » de macOS, demandée à l'utilisateur : le projet s'en
+  passe, il ne parle qu'au Mac lui-même.
+- **DÉCIDÉ PAR ELLE LE 21 DÉCEMBRE : les deux, au choix.** Elle testera
+  avec SuperCollider sur son AUTRE MacBook. Donc : par défaut ce Mac
+  (127.0.0.1), et une adresse du réseau local qu'on règle par un XCMD
+  (`SCHost "192.168.1.20"`), LIMITÉE AUX ADRESSES PRIVÉES (10/8,
+  172.16/12, 192.168/16, et 127/8) — jamais Internet. Ce qui change :
+  le rappel prend une adresse en plus du port, et vérifie la plage dans
+  HC (hc_module_osc), pas dans le module ; la permission « Réseau local »
+  de macOS (NSLocalNetworkUsageDescription dans Info.plist, une phrase
+  montrée à l'utilisateur la première fois) ; et côté SuperCollider,
+  accepter les messages venus d'ailleurs — `s.options.bindAddress =
+  "0.0.0.0";` avant `s.boot;` (de mémoire, NON MESURÉ ; par défaut le
+  serveur n'écouterait que sa propre machine). Le brouillon du 21 ne
+  connaît que 127.0.0.1 : à reprendre sur ce point.
+- HC-Web : un navigateur n'envoie pas d'UDP ; il faudrait un petit relais
+  sur le Mac. Plus tard, ou jamais.
+
+## Ce que dit la référence du serveur
+
+Lu dans `HelpSource/Reference/Server-Command-Reference.schelp` du dépôt de
+SuperCollider, le 21 décembre :
+
+- `/s_new` : nom du synthé, numéro (-1 : le serveur le choisit, mais on ne
+  peut plus l'adresser ensuite), action d'ajout (0 en tête du groupe, 1 en
+  queue, 2 avant, 3 après, 4 remplace), cible, puis des paires nom-valeur ;
+- `/n_set` : numéro, puis des paires ; sur un groupe, s'applique à tous ses
+  nœuds ;
+- `/n_free` : arrête net, au risque d'un clic.
+
+NON MESURÉ, de mémoire, à confirmer au premier essai chez l'utilisatrice :
+le port du serveur démarré depuis sclang (57110 ; sclang lui-même 57120),
+le groupe 1 par défaut, et le synthé « default » (contrôles `out`, `freq`,
+`amp`, `pan`, `gate` ; il se libère quand `gate` passe à 0). Le serveur
+doit être démarré (`s.boot;` dans l'éditeur de SuperCollider) pour que
+« default » soit chargé.
+
+## Le brouillon
+
+Le 21 décembre, avant que l'utilisatrice ne remette le projet à la 1.1.5,
+une première passe avait été écrite : la porte dans HC (crochet de l'hôte,
+`hc_module_osc`, le rappel WAMR, le kit) et le cœur du module
+(`osc_coeur.c` : l'encodage OSC, les nombres, les notes, la fréquence sans
+`pow`). Le code de HC a été remis comme avant ; le brouillon est gardé tel
+quel dans `supercollider_brouillon.patch` (`git apply` depuis la racine).
+Il n'est ni compilé en module, ni testé, ni relu : un point de départ, pas
+un acquis.
+
+## La méthode, voulue par elle
+
+Dite le 21 décembre : « faut pas se précipiter, faire comme avec HC, pas à
+pas, des petits pas, des tests, des trucs simples au départ, genre
+connecter quelques oscillateurs, jouer une séquence, ensuite brancher un
+LFO sur les oscillateurs, etc. ; de proche en proche monter un système
+propre et bien pensé ». Et la veille de cette note : « la pile
+SuperCollider, c'est un gros projet qui doit être mûrement pensé ».
+
+Donc, dans l'ordre, chaque marche essayée et entendue par elle avant la
+suivante :
+
+1. un oscillateur qui sonne, depuis un bouton ;
+2. quelques oscillateurs ensemble ;
+3. une séquence jouée ;
+4. un LFO branché sur les oscillateurs ;
+5. de proche en proche, le reste — ce que la pile doit être se décide en
+   chemin, avec elle, et pas d'avance.
+
+## Idées, au fil du remue-méninges
+
+Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
+
+- **Les formes d'onde dessinées à la souris** : « ce sera l'étape plus loin,
+  quand on maîtrisera les oscillateurs, les notes, le LFO » (le 21
+  décembre). Pas avant.
+- **Le rêve, dit par elle le même soir** : « si on réussit la pile
+  SuperCollider, on aura des tas de musicos qui vont s'y intéresser ; s'ils
+  peuvent construire des instruments à la souris, les brancher ensemble,
+  séquencer, HC va se retrouver vite sur les ordis de DJ ». Construire,
+  brancher, séquencer : l'horizon, à atteindre marche par marche.
+- **Une base de données d'instruments dans la pile**, dit par elle le même
+  soir : « si les musicos peuvent se créer des bases de données
+  d'instruments dans la pile, c'est déjà super ». Le métier d'HyperCard :
+  une carte par instrument, ses réglages dans des champs, qu'on feuillette,
+  qu'on retrouve par « find », qu'on copie et qu'on partage avec la pile.
+- **Le but, dit par elle le même soir** : « on prépare ça pour le prochain
+  festival SuperCollider ; on ira en Angleterre ou ailleurs faire une démo
+  live ». La rencontre de la communauté s'appelle le SuperCollider
+  Symposium ; sa prochaine date et son lieu : NON VÉRIFIÉS.
+- **Des morceaux algorithmiques, pondus par des scripts HyperTalk** : « vers
+  la fin du projet », dit par elle le même soir. Le script compose — le
+  hasard (the randomSeed, sixième pièce, pour rejouer un morceau à
+  l'identique), des règles, des automates cellulaires — et SuperCollider
+  joue. La dernière marche, pas la première.
+- **Pour la démo du festival, un avatar animé de Claude**, dit par elle le
+  même soir (« on te fera un avatar animé ») : un personnage à nous,
+  inventé, dessiné au pixel en icônes et animé dans une pile, comme les
+  aliens d'Alien Musk — sans logo ni marque. Il pourrait battre la mesure
+  sur le morceau. Et elle a proposé le mode vocal de l'interface de Claude,
+  pour parler au public pendant la démo.
+
+## Les premières mesures, DANS SUPERCOLLIDER, sur son Mac
+
+Le 21 décembre, la dernière version de SuperCollider téléchargée par elle
+(numéro : non relevé). `x = { SinOsc.ar(440, 0, 0.2) }.play;` sonne —
+« ça fait un la, on se croirait au téléphone » : une sinusoïde pure.
+`Synth(\default, [\freq, 440])` est resté muet au premier essai, la cause
+non établie (le serveur pas encore prêt, le plus probable). Le port, le
+bindAddress et les réglages du synthé « default » : pas encore relevés.
+La carte « Read me » devra dire : démarrer le serveur, attendre « server
+ready », puis jouer.

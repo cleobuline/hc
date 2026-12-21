@@ -184,6 +184,13 @@ Rien en HyperTalk que doMenu. Mesuré par elle dans HC-Web sur une photo
 (« excellent »). Elle s'annonce dans les notes de version, avec
 l'antialiasing.
 
+LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
+SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
+la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de
+faire une pile superbe que les musiciens vont adorer »). Tout est dans
+docs/projets/supercollider.md, et le brouillon du 21 dans
+docs/projets/supercollider_brouillon.patch.
+
 ET IL N'Y EN AURA PAS D'AUTRE. Dit par l'utilisatrice le 2 octobre au soir :
 après l'éditeur de polygone et l'alpha des couleurs de bouton (le chantier
 noté dans docs/mesures/polygone.txt), plus aucune extension. La 0.7.8 doit

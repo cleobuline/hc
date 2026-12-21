@@ -1,0 +1,370 @@
+diff --git a/HC/hc_core.c b/HC/hc_core.c
+index 8a5a5f0..b92e97d 100644
+--- a/HC/hc_core.c
++++ b/HC/hc_core.c
+@@ -20820,6 +20820,17 @@ int hc_module_bulle(const char *texte, const int rect[4])
+     return g_host->bulle(texte ? texte : "", rect) ? 1 : 0;
+ }
+ 
++/* SendOSC : un datagramme vers 127.0.0.1, par l'hôte. Les bornes sont
++ * vérifiées ici, une fois, pour tous les hôtes : la taille d'un datagramme
++ * UDP, un port valable, un délai d'une heure au plus. */
++int hc_module_osc(const unsigned char *octets, int n, int port, int delai_ms)
++{
++    if (!g_host || !g_host->osc || !octets) return 0;
++    if (n <= 0 || n > 65507 || port < 1 || port > 65535) return 0;
++    if (delai_ms < 0 || delai_ms > 3600000) return 0;
++    return g_host->osc(octets, n, port, delai_ms) ? 1 : 0;
++}
++
+ /* DragGrayRgn. Le mot haut porte le vertical, le bas l'horizontal. */
+ int hc_module_contour(const int *rects, int n, const int depart[2],
+                       const int limite[4], const int marge[4], int axe)
+diff --git a/HC/hc_core.h b/HC/hc_core.h
+index 7f65488..8b45eda 100644
+--- a/HC/hc_core.h
++++ b/HC/hc_core.h
+@@ -1171,6 +1171,16 @@ typedef struct {
+     int  (*bulles)(void);
+     int  (*bulle)(const char *texte, const int rect[4]);
+ 
++    /* UN MESSAGE OSC VERS CE MAC, pour SendOSC d'un module — le module
++     * SuperCollider (xcmd/supercollider), voulu par l'utilisatrice le 21
++     * décembre : envoyer les `n` octets d'un datagramme UDP au port `port`
++     * de 127.0.0.1, et à 127.0.0.1 SEULEMENT, après `delai_ms`
++     * millisecondes (0 : tout de suite). Un module ne peut ainsi parler
++     * qu'aux logiciels de la machine — SuperCollider —, jamais au réseau.
++     * Rend 1 si l'envoi est parti ou prévu, 0 sinon. Sans ce rappel, rien
++     * ne part. */
++    int  (*osc)(const unsigned char *octets, int n, int port, int delai_ms);
++
+     /* LE GLISSER D'UN CONTOUR GRIS, pour DragGrayRgn d'un module — l'XFCN
+      * FullDrag. Tant que le bouton de la souris est enfoncé, le contour des
+      * `n` rectangles (quatre entiers chacun : gauche, haut, droite, bas)
+@@ -1420,6 +1430,10 @@ int     hc_module_bouton(void);
+ int     hc_module_peinture(const int rect[4], unsigned char *noir);
+ int     hc_module_bulles(void);
+ int     hc_module_bulle(const char *texte, const int rect[4]);
++/* SendOSC : le rappel `osc` de l'hôte, les bornes vérifiées ici (de 1 à
++ * 65 507 octets, un port de 1 à 65 535, un délai d'une heure au plus) ;
++ * 0 sans lui ou hors des bornes. */
++int     hc_module_osc(const unsigned char *octets, int n, int port, int delai_ms);
+ int     hc_module_contour(const int *rects, int n, const int depart[2],
+                           const int limite[4], const int marge[4], int axe);
+ int     hc_xw_ouvre(int id, const char *titre, const int rect[4],
+diff --git a/HC/hc_wasm.c b/HC/hc_wasm.c
+index 50ea79f..8570025 100644
+--- a/HC/hc_wasm.c
++++ b/HC/hc_wasm.c
+@@ -112,7 +112,8 @@ typedef enum {
+     D_PEINTURE,             /* GetCardPicture */
+     D_BULLES,               /* HMGetBalloons */
+     D_BULLE,                /* HMShowBalloon */
+-    D_CONTOUR               /* DragGrayRgn */
++    D_CONTOUR,              /* DragGrayRgn */
++    D_OSC                   /* SendOSC */
+ } Quoi;
+ 
+ typedef struct {
+@@ -135,6 +136,10 @@ typedef struct {
+      * marge (rect pour la limite). */
+     const int           *rects;
+     int                  depart[2], marge[4], axe;
++
++    /* SendOSC : les octets (n), le port, le délai. */
++    const unsigned char *octets;
++    int                  port, delai;
+ } Demande;
+ 
+ /* UN ÉVÉNEMENT d'une fenêtre, pour l'externe qui l'a ouverte : son numéro
+@@ -448,6 +453,21 @@ static void rappel_hm_show_balloon(wasm_exec_env_t env, uint64_t *args)
+     rend(args, a ? a->reponse : 0);
+ }
+ 
++/* ---- un message OSC vers ce Mac (SendOSC) ---- */
++
++/* Le tampon est dans la mémoire du module, ses bornes vérifiées par WAMR
++ * (« *~ ») ; hc_module_osc vérifie le reste. */
++static void rappel_send_osc(wasm_exec_env_t env, uint64_t *args)
++{
++    int32_t n = entier(args, 1);
++    if (n <= 0) { rend(args, 0); return; }
++    Appel *a = confie(env, (Demande){ .quoi = D_OSC,
++                                      .octets = (const unsigned char *)(uintptr_t)args[0],
++                                      .n = n, .port = entier(args, 2),
++                                      .delai = entier(args, 3) });
++    rend(args, a ? a->reponse : 0);
++}
++
+ /* ---- le glisser d'un contour ---- */
+ 
+ /* Les entiers des rectangles sont dans la mémoire du module, petit-boutistes
+@@ -507,6 +527,7 @@ static NativeSymbol RAPPELS[] = {
+     { "HMGetBalloons",   (void *)rappel_hm_get_balloons, "()i",   NULL },
+     { "HMShowBalloon",   (void *)rappel_hm_show_balloon, "($iiii)i", NULL },
+     { "DragGrayRgn",     (void *)rappel_drag_gray_rgn, "(*~iiiiiiiiiii)i", NULL },
++    { "SendOSC",         (void *)rappel_send_osc,      "(*~ii)i", NULL },
+ };
+ 
+ /* ---- WAMR, démarré une fois ---- */
+@@ -1189,6 +1210,9 @@ static void sers(Appel *a)
+     case D_BULLE:
+         a->reponse = hc_module_bulle(d->texte, d->rect);
+         break;
++    case D_OSC:
++        a->reponse = hc_module_osc(d->octets, d->n, d->port, d->delai);
++        break;
+     case D_CONTOUR: {
+         /* Recopiés : rien ne garantit qu'un module les aligne. */
+         int r[4 * 64];
+diff --git a/xcmd/hc_xcmd.c b/xcmd/hc_xcmd.c
+index 0fd75c7..0f80525 100644
+--- a/xcmd/hc_xcmd.c
++++ b/xcmd/hc_xcmd.c
+@@ -471,6 +471,17 @@ int HMShowBalloon(const char *texte, const Rect *zone)
+                             zone->right, zone->bottom);
+ }
+ 
++/* ---- un message OSC vers ce Mac ---- */
++
++HC_RAPPEL(SendOSC)        int  hc_SendOSC(const void *octets, int n, int port,
++                                          int delai_ms);
++
++int SendOSC(const void *octets, int n, int port, int delai_ms)
++{
++    if (!octets || n <= 0) return 0;
++    return hc_SendOSC(octets, n, port, delai_ms);
++}
++
+ /* ---- le glisser d'un contour ---- */
+ 
+ /* Les rectangles passent en quatre entiers chacun, gauche, haut, droite,
+diff --git a/xcmd/hc_xcmd.h b/xcmd/hc_xcmd.h
+index 2c6194e..a38ab75 100644
+--- a/xcmd/hc_xcmd.h
++++ b/xcmd/hc_xcmd.h
+@@ -213,6 +213,15 @@ int StrToRect(const char *s, Rect *r);
+ int HMGetBalloons(void);
+ int HMShowBalloon(const char *texte, const Rect *zone);
+ 
++/* UN MESSAGE OSC VERS CE MAC — un rappel de HC, qu'HyperCard n'avait pas,
++ * pour le module SuperCollider (xcmd/supercollider). `n` octets, un
++ * datagramme UDP, au port `port` de 127.0.0.1 et de lui SEUL, après
++ * `delai_ms` millisecondes (0 : tout de suite). Un module ne parle ainsi
++ * qu'aux logiciels de la machine, jamais au réseau. Rend 1 si l'envoi est
++ * parti ou prévu, 0 sinon — un HC qui ne sait pas envoyer, HC-Web par
++ * exemple. */
++int SendOSC(const void *octets, int n, int port, int delai_ms);
++
+ /* L'ordre de QuickDraw : vertical, horizontal. */
+ typedef struct Point { short v, h; } Point;
+ 
+diff --git a/xcmd/supercollider/osc_coeur.c b/xcmd/supercollider/osc_coeur.c
+new file mode 100644
+index 0000000..46e17ae
+--- /dev/null
++++ b/xcmd/supercollider/osc_coeur.c
+@@ -0,0 +1,156 @@
++/* osc_coeur.c — voir osc_coeur.h. */
++#include "osc_coeur.h"
++#include <string.h>
++
++/* ---- l'encodage OSC 1.0 ----
++ *
++ * Une chaîne OSC se termine par au moins un octet nul, puis des nuls
++ * jusqu'au multiple de 4 suivant. Le message : l'adresse, la chaîne des
++ * types (« , » puis une lettre par argument), puis les arguments, les
++ * nombres en gros-boutiste. */
++static int osc_chaine(unsigned char *b, int cap, int k, const char *s)
++{
++    int l = (int)strlen(s), t = (l / 4 + 1) * 4;
++    if (k + t > cap) return -1;
++    memcpy(b + k, s, (size_t)l);
++    memset(b + k + l, 0, (size_t)(t - l));
++    return k + t;
++}
++
++static int osc_mot(unsigned char *b, int cap, int k, unsigned int v)
++{
++    if (k + 4 > cap) return -1;
++    b[k] = (unsigned char)(v >> 24);
++    b[k + 1] = (unsigned char)(v >> 16);
++    b[k + 2] = (unsigned char)(v >> 8);
++    b[k + 3] = (unsigned char)v;
++    return k + 4;
++}
++
++int osc_message(unsigned char *b, int cap, const char *adresse,
++                const OscArg *args, int n)
++{
++    if (!b || !adresse || adresse[0] != '/' || n < 0 || n > 64) return -1;
++    char types[66];
++    types[0] = ',';
++    for (int i = 0; i < n; i++) {
++        char t = args[i].type;
++        if (t != 'i' && t != 'f' && t != 's') return -1;
++        types[i + 1] = t;
++    }
++    types[n + 1] = '\0';
++    int k = osc_chaine(b, cap, 0, adresse);
++    if (k >= 0) k = osc_chaine(b, cap, k, types);
++    for (int i = 0; i < n && k >= 0; i++) {
++        if (args[i].type == 'i') k = osc_mot(b, cap, k, (unsigned int)args[i].i);
++        else if (args[i].type == 'f') {
++            unsigned int u;
++            float f = args[i].f;
++            memcpy(&u, &f, sizeof u);
++            k = osc_mot(b, cap, k, u);
++        } else k = osc_chaine(b, cap, k, args[i].s ? args[i].s : "");
++    }
++    return k;
++}
++
++/* ---- les nombres des scripts ---- */
++
++static int blanc(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
++
++int osc_nombre(const char *s, double *v, int *entier)
++{
++    if (!s) return 0;
++    while (blanc(*s)) s++;
++    int signe = 1;
++    if (*s == '-' || *s == '+') { if (*s == '-') signe = -1; s++; }
++    double x = 0;
++    int chiffres = 0, ent = 1;
++    while (*s >= '0' && *s <= '9') { x = x * 10 + (*s - '0'); s++; chiffres++; }
++    if (*s == '.') {
++        double p = 0.1;
++        s++;
++        if (*s >= '0' && *s <= '9') ent = 0;
++        while (*s >= '0' && *s <= '9') { x += (*s - '0') * p; p /= 10; s++; chiffres++; }
++    }
++    while (blanc(*s)) s++;
++    if (!chiffres || *s) return 0;
++    if (v) *v = signe * x;
++    if (entier) *entier = ent;
++    return 1;
++}
++
++/* ---- les notes ---- */
++
++int osc_note_midi(const char *s)
++{
++    static const int DEMI[7] = { 9, 11, 0, 2, 4, 5, 7 };    /* A B C D E F G */
++    if (!s) return -1;
++    while (blanc(*s)) s++;
++    char c = *s;
++    if (c >= 'a' && c <= 'g') c = (char)(c - 'a' + 'A');
++    if (c < 'A' || c > 'G') return -1;
++    int demi = DEMI[c - 'A'];
++    s++;
++    if (*s == '#') { demi++; s++; }
++    else if (*s == 'b') { demi--; s++; }
++    int signe = 1;
++    if (*s == '-') { signe = -1; s++; }
++    if (*s < '0' || *s > '9') return -1;
++    int octave = 0;
++    while (*s >= '0' && *s <= '9') { octave = octave * 10 + (*s - '0'); s++; if (octave > 20) return -1; }
++    while (blanc(*s)) s++;
++    if (*s) return -1;
++    int m = (signe * octave + 1) * 12 + demi;
++    return m < 0 || m > 127 ? -1 : m;
++}
++
++double osc_midi_hz(double midi)
++{
++    /* 2^(k/12), k de 0 à 11 : sans pow, que le module n'a pas. */
++    static const double R[12] = {
++        1.0, 1.0594630943592953, 1.122462048309373, 1.189207115002721,
++        1.2599210498948732, 1.3348398541700344, 1.4142135623730951,
++        1.4983070768766815, 1.5874010519681994, 1.681792830507429,
++        1.7817974362806785, 1.8877486253633868 };
++    double d = midi - 69;
++    int oct = 0;
++    while (d < 0) { d += 12; oct--; }
++    while (d >= 12) { d -= 12; oct++; }
++    int k = (int)d;
++    double frac = d - k;
++    double hz = 440 * R[k];
++    /* Entre deux demi-tons (un numéro MIDI non entier) : l'interpolation
++     * dans le même rapport, 2^(frac/12) ≈ 1 + frac × 0,0594… au premier
++     * ordre, corrigée au second. */
++    hz *= 1 + frac * (0.0577622650466621 + frac * 0.0016682);
++    while (oct > 0) { hz *= 2; oct--; }
++    while (oct < 0) { hz /= 2; oct++; }
++    return hz;
++}
++
++int osc_ecris_reel(char *b, int cap, double v)
++{
++    if (!b || cap < 2) return 0;
++    char t[48];
++    int k = 0;
++    if (v < 0) { t[k++] = '-'; v = -v; }
++    long long m = (long long)(v * 1000 + 0.5);
++    long long e = m / 1000, f = m % 1000;
++    char inv[24];
++    int n = 0;
++    do { inv[n++] = (char)('0' + e % 10); e /= 10; } while (e && n < 20);
++    while (n) t[k++] = inv[--n];
++    if (f) {
++        t[k++] = '.';
++        t[k++] = (char)('0' + f / 100);
++        if (f % 100) {
++            t[k++] = (char)('0' + f / 10 % 10);
++            if (f % 10) t[k++] = (char)('0' + f % 10);
++        }
++    }
++    if (k == 2 && t[0] == '-' && t[1] == '0') k = 0, t[k++] = '0';
++    if (k >= cap) k = cap - 1;
++    memcpy(b, t, (size_t)k);
++    b[k] = '\0';
++    return k;
++}
+diff --git a/xcmd/supercollider/osc_coeur.h b/xcmd/supercollider/osc_coeur.h
+new file mode 100644
+index 0000000..0d65c81
+--- /dev/null
++++ b/xcmd/supercollider/osc_coeur.h
+@@ -0,0 +1,41 @@
++/* osc_coeur.h — le cœur du module SuperCollider, en C pur.
++ *
++ * Fabriquer des messages OSC (Open Sound Control, version 1.0) et lire les
++ * notes et les nombres des scripts. Aucune dépendance au kit ni à HC : le
++ * même fichier se compile en WebAssembly pour le module, et en natif pour
++ * le harnais (tests/harnais/osc.c), qui le vérifie octet par octet. */
++#ifndef osc_coeur_h
++#define osc_coeur_h
++
++/* Un argument OSC : 'i' un entier 32 bits, 'f' un réel 32 bits, 's' une
++ * chaîne. */
++typedef struct {
++    char        type;
++    int         i;
++    float       f;
++    const char *s;
++} OscArg;
++
++/* Le message `adresse` et ses `n` arguments, écrit dans b[0..cap). Rend sa
++ * longueur, toujours multiple de 4, ou -1 s'il ne tient pas, ou si
++ * l'adresse ne commence pas par « / ». */
++int osc_message(unsigned char *b, int cap, const char *adresse,
++                const OscArg *args, int n);
++
++/* Lire un nombre écrit par un script : « 440 », « -3 », « 0.25 », « .5 ».
++ * Rend 1 et le pose dans *v si TOUTE la chaîne est un nombre (des blancs
++ * autour sont permis), et dit s'il est entier ; 0 sinon. */
++int osc_nombre(const char *s, double *v, int *entier);
++
++/* Le numéro MIDI d'une note écrite « A4 », « C#5 », « Bb3 », « c-1 » : 69
++ * pour A4, 60 pour C4. -1 si ce n'en est pas une. */
++int osc_note_midi(const char *s);
++
++/* La fréquence, en hertz, d'un numéro MIDI : 440 pour 69 ; l'accord égal. */
++double osc_midi_hz(double midi);
++
++/* Écrire un réel avec trois décimales au plus, sans les zéros de fin :
++ * « 440 », « 261.626 », « -0.5 ». Le kit n'a pas de %f. Rend la longueur. */
++int osc_ecris_reel(char *b, int cap, double v);
++
++#endif
