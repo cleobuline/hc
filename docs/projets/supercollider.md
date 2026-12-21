@@ -121,3 +121,8 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   peuvent construire des instruments à la souris, les brancher ensemble,
   séquencer, HC va se retrouver vite sur les ordis de DJ ». Construire,
   brancher, séquencer : l'horizon, à atteindre marche par marche.
+- **Une base de données d'instruments dans la pile**, dit par elle le même
+  soir : « si les musicos peuvent se créer des bases de données
+  d'instruments dans la pile, c'est déjà super ». Le métier d'HyperCard :
+  une carte par instrument, ses réglages dans des champs, qu'on feuillette,
+  qu'on retrouve par « find », qu'on copie et qu'on partage avec la pile.
