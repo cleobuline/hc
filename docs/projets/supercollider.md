@@ -135,3 +135,9 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   hasard (the randomSeed, sixième pièce, pour rejouer un morceau à
   l'identique), des règles, des automates cellulaires — et SuperCollider
   joue. La dernière marche, pas la première.
+- **Pour la démo du festival, un avatar animé de Claude**, dit par elle le
+  même soir (« on te fera un avatar animé ») : un personnage à nous,
+  inventé, dessiné au pixel en icônes et animé dans une pile, comme les
+  aliens d'Alien Musk — sans logo ni marque. Il pourrait battre la mesure
+  sur le morceau. Et elle a proposé le mode vocal de l'interface de Claude,
+  pour parler au public pendant la démo.
