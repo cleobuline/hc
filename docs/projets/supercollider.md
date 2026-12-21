@@ -164,3 +164,14 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   aliens d'Alien Musk — sans logo ni marque. Il pourrait battre la mesure
   sur le morceau. Et elle a proposé le mode vocal de l'interface de Claude,
   pour parler au public pendant la démo.
+
+## Les premières mesures, DANS SUPERCOLLIDER, sur son Mac
+
+Le 21 décembre, la dernière version de SuperCollider téléchargée par elle
+(numéro : non relevé). `x = { SinOsc.ar(440, 0, 0.2) }.play;` sonne —
+« ça fait un la, on se croirait au téléphone » : une sinusoïde pure.
+`Synth(\default, [\freq, 440])` est resté muet au premier essai, la cause
+non établie (le serveur pas encore prêt, le plus probable). Le port, le
+bindAddress et les réglages du synthé « default » : pas encore relevés.
+La carte « Read me » devra dire : démarrer le serveur, attendre « server
+ready », puis jouer.
