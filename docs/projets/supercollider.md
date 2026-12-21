@@ -80,8 +80,10 @@ Trois pièces :
   "0.0.0.0";` avant `s.boot;` (de mémoire, NON MESURÉ ; par défaut le
   serveur n'écouterait que sa propre machine). Le brouillon du 21 ne
   connaît que 127.0.0.1 : à reprendre sur ce point.
-- HC-Web : un navigateur n'envoie pas d'UDP ; il faudrait un petit relais
-  sur le Mac. Plus tard, ou jamais.
+- HC-Web : PAS DE SUPERCOLLIDER, décidé par elle le 21 décembre : « ça
+  n'a pas de sens d'imaginer HC-Web piloter SuperCollider, faudrait que les
+  gens téléchargent et fassent tourner le logiciel ». Le projet est pour
+  l'appli seule. (Un navigateur n'envoie d'ailleurs pas d'UDP.)
 
 ## Ce que dit la référence du serveur
 
