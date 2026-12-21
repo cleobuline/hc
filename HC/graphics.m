@@ -614,6 +614,19 @@ void spray_stroke(NSBitmapImageRep *rep, NSPoint from, NSPoint to,
 void brush_stroke(NSBitmapImageRep *rep, NSPoint from, NSPoint to) {
     if (!rep) return;
     int x0=(int)from.x, y0=(int)from.y, x1=(int)to.x, y1=(int)to.y;
+    /* SOUS ANTIALIASING, les brosses rondes et obliques glissent en vraies
+     * formes, aux bords lissés (hcp_brosse_lisse, hc_pixels.h) : voulu par
+     * l'utilisatrice le 21 décembre. Les autres brosses, la gomme, et la
+     * coche décochée gardent le tampon d'HyperCard ci-dessous. */
+    if (gAntialias && gInk != INK_ERASE && [rep bitsPerSample] == 8
+        && [rep samplesPerPixel] >= 3 && [rep bitmapData]) {
+        INK_RGB_LOCALS;
+        if (hcp_brosse_lisse([rep bitmapData], (long)[rep bytesPerRow], (int)[rep samplesPerPixel],
+                             (int)[rep pixelsWide], (int)[rep pixelsHigh],
+                             x0, y0, x1, y1, gBrush, PATTERNS[gPattern],
+                             ir_, ig_, ib_, ia_, br_, bg_, bb_, gTransparentBg ? 1 : 0))
+            return;
+    }
     int dx = abs(x1-x0), dy = abs(y1-y0);
     int sx = x0<x1 ? 1 : -1, sy = y0<y1 ? 1 : -1;
     int err = dx-dy;

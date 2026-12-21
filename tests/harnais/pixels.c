@@ -213,5 +213,32 @@ int main(void)
                vus[0][0], vus[0][1], vus[0][2], vus[1][0], vus[1][1], vus[1][2]);
         printf("   l'alpha du pixel à moitié transparent : %d (128 attendu)\n", px(6, 0)[3]);
     }
+
+    printf("=== 12. la brosse lisse, sous Antialiasing ===\n");
+    printf("   ('#' plein, '+' bord partiel, '.' vide ; encre noire opaque, motif plein)\n");
+    {
+        enum { LW = 16, LH = 12 };
+        static unsigned char grand[LH * LW * 4];
+        static const unsigned char plein[8] = { 255, 255, 255, 255, 255, 255, 255, 255 };
+        const char *titres[3] = { "la ronde 8 posée en (8,6), sans bouger :",
+                                  "la ronde 4 tirée de (3,3) à (12,8) :",
+                                  "le point (brosse 0) : pas de forme lisse" };
+        for (int k = 0; k < 3; k++) {
+            memset(grand, 0, sizeof grand);
+            int r = k == 0 ? hcp_brosse_lisse(grand, LW * 4, 4, LW, LH, 8, 6, 8, 6, 5, plein, 0, 0, 0, 255, 255, 255, 255, 1)
+                  : k == 1 ? hcp_brosse_lisse(grand, LW * 4, 4, LW, LH, 3, 3, 12, 8, 4, plein, 0, 0, 0, 255, 255, 255, 255, 1)
+                           : hcp_brosse_lisse(grand, LW * 4, 4, LW, LH, 8, 6, 8, 6, 0, plein, 0, 0, 0, 255, 255, 255, 255, 1);
+            printf("   %s (rend %d)\n", titres[k], r);
+            if (k == 2) continue;
+            for (int y = 0; y < LH; y++) {
+                printf("      ");
+                for (int x = 0; x < LW; x++) {
+                    int a = grand[(y * LW + x) * 4 + 3];
+                    putchar(a == 255 ? '#' : a ? '+' : '.');
+                }
+                putchar('\n');
+            }
+        }
+    }
     return 0;
 }
