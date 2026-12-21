@@ -116,3 +116,8 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
 - **Les formes d'onde dessinées à la souris** : « ce sera l'étape plus loin,
   quand on maîtrisera les oscillateurs, les notes, le LFO » (le 21
   décembre). Pas avant.
+- **Le rêve, dit par elle le même soir** : « si on réussit la pile
+  SuperCollider, on aura des tas de musicos qui vont s'y intéresser ; s'ils
+  peuvent construire des instruments à la souris, les brancher ensemble,
+  séquencer, HC va se retrouver vite sur les ordis de DJ ». Construire,
+  brancher, séquencer : l'horizon, à atteindre marche par marche.
