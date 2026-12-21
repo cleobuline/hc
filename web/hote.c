@@ -2162,6 +2162,23 @@ static void article_hote(const char *item)
             web_image("dither", (int)(intptr_t)l, 0, 0, 1 << 15, 1 << 15);
         return;
     }
+    /* FLATTEN COLORS, des aplats de couleur (hcp_aplats, HC/hc_pixels.h) :
+     * ce qui flotte, sinon le lasso, sinon la sélection, sinon toute la
+     * couche, comme Dither. La page ouvre sa fenêtre — le nombre de
+     * couleurs, l'aperçu — et calcule par hc_web_aplats. Voulu par
+     * l'utilisatrice le 21 décembre. */
+    if (!strncasecmp(item, "Flatten Colors", 14)
+        && (!item[14] || !strcmp(item + 14, "…") || !strcmp(item + 14, "..."))) {
+        Object *l = couche();
+        if (!l) return;
+        if (web_image("aplats", 0, 0, 0, 0, 0)) return;   /* ce qui flotte, le lasso */
+        peint("toile", 0, 0, 0, 0, NULL, NULL);            /* la toile existe, au besoin */
+        if (sel_active)
+            web_image("aplats", (int)(intptr_t)l, sel_x1, sel_y1, sel_x2, sel_y2);
+        else
+            web_image("aplats", (int)(intptr_t)l, 0, 0, 1 << 15, 1 << 15);
+        return;
+    }
     /* LES COCHES DU MENU OPTIONS, comme paintOpTag: dans HCview.m :
      * « doMenu "Draw Centered" » fait ce que fait le clic, il bascule ;
      * « set the centered » reste la porte pour poser une valeur. */
@@ -2243,6 +2260,14 @@ int hc_web_geste(const char *op, int x1, int y1, int x2, int y2, const char *mod
     int r = peint_change;
     peint_change = 0;
     return r;
+}
+
+/* Les aplats d'une image RVBA de la page (Flatten Colors) : le calcul de
+ * hc_pixels.h, le même que dans l'appli Mac. Le vide n'est pas touché. */
+EMSCRIPTEN_KEEPALIVE
+void hc_web_aplats(unsigned char *px, int w, int h, int n)
+{
+    hcp_aplats(px, (long)w * 4, 4, w, h, 0, 0, w - 1, h - 1, NULL, 0, n);
 }
 
 /* Un caractère tapé à l'outil texte. */

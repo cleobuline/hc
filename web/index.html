@@ -236,6 +236,17 @@
   #styletexte button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
                        padding:2px 10px; }
   #styletexte button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+  /* La fenêtre « Flatten Colors » : modale, mais sans voile, pour voir
+     l'aperçu des aplats sur la carte. */
+  #aplats { position:fixed; inset:0; z-index:6000; display:flex; align-items:flex-end; justify-content:center;
+            padding-bottom:12vh; }
+  #aplats[hidden] { display:none; }
+  #aplats .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:10px; width:min(300px, 92vw); }
+  #aplats .reglage { display:grid; grid-template-columns:auto 1fr 24px; gap:8px; align-items:center; }
+  #aplats .boutons { display:flex; justify-content:flex-end; gap:8px; }
+  #aplats button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
+                   padding:2px 10px; }
+  #aplats button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
   #palette input[type=color] { width:34px; height:18px; padding:0; border:1px solid var(--ink); }
 </style>
 </head>
@@ -276,6 +287,13 @@
   <div id="clavier" class="fenetre" hidden role="group" aria-label="Keyboard">
     <div class="titre"><button class="ferme" title="Close" aria-label="Close keyboard"></button><span>Keyboard</span></div>
     <div class="touches"></div>
+  </div>
+  <div id="aplats" hidden role="dialog" aria-modal="true" aria-label="Flatten Colors">
+    <div class="fenetre">
+      <div class="titre"><span>Flatten Colors</span></div>
+      <div class="reglage"><span>Colors</span><input type="range" min="2" max="32" step="1" id="ap-nombre"><span id="ap-vu"></span></div>
+      <div class="boutons"><button id="ap-annule">Cancel</button><button id="ap-ok" class="defaut">OK</button></div>
+    </div>
   </div>
   <div id="styletexte" hidden role="dialog" aria-modal="true" aria-label="Text Style">
     <div class="fenetre">
@@ -1517,6 +1535,27 @@
         touche();
         return 1;
       }
+      // FLATTEN COLORS (hote.c) : ce qui flotte, sinon le lasso, sinon la
+      // zone donnée ; la fenêtre décide du nombre de couleurs.
+      if (op === 'aplats') {
+        let c = null;
+        if (flotte) c = { ctx: flotte.cv.getContext('2d'), x: 0, y: 0, w: flotte.cv.width, h: flotte.cv.height, flotte: true };
+        else if (lasso) {
+          const tl = toiles.get(lasso.layer);
+          const q = tl && masqueLasso(lasso.pts, tl.cv.width, tl.cv.height);
+          if (!q) return 0;
+          c = { ctx: tl.ctx, x: q.x0, y: q.y0, w: q.w, h: q.h, masque: q.m };
+        } else {
+          if (!cle) return 0;
+          const t = toiles.get(cle);
+          const r = t && rectPeint(x1, y1, x2, y2, t.cv.width, t.cv.height);
+          if (!r) return 0;
+          c = { ctx: t.ctx, x: r[0], y: r[1], w: r[2], h: r[3] };
+        }
+        c.orig = c.ctx.getImageData(c.x, c.y, c.w, c.h);
+        ouvreAplats(c);
+        return 1;
+      }
       if (op === 'dither') {
         if (flotte) {
           tramage(flotte.cv.getContext('2d'), 0, 0, flotte.cv.width, flotte.cv.height);
@@ -2171,6 +2210,54 @@
       });
     }
     function montreBrosses() { fenBrosses.hidden = false; reglagesLus(); }
+
+    // FLATTEN COLORS : la fenêtre, et l'aperçu en direct. Le calcul est celui
+    // de l'appli Mac (hcp_aplats, HC/hc_pixels.h), par hc_web_aplats. Hors du
+    // lasso, rien ne change : ces pixels passent vides au calcul, puis
+    // l'original les garde. Voulu par l'utilisatrice le 21 décembre.
+    const fenAplats = document.getElementById('aplats');
+    const apNombre = document.getElementById('ap-nombre'), apVu = document.getElementById('ap-vu');
+    let aplatsCible = null, aplatsN = 8;
+    function aplatsMontre() {
+      const c = aplatsCible; if (!c) return;
+      const o = c.orig.data, len = o.length, src = new Uint8ClampedArray(o);
+      if (c.masque) for (let i = 0; i < c.masque.length; i++) if (!c.masque[i]) src[i * 4 + 3] = 0;
+      const ptr = m._malloc(len);
+      m.HEAPU8.set(src, ptr);
+      m.ccall('hc_web_aplats', null, ['number', 'number', 'number', 'number'], [ptr, c.w, c.h, aplatsN]);
+      const calc = m.HEAPU8.slice(ptr, ptr + len);
+      m._free(ptr);
+      const res = new Uint8ClampedArray(o);
+      for (let i = 0; i < len; i += 4) {
+        if (!src[i + 3]) continue;           // le vide, ou hors du lasso
+        res[i] = calc[i]; res[i + 1] = calc[i + 1]; res[i + 2] = calc[i + 2];
+      }
+      c.ctx.putImageData(new ImageData(res, c.w, c.h), c.x, c.y);
+      if (c.flotte) fourmis();
+    }
+    function ouvreAplats(c) {
+      aplatsCible = c;
+      apNombre.value = aplatsN; apVu.textContent = aplatsN;
+      fenAplats.hidden = false;
+      aplatsMontre();
+      apNombre.focus();
+    }
+    function fermeAplats(garde) {
+      const c = aplatsCible; aplatsCible = null;
+      fenAplats.hidden = true;
+      if (!c) return;
+      if (!garde) { c.ctx.putImageData(c.orig, c.x, c.y); if (c.flotte) fourmis(); return; }
+      touche();
+      if (c.flotte && flotte) flotte.orig = null;   // changée sur place : l'originale n'est plus elle
+    }
+    apNombre.addEventListener('input', () => { aplatsN = +apNombre.value; apVu.textContent = aplatsN; aplatsMontre(); });
+    document.getElementById('ap-annule').addEventListener('click', () => fermeAplats(false));
+    document.getElementById('ap-ok').addEventListener('click', () => fermeAplats(true));
+    fenAplats.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') { ev.preventDefault(); fermeAplats(false); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); fermeAplats(true); }
+      ev.stopPropagation();
+    });
 
     // LA FENÊTRE SPRAY, comme showSprayPalette dans l'appli Mac : la taille
     // du nuage et sa densité, avec un aperçu du nuage.
@@ -3718,7 +3805,7 @@
         { text: 'Stack Info…', faire: () => derniereCarte && ouvreFiche(derniereCarte.stackKey) },
         '-', 'Bring Closer', 'Send Farther', '-', 'New Button', 'New Field', 'New Background'] },
       { name: 'Paint', items: ['Select All', 'Clear Picture', '-', 'Fill', 'Invert', 'Darken', 'Lighten',
-                               'Trace Edges', 'Dither Selection', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
+                               'Trace Edges', 'Dither Selection', 'Flatten Colors…', '-', 'Rotate Left', 'Rotate Right', 'Flip Vertical',
                                'Flip Horizontal', '-',
                                { text: 'Opaque', coche: () => !reglages.transparent },
                                { text: 'Transparent', coche: () => !!reglages.transparent }, '-',
