@@ -1350,11 +1350,21 @@ void paint_restore(NSBitmapImageRep *a, NSBitmapImageRep *b) {
 void paint_swap(NSBitmapImageRep *a, NSBitmapImageRep *b) {
     if (!a || !b) return;
     if ([a pixelsWide] != [b pixelsWide] || [a pixelsHigh] != [b pixelsHigh]) return;
-    size_t n = (size_t)[a bytesPerRow] * [a pixelsHigh];
+    if ([a samplesPerPixel] != [b samplesPerPixel]) return;
+    unsigned char *da = [a bitmapData], *db = [b bitmapData];
+    if (!da || !db) return;
+    /* LIGNE À LIGNE, le site jumeau de paint_copy (le 21 décembre) : les
+     * deux reps n'ont pas forcément le même pas de ligne, et l'échange d'un
+     * seul bloc glissait chaque ligne d'un cran — ou débordait de la plus
+     * petite. */
+    NSInteger ba = [a bytesPerRow], bb = [b bytesPerRow], h = [a pixelsHigh];
+    size_t n = (size_t)MIN(ba, bb);
     unsigned char *tmp = malloc(n);
     if (!tmp) return;
-    memcpy(tmp, [a bitmapData], n);
-    memcpy([a bitmapData], [b bitmapData], n);
-    memcpy([b bitmapData], tmp, n);
+    for (NSInteger y = 0; y < h; y++) {
+        memcpy(tmp, da + y * ba, n);
+        memcpy(da + y * ba, db + y * bb, n);
+        memcpy(db + y * bb, tmp, n);
+    }
     free(tmp);
 }
