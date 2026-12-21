@@ -1283,16 +1283,33 @@ void paint_fill_zone(NSBitmapImageRep *rep, int x0, int y0, int x1, int y1,
 #undef PAINT_PROLOGUE
 
 /* Copie independante d'un calque, pour l'annulation. */
+/* LA COPIE GARDE LA FORME DE L'ORIGINAL, ET SE FAIT LIGNE À LIGNE.
+ *
+ * Elle recopiait d'un seul bloc, comme si l'original et la copie avaient le
+ * même pas de ligne et quatre composantes. Mais AppKit choisit le bourrage de
+ * fin de ligne, et une photo collée peut n'en avoir que trois : chaque ligne
+ * de la copie glissait alors d'un cran, et l'image revenait en stries
+ * obliques. Vu par l'utilisatrice le 21 décembre, dans Flatten Colors, qui
+ * repart de cette copie à chaque mouvement du curseur, sur une photo collée
+ * dans une carte agrandie ; Keep et l'annulation en dépendent aussi. Le même
+ * remède que paint_restore, son voisin : le même nombre de composantes que
+ * l'original, et la copie ligne par ligne. */
 NSBitmapImageRep *paint_copy(NSBitmapImageRep *src) {
     if (!src) return nil;
     NSInteger w = [src pixelsWide], h = [src pixelsHigh];
+    NSInteger spp = [src samplesPerPixel];
     NSBitmapImageRep *dst = [[NSBitmapImageRep alloc]
         initWithBitmapDataPlanes:NULL pixelsWide:w pixelsHigh:h
-                   bitsPerSample:8 samplesPerPixel:4 hasAlpha:YES isPlanar:NO
+                   bitsPerSample:8 samplesPerPixel:spp hasAlpha:[src hasAlpha] isPlanar:NO
                   colorSpaceName:NSCalibratedRGBColorSpace
                      bytesPerRow:0 bitsPerPixel:0];
     if (!dst) return nil;
-    memcpy([dst bitmapData], [src bitmapData], (size_t)[src bytesPerRow] * h);
+    unsigned char *s = [src bitmapData], *d = [dst bitmapData];
+    if (!s || !d) return dst;
+    NSInteger sb = [src bytesPerRow], db = [dst bytesPerRow];
+    NSInteger n = MIN(sb, db);
+    for (NSInteger y = 0; y < h; y++)
+        memcpy(d + y * db, s + y * sb, (size_t)n);
     return dst;
 }
 
