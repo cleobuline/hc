@@ -299,6 +299,11 @@ veux dans le dépôt »).
   Opera. Même leçon pour le lissage : le canevas lisse tout, la peinture
   nette passe par un masque (net()). Et un essai dans Chromium seul ne
   prouve rien pour les autres moteurs : demander le sien.
+  Et le 21 décembre, essayé par elle sur un MacBook sous HIGH SIERRA (le
+  Mac de Bougrinou, avec Chrome) et sur un SMARTPHONE : « très concluant
+  sur les deux ». Chrome n'a plus de mise à jour sur High Sierra depuis sa
+  version 116 (2023, de mémoire) : ne pas employer de JavaScript ni de CSS
+  plus récents sans y penser.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».
