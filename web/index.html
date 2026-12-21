@@ -38,16 +38,9 @@
   #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
            font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
   #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
-  /* FATBITS : la carte grossie huit fois, en carrés nets (voir appliqueFat). */
-  #carte.fat { transform-origin:0 0; }
-  #carte.fat canvas, #carte.fat img { image-rendering:pixelated; }
-  .fenetre.fat-cadre { overflow:hidden; position:relative; }
-  .fenetre.fat-cadre > .titre { position:relative; z-index:5001; }
-  /* La grille de FatBits, DANS la carte (voir appliqueFat). Elle FOND dans
-     le dessin (multiply) : par-dessus, son trait gris mangeait la première
-     colonne de chaque carré noir (vu par l’utilisatrice le 21 décembre). Sur
-     le noir elle disparaît, sur le blanc elle reste grise. */
-  #fat-grille { position:absolute; left:0; top:0; pointer-events:none; z-index:5000; mix-blend-mode:multiply; }
+  /* FATBITS : une loupe, un canevas posé sur la carte (voir appliqueFat). */
+  #fat-loupe { position:absolute; z-index:5000; pointer-events:none; }
+  .fenetre.fat-cadre { position:relative; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
@@ -958,8 +951,14 @@
         const src = decode(g.png);
         if (src) t.ctx.drawImage(src, 0, 0);
       } else if (g.png) {
-        // Le PNG de la couche passe DESSOUS ce qu'on aurait déjà peint
-        // pendant qu'il se décodait.
+        // L'image de la couche est déjà à l'écran, décodée : on la recopie
+        // TOUT DE SUITE. Attendre un nouveau décodage laissait la toile vide
+        // un instant au premier coup de crayon — le dessin disparaissait, et
+        // Firefox, plus lent à décoder, le montrait (le 21 décembre).
+        const vue = document.querySelector(`#carte img[data-couche="${g.layer}"]`);
+        if (vue && vue.complete && vue.naturalWidth) { t.ctx.drawImage(vue, 0, 0); return t; }
+        // Sinon, le PNG passe DESSOUS ce qu'on aurait déjà peint pendant
+        // qu'il se décodait.
         const i = new Image();
         i.onload = () => { t.ctx.save(); t.ctx.globalCompositeOperation = 'destination-over';
                            t.ctx.drawImage(i, 0, 0); t.ctx.restore(); };
@@ -1833,37 +1832,62 @@
       fat.ox = x - carte.offsetWidth / FAT / 2; fat.oy = y - carte.offsetHeight / FAT / 2;
       fatBorne();
     }
+    // LA LOUPE. Un grossissement CSS de la carte n'était fiable nulle part :
+    // Firefox arrondissait la grille à part, et Safari calculait la carte en
+    // petit puis l'agrandissait, toute floue, par-dessus le menu (captures
+    // de l'utilisatrice le 21 décembre). La loupe est donc un canevas posé
+    // sur la carte, où la page REDESSINE elle-même, à chaque image, les
+    // calques de peinture visibles — fond, carte, aperçu et sélection —
+    // agrandis huit fois sans lissage, puis la grille, au pixel d'écran.
+    // Les boutons et les champs n'y paraissent pas : on y peint. Ce
+    // qu'HyperCard en montrait sous FatBits : NON MESURÉ.
+    let loupeTour = 0;
+    function dessineLoupe() {
+      const L = document.getElementById('fat-loupe');
+      if (!L || !fatActif()) { loupeTour = 0; return; }
+      const W = carte.offsetWidth, H = carte.offsetHeight, dpr = window.devicePixelRatio || 1;
+      const lw = Math.round(W * dpr), lh = Math.round(H * dpr);
+      if (L.width !== lw || L.height !== lh) { L.width = lw; L.height = lh; L.style.width = W + 'px'; L.style.height = H + 'px'; }
+      const c = L.getContext('2d');
+      c.imageSmoothingEnabled = false;
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = getComputedStyle(carte).backgroundColor || '#fff';
+      c.fillRect(0, 0, lw, lh);
+      const k = FAT * dpr, sw = lw / k, sh = lh / k;
+      for (const n of carte.children) {
+        if (!n.classList.contains('peinture') || n.style.display === 'none' || n.hidden) continue;
+        if (n.tagName === 'IMG' && !n.complete) continue;
+        try { c.drawImage(n, fat.ox, fat.oy, sw, sh, 0, 0, lw, lh); } catch (e) {}
+      }
+      // La grille : un trait d'un pixel d'écran au début de chaque pixel de
+      // calque, plus foncé tous les huit, FONDU dans le dessin (multiply) —
+      // invisible sur le noir, gris sur le blanc.
+      c.globalCompositeOperation = 'multiply';
+      for (let x = 0; x * k < lw; x++) { c.fillStyle = (fat.ox + x) % 8 ? '#ccc' : '#808080'; c.fillRect(Math.round(x * k), 0, 1, lh); }
+      for (let y = 0; y * k < lh; y++) { c.fillStyle = (fat.oy + y) % 8 ? '#ccc' : '#808080'; c.fillRect(0, Math.round(y * k), lw, 1); }
+      c.globalCompositeOperation = 'source-over';
+      loupeTour = requestAnimationFrame(dessineLoupe);
+    }
+    // La loupe vit À CÔTÉ de la carte, dans sa fenêtre, et non dedans : la
+    // page réordonne les enfants de la carte à chaque changement, et Firefox
+    // faisait clignoter la loupe avec la carte dessous (vu par
+    // l'utilisatrice le 21 décembre).
     function appliqueFat() {
       if (!fat) return;
+      let L = document.getElementById('fat-loupe');
       const cadre = carte.parentElement, actif = fatActif();
-      let grille = document.getElementById('fat-grille');
-      carte.classList.toggle('fat', actif);
       cadre.classList.toggle('fat-cadre', actif);
-      if (!actif) { carte.style.transform = ''; if (grille) grille.remove(); return; }
-      carte.style.transform = `scale(${FAT}) translate(${-fat.ox}px, ${-fat.oy}px)`;
-      // LA GRILLE VIT DANS LA CARTE, sous la même transformation que le
-      // dessin : quel que soit l'arrondi du navigateur, il s'applique aux
-      // deux. Posée à côté, elle s'arrondissait seule, et Firefox la
-      // décalait d'une colonne (capture de l'utilisatrice le 21 décembre ;
-      // Chromium restait aligné). Un trait est un rectangle d'un huitième de
-      // pixel de calque — une colonne d'écran —, au début de chaque pixel.
-      const ns = 'http://www.w3.org/2000/svg';
-      if (!grille) {
-        grille = document.createElementNS(ns, 'svg'); grille.id = 'fat-grille';
-        grille.setAttribute('shape-rendering', 'crispEdges');
-      }
-      if (grille.parentNode !== carte) carte.appendChild(grille);
-      const W = carte.offsetWidth, H = carte.offsetHeight;
-      grille.setAttribute('width', W); grille.setAttribute('height', H);
-      grille.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      const x0 = Math.floor(fat.ox), y0 = Math.floor(fat.oy);
-      const x1 = Math.min(W, x0 + Math.ceil(W / FAT) + 1), y1 = Math.min(H, y0 + Math.ceil(H / FAT) + 1);
-      const e = 1 / FAT, traits = [];
-      for (let x = x0; x <= x1; x++)
-        traits.push(`<rect x="${x}" y="${y0}" width="${e}" height="${y1 - y0}" fill="${x % 8 ? '#ccc' : '#808080'}"/>`);
-      for (let y = y0; y <= y1; y++)
-        traits.push(`<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${e}" fill="${y % 8 ? '#ccc' : '#808080'}"/>`);
-      grille.innerHTML = traits.join('');
+      // Sous la loupe, la carte devient INVISIBLE mais pas inerte (elle
+      // reçoit toujours la souris) : Firefox composait la toile qu'on
+      // dessine par-dessus la loupe, qui clignotait avec la carte dessous,
+      // et seulement en dessinant (rapporté par l'utilisatrice le 21
+      // décembre). Plus rien dessous ne peut transparaître.
+      carte.style.opacity = actif ? '0' : '';
+      if (!actif) { if (L) L.remove(); return; }
+      if (!L) { L = document.createElement('canvas'); L.id = 'fat-loupe'; }
+      if (L.parentNode !== cadre) cadre.appendChild(L);
+      L.style.left = carte.offsetLeft + 'px'; L.style.top = carte.offsetTop + 'px';
+      if (!loupeTour) loupeTour = requestAnimationFrame(dessineLoupe);
     }
     function basculeFat() {
       fat.on = !fat.on;
@@ -4016,7 +4040,7 @@
       // sans toucher à ce qui est déjà à sa place.
       const garde = [];
       for (const n of carte.childNodes)
-        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel'))) || n.id === 'fat-grille') garde.push(n);
+        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel')))) garde.push(n);
       const voulus = [...garde];
       const carte_ = { appendChild: n => { voulus.push(n); return n; } };
       const anciens = elementsParts, neufs = new Map();
@@ -4182,10 +4206,10 @@
 
     function ou(ev) {
       const r = carte.getBoundingClientRect();
-      // Sous FatBits, la boîte est grossie : le pixel de calque est le carré
-      // sous la souris (voir appliqueFat).
-      const k = carte.offsetWidth ? r.width / carte.offsetWidth : 1;
-      if (k > 1.5) return [Math.floor((ev.clientX - r.left) / k), Math.floor((ev.clientY - r.top) / k)];
+      // Sous FatBits, le pixel de calque est le carré de la loupe sous la
+      // souris (voir dessineLoupe).
+      if (fat && fatActif())
+        return [fat.ox + Math.floor((ev.clientX - r.left) / FAT), fat.oy + Math.floor((ev.clientY - r.top) / FAT)];
       return [Math.round(ev.clientX - r.left), Math.round(ev.clientY - r.top)];
     }
     document.addEventListener('mousemove', ev => { [etat.x, etat.y] = ou(ev); etat.cx = ev.clientX; etat.cy = ev.clientY; });
