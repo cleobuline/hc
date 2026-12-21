@@ -39,7 +39,8 @@
            font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
   #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
   /* FATBITS : une loupe, un canevas posé sur la carte (voir appliqueFat). */
-  #fat-loupe { position:absolute; left:0; top:0; z-index:5000; pointer-events:none; }
+  #fat-loupe { position:absolute; z-index:5000; pointer-events:none; }
+  .fenetre.fat-cadre { position:relative; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
@@ -1848,7 +1849,7 @@
       c.fillRect(0, 0, lw, lh);
       const k = FAT * dpr, sw = lw / k, sh = lh / k;
       for (const n of carte.children) {
-        if (n === L || !n.classList.contains('peinture') || n.style.display === 'none' || n.hidden) continue;
+        if (!n.classList.contains('peinture') || n.style.display === 'none' || n.hidden) continue;
         if (n.tagName === 'IMG' && !n.complete) continue;
         try { c.drawImage(n, fat.ox, fat.oy, sw, sh, 0, 0, lw, lh); } catch (e) {}
       }
@@ -1861,12 +1862,19 @@
       c.globalCompositeOperation = 'source-over';
       loupeTour = requestAnimationFrame(dessineLoupe);
     }
+    // La loupe vit À CÔTÉ de la carte, dans sa fenêtre, et non dedans : la
+    // page réordonne les enfants de la carte à chaque changement, et Firefox
+    // faisait clignoter la loupe avec la carte dessous (vu par
+    // l'utilisatrice le 21 décembre).
     function appliqueFat() {
       if (!fat) return;
       let L = document.getElementById('fat-loupe');
-      if (!fatActif()) { if (L) L.remove(); return; }
+      const cadre = carte.parentElement, actif = fatActif();
+      cadre.classList.toggle('fat-cadre', actif);
+      if (!actif) { if (L) L.remove(); return; }
       if (!L) { L = document.createElement('canvas'); L.id = 'fat-loupe'; }
-      if (L.parentNode !== carte) carte.appendChild(L);
+      if (L.parentNode !== cadre) cadre.appendChild(L);
+      L.style.left = carte.offsetLeft + 'px'; L.style.top = carte.offsetTop + 'px';
       if (!loupeTour) loupeTour = requestAnimationFrame(dessineLoupe);
     }
     function basculeFat() {
@@ -4020,7 +4028,7 @@
       // sans toucher à ce qui est déjà à sa place.
       const garde = [];
       for (const n of carte.childNodes)
-        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel'))) || n.id === 'fat-loupe') garde.push(n);
+        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel')))) garde.push(n);
       const voulus = [...garde];
       const carte_ = { appendChild: n => { voulus.push(n); return n; } };
       const anciens = elementsParts, neufs = new Map();
