@@ -1,0 +1,91 @@
+# HC et SuperCollider — le projet de la 1.1.5
+
+Noté le 21 décembre, à la demande de l'utilisatrice : « on attaquera ce
+projet ambitieux après la soumission de la 1.1.4, rien ne presse, ce sera
+la 1.1.5 ; laissons-nous le temps de faire une pile superbe que les
+musiciens vont adorer ».
+
+## L'idée
+
+Des cartes d'interface dans HC, qui pilotent SuperCollider : un clavier,
+des curseurs, des boutons de sons. L'idée de départ venait de moi (une
+interface pour SuperCollider) ; la forme est la sienne : **un jeu d'XCMD et
+des cartes d'interface en HC** (« une idée de toon »). Les XCMD étaient la
+manière d'HyperCard de s'étendre sans toucher au langage : aucun mot
+nouveau en HyperTalk, la fidélité reste entière.
+
+SuperCollider : https://github.com/supercollider/supercollider (logiciel
+libre, James McCartney, 1996). L'utilisatrice l'a sur son Mac et
+« bricole avec de temps en temps » ; pas la dernière version, ce qui ne
+gêne pas : le format OSC du serveur ne bouge plus.
+
+## Comment
+
+SuperCollider écoute des messages **OSC** (Open Sound Control) en UDP.
+Trois pièces :
+
+1. **Une seule porte nouvelle dans HC** (ce serait la douzième pièce) : un
+   rappel `SendOSC(octets, n, port, délai_ms)` prêté aux modules, qui envoie
+   un datagramme UDP **à 127.0.0.1 et à lui seul** — un module ne parle
+   qu'aux logiciels de la machine, jamais au réseau. Le délai laisse une
+   note s'arrêter seule après sa durée. Le même chemin que les bulles
+   d'aide : le kit (`xcmd/hc_xcmd.c`, `HC_RAPPEL`), WAMR (`HC/hc_wasm.c`,
+   une `Demande` D_OSC, la signature `"(*~ii)i"`), le noyau
+   (`hc_module_osc`, bornes vérifiées une fois), l'hôte (`HcHost.osc`).
+2. **Le module `supercollider.wasm`**, écrit avec le kit :
+   - `SCNote 440, 0.2, 1` — une note (fréquence ou nom « A4 », volume,
+     durée en secondes) avec le synthé « default » : `/s_new`, puis
+     `/n_set gate 0` après la durée ;
+   - `SCStart "default", "freq", 220`, `SCSet "freq", 330`, `SCStop` — un
+     son tenu, réglé en jouant (les curseurs) ;
+   - `SCStopAll` — `/n_set 1 gate 0`, tout le groupe relâché en douceur ;
+   - `SCSend "/s_new", …` — le message OSC brut, pour les connaisseurs ;
+   - `SCPort 57110` ; les XFCN `SCNoteNum("A4")` (69) et `SCFreq("A4")`
+     (440) ;
+   - si l'envoi échoue (HC-Web), le dire dans « the result ».
+   Le module fabrique lui-même les octets OSC : un cœur en C pur
+   (`osc_coeur.c`), vérifié octet par octet par un harnais natif, et le
+   module de bout en bout dans `tests/harnais/xcmd.c`, avec un faux hôte.
+3. **La pile d'instruments**, en HyperTalk, à nous : un clavier, des
+   curseurs (fréquence, volume, durée, filtre), des sons, une carte
+   « Read me » pour démarrer. Le cœur du projet : prendre le temps.
+
+## Côté Mac et App Store
+
+- L'hôte Cocoa : un `sendto` UDP vers 127.0.0.1, `dispatch_after` pour le
+  délai. Quelques lignes.
+- Le bac à sable : la permission `com.apple.security.network.client` dans
+  `HC/HC.entitlements`, qui ne passe qu'avec une version soumise à Apple —
+  la 1.1.5.
+- HC-Web : un navigateur n'envoie pas d'UDP ; il faudrait un petit relais
+  sur le Mac. Plus tard, ou jamais.
+
+## Ce que dit la référence du serveur
+
+Lu dans `HelpSource/Reference/Server-Command-Reference.schelp` du dépôt de
+SuperCollider, le 21 décembre :
+
+- `/s_new` : nom du synthé, numéro (-1 : le serveur le choisit, mais on ne
+  peut plus l'adresser ensuite), action d'ajout (0 en tête du groupe, 1 en
+  queue, 2 avant, 3 après, 4 remplace), cible, puis des paires nom-valeur ;
+- `/n_set` : numéro, puis des paires ; sur un groupe, s'applique à tous ses
+  nœuds ;
+- `/n_free` : arrête net, au risque d'un clic.
+
+NON MESURÉ, de mémoire, à confirmer au premier essai chez l'utilisatrice :
+le port du serveur démarré depuis sclang (57110 ; sclang lui-même 57120),
+le groupe 1 par défaut, et le synthé « default » (contrôles `out`, `freq`,
+`amp`, `pan`, `gate` ; il se libère quand `gate` passe à 0). Le serveur
+doit être démarré (`s.boot;` dans l'éditeur de SuperCollider) pour que
+« default » soit chargé.
+
+## Le brouillon
+
+Le 21 décembre, avant que l'utilisatrice ne remette le projet à la 1.1.5,
+une première passe avait été écrite : la porte dans HC (crochet de l'hôte,
+`hc_module_osc`, le rappel WAMR, le kit) et le cœur du module
+(`osc_coeur.c` : l'encodage OSC, les nombres, les notes, la fréquence sans
+`pow`). Le code de HC a été remis comme avant ; le brouillon est gardé tel
+quel dans `supercollider_brouillon.patch` (`git apply` depuis la racine).
+Il n'est ni compilé en module, ni testé, ni relu : un point de départ, pas
+un acquis.
