@@ -479,15 +479,6 @@ static NSMenu *gRecentMenu = nil;
         [fileMenu addItem:sfItem];
 
         [fileMenu addItem:[NSMenuItem separatorItem]];
-    [fileMenu addItemWithTitle:@"Dither Selection"
-                            action:@selector(ditherSelection:)
-                     keyEquivalent:@"d"];
-    /* Les aplats de couleur, à côté de Dither : voulu par l'utilisatrice le
-     * 21 décembre. Voir flattenColors: (HCview.m). */
-    [fileMenu addItemWithTitle:@"Flatten Colors…"
-                            action:@selector(flattenColors:)
-                     keyEquivalent:@""];
-    [fileMenu addItem:[NSMenuItem separatorItem]];
         NSMenuItem *bgItem = [[NSMenuItem alloc] initWithTitle:@"Background"
                                                         action:@selector(toggleBackground:)
                                                  keyEquivalent:@"b"];
@@ -783,6 +774,23 @@ static NSMenu *gRecentMenu = nil;
         [mi setTag:peint[i].tag];
         [mi setTarget:view];
         [paintMenu addItem:mi];
+        /* DITHER ET FLATTEN COLORS, au menu Paint, après Trace Edges, comme
+         * dans HC-Web : ils vivaient dans un autre menu, ce que
+         * l'utilisatrice a relevé le 21 décembre (« dithering et flatten
+         * colors devraient être dans le menu paint »). Leurs actions ne
+         * changent pas ; ⌘D reste à Dither. */
+        if (peint[i].tag == HCV_PAINT_TRACE) {
+            NSMenuItem *di = [[NSMenuItem alloc] initWithTitle:@"Dither Selection"
+                                                        action:@selector(ditherSelection:)
+                                                 keyEquivalent:@"d"];
+            [di setTarget:view];
+            [paintMenu addItem:di];
+            NSMenuItem *fc = [[NSMenuItem alloc] initWithTitle:@"Flatten Colors…"
+                                                        action:@selector(flattenColors:)
+                                                 keyEquivalent:@""];
+            [fc setTarget:view];
+            [paintMenu addItem:fc];
+        }
     }
     [paintItem setSubmenu:paintMenu];
     [mainMenu addItem:paintItem];
