@@ -43,7 +43,11 @@
   #carte.fat canvas, #carte.fat img { image-rendering:pixelated; }
   .fenetre.fat-cadre { overflow:hidden; position:relative; }
   .fenetre.fat-cadre > .titre { position:relative; z-index:5001; }
-  #fat-grille { position:absolute; pointer-events:none; z-index:5000; }
+  /* La grille FOND dans le dessin (multiply) : posée par-dessus, son trait
+     gris mangeait la première colonne de chaque carré noir, qui semblait
+     décalé d’un pixel (vu par l’utilisatrice le 21 décembre). Sur le noir
+     elle disparaît, sur le blanc elle reste grise. */
+  #fat-grille { position:absolute; pointer-events:none; z-index:5000; mix-blend-mode:multiply; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
