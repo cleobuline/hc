@@ -108,3 +108,11 @@ suivante :
 4. un LFO branché sur les oscillateurs ;
 5. de proche en proche, le reste — ce que la pile doit être se décide en
    chemin, avec elle, et pas d'avance.
+
+## Idées, au fil du remue-méninges
+
+Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
+
+- **Les formes d'onde dessinées à la souris** : « ce sera l'étape plus loin,
+  quand on maîtrisera les oscillateurs, les notes, le LFO » (le 21
+  décembre). Pas avant.
