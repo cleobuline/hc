@@ -130,3 +130,8 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   festival SuperCollider ; on ira en Angleterre ou ailleurs faire une démo
   live ». La rencontre de la communauté s'appelle le SuperCollider
   Symposium ; sa prochaine date et son lieu : NON VÉRIFIÉS.
+- **Des morceaux algorithmiques, pondus par des scripts HyperTalk** : « vers
+  la fin du projet », dit par elle le même soir. Le script compose — le
+  hasard (the randomSeed, sixième pièce, pour rejouer un morceau à
+  l'identique), des règles, des automates cellulaires — et SuperCollider
+  joue. La dernière marche, pas la première.
