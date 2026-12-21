@@ -591,4 +591,105 @@ fin:
     free(idx); free(idx2); free(rvb); free(ordre); free(tampon);
 }
 
+/* ---- La BROSSE LISSE, sous la coche Antialiasing ----
+ *
+ * Voulu par l'utilisatrice le 21 décembre, la dixième pièce étendue au
+ * pinceau. Les brosses sont des dessins de 16 x 16 pixels (BRUSHES,
+ * HCpalettes.m), qu'on ne peut pas lisser tels quels : agrandir un escalier
+ * donne un escalier. Les RONDES et les OBLIQUES sont donc redessinées en
+ * vraies formes — choix de l'utilisatrice ; les carrées, les barres, la
+ * croix et le point suivent déjà la grille des pixels, rien à lisser :
+ *
+ *   rondes 4, 8, 12 (brosses 4, 5, 6)   un disque de diamètre 4, 8, 12,
+ *                                        centré là où le tampon l'était ;
+ *   obliques \ et / (brosses 9, 10)     un trait penché de (-7,-7) à (7,7),
+ *                                        ou de (7,-7) à (-7,7), d'un rayon 1.
+ *
+ * La forme GLISSE de A à B : le pixel est couvert là où il est à moins du
+ * rayon du parallélogramme balayé par le trait (pour un disque, le segment
+ * AB). La part couverte se compte sur seize points par pixel, et l'encre se
+ * pose UNE fois, à proportion — un pixel couvert à moitié reçoit la moitié
+ * de l'opacité. Le motif décide, comme pour brush_stamp, entre l'encre et le
+ * fond. Rend 0 pour une brosse qui n'a pas de forme lisse : l'appelant
+ * tamponne alors comme avant. */
+static int hcp_brosse_forme(int brosse, double *e0x, double *e0y,
+                            double *e1x, double *e1y, double *r)
+{
+    *e0x = *e0y = *e1x = *e1y = 0;
+    switch (brosse) {
+    case 4: *r = 2; return 1;
+    case 5: *r = 4; return 1;
+    case 6: *r = 6; return 1;
+    case 9:  *e0x = -7; *e0y = -7; *e1x = 7; *e1y = 7; *r = 1; return 1;
+    case 10: *e0x = 7; *e0y = -7; *e1x = -7; *e1y = 7; *r = 1; return 1;
+    default: return 0;
+    }
+}
+
+static double hcp_dist_seg(double px, double py, double ax, double ay,
+                           double bx, double by)
+{
+    double vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
+    double t = l2 > 0 ? ((px - ax) * vx + (py - ay) * vy) / l2 : 0;
+    if (t < 0) t = 0;
+    if (t > 1) t = 1;
+    double dx = px - (ax + t * vx), dy = py - (ay + t * vy);
+    return dx * dx + dy * dy;                    /* au carré */
+}
+
+/* La distance (au carré) d'un point au quadrilatère convexe q[8] ; 0 dedans. */
+static double hcp_dist_quad(double px, double py, const double *q)
+{
+    int pos = 0, neg = 0;
+    double d = -1;
+    for (int i = 0; i < 4; i++) {
+        int j = (i + 1) & 3;
+        double c = (q[2*j] - q[2*i]) * (py - q[2*i+1]) - (q[2*j+1] - q[2*i+1]) * (px - q[2*i]);
+        if (c > 0) pos++;
+        else if (c < 0) neg++;
+        double e = hcp_dist_seg(px, py, q[2*i], q[2*i+1], q[2*j], q[2*j+1]);
+        if (d < 0 || e < d) d = e;
+    }
+    if ((pos == 0 || neg == 0) && pos + neg >= 3) return 0;   /* dedans */
+    return d;
+}
+
+static int hcp_brosse_lisse(unsigned char *data, long bpr, int spp, int W, int H,
+                            int ax, int ay, int bx, int by, int brosse,
+                            const unsigned char *motif,
+                            unsigned char ir, unsigned char ig, unsigned char ib, int ia,
+                            unsigned char br, unsigned char bg, unsigned char bb,
+                            int fond_transparent)
+{
+    double e0x, e0y, e1x, e1y, r;
+    if (!data || !motif || !hcp_brosse_forme(brosse, &e0x, &e0y, &e1x, &e1y, &r)) return 0;
+    double q[8] = { ax + e0x, ay + e0y, ax + e1x, ay + e1y,
+                    bx + e1x, by + e1y, bx + e0x, by + e0y };
+    double mnx = q[0], mxx = q[0], mny = q[1], mxy = q[1];
+    for (int i = 1; i < 4; i++) {
+        if (q[2*i] < mnx) mnx = q[2*i];
+        if (q[2*i] > mxx) mxx = q[2*i];
+        if (q[2*i+1] < mny) mny = q[2*i+1];
+        if (q[2*i+1] > mxy) mxy = q[2*i+1];
+    }
+    int x0 = (int)(mnx - r) - 1, x1 = (int)(mxx + r) + 1;
+    int y0 = (int)(mny - r) - 1, y1 = (int)(mxy + r) + 1;
+    if (!hcp_borne(W, H, &x0, &y0, &x1, &y1)) return 1;
+    double r2 = r * r;
+    for (int y = y0; y <= y1; y++)
+        for (int x = x0; x <= x1; x++) {
+            int n = 0;
+            for (int j = 0; j < 4; j++)
+                for (int i = 0; i < 4; i++)
+                    if (hcp_dist_quad(x + (i + 0.5) / 4, y + (j + 0.5) / 4, q) <= r2) n++;
+            if (!n) continue;
+            unsigned char *px = HCP_PX(data, bpr, spp, x, y);
+            if ((motif[y & 7] >> (7 - (x & 7))) & 1)
+                hcp_melange(px, spp, ir, ig, ib, ia * n / 16);
+            else if (!fond_transparent)
+                hcp_melange(px, spp, br, bg, bb, 255 * n / 16);
+        }
+    return 1;
+}
+
 #endif /* hc_pixels_h */

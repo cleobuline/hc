@@ -98,8 +98,12 @@
                             align-items:center; }
   #palette .traits button span { display:block; width:100%; background:var(--ink); }
   #palette .traits button.choisi { outline:2px solid var(--ink); outline-offset:-2px; background:#ddd; }
-  #palette .motifs { grid-template-columns:repeat(4, 1fr); border-bottom:1px solid var(--ink); }
-  #palette .motifs canvas { width:100%; height:16px; display:block; border-right:1px solid #888;
+  /* Des cases de taille ENTIÈRE : 27 x 16, cadre compris, donc 26 x 15
+     points dessinés un pour un. En quatre colonnes « 1fr » de 27,5 points,
+     la vignette était étirée d'un facteur non entier, et les trames sortaient
+     déformées (relevé par l'utilisatrice le 21 décembre). */
+  #palette .motifs { grid-template-columns:repeat(4, 27px); justify-content:center; border-bottom:1px solid var(--ink); }
+  #palette .motifs canvas { width:27px; height:16px; display:block; border-right:1px solid #888;
                             border-bottom:1px solid #888; box-sizing:border-box; image-rendering:pixelated; }
   #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
@@ -1185,7 +1189,57 @@
       for (let k = 0; k < 3; k++) d[i + k] = Math.floor((c[k] * sa + d[i + k] * reste) / oa);
       d[i + 3] = oa;
     }
+    // LA BROSSE LISSE, sous la coche Antialiasing : les rondes et les
+    // obliques glissent en vraies formes, aux bords lissés — le calcul de
+    // hcp_brosse_lisse (HC/hc_pixels.h), recopié. Voulu par l'utilisatrice
+    // le 21 décembre ; les autres brosses gardent le tampon.
+    const FORMES_LISSES = { 4: [0, 0, 0, 0, 2], 5: [0, 0, 0, 0, 4], 6: [0, 0, 0, 0, 6],
+                            9: [-7, -7, 7, 7, 1], 10: [7, -7, -7, 7, 1] };
+    function distSeg(px, py, ax, ay, bx, by) {
+      const vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
+      let u = l2 > 0 ? ((px - ax) * vx + (py - ay) * vy) / l2 : 0;
+      u = u < 0 ? 0 : u > 1 ? 1 : u;
+      const dx = px - (ax + u * vx), dy = py - (ay + u * vy);
+      return dx * dx + dy * dy;
+    }
+    function distQuad(px, py, q) {
+      let pos = 0, neg = 0, d = -1;
+      for (let i = 0; i < 4; i++) {
+        const j = (i + 1) & 3;
+        const c = (q[2 * j] - q[2 * i]) * (py - q[2 * i + 1]) - (q[2 * j + 1] - q[2 * i + 1]) * (px - q[2 * i]);
+        if (c > 0) pos++; else if (c < 0) neg++;
+        const e = distSeg(px, py, q[2 * i], q[2 * i + 1], q[2 * j], q[2 * j + 1]);
+        if (d < 0 || e < d) d = e;
+      }
+      return (pos === 0 || neg === 0) && pos + neg >= 3 ? 0 : d;
+    }
+    function brosseLisse(t, g) {
+      const [e0x, e0y, e1x, e1y, r] = FORMES_LISSES[g.brush], W = t.cv.width, H = t.cv.height;
+      const ax = g.x1, ay = g.y1, bx = g.x2, by = g.y2;
+      const q = [ax + e0x, ay + e0y, ax + e1x, ay + e1y, bx + e1x, by + e1y, bx + e0x, by + e0y];
+      const xs = [q[0], q[2], q[4], q[6]], ys = [q[1], q[3], q[5], q[7]];
+      const x0 = Math.max(0, Math.floor(Math.min(...xs) - r) - 1), x9 = Math.min(W - 1, Math.floor(Math.max(...xs) + r) + 1);
+      const y0 = Math.max(0, Math.floor(Math.min(...ys) - r) - 1), y9 = Math.min(H - 1, Math.floor(Math.max(...ys) + r) + 1);
+      if (x9 < x0 || y9 < y0) return;
+      const L = x9 - x0 + 1, img = t.ctx.getImageData(x0, y0, L, y9 - y0 + 1), d = img.data;
+      const rangs = MOTIFS[g.pattern] || MOTIFS[1], r2 = r * r;
+      for (let y = y0; y <= y9; y++)
+        for (let x = x0; x <= x9; x++) {
+          let n = 0;
+          for (let j = 0; j < 4; j++)
+            for (let i = 0; i < 4; i++)
+              if (distQuad(x + (i + 0.5) / 4, y + (j + 0.5) / 4, q) <= r2) n++;
+          if (!n) continue;
+          const k = ((y - y0) * L + (x - x0)) * 4;
+          if ((rangs[y & 7] >> (7 - (x & 7))) & 1)
+            melange(d, k, [g.fore[0], g.fore[1], g.fore[2], Math.floor(g.fore[3] * n / 16)]);
+          else if (!g.transparent)
+            melange(d, k, [g.back[0], g.back[1], g.back[2], Math.floor(255 * n / 16)]);
+        }
+      t.ctx.putImageData(img, x0, y0);
+    }
     function brosse(t, g) {
+      if (lisse && FORMES_LISSES[g.brush]) { brosseLisse(t, g); return; }
       const W = t.cv.width, H = t.cv.height;
       const forme = BROSSES[g.brush] || BROSSES[5], rangs = MOTIFS[g.pattern] || MOTIFS[1];
       const x0 = Math.max(0, Math.min(g.x1, g.x2) - 8), y0 = Math.max(0, Math.min(g.y1, g.y2) - 8);
@@ -2725,11 +2779,11 @@
       }
       const motifs = palette.querySelector('.motifs');
       MOTIFS.forEach((rangs, i) => {
-        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 16;
-        const c = cv.getContext('2d'), img = c.createImageData(24, 16);
-        for (let y = 0; y < 16; y++) for (let x = 0; x < 24; x++) {
+        const cv = document.createElement('canvas'); cv.width = 26; cv.height = 15;
+        const c = cv.getContext('2d'), img = c.createImageData(26, 15);
+        for (let y = 0; y < 15; y++) for (let x = 0; x < 26; x++) {
           const v = (rangs[y & 7] >> (7 - (x & 7))) & 1 ? 0 : 255;
-          img.data.set([v, v, v, 255], (y * 24 + x) * 4);
+          img.data.set([v, v, v, 255], (y * 26 + x) * 4);
         }
         c.putImageData(img, 0, 0);
         cv.dataset.motif = i + 1; cv.title = 'Pattern ' + (i + 1);
