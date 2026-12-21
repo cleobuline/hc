@@ -1225,6 +1225,16 @@ void paint_trace_edges(NSBitmapImageRep *rep, int x0, int y0, int x1, int y1,
     free(p);
 }
 
+/* Flatten Colors : le calcul de hc_pixels.h, le même que dans HC-Web. */
+void paint_aplats(NSBitmapImageRep *rep, int x0, int y0, int x1, int y1,
+                  NSPoint *poly, int npoly, int n)
+{
+    PAINT_PROLOGUE;
+    double *p = poly_a_plat(poly, npoly);
+    hcp_aplats(data, bpr, spp, W, H, x0, y0, x1, y1, p, p ? npoly : 0, n);
+    free(p);
+}
+
 void paint_flip(NSBitmapImageRep *rep, int x0, int y0, int x1, int y1,
                 int horizontal)
 {

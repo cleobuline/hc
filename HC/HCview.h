@@ -227,6 +227,7 @@ void    hcv_selectionne(Object *o);
 - (void)widthChosen:(id)sender;
 - (void)toggleFilled:(id)sender;
 - (void)ditherSelection:(id)sender;
+- (void)flattenColors:(id)sender;
 - (void)showPatternPalette;
 - (void)showToolPalette;
 - (void)togglePalette:(id)sender;

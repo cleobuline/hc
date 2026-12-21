@@ -3163,6 +3163,7 @@ static void cocoa_menu_hypercard(const char *item)
         /* « doMenu "Antialiasing" » bascule la coche comme le clic, comme
          * dans HC-Web. Voulu par l'utilisatrice le 21 décembre. */
         { "Antialiasing",   "toggleAntialias:"   },
+        { "Flatten Colors", "flattenColors:"     },
         { NULL, NULL }
     };
 
@@ -8999,6 +9000,98 @@ static int gColorTarget = 0;
     }
     dither_region(rep, 0, 0, (int)[rep pixelsWide]-1, (int)[rep pixelsHigh]-1, NULL, 0);
     [gView setNeedsDisplay:YES];
+}
+
+/* ═══ FLATTEN COLORS ═══════════════════════════════════════════════════
+ *
+ * Des aplats de couleur, à côté de Dither : voulu par l'utilisatrice le 21
+ * décembre, une extension décidée par elle. Les mêmes cibles que Dither —
+ * ce qui flotte, sinon la sélection, sinon le lasso, sinon toute la couche
+ * —, et une fenêtre qui demande le nombre de couleurs, de 2 à 32 (8 au
+ * départ), l'aperçu suivant le curseur. Cancel rend l'image d'avant. Le
+ * calcul est celui de HC-Web : hcp_aplats, HC/hc_pixels.h. */
+static NSBitmapImageRep *gAplatsRep, *gAplatsAvant;
+static int gAplatsZone[4], gAplatsNPoly, gAplatsN = 8;
+static NSPoint *gAplatsPoly;
+static NSTextField *gAplatsVu;
+
+- (void)aplatsApplique {
+    if (!gAplatsRep || !gAplatsAvant) return;
+    paint_restore(gAplatsRep, gAplatsAvant);
+    paint_aplats(gAplatsRep, gAplatsZone[0], gAplatsZone[1], gAplatsZone[2], gAplatsZone[3],
+                 gAplatsPoly, gAplatsNPoly, gAplatsN);
+    [gAplatsVu setStringValue:[NSString stringWithFormat:@"%d", gAplatsN]];
+    [self setNeedsDisplay:YES];
+    [self displayIfNeeded];
+}
+
+- (void)aplatsGlisse:(NSSlider *)curseur {
+    gAplatsN = (int)[curseur integerValue];
+    [self aplatsApplique];
+}
+
+- (void)flattenColors:(id)sender {
+    (void)sender;
+    if (hcv_menu_trappe("Flatten Colors")) return;   /* la pile détourne l'article */
+    BOOL flotte = (gFloating && gClipboard);
+    NSBitmapImageRep *rep = nil;
+    int x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    gAplatsPoly = NULL; gAplatsNPoly = 0;
+    if (flotte) {
+        rep = gClipboard; x1 = gClipW - 1; y1 = gClipH - 1;
+    } else {
+        Object *card = hc_current_card();
+        if (!card) return;
+        Object *layer = gEditBackground ? card->bg : card;
+        if (!layer) layer = card;
+        rep = paint_bitmap(layer, (int)[self bounds].size.width, (int)[self bounds].size.height);
+        if (!rep) return;
+        x1 = (int)[rep pixelsWide] - 1; y1 = (int)[rep pixelsHigh] - 1;
+        if (gSelRectActive) {
+            x0 = (int)MIN(gSelStart.x, gSelEnd.x); y0 = (int)MIN(gSelStart.y, gSelEnd.y);
+            x1 = (int)MAX(gSelStart.x, gSelEnd.x); y1 = (int)MAX(gSelStart.y, gSelEnd.y);
+        } else if (gLassoActive && gLassoCount >= 3) {
+            double minx = gLassoPts[0].x, maxx = minx, miny = gLassoPts[0].y, maxy = miny;
+            for (int i = 1; i < gLassoCount; i++) {
+                minx = MIN(minx, gLassoPts[i].x); maxx = MAX(maxx, gLassoPts[i].x);
+                miny = MIN(miny, gLassoPts[i].y); maxy = MAX(maxy, gLassoPts[i].y);
+            }
+            x0 = (int)floor(minx); y0 = (int)floor(miny);
+            x1 = (int)ceil(maxx);  y1 = (int)ceil(maxy);
+            gAplatsPoly = gLassoPts; gAplatsNPoly = gLassoCount;
+        }
+        [self beginPaintUndo];
+        hcv_peinture_touchee();   /* voir hcv_peinture_touchee */
+    }
+    gAplatsRep = rep;
+    gAplatsAvant = paint_copy(rep);
+    gAplatsZone[0] = x0; gAplatsZone[1] = y0; gAplatsZone[2] = x1; gAplatsZone[3] = y1;
+
+    NSAlert *a = [[NSAlert alloc] init];
+    [a setMessageText:@"Flatten Colors"];
+    [a setInformativeText:@"Number of colors"];
+    [a addButtonWithTitle:@"OK"];
+    [a addButtonWithTitle:@"Cancel"];
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 240, 24)];
+    NSSlider *curseur = [NSSlider sliderWithValue:gAplatsN minValue:2 maxValue:32
+                                           target:self action:@selector(aplatsGlisse:)];
+    [curseur setFrame:NSMakeRect(0, 0, 200, 24)];
+    [curseur setContinuous:YES];
+    gAplatsVu = [NSTextField labelWithString:@""];
+    [gAplatsVu setFrame:NSMakeRect(208, 3, 32, 18)];
+    [v addSubview:curseur];
+    [v addSubview:gAplatsVu];
+    [a setAccessoryView:v];
+    [self aplatsApplique];
+
+    if ([a runModal] != NSAlertFirstButtonReturn) {
+        paint_restore(rep, gAplatsAvant);
+    } else if (flotte) {
+        gFloatOrig = nil;      /* modifiée sur place : l'originale n'est plus elle */
+        gFloatEtiree = nil;
+    }
+    gAplatsRep = nil; gAplatsAvant = nil; gAplatsVu = nil; gAplatsPoly = NULL;
+    [self setNeedsDisplay:YES];
 }
 
 - (void)popupFlashTick:(NSTimer *)timer {
