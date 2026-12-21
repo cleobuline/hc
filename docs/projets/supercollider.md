@@ -26,8 +26,9 @@ Trois pièces :
 
 1. **Une seule porte nouvelle dans HC** (ce serait la douzième pièce) : un
    rappel `SendOSC(octets, n, port, délai_ms)` prêté aux modules, qui envoie
-   un datagramme UDP **à 127.0.0.1 et à lui seul** — un module ne parle
-   qu'aux logiciels de la machine, jamais au réseau. Le délai laisse une
+   un datagramme UDP **à 127.0.0.1 par défaut** — un module ne parle
+   qu'aux logiciels de la machine, ou du réseau local si on le règle
+   (voir plus bas, décidé le 21 décembre), jamais à Internet. Le délai laisse une
    note s'arrêter seule après sa durée. Le même chemin que les bulles
    d'aide : le kit (`xcmd/hc_xcmd.c`, `HC_RAPPEL`), WAMR (`HC/hc_wasm.c`,
    une `Demande` D_OSC, la signature `"(*~ii)i"`), le noyau
@@ -66,6 +67,19 @@ Trois pièces :
   d'AUTRES machines du réseau local demanderait en plus la permission
   « Réseau local » de macOS, demandée à l'utilisateur : le projet s'en
   passe, il ne parle qu'au Mac lui-même.
+- **DÉCIDÉ PAR ELLE LE 21 DÉCEMBRE : les deux, au choix.** Elle testera
+  avec SuperCollider sur son AUTRE MacBook. Donc : par défaut ce Mac
+  (127.0.0.1), et une adresse du réseau local qu'on règle par un XCMD
+  (`SCHost "192.168.1.20"`), LIMITÉE AUX ADRESSES PRIVÉES (10/8,
+  172.16/12, 192.168/16, et 127/8) — jamais Internet. Ce qui change :
+  le rappel prend une adresse en plus du port, et vérifie la plage dans
+  HC (hc_module_osc), pas dans le module ; la permission « Réseau local »
+  de macOS (NSLocalNetworkUsageDescription dans Info.plist, une phrase
+  montrée à l'utilisateur la première fois) ; et côté SuperCollider,
+  accepter les messages venus d'ailleurs — `s.options.bindAddress =
+  "0.0.0.0";` avant `s.boot;` (de mémoire, NON MESURÉ ; par défaut le
+  serveur n'écouterait que sa propre machine). Le brouillon du 21 ne
+  connaît que 127.0.0.1 : à reprendre sur ce point.
 - HC-Web : un navigateur n'envoie pas d'UDP ; il faudrait un petit relais
   sur le Mac. Plus tard, ou jamais.
 
