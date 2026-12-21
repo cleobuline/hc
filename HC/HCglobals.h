@@ -73,7 +73,7 @@ extern BOOL     gGrid;
  * toute l'application. Le détail de son fonctionnement est en tête de
  * HCview.m, là où vit la transformation. */
 extern BOOL     gFatBits;
-/* L'ANTIALIASING, au menu Tools : décoché, la peinture est nette, comme
+/* L'ANTIALIASING, au menu Options : décoché, la peinture est nette, comme
  * HyperCard ; coché, les tracés (lignes, bords des formes, crayon, courbe,
  * polygone) sont lissés. Voulu par l'utilisatrice le 20 décembre, « question
  * d'interface », dans HC et dans HC-Web ; un geste de l'interface, rien en

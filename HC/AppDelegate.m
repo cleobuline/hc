@@ -851,6 +851,18 @@ static NSMenu *gRecentMenu = nil;
         [mi setTag:opts[i].tag];
         [mi setTarget:view];
         [optMenu addItem:mi];
+        /* L'ANTIALIASING (gAntialias, HCglobals.h) : une coche, décochée au
+         * lancement, voulue par l'utilisatrice le 20 décembre. Au menu
+         * Options, après Draw Multiple, avec les autres réglages de la
+         * peinture, comme dans HC-Web : elle était au menu Tools, et sa main
+         * la cherchait ici (le 21 décembre, « c'est plus logique »). */
+        if (opts[i].tag == HCV_PAINT_MULTIPLE) {
+            NSMenuItem *aa = [[NSMenuItem alloc] initWithTitle:@"Antialiasing"
+                                                        action:@selector(toggleAntialias:)
+                                                 keyEquivalent:@""];
+            [aa setTarget:view];
+            [optMenu addItem:aa];
+        }
     }
     [optItem setSubmenu:optMenu];
     [mainMenu addItem:optItem];
@@ -875,16 +887,6 @@ static NSMenu *gRecentMenu = nil;
         [mi setTag:pals[i].tag];
         [mi setTarget:view];
         [toolsMenu addItem:mi];
-    }
-    /* L'ANTIALIASING (gAntialias, HCglobals.h) : une coche, décochée au
-     * lancement. Voulu par l'utilisatrice le 20 décembre. */
-    [toolsMenu addItem:[NSMenuItem separatorItem]];
-    {
-        NSMenuItem *aa = [[NSMenuItem alloc] initWithTitle:@"Antialiasing"
-                                                    action:@selector(toggleAntialias:)
-                                             keyEquivalent:@""];
-        [aa setTarget:view];
-        [toolsMenu addItem:aa];
     }
     [toolsItem setSubmenu:toolsMenu];
     [mainMenu addItem:toolsItem];

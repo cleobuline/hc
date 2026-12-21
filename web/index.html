@@ -978,7 +978,13 @@
       }
       const cv = document.createElement('canvas');
       cv.width = g.w; cv.height = g.h; cv.className = 'peinture';
-      t = { cv, ctx: cv.getContext('2d') };
+      // EN MÉMOIRE VIVE (willReadFrequently), comme les canevas de travail
+      // du masque (net) : la toile est lue souvent — le pinceau, le menu
+      // Paint, Flatten Colors —, et un Chrome qui dessine sur la carte
+      // graphique faisait traverser les pixels à chaque facette, des
+      // centaines de fois (le tore à facettes, « beaucoup plus lent dans
+      // Chrome », l'utilisatrice le 21 décembre).
+      t = { cv, ctx: cv.getContext('2d', { willReadFrequently: true }) };
       toiles.set(g.layer, t);
       if (g.png && typeof g.png === 'object') {
         // Un dessin HCP1, décodé par l'hôte : tout de suite.
@@ -1006,7 +1012,20 @@
     // mode Opaque, et laisse le dessous intact en mode Transparent
     // (gTransparentBg). Mesuré dans HC-Web le 5 décembre : la page peignait
     // toujours en Opaque, quel que soit le mode.
+    // Le motif d'une trame, de son encre et de son fond : gardé, et non
+    // refait à chaque forme — les facettes d'un tore en demandent des
+    // centaines, toutes pareilles.
+    const motifsFaits = new Map();
     function motif(ctx, g) {
+      // Une trame UNIE n'a pas besoin de motif : sa couleur suffit. Les
+      // facettes d'un tore, chacune de sa couleur, en refaisaient un chacune.
+      const rangs0 = MOTIFS[g.pattern] || MOTIFS[1];
+      if (rangs0.every(r => r === 0xFF)) return rgba(g.fore);
+      if (rangs0.every(r => r === 0)) return g.transparent ? 'rgba(0,0,0,0)' : rgba([g.back[0], g.back[1], g.back[2], 255]);
+      const cle = g.pattern + '|' + g.fore + '|' + g.back + '|' + (g.transparent ? 1 : 0);
+      const deja = motifsFaits.get(cle);
+      if (deja) return deja;
+      if (motifsFaits.size > 64) motifsFaits.clear();
       const m = document.createElement('canvas'); m.width = m.height = 8;
       const c = m.getContext('2d'), rangs = MOTIFS[g.pattern] || MOTIFS[1];
       for (let y = 0; y < 8; y++)
@@ -1016,7 +1035,9 @@
           c.fillStyle = encre ? rgba(g.fore) : rgba(g.back);
           c.fillRect(x, y, 1, 1);
         }
-      return ctx.createPattern(m, 'repeat');
+      const pat = ctx.createPattern(m, 'repeat');
+      motifsFaits.set(cle, pat);
+      return pat;
     }
     function chemin(ctx, g) {
       let { x1, y1, x2, y2 } = g;
@@ -1058,15 +1079,20 @@
     // fois — une encre transparente ne charge pas sur ses propres bords.
     // geom(c) trace et remplit (ou trace le trait) avec le style déjà posé ;
     // b = [x0, y0, x1, y1] borne le travail, toute la toile sans lui.
-    // L'ANTIALIASING, au menu Options (Tools dans l'appli Mac) : décoché au lancement, la peinture est
+    // L'ANTIALIASING, au menu Options (comme l'appli Mac) : décoché au lancement, la peinture est
     // nette ; coché, net() laisse le canevas lisser. Voulu par l'utilisatrice
     // le 20 décembre, dans HC et dans HC-Web (gAntialias dans l'appli Mac) ;
     // un geste de l'interface, rien en HyperTalk.
     var lisse = false;
     const netToiles = {};
-    function netToile(k, W, H) {
+    // Les deux canevas de travail ont la taille de la FORME, et non de la
+    // carte : le navigateur recopiait sinon le canevas entier à chaque forme.
+    // Ils ne font que grandir, à la plus grande forme vue. Le décalage
+    // (translate) garde la trame alignée sur la carte.
+    function netToile(k, w, h) {
       let c = netToiles[k];
-      if (!c || c.width !== W || c.height !== H) {
+      if (!c || c.width < w || c.height < h) {
+        const W = Math.max(w, c ? c.width : 0), H = Math.max(h, c ? c.height : 0);
         c = netToiles[k] = document.createElement('canvas'); c.width = W; c.height = H;
       }
       return c;
@@ -1077,28 +1103,52 @@
       const bx = Math.max(0, Math.floor(b ? b[0] : 0)), by = Math.max(0, Math.floor(b ? b[1] : 0));
       const bw = Math.min(W, Math.ceil(b ? b[2] : W) + 1) - bx, bh = Math.min(H, Math.ceil(b ? b[3] : H) + 1) - by;
       if (bw <= 0 || bh <= 0) return;
-      const M = netToile('m', W, H), mc = M.getContext('2d', { willReadFrequently: true });
-      mc.clearRect(bx, by, bw, bh);
-      mc.save(); mc.fillStyle = mc.strokeStyle = '#000'; geom(mc); mc.restore();
-      const img = mc.getImageData(bx, by, bw, bh), d = img.data;
+      const M = netToile('m', bw, bh), mc = M.getContext('2d', { willReadFrequently: true });
+      mc.clearRect(0, 0, bw, bh);
+      mc.save(); mc.translate(-bx, -by); mc.fillStyle = mc.strokeStyle = '#000'; geom(mc); mc.restore();
+      const img = mc.getImageData(0, 0, bw, bh), d = img.data;
       let vu = false;
       for (let i = 3; i < d.length; i += 4) { if (d[i] >= 128) { d[i] = 255; vu = true; } else d[i] = 0; }
       if (!vu) return;
-      mc.putImageData(img, bx, by);
-      const R = netToile('r', W, H), rc = R.getContext('2d');
-      rc.clearRect(bx, by, bw, bh);
-      rc.fillStyle = style; rc.fillRect(bx, by, bw, bh);
+      mc.putImageData(img, 0, 0);
+      const R = netToile('r', bw, bh), rc = R.getContext('2d', { willReadFrequently: true });
+      rc.clearRect(0, 0, bw, bh);
+      rc.save(); rc.translate(-bx, -by); rc.fillStyle = style; rc.fillRect(bx, by, bw, bh); rc.restore();
       rc.globalCompositeOperation = 'destination-in';
-      rc.drawImage(M, bx, by, bw, bh, bx, by, bw, bh);
+      rc.drawImage(M, 0, 0, bw, bh, 0, 0, bw, bh);
       rc.globalCompositeOperation = 'source-over';
-      ctx.drawImage(R, bx, by, bw, bh, bx, by, bw, bh);
+      ctx.drawImage(R, 0, 0, bw, bh, bx, by, bw, bh);
     }
     // Un chemin, plein et bordé, sans lissage : le dedans au motif, puis le
-    // bord. chem(c) trace le chemin seul.
-    function cheminNet(ctx, chem, plein, bord, largeur, joint) {
-      if (plein) net(ctx, plein, c => { chem(c); c.fill(); });
+    // bord. chem(c) trace le chemin seul ; pts, ses points (ou les coins de
+    // sa boîte), bornent le travail du masque.
+    //
+    // LE MASQUE NE TRAVAILLE QUE SUR LA BOÎTE DE LA FORME. Sans elle, il
+    // lisait et réécrivait la carte ENTIÈRE, deux fois par forme : le tore à
+    // facettes de surfaces.stack prenait 1530 ticks dans HC-Web, et 162
+    // avec l'antialiasing, qui saute le masque (mesuré par l'utilisatrice le
+    // 21 décembre) ; 400 quadrilatères pleins, 156 ticks contre 7 dans
+    // Chromium.
+    function boiteFormes(pts, marge) {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      return x0 > x1 ? undefined : [x0 - marge, y0 - marge, x1 + marge, y1 + marge];
+    }
+    function cheminNet(ctx, chem, plein, bord, largeur, joint, pts) {
+      const m = (largeur > 0 ? largeur : 0) + 2;
+      const b = pts && pts.length ? boiteFormes(pts, m) : undefined;
+      if (plein) net(ctx, plein, c => { chem(c); c.fill(); }, b);
       if (bord && largeur > 0)
-        net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); });
+        net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); }, b);
+    }
+    // Les coins de la boîte d'une forme tirée : le cadre d'origine et son
+    // reflet (Draw Centered), ou le cercle du polygone régulier.
+    function coinsForme(g) {
+      if (g.tool === 'regular polygon') {
+        const r = Math.hypot(g.x2 - g.x1, g.y2 - g.y1);
+        return [[g.x1 - r, g.y1 - r], [g.x1 + r, g.y1 + r]];
+      }
+      return [[g.x1, g.y1], [g.x2, g.y2], [2 * g.x1 - g.x2, 2 * g.y1 - g.y2]];
     }
     function forme(ctx, g) {
       if (!chemin(ctx, g)) return;
@@ -1108,7 +1158,7 @@
       // point blanc en haut à gauche des rectangles sombres de Mondrian (le
       // 11 décembre).
       cheminNet(ctx, c => chemin(c, g), g.filled && motif(ctx, g), g.line > 0 && cadre(g), g.line,
-                g.tool === 'rectangle' ? 'miter' : 'round');
+                g.tool === 'rectangle' ? 'miter' : 'round', coinsForme(g));
     }
     // Le cadre d'une forme prend l'ENCRE, pleine ou vide, comme le tour de
     // la courbe. Décidé par l'utilisatrice le 11 décembre pour HC-Web
@@ -1316,7 +1366,7 @@
     // souris, et les fourmis de la sélection. Rien n'y est jamais gardé.
     const apercu = document.createElement('canvas');
     apercu.className = 'peinture'; apercu.id = 'apercu';
-    const actx = apercu.getContext('2d');
+    const actx = apercu.getContext('2d', { willReadFrequently: true });   // voir toile()
     let selection = null, fourmiPas = 0;
     function fourmis() {
       actx.clearRect(0, 0, apercu.width, apercu.height);
@@ -1362,14 +1412,14 @@
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
         cheminNet(actx, c => { c.beginPath(); sommets.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.lineTo(g.x2, g.y2); },
-                  null, rgba(g.fore), g.line > 0 ? g.line : 1);
+                  null, rgba(g.fore), g.line > 0 ? g.line : 1, 'round', [...sommets, [g.x2, g.y2]]);
         return;
       }
       forme(actx, g);
       // Épaisseur 0 : la forme posée n'aura pas de bord, mais PENDANT le
       // geste un trait fin la montre, sans quoi l'on ne voit rien et l'on
       // croit l'outil cassé. Voulu par l'utilisatrice le 9 décembre.
-      if (!(g.line > 0) && chemin(actx, g)) cheminNet(actx, c => chemin(c, g), null, rgba(g.fore), 1);
+      if (!(g.line > 0) && chemin(actx, g)) cheminNet(actx, c => chemin(c, g), null, rgba(g.fore), 1, 'round', coinsForme(g));
     }
     // Les pixels d'une toile, pour les transformations du menu Paint, qui se
     // font dans l'hôte (hc_pixels.h, le code même de l'appli Mac).
@@ -1730,7 +1780,7 @@
         // paint_freeform ; au double-clic sans Filled, le trait seul.
         if (courbe.length >= 3) {
           cheminNet(ctx, c => { c.beginPath(); courbe.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
-                    g.filled && motif(ctx, g), rgba(g.fore), g.line);
+                    g.filled && motif(ctx, g), rgba(g.fore), g.line, 'round', courbe);
         }
         courbe = [];
         return;
@@ -1741,9 +1791,9 @@
           if (g.op === 'twice' && sommets.length >= 2) {
             const sp = sommets.slice();
             if (g.filled) cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
-                                    motif(ctx, g), null, 0);
+                                    motif(ctx, g), null, 0, 'round', sp);
             cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (g.filled) c.closePath(); },
-                      null, cadre(g), g.line);
+                      null, cadre(g), g.line, 'round', sp);
             sommets = [];
           }
           return;
