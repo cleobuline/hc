@@ -177,3 +177,20 @@ non établie (le serveur pas encore prêt, le plus probable). Le port, le
 bindAddress et les réglages du synthé « default » : pas encore relevés.
 La carte « Read me » devra dire : démarrer le serveur, attendre « server
 ready », puis jouer.
+- **Envoyer les instruments depuis HC**, demandé par elle le 21 décembre
+  (« on peut pas uploader la définition d'un instrument depuis HC ? »),
+  après l'exemple « Acid309 » d'otophilia (une boîte à rythmes et une basse
+  acide, ses SynthDef et une grille de 16 pas, ~dseq). OUI, compilée : le
+  serveur reçoit une définition déjà COMPILÉE par `/d_recv` (les octets
+  d'un fichier .scsyndef) ou la charge d'un chemin par `/d_load`. Compiler
+  le TEXTE d'un SynthDef est le métier de sclang, pas du serveur : on la
+  compile une fois dans SuperCollider (`SynthDef(...).writeDefFile`), et
+  HC envoie le fichier — rangé à côté de la pile, comme les sons en
+  fichiers (huitième pièce), par exemple dans un dossier « synthdefs ».
+  `/d_recv` marche aussi vers l'autre MacBook ; `/d_load`, sur le même Mac
+  seulement. Un datagramme UDP plafonne à 65 507 octets, une définition en
+  fait quelques kilo-octets. Le format .scsyndef, le comportement de
+  `/d_recv` : NON MESURÉS, à vérifier dans la référence et chez elle.
+  Et la grille ~dseq est une carte rêvée : 16 colonnes × 5 lignes de
+  boutons. Les sons d'otophilia ne s'emploient qu'avec sa licence ou son
+  accord.
