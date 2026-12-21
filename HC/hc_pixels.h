@@ -424,4 +424,171 @@ static void hcp_remplit(unsigned char *data, long bpr, int spp, int W, int H,
     }
 }
 
+/* ---- Flatten Colors : des APLATS d'une image en couleur ----
+ *
+ * Voulu par l'utilisatrice le 21 décembre, « à côté de Dither » : Dither
+ * tramé en noir et blanc, ceci en aplats de couleur, façon affiche ou bande
+ * dessinée. Une extension, décidée par elle ; HyperCard n'avait pas la
+ * couleur.
+ *
+ * DEUX TEMPS.
+ *
+ * 1. LA PALETTE, par COUPE MÉDIANE : les pixels de la zone forment une boîte
+ *    dans le cube RVB ; on coupe en deux, à la médiane, la boîte la plus
+ *    étendue sur son axe le plus long, jusqu'à en avoir `n`. Chaque boîte
+ *    donne sa couleur moyenne. Déterministe, sans hasard : la même image
+ *    donne toujours les mêmes aplats.
+ * 2. LE NETTOYAGE, voulu par elle : chaque pixel prend la couleur MAJORITAIRE
+ *    de ses huit voisins et de lui-même, quand elle y est au moins cinq fois
+ *    — deux passes. Les points isolés disparaissent, les bords francs
+ *    restent.
+ *
+ * Le vide (alpha nul) n'est pas touché, et l'alpha d'un pixel ne change
+ * pas : seule sa teinte devient celle de son aplat. Hors du lasso, rien. */
+#define HCP_APLATS_MAX 64
+
+typedef struct { long debut, fin; } HcpBoite;   /* des indices dans ordre[] */
+
+/* Trier ordre[debut, fin) sur la composante c, par comptage : 256 valeurs. */
+static void hcp_aplats_trie(long *ordre, long *tampon, const unsigned char *rvb,
+                            long debut, long fin, int c)
+{
+    long compte[257];
+    memset(compte, 0, sizeof compte);
+    for (long i = debut; i < fin; i++) compte[rvb[ordre[i] * 3 + c] + 1]++;
+    for (int v = 0; v < 256; v++) compte[v + 1] += compte[v];
+    for (long i = debut; i < fin; i++) {
+        long k = ordre[i];
+        tampon[debut + compte[rvb[k * 3 + c]]++] = k;
+    }
+    memcpy(ordre + debut, tampon + debut, (size_t)(fin - debut) * sizeof *ordre);
+}
+
+/* L'axe le plus étendu d'une boîte, et son étendue. */
+static int hcp_aplats_axe(const long *ordre, const unsigned char *rvb,
+                          long debut, long fin, int *etendue)
+{
+    int lo[3] = { 255, 255, 255 }, hi[3] = { 0, 0, 0 };
+    for (long i = debut; i < fin; i++)
+        for (int c = 0; c < 3; c++) {
+            int v = rvb[ordre[i] * 3 + c];
+            if (v < lo[c]) lo[c] = v;
+            if (v > hi[c]) hi[c] = v;
+        }
+    int axe = 0;
+    for (int c = 1; c < 3; c++) if (hi[c] - lo[c] > hi[axe] - lo[axe]) axe = c;
+    *etendue = hi[axe] - lo[axe];
+    return axe;
+}
+
+static void hcp_aplats(unsigned char *data, long bpr, int spp, int W, int H,
+                       int x0, int y0, int x1, int y1,
+                       const double *poly, int npoly, int n)
+{
+    if (!data || spp < 3 || !hcp_borne(W, H, &x0, &y0, &x1, &y1)) return;
+    if (n < 2) n = 2;
+    if (n > HCP_APLATS_MAX) n = HCP_APLATS_MAX;
+    int w = x1 - x0 + 1, h = y1 - y0 + 1;
+    long N = (long)w * h;
+
+    /* idx : le rang de l'aplat de chaque pixel de la zone, -1 hors jeu. */
+    int *idx = malloc((size_t)N * sizeof *idx);
+    int *idx2 = malloc((size_t)N * sizeof *idx2);
+    unsigned char *rvb = malloc((size_t)N * 3);
+    long *ordre = malloc((size_t)N * sizeof *ordre);
+    long *tampon = malloc((size_t)N * sizeof *tampon);
+    if (!idx || !idx2 || !rvb || !ordre || !tampon) goto fin;
+
+    long m = 0;
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            long k = (long)y * w + x;
+            idx[k] = -1;
+            const unsigned char *px = HCP_PX(data, bpr, spp, x0 + x, y0 + y);
+            if (spp >= 4 && px[3] == 0) continue;               /* le vide */
+            if (!hcp_dans_poly(poly, npoly, x0 + x, y0 + y)) continue;
+            rvb[k * 3] = px[0]; rvb[k * 3 + 1] = px[1]; rvb[k * 3 + 2] = px[2];
+            idx[k] = 0;
+            ordre[m++] = k;
+        }
+    if (m == 0) goto fin;
+
+    /* 1. La coupe médiane. */
+    HcpBoite boites[HCP_APLATS_MAX];
+    int nb = 1;
+    boites[0].debut = 0; boites[0].fin = m;
+    while (nb < n) {
+        int choix = -1, axe_choix = 0, plus = 0;
+        for (int b = 0; b < nb; b++) {
+            if (boites[b].fin - boites[b].debut < 2) continue;
+            int etendue = 0;
+            int axe = hcp_aplats_axe(ordre, rvb, boites[b].debut, boites[b].fin, &etendue);
+            if (etendue > plus) { plus = etendue; choix = b; axe_choix = axe; }
+        }
+        if (choix < 0) break;                  /* plus rien à couper */
+        long d = boites[choix].debut, f = boites[choix].fin;
+        hcp_aplats_trie(ordre, tampon, rvb, d, f, axe_choix);
+        long milieu = d + (f - d) / 2;
+        boites[nb].debut = milieu; boites[nb].fin = f;
+        boites[choix].fin = milieu;
+        nb++;
+    }
+    unsigned char pal[HCP_APLATS_MAX][3];
+    for (int b = 0; b < nb; b++) {
+        long somme[3] = { 0, 0, 0 }, c = boites[b].fin - boites[b].debut;
+        for (long i = boites[b].debut; i < boites[b].fin; i++)
+            for (int j = 0; j < 3; j++) somme[j] += rvb[ordre[i] * 3 + j];
+        for (int j = 0; j < 3; j++) pal[b][j] = (unsigned char)((somme[j] + c / 2) / c);
+    }
+
+    /* Chaque pixel prend l'aplat le plus PROCHE, et non sa boîte : deux
+     * pixels identiques coupés à la médiane tomberaient sinon dans deux
+     * aplats. */
+    for (long i = 0; i < m; i++) {
+        long k = ordre[i];
+        int meilleur = 0;
+        long dmin = -1;
+        for (int b = 0; b < nb; b++) {
+            long dr = (long)rvb[k * 3] - pal[b][0], dg = (long)rvb[k * 3 + 1] - pal[b][1];
+            long db = (long)rvb[k * 3 + 2] - pal[b][2];
+            long dist = dr * dr + dg * dg + db * db;
+            if (dmin < 0 || dist < dmin) { dmin = dist; meilleur = b; }
+        }
+        idx[k] = meilleur;
+    }
+
+    /* 2. Le nettoyage : la majorité du voisinage, cinq voix sur neuf. */
+    for (int passe = 0; passe < 2; passe++) {
+        memcpy(idx2, idx, (size_t)N * sizeof *idx);
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++) {
+                long k = (long)y * w + x;
+                if (idx[k] < 0) continue;
+                int voix[HCP_APLATS_MAX];
+                memset(voix, 0, sizeof(int) * (size_t)nb);
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++) {
+                        int xx = x + dx, yy = y + dy;
+                        if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+                        int v = idx[(long)yy * w + xx];
+                        if (v >= 0) voix[v]++;
+                    }
+                int gagnant = idx[k];
+                for (int b = 0; b < nb; b++) if (voix[b] > voix[gagnant]) gagnant = b;
+                if (voix[gagnant] >= 5) idx2[k] = gagnant;
+            }
+        memcpy(idx, idx2, (size_t)N * sizeof *idx);
+    }
+
+    for (int y = 0; y < h; y++)
+        for (int x = 0; x < w; x++) {
+            int v = idx[(long)y * w + x];
+            if (v < 0) continue;
+            unsigned char *px = HCP_PX(data, bpr, spp, x0 + x, y0 + y);
+            px[0] = pal[v][0]; px[1] = pal[v][1]; px[2] = pal[v][2];
+        }
+fin:
+    free(idx); free(idx2); free(rvb); free(ordre); free(tampon);
+}
+
 #endif /* hc_pixels_h */

@@ -176,5 +176,42 @@ int main(void)
                     damier, 0, 0, 0, 255, 255, 255, 255, 1);
         montre("un damier, fond transparent :");
     }
+
+    printf("=== 11. Flatten Colors : des aplats ===\n");
+    printf("   (A, B… : une couleur par lettre, dans l'ordre où elle paraît ;\n");
+    printf("    '.' le vide)\n");
+    {
+        efface();
+        /* À gauche des rouges voisins, à droite des verts voisins, un point
+         * bleu égaré dans les rouges, et un trou transparent en (7,5). */
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                int k = (x * 7 + y * 13) % 20;
+                if (x < 4) pose(x, y, (unsigned char)(200 + k), (unsigned char)(20 + k), 30, 255);
+                else       pose(x, y, 30, (unsigned char)(180 + k), (unsigned char)(40 + k), 255);
+            }
+        pose(1, 2, 20, 30, 230, 255);          /* le point égaré */
+        pose(7, 5, 0, 0, 0, 0);                /* le vide */
+        pose(6, 0, 30, 190, 50, 128);          /* un pixel à moitié transparent */
+        /* Trois aplats : le bleu aurait le sien, et le nettoyage le rend
+         * aux rouges qui l'entourent. */
+        hcp_aplats(img, BPR, SPP, W, H, 0, 0, W-1, H-1, NULL, 0, 3);
+        unsigned char vus[16][3]; int nv = 0;
+        for (int y = 0; y < H; y++) {
+            printf("      ");
+            for (int x = 0; x < W; x++) {
+                unsigned char *p = px(x, y);
+                if (p[3] == 0) { putchar('.'); continue; }
+                int i = 0;
+                while (i < nv && memcmp(vus[i], p, 3)) i++;
+                if (i == nv && nv < 16) { memcpy(vus[nv], p, 3); nv++; }
+                putchar('A' + i);
+            }
+            putchar('\n');
+        }
+        printf("   %d couleurs ; A = %d,%d,%d ; B = %d,%d,%d\n", nv,
+               vus[0][0], vus[0][1], vus[0][2], vus[1][0], vus[1][1], vus[1][2]);
+        printf("   l'alpha du pixel à moitié transparent : %d (128 attendu)\n", px(6, 0)[3]);
+    }
     return 0;
 }

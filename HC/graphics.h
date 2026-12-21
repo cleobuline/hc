@@ -150,6 +150,8 @@ void paint_invert(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, NSPoint *p
 void paint_darken(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, NSPoint *poly,int npoly);
 void paint_lighten(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, NSPoint *poly,int npoly);
 void paint_trace_edges(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, NSPoint *poly,int npoly);
+/* Flatten Colors : n aplats de couleur (hcp_aplats, hc_pixels.h). */
+void paint_aplats(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, NSPoint *poly,int npoly, int n);
 void paint_flip(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, int horizontal);
 void paint_rotate(NSBitmapImageRep *rep, int x0,int y0,int x1,int y1, int sens, NSRect *nouveau);
 

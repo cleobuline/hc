@@ -101,3 +101,14 @@
       .#.#.#..
       ..#.#.#.
       ........
+=== 11. Flatten Colors : des aplats ===
+   (A, B… : une couleur par lettre, dans l'ordre où elle paraît ;
+    '.' le vide)
+      AAAABBBB
+      AAAABBBB
+      AAAABBBB
+      AAAABBBB
+      AAAABBBB
+      AAAABBB.
+   2 couleurs ; A = 209,29,30 ; B = 30,184,44
+   l'alpha du pixel à moitié transparent : 128 (128 attendu)

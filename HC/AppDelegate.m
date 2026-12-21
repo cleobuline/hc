@@ -482,6 +482,11 @@ static NSMenu *gRecentMenu = nil;
     [fileMenu addItemWithTitle:@"Dither Selection"
                             action:@selector(ditherSelection:)
                      keyEquivalent:@"d"];
+    /* Les aplats de couleur, à côté de Dither : voulu par l'utilisatrice le
+     * 21 décembre. Voir flattenColors: (HCview.m). */
+    [fileMenu addItemWithTitle:@"Flatten Colors…"
+                            action:@selector(flattenColors:)
+                     keyEquivalent:@""];
     [fileMenu addItem:[NSMenuItem separatorItem]];
         NSMenuItem *bgItem = [[NSMenuItem alloc] initWithTitle:@"Background"
                                                         action:@selector(toggleBackground:)
