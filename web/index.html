@@ -1024,7 +1024,7 @@
     // fois — une encre transparente ne charge pas sur ses propres bords.
     // geom(c) trace et remplit (ou trace le trait) avec le style déjà posé ;
     // b = [x0, y0, x1, y1] borne le travail, toute la toile sans lui.
-    // L'ANTIALIASING, au menu Tools : décoché au lancement, la peinture est
+    // L'ANTIALIASING, au menu Options (Tools dans l'appli Mac) : décoché au lancement, la peinture est
     // nette ; coché, net() laisse le canevas lisser. Voulu par l'utilisatrice
     // le 20 décembre, dans HC et dans HC-Web (gAntialias dans l'appli Mac) ;
     // un geste de l'interface, rien en HyperTalk.
@@ -3706,7 +3706,6 @@
       { name: 'Tools', items: [
         { text: 'Show Palette', faire: () => montrePalette(true), coche: () => !palette.hidden },
         { text: 'Show Keyboard', faire: () => montreClavier(clavier.hidden), coche: () => !clavier.hidden },
-        { text: 'Antialiasing', faire: () => { lisse = !lisse; }, coche: () => lisse },
         '-',
         ...OUTILS.filter(o => o.nom).map(o => ({ text: o.titre, gris: o.gris,
           faire: () => { montrePalette(true); choisisOutil(o.nom); }, coche: () => reglages.tool === o.nom })),
@@ -3730,6 +3729,9 @@
           grise: () => ['browse', 'button', 'field'].includes(reglages.tool) },
         { text: 'Draw Centered', faire: () => regle('centered', !reglages.centered), coche: () => !!reglages.centered },
         { text: 'Draw Multiple', faire: () => regle('multiple', !reglages.multiple), coche: () => !!reglages.multiple },
+        // Au menu Options, avec les autres réglages de la peinture : voulu
+        // par l'utilisatrice le 21 décembre (il était au menu Tools).
+        { text: 'Antialiasing', faire: () => { lisse = !lisse; }, coche: () => lisse },
         { text: 'Brush Shape…', faire: montreBrosses },
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },
@@ -3860,6 +3862,7 @@
       if (/^polygon sides/i.test(item)) { montreCotes(); return; }
       if (/^brush shape/i.test(item)) { montreBrosses(); return; }
       if (/^fatbits$/i.test(item)) { basculeFat(); return; }
+      if (/^antialiasing$/i.test(item)) { lisse = !lisse; return; }
       const info = /^(card|bkgnd|stack) info/i.exec(item);
       if (info) {
         // La fiche ne s'ouvre pas pendant un script (ouvreFiche) : elle

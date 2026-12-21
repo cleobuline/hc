@@ -2097,7 +2097,8 @@ int hc_web_presse(void)
 static int article_fenetre(const char *item)
 {
     static const char *const N[] = { "Polygon Sides", "Brush Shape", "Card Info",
-                                     "Bkgnd Info", "Stack Info", "FatBits" };
+                                     "Bkgnd Info", "Stack Info", "FatBits",
+                                     "Antialiasing" };
     for (unsigned i = 0; i < sizeof N / sizeof *N; i++) {
         size_t n = strlen(N[i]);
         if (strncasecmp(item, N[i], n)) continue;

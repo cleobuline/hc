@@ -3160,6 +3160,9 @@ static void cocoa_menu_hypercard(const char *item)
         { "New Stack",      "newStack:"          },
         { "Open Stack",     "openStack:"         },
         { "Save a Copy",    "saveStack:"         },
+        /* « doMenu "Antialiasing" » bascule la coche comme le clic, comme
+         * dans HC-Web. Voulu par l'utilisatrice le 21 décembre. */
+        { "Antialiasing",   "toggleAntialias:"   },
         { NULL, NULL }
     };
 
