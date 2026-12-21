@@ -959,7 +959,19 @@
 
     function toile(g) {
       let t = toiles.get(g.layer);
-      if (t) return t;
+      if (t) {
+        // LA CARTE A CHANGÉ DE TAILLE (« set the width of this card ») : la
+        // toile la suit, le dessin ancré en haut à gauche, comme paint_bitmap
+        // dans l'appli Mac. Elle gardait sa taille d'avant, et ce qu'on
+        // peignait ou collait au-delà tombait dans le vide (rapporté par
+        // l'utilisatrice le 21 décembre).
+        if (g.w > 0 && g.h > 0 && (t.cv.width !== g.w || t.cv.height !== g.h)) {
+          const ancien = t.ctx.getImageData(0, 0, t.cv.width, t.cv.height);
+          t.cv.width = g.w; t.cv.height = g.h;
+          t.ctx.putImageData(ancien, 0, 0);
+        }
+        return t;
+      }
       const cv = document.createElement('canvas');
       cv.width = g.w; cv.height = g.h; cv.className = 'peinture';
       t = { cv, ctx: cv.getContext('2d') };
