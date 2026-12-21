@@ -1011,6 +1011,11 @@
     // centaines, toutes pareilles.
     const motifsFaits = new Map();
     function motif(ctx, g) {
+      // Une trame UNIE n'a pas besoin de motif : sa couleur suffit. Les
+      // facettes d'un tore, chacune de sa couleur, en refaisaient un chacune.
+      const rangs0 = MOTIFS[g.pattern] || MOTIFS[1];
+      if (rangs0.every(r => r === 0xFF)) return rgba(g.fore);
+      if (rangs0.every(r => r === 0)) return g.transparent ? 'rgba(0,0,0,0)' : rgba([g.back[0], g.back[1], g.back[2], 255]);
       const cle = g.pattern + '|' + g.fore + '|' + g.back + '|' + (g.transparent ? 1 : 0);
       const deja = motifsFaits.get(cle);
       if (deja) return deja;
