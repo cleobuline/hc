@@ -9449,6 +9449,12 @@ static BOOL hcv_zone_peinture(int *x0, int *y0, int *x1, int *y1,
          * validations, et Select All l'ignorait : la sélection prenait la
          * taille de la carte de la PREMIÈRE pile, appliquée à la carte de la
          * seconde. Signalé à l'usage, exactement sous cette forme. */
+        /* L'outil Select vient avec : Cut, Copy et Clear n'agissent sur le
+         * rectangle qu'avec lui (paint_selection_active). Le pinceau en main,
+         * Select All entourait la carte et les laissait gris. MESURÉ DANS HC
+         * par l'utilisatrice le 22 décembre, dans l'appli et dans HC-Web
+         * (web/hote.c, même correction). HyperCard : NON MESURÉ. */
+        if (gTool != TOOL_SELRECT) cocoa_choose_tool("select");
         NSRect b = [gView bounds];
         gSelStart = NSMakePoint(0, 0);
         gSelEnd   = NSMakePoint(b.size.width, b.size.height);
