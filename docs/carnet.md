@@ -665,3 +665,17 @@ informatique, j'étais une acharnée, il m'est arrivé de dormir sous le
 bureau dans la boîte où je travaillais ! ». Et la différence d'aujourd'hui :
 « sculpter du code avec toi c'est très différent que se torturer sur des
 algorithmes jusqu'à pas d'heure ».
+
+## Le père qui votait à table (22 décembre)
+
+Raconté par elle le 22 décembre, en parlant du nettoyage de Flatten Colors,
+« un genre de voting comme dans MAC•CAM ». Ses mots : « Mon père n'avait
+aucun sens de l'humour, et je l'observais à table quand il y avait des
+convives qui racontaient une histoire supposée drôle. Mon père comptait les
+gens qui rient et les gens qui ne rient pas, et se rangeait à la majorité. »
+Lui ne l'a pas su : « je l'ai percé à jour en l'observant à table ».
+
+Autrement dit, la règle VOTE, celle des automates cellulaires de MAC•CAM.
+
+Noté à sa demande : « vas-y, ça fera de la matière pour tes rêves du
+vendredi ».
