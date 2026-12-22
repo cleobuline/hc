@@ -2492,7 +2492,6 @@
       apNombre.focus();
     }
     function fermeAplats(garde) {
-      aplatsFinit(garde);
       const c = aplatsCible; aplatsCible = null;
       fenAplats.hidden = true;
       if (!c) return;
@@ -2501,22 +2500,12 @@
       touche();
       if (c.flotte && flotte) flotte.orig = null;   // changée sur place : l'originale n'est plus elle
     }
-    // LA TIRETTE GLISSE D'ABORD, l'aperçu se calcule ensuite. Calculé à chaque
-    // cran, il bloquait la page de 110 à 260 ms sur une image de 1000 × 700
-    // (mesuré dans Chromium) : la tirette ne bougeait plus (rapporté par
-    // l'utilisatrice le 22 décembre). Il attend donc que la main s'arrête un
-    // instant ; OK calcule ce qui attendait encore.
-    let aplatsAttente = 0;
-    function aplatsFinit(calcule) {
-      if (!aplatsAttente) return;
-      clearTimeout(aplatsAttente); aplatsAttente = 0;
-      if (calcule) aplatsMontre();
-    }
-    apNombre.addEventListener('input', () => {
-      aplatsN = +apNombre.value; apVu.textContent = aplatsN;
-      clearTimeout(aplatsAttente);
-      aplatsAttente = setTimeout(() => aplatsFinit(true), 90);
-    });
+    // LA TIRETTE GLISSE, L'APERÇU SE DESSINE AU RELÂCHEMENT, voulu ainsi par
+    // l'utilisatrice le 22 décembre. Calculé à chaque cran, il bloquait la
+    // page de 110 à 260 ms sur une image de 1000 × 700 (mesuré dans
+    // Chromium). « change » vient au lâcher, et à chaque flèche du clavier.
+    apNombre.addEventListener('input', () => { aplatsN = +apNombre.value; apVu.textContent = aplatsN; });
+    apNombre.addEventListener('change', aplatsMontre);
     document.getElementById('ap-annule').addEventListener('click', () => fermeAplats(false));
     document.getElementById('ap-ok').addEventListener('click', () => fermeAplats(true));
     fenAplats.addEventListener('keydown', ev => {
