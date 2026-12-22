@@ -881,6 +881,7 @@
     async function lance(nom, types, args) {
       if (occupe) return;
       rendDefilements();
+      gesteN++;             // le script qui part aura sa copie (gardeUndo)
       occupe = true; etat.appuiScript = false;
       try {
         // Tout geste hors du champ en saisie le referme d'abord, comme
@@ -970,6 +971,46 @@
       ev.returnValue = '';
     });
     const toiles = new Map();
+    // UNDO, ⌘Z : un seul cran, comme HyperCard et l'appli Mac (beginPaintUndo
+    // et undo: dans HCview.m) ; un second ⌘Z rétablit. Demandé par
+    // l'utilisatrice le 22 décembre. La couche est copiée juste AVANT le
+    // premier point qui la change, une fois par geste (tout ce qui se fait
+    // entre deux appuis de la souris), et une fois par script. Ce qui
+    // flottait est gardé avec elle. Ne reprend que la peinture.
+    // Un idle qui peint a sa copie à lui, sans couper en deux le trait que la
+    // main est en train de tirer (idleN).
+    let undo = null;                      // { layer, cv, flotte, source }
+    let gesteN = 1, idleN = 0, dansIdle = false;
+    function copieToile(src) {
+      const cv = document.createElement('canvas');
+      cv.width = src.width; cv.height = src.height;
+      cv.getContext('2d', { willReadFrequently: true }).drawImage(src, 0, 0);   // voir toile()
+      return cv;
+    }
+    function etatPeint(cle, t) {
+      return { layer: cle, cv: copieToile(t.cv), flotte: flotte && { ...flotte, cv: copieToile(flotte.cv) } };
+    }
+    function gardeUndo(cle) {
+      const source = dansIdle ? -idleN : gesteN;
+      if (undo && undo.layer === cle && undo.source === source) return;
+      const t = toiles.get(cle);
+      if (!t) return;
+      undo = etatPeint(cle, t);
+      undo.source = source;
+    }
+    function defait() {
+      const t = undo && toiles.get(undo.layer);
+      if (!t) return 0;
+      const avant = undo;
+      undo = etatPeint(avant.layer, t);
+      t.ctx.clearRect(0, 0, t.cv.width, t.cv.height);
+      t.ctx.drawImage(avant.cv, 0, 0);
+      flotte = avant.flotte;
+      selection = null; lasso = null; plume = null; courbe = [];
+      touche(); fourmis();
+      return 1;
+    }
+    document.addEventListener('pointerdown', () => { gesteN++; }, true);
     const rgba = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
     let sommets = [], plume = null;
 
@@ -1013,7 +1054,11 @@
         // qu'il se décodait.
         const i = new Image();
         i.onload = () => { t.ctx.save(); t.ctx.globalCompositeOperation = 'destination-over';
-                           t.ctx.drawImage(i, 0, 0); t.ctx.restore(); };
+                           t.ctx.drawImage(i, 0, 0); t.ctx.restore();
+                           if (undo && undo.layer === g.layer) {     // la copie l'attendait aussi
+                             const u = undo.cv.getContext('2d');
+                             u.globalCompositeOperation = 'destination-over'; u.drawImage(i, 0, 0);
+                           } };
         i.src = 'data:image/png;base64,' + g.png;
       }
       return t;
@@ -1439,6 +1484,7 @@
       const t = toiles.get(cle);
       if (!t || t.cv.width !== w || t.cv.height !== h) return 0;
       if (!ecris) { m.HEAPU8.set(t.ctx.getImageData(0, 0, w, h).data, ptr); return 1; }
+      gardeUndo(cle);
       const img = t.ctx.createImageData(w, h);
       img.data.set(m.HEAPU8.subarray(ptr, ptr + w * h * 4));
       t.ctx.putImageData(img, 0, 0);
@@ -1499,6 +1545,7 @@
       const t = lasso && toiles.get(lasso.layer);
       const q = t && masqueLasso(lasso.pts, t.cv.width, t.cv.height);
       if (!q) return null;
+      if (efface) gardeUndo(lasso.layer);
       const img = t.ctx.getImageData(q.x0, q.y0, q.w, q.h), d = img.data;
       const cv = document.createElement('canvas');
       cv.width = q.w; cv.height = q.h;
@@ -1621,6 +1668,7 @@
     m.hcFlotte = () => flotte || lasso ? 1 : 0;
     let instantane = null;     // l’instantané de Keep : { cle, img }
     m.hcImage = (op, cle, x1, y1, x2, y2) => {
+      if (op === 'undo') return defait();
       if ((op === 'copy' || op === 'cut') && !flotte && lasso) {
         const pris = prendLasso(op === 'cut');
         if (!pris) return 0;
@@ -1659,6 +1707,7 @@
         if (!t) return 0;
         if (op === 'keep') { instantane = { cle, img: t.ctx.getImageData(0, 0, t.cv.width, t.cv.height) }; return 1; }
         if (!instantane || instantane.cle !== cle) return 0;
+        gardeUndo(cle);
         t.ctx.putImageData(instantane.img, 0, 0);
         touche();
         return 1;
@@ -1667,25 +1716,27 @@
       // zone donnée ; la fenêtre décide du nombre de couleurs.
       if (op === 'aplats') {
         let c = null;
-        if (flotte) c = { ctx: flotte.cv.getContext('2d'), x: 0, y: 0, w: flotte.cv.width, h: flotte.cv.height, flotte: true };
+        if (flotte) c = { layer: flotte.layer, ctx: flotte.cv.getContext('2d'), x: 0, y: 0, w: flotte.cv.width, h: flotte.cv.height, flotte: true };
         else if (lasso) {
           const tl = toiles.get(lasso.layer);
           const q = tl && masqueLasso(lasso.pts, tl.cv.width, tl.cv.height);
           if (!q) return 0;
-          c = { ctx: tl.ctx, x: q.x0, y: q.y0, w: q.w, h: q.h, masque: q.m };
+          c = { layer: lasso.layer, ctx: tl.ctx, x: q.x0, y: q.y0, w: q.w, h: q.h, masque: q.m };
         } else {
           if (!cle) return 0;
           const t = toiles.get(cle);
           const r = t && rectPeint(x1, y1, x2, y2, t.cv.width, t.cv.height);
           if (!r) return 0;
-          c = { ctx: t.ctx, x: r[0], y: r[1], w: r[2], h: r[3] };
+          c = { layer: cle, ctx: t.ctx, x: r[0], y: r[1], w: r[2], h: r[3] };
         }
         c.orig = c.ctx.getImageData(c.x, c.y, c.w, c.h);
+        c.avant = etatPeint(c.layer, toiles.get(c.layer));   // pour Undo, si l'on garde (fermeAplats)
         ouvreAplats(c);
         return 1;
       }
       if (op === 'dither') {
         if (flotte) {
+          gardeUndo(flotte.layer);
           tramage(flotte.cv.getContext('2d'), 0, 0, flotte.cv.width, flotte.cv.height);
           flotte.orig = null;      // changée sur place : l'originale n'est plus elle
           fourmis();
@@ -1696,12 +1747,14 @@
           const tl = toiles.get(lasso.layer);
           const q = tl && masqueLasso(lasso.pts, tl.cv.width, tl.cv.height);
           if (!q) return 0;
+          gardeUndo(lasso.layer);
           tramage(tl.ctx, q.x0, q.y0, q.w, q.h, q.m);
           return 1;
         }
         const t = toiles.get(cle);
         const r = t && rectPeint(x1, y1, x2, y2, t.cv.width, t.cv.height);
         if (!r) return 0;
+        gardeUndo(cle);
         tramage(t.ctx, ...r);
         return 1;
       }
@@ -1728,6 +1781,7 @@
       if (g.op === 'lift') {
         const r = rectPeint(g.x1, g.y1, g.x2, g.y2, t.cv.width, t.cv.height);
         if (!r) return;
+        gardeUndo(g.layer);
         flotte = { cv: morceau(t.cv, ...r), x: r[0], y: r[1], layer: g.layer };
         if (!/option/.test(g.mods)) ctx.clearRect(...r);
         fourmis();
@@ -1737,6 +1791,7 @@
         // Au milieu de la carte, comme sur Mac.
         if (!presseImage) return;
         const cv = morceau(presseImage, 0, 0, presseImage.width, presseImage.height);
+        gardeUndo(g.layer);
         flotte = { cv, x: Math.round((t.cv.width - cv.width) / 2),
                    y: Math.round((t.cv.height - cv.height) / 2), layer: g.layer };
         fourmis();
@@ -1749,6 +1804,7 @@
       // seule suite. Il se fige au premier autre geste.
       if (g.op === 'type') {
         if (!plume || plume.layer !== g.layer) return;
+        gardeUndo(g.layer);      // tout le texte tapé s'annule d'un coup
         plume.texte += g.text;
         ctx.putImageData(plume.fond, 0, 0);
         const st = g.textStyle || '';
@@ -1781,6 +1837,7 @@
       if (g.op !== 'twice' && g.op !== 'click') plume = null;   // un autre geste fige le texte
       if (g.op === 'clear') {
         selection = null; fourmis();
+        gardeUndo(g.layer);
         ctx.clearRect(Math.min(g.x1, g.x2), Math.min(g.y1, g.y2), Math.abs(g.x2 - g.x1), Math.abs(g.y2 - g.y1));
         return;
       }
@@ -1791,6 +1848,7 @@
         // motif puis le tour entier, comme fill_freeform puis
         // paint_freeform ; au double-clic sans Filled, le trait seul.
         if (courbe.length >= 3) {
+          gardeUndo(g.layer);
           cheminNet(ctx, c => { c.beginPath(); courbe.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
                     g.filled && motif(ctx, g), rgba(g.fore), g.line, 'round', courbe);
         }
@@ -1802,6 +1860,7 @@
           sommets.push([g.x1, g.y1]);
           if (g.op === 'twice' && sommets.length >= 2) {
             const sp = sommets.slice();
+            gardeUndo(g.layer);
             if (g.filled) cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
                                     motif(ctx, g), null, 0, 'round', sp);
             cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); if (g.filled) c.closePath(); },
@@ -1814,9 +1873,11 @@
           plume = { layer: g.layer, x0: g.x1, y0: g.y1, texte: '', fond: ctx.getImageData(0, 0, t.cv.width, t.cv.height) };
           return;
         }
-        if (outil === 'bucket') { seau(t, g); return; }
+        if (outil === 'bucket') { gardeUndo(g.layer); seau(t, g); return; }
       }
-      // Un glissement, ou un clic qui pose un point.
+      // Un glissement, ou un clic qui pose un point — un clic d'un outil de
+      // forme, lui, ne dessine rien.
+      if (g.op === 'drag' || ['pencil', 'brush', 'eraser', 'spray', 'line', 'curve'].includes(outil)) gardeUndo(g.layer);
       if (outil === 'pencil') trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), 1, 'square');
       else if (outil === 'brush') brosse(t, g);
       else if (outil === 'eraser') {
@@ -1832,7 +1893,7 @@
       else if (outil === 'polygon' || outil === 'curve') trait(ctx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line);
       else if (g.op === 'drag') forme(ctx, g);
     };
-    m.hcOublie = cle => { toiles.delete(cle); decodees.delete(cle); };
+    m.hcOublie = cle => { if (undo && undo.layer === cle) undo = null; toiles.delete(cle); decodees.delete(cle); };
     // LE DESSIN HCP1 d'une couche (voir hote.c, hc_web_couche) : décodé une
     // fois, gardé sous sa clé, redécodé quand son texte change (id).
     const decodees = new Map();
@@ -2375,6 +2436,7 @@
       fenAplats.hidden = true;
       if (!c) return;
       if (!garde) { c.ctx.putImageData(c.orig, c.x, c.y); if (c.flotte) fourmis(); return; }
+      undo = c.avant;
       touche();
       if (c.flotte && flotte) flotte.orig = null;   // changée sur place : l'originale n'est plus elle
     }
@@ -3560,7 +3622,7 @@
       try { return m.ccall('hc_web_presse', 'number', [], []) !== 0; } catch (e) { return false; }
     }
     async function edite(quoi) {
-      if (edition && ['Cut', 'Copy', 'Paste', 'Clear'].includes(quoi)) {
+      if (edition && ['Undo', 'Cut', 'Copy', 'Paste', 'Clear'].includes(quoi)) {
         edition.el.focus();
         if (quoi === 'Paste') {
           let texte = null;
@@ -3579,8 +3641,8 @@
       const va = () => occupe ? setTimeout(va, 30) : lanceArticle({ text: quoi });
       va();
     }
-    // Delete Card demande d'abord, comme l'appli Mac : HC-Web n'a pas
-    // d'Undo. (HyperCard ne demandait pas : il avait Undo.)
+    // Delete Card demande d'abord, comme l'appli Mac : Undo ne reprend que
+    // la peinture. (HyperCard ne demandait pas : il avait Undo.)
     async function supprimeCarte() {
       if (!(await dialogue('Delete this card?',
             'Its text, its buttons and its picture will be lost. This cannot be undone.', 'Delete'))) return;
@@ -3911,6 +3973,7 @@
         { text: 'Save a Copy…', faire: enregistreCopie },
       ] },
       { name: 'Edit', items: [
+        { text: 'Undo', key: 'Z', faire: () => edite('Undo'), grise: () => !edition && !undo }, '-',
         { text: 'Cut', key: 'X', faire: () => edite('Cut'), grise: () => !peutCopier() },
         { text: 'Copy', key: 'C', faire: () => edite('Copy'), grise: () => !peutCopier() },
         { text: 'Paste', key: 'V', faire: () => edite('Paste'), grise: () => !edition && !presse() },
@@ -4240,6 +4303,8 @@
     }
     function dessineDepuis(c) {
       if (derniereCarte && c.cardKey !== derniereCarte.cardKey) { poseFlotte(); lasso = null; fourmis(); instantane = null; }
+      // Undo ne touche pas une couche qu'on ne voit plus.
+      if (undo && undo.layer !== c.cardKey && undo.layer !== c.bgKey) undo = null;
       if (c.menus !== versionMenus) { versionMenus = c.menus; construitBarre(); }
       document.getElementById('nom').textContent = c.stack || 'HC';
       carte.style.width = c.width + 'px';
@@ -4258,7 +4323,7 @@
       // sans toucher à ce qui est déjà à sa place.
       const garde = [];
       for (const n of carte.childNodes)
-        if ((edition && n === edition.el) || (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel')))) garde.push(n);
+        if (n.classList && (n.classList.contains('gel') || n.classList.contains('visuel'))) garde.push(n);
       const voulus = [...garde];
       const carte_ = { appendChild: n => { voulus.push(n); return n; } };
       const anciens = elementsParts, neufs = new Map();
@@ -4322,7 +4387,6 @@
         if (edition && edition.cle !== c.editing) { edition.el.remove(); edition = null; }
         if (!edition && p) ouvreEdition(c, p);
       } else if (edition) { edition.el.remove(); edition = null; }
-      if (edition && !voulus.includes(edition.el)) voulus.push(edition.el);
       // Le cadre de l'édition de fond, celui de l'appli Mac : tireté brun,
       // quatre points, à quatre points du bord.
       if (c.editBkgnd) {
@@ -4337,12 +4401,18 @@
       if (menuOuvert) carte_.appendChild(menuOuvert);
       // La page prend l'ordre voulu : ce qui est déjà à sa place ne bouge
       // pas, le reste s'insère, et ce qui n'est plus voulu s'en va.
+      //
+      // LA ZONE DE SAISIE NE BOUGE JAMAIS : elle reste la dernière, et tout se
+      // range devant elle. La déplacer, même d'un cran, lui fait perdre le
+      // clavier : depuis le 17 décembre, un clic dans un champ l'ouvrait, et
+      // les lettres partaient à la carte (trouvé le 22).
+      const saisie = edition ? edition.el : null;
       let ici = carte.firstChild;
       for (const n of voulus) {
         if (n === ici) { ici = ici.nextSibling; continue; }
         carte.insertBefore(n, ici);
       }
-      while (ici) { const suivant = ici.nextSibling; ici.remove(); ici = suivant; }
+      while (ici) { const suivant = ici.nextSibling; if (ici !== saisie) ici.remove(); ici = suivant; }
       // Le défilement des champs scrolling : celui du noyau, posé une fois le
       // champ dans la page ; et celui de la molette, rendu au noyau dès
       // qu'aucun script ne tourne.
@@ -4595,6 +4665,7 @@
         // qu'il entoure (Option : une copie), comme l'appli Mac. Ailleurs, un
         // nouveau tracé commence.
         if (!flotte && dansLasso(x, y)) {
+          gardeUndo(lasso.layer);
           const pris = prendLasso(!ev.altKey);
           if (pris) {
             flotte = { cv: pris.cv, x: pris.x, y: pris.y, layer: lasso.layer, poly: pris.poly,
@@ -4762,6 +4833,9 @@
         if ((k === 'c' || k === 'x') && !occupe && peutCopier()) {
           ev.preventDefault(); edite(k === 'c' ? 'Copy' : 'Cut'); return;
         }
+        if (k === 'z') {      // toujours pris : Safari rouvrirait un onglet fermé
+          ev.preventDefault(); if (!occupe && undo) edite('Undo'); return;
+        }
         if (k === 'b' && !occupe) {
           // Edit ▸ Background ; Firefox ouvrirait ses marque-pages.
           ev.preventDefault(); edite('Background'); return;
@@ -4831,15 +4905,15 @@
     // idle, une dizaine de fois par seconde, quand rien ne tourne.
     setInterval(() => {
       if (occupe) return;
-      occupe = true; etat.appuiScript = false;
+      occupe = true; etat.appuiScript = false; dansIdle = true; idleN++;
       // La souris pour le survol (hote.c, survol) : sur la carte, et la page
       // au premier plan, comme la fenêtre clé sur Mac.
       const dedansPage = document.hasFocus() && etat.x >= 0 && etat.y >= 0 &&
                          etat.x < carte.clientWidth && etat.y < carte.clientHeight;
       Promise.resolve(m.ccall('hc_web_idle', 'number', ['number', 'number', 'number', 'number'],
                               [etat.x, etat.y, dedansPage ? 1 : 0, etat.bouton ? 1 : 0], { async: true }))
-        .then(change => { occupe = false; if (change) dessine(); },
-              () => { occupe = false; });
+        .then(change => { occupe = dansIdle = false; if (change) dessine(); },
+              () => { occupe = dansIdle = false; });
     }, 100);
 
     // La boîte de message : une ligne d'HyperTalk, comme dans HC.

@@ -2193,6 +2193,13 @@ static void article_hote(const char *item)
      * Brush Shape, les trois Info. Le clic les ouvrait ; « doMenu » les
      * disait absents de HC-Web (audit du 20 décembre). */
     if (article_fenetre(item)) { web_article(item); return; }
+    /* UNDO, comme undo: dans HCview.m : le dernier geste de peinture, ou tout
+     * ce qu'un script vient de peindre ; un second Undo rétablit. La page
+     * tient la copie (gardeUndo et defait, index.html). */
+    if (!strcasecmp(item, "Undo")) {
+        if (web_image("undo", 0, 0, 0, 0, 0)) sel_active = 0;
+        return;
+    }
     /* KEEP ET REVERT, comme keepPaint et revertPaint dans HCview.m : Keep
      * prend un instantané de la couche, Revert y revient — autant de fois
      * qu'on veut —, et quitter la carte l'oublie. La page tient l'instantané
