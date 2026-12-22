@@ -2529,7 +2529,7 @@
         if (edition && type === 'keydown') {
           edition.el.focus();
           if (key.length === 1) { insereTexte(edition.el, key); return; }
-          if (key === 'Backspace') { document.execCommand('delete'); return; }
+          if (key === 'Backspace') { gardeFrappe('efface'); document.execCommand('delete'); return; }
           edition.el.dispatchEvent(new KeyboardEvent('keydown', { key, shiftKey: maj, bubbles: true, cancelable: true }));
           return;
         }
@@ -2703,6 +2703,7 @@
       const [a, z] = edition.selCar || [0, 0];
       el.focus();
       if (!op || z <= a) { if (z > a) poseSelection(el, a, z - a); return; }
+      gardeFrappe('');
       const [car, attr] = caracteresEdition();
       const commun = attr.slice(a, z).reduce((b, x) => b & x[0], 0xFF);
       for (let i = a; i < z && i < car.length; i++) {
@@ -3624,6 +3625,7 @@
     async function edite(quoi) {
       if (edition && ['Undo', 'Cut', 'Copy', 'Paste', 'Clear'].includes(quoi)) {
         edition.el.focus();
+        if (quoi === 'Undo') { defaitFrappe(); return; }
         if (quoi === 'Paste') {
           let texte = null;
           try { texte = await navigator.clipboard.readText(); } catch (e) {}
@@ -3635,6 +3637,7 @@
           if (edition) insereTexte(edition.el, texte.replace(/\r\n?/g, '\n'));
           return;
         }
+        if (quoi !== 'Copy') gardeFrappe('');       // execCommand ne prévient pas partout
         document.execCommand(quoi === 'Clear' ? 'delete' : quoi.toLowerCase());
         return;
       }
@@ -3856,6 +3859,7 @@
       const s = getSelection();
       if (!s.rangeCount || !el.contains(s.getRangeAt(0).startContainer)) return;
       const r = s.getRangeAt(0);
+      gardeFrappe(t.length > 1 ? '' : 'tape');       // un collage fait un cran à lui
       r.deleteContents();
       let n = r.startContainer, o = r.startOffset;
       if (n.nodeType === 3) {
@@ -3886,6 +3890,15 @@
       el.contentEditable = 'plaintext-only';
       if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
       el.spellcheck = false;
+      el.addEventListener('input', () => { if (edition) edition.fin = selCaracteres(el)[0]; });
+      el.addEventListener('beforeinput', ev => {
+        if (/^history/.test(ev.inputType)) { ev.preventDefault(); defaitFrappe(); return; }
+        // Une lettre accentuée se compose en plusieurs temps : sa copie se
+        // prend au début (compositionstart).
+        if (ev.isComposing || ev.inputType === 'insertCompositionText') return;
+        gardeFrappe(/^delete/.test(ev.inputType) ? 'efface' : 'tape');
+      });
+      el.addEventListener('compositionstart', () => gardeFrappe('tape'));
       el.addEventListener('keydown', toucheEdition);
       el.addEventListener('keyup', ev => ev.stopPropagation());
       el.addEventListener('paste', ev => {
@@ -3919,8 +3932,45 @@
       try { await fermeEditionInterne(); }
       finally { occupe = false; dessine(); }
     }
+    // UNDO DANS UN CHAMP, un seul cran comme pour la peinture : ⌘Z défait,
+    // ⌘Z encore refait. Laissé au navigateur, le second ⌘Z remontait plus
+    // haut et effaçait toute la frappe (rapporté par l'utilisatrice le 22
+    // décembre), et Retour, Coller, les styles, que la page fait elle-même,
+    // n'y entraient pas. La page garde donc la copie : le contenu juste avant
+    // une suite de frappes, ou une suite d'effacements. Un curseur déplacé,
+    // une sélection remplacée en commencent une autre.
+    function selCaracteres(el) {
+      const s = getSelection();
+      if (!s.rangeCount || !el.contains(s.getRangeAt(0).startContainer)) return [0, 0];
+      const g = s.getRangeAt(0), a = document.createRange();
+      a.selectNodeContents(el); a.setEnd(g.startContainer, g.startOffset);
+      return [Array.from(a.toString()).length, Array.from(g.toString()).length];
+    }
+    function etatFrappe(el) { return { noeuds: [...el.childNodes].map(n => n.cloneNode(true)), sel: selCaracteres(el) }; }
+    function gardeFrappe(genre) {
+      if (!edition) return;
+      const el = edition.el, [a, n] = selCaracteres(el);
+      if (genre && edition.genre === genre && !n && a === edition.fin) return;    // la suite
+      edition.genre = genre;
+      edition.undo = etatFrappe(el);
+    }
+    function defaitFrappe() {
+      if (!edition || !edition.undo) return;
+      const el = edition.el, avant = edition.undo;
+      edition.undo = etatFrappe(el);
+      el.replaceChildren(...avant.noeuds);
+      temoinFin(el);
+      el.focus();
+      poseSelection(el, ...avant.sel);
+      el.dispatchEvent(new Event('input'));
+      edition.genre = '';                    // la frappe suivante aura sa copie
+      touche();
+    }
     async function toucheEdition(ev) {
       ev.stopPropagation();                  // ni keyDown à la carte, ni keysDown
+      if ((ev.metaKey || ev.ctrlKey) && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === 'z') {
+        ev.preventDefault(); defaitFrappe(); return;
+      }
       if (ev.key !== 'Enter' && ev.key !== 'Tab') return;
       if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
       ev.preventDefault();
