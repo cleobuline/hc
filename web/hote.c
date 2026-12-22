@@ -2121,6 +2121,11 @@ static void article_hote(const char *item)
     if (!strcasecmp(item, "Select All")) {
         Object *c = hc_current_card();
         Object *st = c ? c->owner : NULL;
+        /* L'outil Select vient avec : Cut, Copy et Clear n'agissent sur une
+         * sélection qu'avec lui. Le pinceau en main, Select All entourait la
+         * carte et les laissait gris (rapporté par l'utilisatrice le 22
+         * décembre). HyperCard : NON MESURÉ. */
+        if (strcmp(val("tool"), "select")) choisis("select");
         sel_x1 = 0; sel_y1 = 0;
         sel_x2 = st && st->w > 0 ? st->w : 512;
         sel_y2 = st && st->h > 0 ? st->h : 342;
