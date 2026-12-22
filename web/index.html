@@ -254,10 +254,12 @@
             padding-bottom:12vh; }
   #aplats[hidden] { display:none; }
   #aplats .fenetre { padding:10px 12px; font-size:12px; display:grid; gap:10px; width:min(300px, 92vw); }
-  #aplats .reglage { display:grid; grid-template-columns:auto 1fr 24px; gap:8px; align-items:center; }
+  #aplats .reglage { display:grid; grid-template-columns:auto auto 1fr auto 24px; gap:8px; align-items:center; }
+  #aplats .reglage input { min-width:0; margin:0; touch-action:none; }
   #aplats .boutons { display:flex; justify-content:flex-end; gap:8px; }
   #aplats button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
                    padding:2px 10px; }
+  #aplats .reglage button { min-width:0; width:22px; height:22px; padding:0; border-radius:6px; }
   #aplats button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
   #palette input[type=color] { width:34px; height:18px; padding:0; border:1px solid var(--ink); }
 </style>
@@ -303,7 +305,7 @@
   <div id="aplats" hidden role="dialog" aria-modal="true" aria-label="Flatten Colors">
     <div class="fenetre">
       <div class="titre"><span>Flatten Colors</span></div>
-      <div class="reglage"><span>Colors</span><input type="range" min="2" max="32" step="1" id="ap-nombre"><span id="ap-vu"></span></div>
+      <div class="reglage"><span>Colors</span><button id="ap-moins" aria-label="Fewer colors">−</button><input type="range" min="2" max="32" step="1" id="ap-nombre" aria-label="Colors"><button id="ap-plus" aria-label="More colors">+</button><span id="ap-vu"></span></div>
       <div class="boutons"><button id="ap-annule">Cancel</button><button id="ap-ok" class="defaut">OK</button></div>
     </div>
   </div>
@@ -2517,6 +2519,36 @@
       clearTimeout(aplatsAttente);
       aplatsAttente = setTimeout(() => aplatsFinit(true), 90);
     });
+    // LA PAGE CONDUIT LA TIRETTE ELLE-MÊME. Dans Firefox sur le Mac de
+    // l'utilisatrice, le bouton ne bougeait pas du tout (le 22 décembre) ;
+    // dans Chromium, dans Firefox sous Linux et au doigt, si. CAUSE NON
+    // TROUVÉE : c'est un contournement. Le geste du navigateur est écarté, la
+    // valeur se lit à la place du pointeur. − et + font un cran.
+    const aplatsPose = v => {
+      v = Math.min(+apNombre.max, Math.max(+apNombre.min, Math.round(v)));
+      if (v === +apNombre.value) return;
+      apNombre.value = v;
+      apNombre.dispatchEvent(new Event('input'));
+    };
+    let aplatsTire = false;
+    const aplatsAu = ev => {
+      const r = apNombre.getBoundingClientRect(), b = 8;       // b : un demi-bouton
+      aplatsPose(+apNombre.min + (apNombre.max - apNombre.min) * (ev.clientX - r.left - b) / (r.width - 2 * b));
+    };
+    apNombre.addEventListener('mousedown', ev => ev.preventDefault());
+    apNombre.addEventListener('pointerdown', ev => {
+      if (ev.button > 0) return;
+      ev.preventDefault();
+      aplatsTire = true;
+      try { apNombre.setPointerCapture(ev.pointerId); } catch (e) {}
+      apNombre.focus();
+      aplatsAu(ev);
+    });
+    // Suivi au document : la capture peut manquer.
+    document.addEventListener('pointermove', ev => { if (aplatsTire) aplatsAu(ev); }, true);
+    for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, () => { aplatsTire = false; }, true);
+    document.getElementById('ap-moins').addEventListener('click', () => aplatsPose(+apNombre.value - 1));
+    document.getElementById('ap-plus').addEventListener('click', () => aplatsPose(+apNombre.value + 1));
     document.getElementById('ap-annule').addEventListener('click', () => fermeAplats(false));
     document.getElementById('ap-ok').addEventListener('click', () => fermeAplats(true));
     fenAplats.addEventListener('keydown', ev => {
