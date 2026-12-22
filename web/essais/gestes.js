@@ -1,0 +1,81 @@
+// LES GESTES DE TOUS LES JOURS : taper dans un champ, remplir au seau,
+// sélectionner, copier, coller, aplatir les couleurs. Chacun a été cassé un
+// jour ; la date et le récit sont à côté.
+const { lance } = require('./banc');
+
+lance('gestes', [
+  // Du 17 au 22 décembre, un clic ouvrait la zone de saisie et le redessin lui
+  // reprenait le clavier : les lettres partaient à la carte. Personne ne
+  // l'avait vu, aucun essai ne tapait dans un champ.
+  ['taper dans un champ', async (o, dit) => {
+    await o.champ('');
+    await o.p.keyboard.type('bonjour', { delay: 40 });
+    dit('les lettres y sont', await o.saisie() === 'bonjour', await o.saisie());
+    dit('le noyau les reçoit', await o.fais('put last card field') === 'bonjour');
+  }],
+  ['taper pendant qu’un idle redessine', async (o, dit) => {
+    await o.fais('set the script of this card to "on idle" & return & "put the ticks into card field 1" & return & "end idle"');
+    await o.champ('');
+    await o.p.keyboard.type('sans perdre une lettre', { delay: 60 });
+    dit('tout y est', await o.saisie() === 'sans perdre une lettre', await o.saisie());
+  }],
+  // Le 22 décembre : le bord net d'un pixel avait des trous, et les parts des
+  // camemberts de Graph Maker coloriaient toute la carte.
+  ['le seau reste dans la forme', async (o, dit) => {
+    await o.fais('choose pencil tool'); await o.fais('drag from 1,1 to 2,1');
+    for (const e of [1, 2]) for (const outil of ['oval', 'round rect', 'regular polygon'])
+      for (const [w, h] of [[31, 57], [104, 90], [77, 23], [138, 121], [60, 60]]) {
+        await o.fais('doMenu "Clear Picture"'); await o.fais(`set the lineSize to ${e}`); await o.fais(`choose ${outil} tool`);
+        await o.fais(`drag from ${200 - w},${170 - h} to ${201 + w},${170 + h}`);
+        await o.fais('choose bucket tool');
+        const c = outil === 'regular polygon' ? [200 - w, 170 - h] : [200, 170];     // il se tire depuis son centre
+        if (c[0] < 4 || c[1] < 4) continue;
+        await o.fais(`click at ${c}`);
+        dit(`${outil} ${w} × ${h}, trait de ${e}`, await o.point(505, 335) === 0);
+      }
+  }],
+  ['un camembert', async (o, dit) => {
+    await o.fais('set the lineSize to 1'); await o.fais('choose oval tool'); await o.fais('drag from 100,40 to 360,300');
+    await o.fais('choose line tool');
+    for (let i = 0; i < 7; i++) { const a = i * 2 * Math.PI / 7; await o.fais(`drag from 230,170 to ${230 + Math.round(130 * Math.sin(a))},${170 - Math.round(130 * Math.cos(a))}`); }
+    await o.fais('choose bucket tool');
+    for (let i = 0; i < 7; i++) { const a = (i + .5) * 2 * Math.PI / 7; await o.fais(`click at ${230 + Math.round(127 * Math.sin(a))},${170 - Math.round(127 * Math.cos(a))}`); }
+    dit('la carte reste blanche autour', await o.point(20, 20) === 0 && await o.point(500, 330) === 0);
+    dit('les parts sont remplies', await o.points() > 40000, await o.points());
+  }],
+  ['the antialiasing', async (o, dit) => {
+    await o.fais('set the lineSize to 1'); await o.fais('choose oval tool');
+    dit('faux au départ', await o.fais('put the antialiasing') === 'false');
+    await o.fais('drag from 20,20 to 120,90'); dit('la peinture est nette', await o.demiTeintes() === 0);
+    await o.fais('set the antialiasing to true'); dit('posé', await o.fais('put the antialiasing') === 'true');
+    await o.fais('drag from 140,20 to 240,90'); dit('la peinture est lissée', await o.demiTeintes() > 0);
+    await o.menu('Options', 'Antialiasing'); dit('le menu bascule', await o.fais('put the antialiasing') === 'false');
+  }],
+  // Le 22 décembre : Select All laissait le pinceau en main, et Cut et Copy gris.
+  ['Select All, puis Cut, Copy, Paste', async (o, dit) => {
+    await o.fais('set the filled to true'); await o.fais('choose oval tool'); await o.fais('drag from 80,60 to 220,200');
+    await o.fais('choose brush tool');
+    const n = await o.points();
+    await o.menu('Paint', 'Select All');
+    dit('l’outil Select vient avec', await o.outil() === 'select', await o.outil());
+    for (const a of ['Cut', 'Copy', 'Clear']) dit(a + ' n’est pas gris', !await o.gris('Edit', a));
+    await o.lache(); await o.touche('Control+x'); dit('coupé', await o.points() === 0, await o.points());
+    await o.touche('Control+v'); await o.dors(200); dit('collé, il flotte', await o.flotte() > 0);
+    await o.fais('choose pencil tool'); dit('posé', await o.points() === n, await o.points());
+  }],
+  // Voulu ainsi par l'utilisatrice : la tirette glisse, l'image attend le lâcher.
+  ['Flatten Colors dessine au relâchement', async (o, dit) => {
+    await o.fais('choose line tool'); await o.fais('set the lineSize to 8');
+    for (let i = 0; i < 24; i++) { await o.fais(`set the foreColor to "${i * 10},${255 - i * 10},${(i * 53) % 256}"`); await o.fais(`drag from ${20 + i * 18},20 to ${20 + i * 18},300`); }
+    const avant = await o.couleurs(), a = await o.empreinte();
+    await o.fais('doMenu "Flatten Colors…"'); await o.dors(150);
+    dit('huit couleurs à l’ouverture', await o.couleurs() <= 8, await o.couleurs());
+    const r = await o.p.locator('#ap-nombre').boundingBox(), y = r.y + r.height / 2, x = r.x + 8 + (r.width - 16) * 6 / 30, vu = () => o.p.textContent('#ap-vu');
+    const huit = await o.empreinte();
+    await o.p.mouse.move(x, y); await o.p.mouse.down(); await o.p.mouse.move(x + 60, y, { steps: 6 }); await o.dors(250);
+    dit('le nombre suit', +await vu() > 12, await vu()); dit('l’image attend', await o.empreinte() === huit);
+    await o.p.mouse.up(); await o.dors(200); dit('elle se dessine au lâcher', await o.empreinte() !== huit);
+    await o.p.click('#ap-ok'); await o.lache(); await o.touche('Control+z');
+    dit('⌘Z rend l’image d’avant', await o.empreinte() === a && await o.couleurs() === avant);
+  }],
+]);
