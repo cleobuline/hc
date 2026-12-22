@@ -4304,6 +4304,8 @@ static const char *cocoa_global_get(const char *name) {
         return gGrid ? "true" : "false";
     if (strcasecmp(name, "centered") == 0)
         return gCentered ? "true" : "false";
+    if (strcasecmp(name, "antialiasing") == 0)
+        return gAntialias ? "true" : "false";
     if (strcasecmp(name, "polySides") == 0) {
         snprintf(gGlobBuf, sizeof gGlobBuf, "%d", gPolySides);
         return gGlobBuf;
@@ -4573,6 +4575,11 @@ static void cocoa_global_set(const char *name, const char *value) {
     /* DRAW MULTIPLE, l'article du menu Options, et son écart : de 1 à 100
      * pixels, 1 par défaut, comme le dit la référence d'HyperTalk. Hors de
      * ces bornes, ramené dedans, comme polySides. */
+    /* « the antialiasing », la coche du menu Options (gAntialias, HCglobals.h). */
+    if (strcasecmp(name, "antialiasing") == 0) {
+        gAntialias = vrai ? YES : NO;
+        return;
+    }
     if (strcasecmp(name, "multiple") == 0) {
         gDrawMultiple = vrai ? YES : NO;
         return;

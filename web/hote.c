@@ -636,7 +636,7 @@ static Reglage reglages[] = {
     { "textStyle", "plain" }, { "textAlign", "left" },
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
-    { "multiSpace", "1" }, { "transparent", "false" },
+    { "multiSpace", "1" }, { "transparent", "false" }, { "antialiasing", "false" },
     /* L'interligne du texte peint : vide, la taille plus 3, comme gTextHeight
      * dans HCview.m. Graph Maker lit « the textHeight » pour placer sa
      * légende ; la page ne le connaissait pas (le 11 décembre). */
@@ -789,6 +789,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
     ajoutef(&geste, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(&geste, ",\"centered\":%d", vrai("centered"));
+    ajoutef(&geste, ",\"antialiasing\":%d", vrai("antialiasing"));
     ajoutef(&geste, ",\"sides\":%d", entier("polySides", 3, 50));
     ajoutef(&geste, ",\"textSize\":%d", entier("textSize", 4, 96));
     ajoute(&geste, ",\"textFont\":");
@@ -2097,8 +2098,7 @@ int hc_web_presse(void)
 static int article_fenetre(const char *item)
 {
     static const char *const N[] = { "Polygon Sides", "Brush Shape", "Card Info",
-                                     "Bkgnd Info", "Stack Info", "FatBits",
-                                     "Antialiasing" };
+                                     "Bkgnd Info", "Stack Info", "FatBits" };
     for (unsigned i = 0; i < sizeof N / sizeof *N; i++) {
         size_t n = strlen(N[i]);
         if (strncasecmp(item, N[i], n)) continue;
@@ -2183,8 +2183,9 @@ static void article_hote(const char *item)
      * « doMenu "Draw Centered" » fait ce que fait le clic, il bascule ;
      * « set the centered » reste la porte pour poser une valeur. */
     if (!strcasecmp(item, "Draw Centered") || !strcasecmp(item, "Draw Multiple")
-        || !strcasecmp(item, "Grid")) {
+        || !strcasecmp(item, "Grid") || !strcasecmp(item, "Antialiasing")) {
         Reglage *r = reglage(!strcasecmp(item, "Grid") ? "grid"
+                             : !strcasecmp(item, "Antialiasing") ? "antialiasing"
                              : strcasecmp(item, "Draw Centered") ? "multiple" : "centered");
         snprintf(r->val, sizeof r->val, "%s", strcasecmp(r->val, "true") ? "true" : "false");
         return;
@@ -2303,6 +2304,7 @@ const char *hc_web_reglages(void)
     ajoutef(t, ",\"lineSize\":%d", entier("lineSize", 0, 8));
     ajoutef(t, ",\"filled\":%d", vrai("filled"));
     ajoutef(t, ",\"centered\":%d", vrai("centered"));
+    ajoutef(t, ",\"antialiasing\":%d", vrai("antialiasing"));
     ajoutef(t, ",\"transparent\":%d", vrai("transparent"));
     ajoutef(t, ",\"polySides\":%d", entier("polySides", 3, 50));
     ajoutef(t, ",\"brush\":%d", entier("brush", 1, 12));

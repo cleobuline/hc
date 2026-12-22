@@ -138,6 +138,21 @@ false,40,500
   put saved
       false,true,4
 
+== 7 bis. the antialiasing, la coche du menu Options ==
+   put the antialiasing
+      false
+   set the antialiasing to true
+  put the antialiasing
+      -> hôte : antialiasing = true
+      true
+   put the antialiasing into a
+  set the antialiasing to false
+  set the antialiasing to a
+  put the antialiasing
+      -> hôte : antialiasing = false
+      -> hôte : antialiasing = true
+      true
+
 == 8. choose tool <numéro> ==
    choose tool 3
       -> hôte : outil « field »

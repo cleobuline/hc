@@ -75,11 +75,12 @@ static int fenetre(const char *nom, const char *quoi, const char *prop,
 }
 
 /* Les réglages de peinture, tenus par le faux hôte comme par HCview.m. */
-static char g_multiple[16] = "false", g_multispace[16] = "1";
+static char g_multiple[16] = "false", g_multispace[16] = "1", g_lisse[16] = "false";
 static const char *reglage_lu(const char *nom)
 {
     if (!strcasecmp(nom, "multiple"))   return g_multiple;
     if (!strcasecmp(nom, "multiSpace")) return g_multispace;
+    if (!strcasecmp(nom, "antialiasing")) return g_lisse;
     if (!strcasecmp(nom, "filled"))     return "false";
     return NULL;
 }
@@ -88,6 +89,7 @@ static void reglage_pose(const char *nom, const char *val)
     printf("      -> hôte : %s = %s\n", nom, val);
     if (!strcasecmp(nom, "multiple"))   snprintf(g_multiple, sizeof g_multiple, "%s", val);
     if (!strcasecmp(nom, "multiSpace")) snprintf(g_multispace, sizeof g_multispace, "%s", val);
+    if (!strcasecmp(nom, "antialiasing")) snprintf(g_lisse, sizeof g_lisse, "%s", val);
 }
 static void outil(const char *nom) { printf("      -> hôte : outil « %s »\n", nom); }
 
@@ -185,6 +187,11 @@ int main(void)
          "    put the value of (\"the\" && item itemNum of theProperties) into item itemNum of saved\n"
          "  end repeat\n"
          "  put saved");
+
+    puts("\n== 7 bis. the antialiasing, la coche du menu Options ==");
+    joue("put the antialiasing");
+    joue("set the antialiasing to true\n  put the antialiasing");
+    joue("put the antialiasing into a\n  set the antialiasing to false\n  set the antialiasing to a\n  put the antialiasing");
 
     puts("\n== 8. choose tool <numéro> ==");
     joue("choose tool 3");
