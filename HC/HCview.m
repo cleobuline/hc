@@ -10689,8 +10689,29 @@ static Object *gUndoDuScriptCalque = NULL;
     gKeepLayer = NULL;
 }
 
+/* UNDO DANS UN CHAMP EN SAISIE : celui du texte.
+ *
+ * « undo: » remonte la chaîne des répondeurs depuis l'éditeur ; la NSTextView
+ * ne le prend pas, c'est la FENÊTRE qui le fait pour elle. Mais la vue de la
+ * carte est entre les deux, et l'attrapait pour la peinture : ⌘Z ne rendait
+ * jamais ce qu'on venait d'effacer dans un champ (rapporté par l'utilisatrice
+ * DANS HC le 22 décembre).
+ *
+ * Un seul cran, comme la peinture et comme HC-Web : ⌘Z défait, ⌘Z encore
+ * refait. Tant qu'il reste de quoi refaire, rien n'a été tapé depuis — une
+ * frappe vide la pile de Redo. */
+static void hcv_defait_frappe(void)
+{
+    NSUndoManager *um = [gFieldEditor undoManager];
+    [gFieldEditor breakUndoCoalescing];      /* la frappe en cours fait un cran */
+    if ([um canRedo])      [um redo];
+    else if ([um canUndo]) [um undo];
+    else                   NSBeep();
+}
+
 - (void)undo:(id)sender {
     (void)sender;
+    if (gEditingField && gFieldEditor) { hcv_defait_frappe(); return; }
     if (!gPaintUndo || !gPaintUndoLayer) { NSBeep(); return; }
     NSBitmapImageRep *rep = paint_bitmap(gPaintUndoLayer,
                                          (int)[self bounds].size.width,
@@ -12788,6 +12809,10 @@ static NSTextField  *gSprayDensityLabel = nil;
     }
 
     [[self window] makeFirstResponder:gFieldEditor];
+
+    /* Une saisie neuve commence sans passé : la pile d'Undo est celle de la
+     * fenêtre, et garderait les frappes du champ d'avant. */
+    [[gFieldEditor undoManager] removeAllActions];
 
     /* openField en DERNIER, quand l'éditeur est entièrement en place : le
      * gestionnaire est du script, il peut sélectionner du texte, changer de
