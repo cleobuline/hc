@@ -9962,6 +9962,10 @@ static const char *V3_GLOBALES_HOTE[] = {
     "textHeight", "textSize", "textFont", "textStyle", "textAlign",
     "filled", "lineSize", "pattern", "brush", "grid", "polySides",
     "transparent", "centered", "multiple", "multiSpace",
+    /* « the antialiasing » : la dixième pièce de HC (CLAUDE.md), la coche du
+     * menu Options, lue et posée par un script. Demandé par l'utilisatrice le
+     * 22 décembre. HyperCard n'a pas ce mot. */
+    "antialiasing",
     "cursor", "editBkgnd",
     "foreColor", "backColor", "foregroundColor", "backgroundColor",
     "paintColor", "paintBackColor", "inkColor",
@@ -9995,7 +9999,7 @@ static const char *V3_GLOBALES_HOTE[] = {
 static const char *V3_GLOBALES_ECRIVABLES[] = {
     "lockScreen", "editBkgnd", "cursor",
     "filled", "lineSize", "pattern", "brush", "grid", "polySides",
-    "transparent", "centered", "multiple", "multiSpace",
+    "transparent", "centered", "multiple", "multiSpace", "antialiasing",
     "textHeight", "textSize", "textFont", "textStyle", "textAlign",
     "foreColor", "backColor", "foregroundColor", "backgroundColor",
     "paintColor", "paintBackColor", "inkColor",

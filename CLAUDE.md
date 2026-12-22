@@ -170,8 +170,10 @@ LE 20 DÉCEMBRE, une DIXIÈME PIÈCE, proposée et décidée par elle (« c'est 
 belle extension ») : la coche ANTIALIASING au menu Options (d'abord au
 menu Tools ; déplacée le 21, voulu par elle), dans HC et dans HC-Web. Décochée au lancement — la peinture nette, comme HyperCard ; cochée,
 les tracés lissés (gAntialias, HCglobals.h ; net() dans web/index.html).
-Rien en HyperTalk, décidé par elle. Le même soir, HC-Web avait perdu le
-lissage que le canevas ajoutait partout.
+D'abord rien en HyperTalk ; le 22, elle a voulu la propriété, « the
+antialiasing », lue et posée par un script (« set the antialiasing to
+true »), dans les deux. Le même soir du 20, HC-Web avait perdu le lissage
+que le canevas ajoutait partout.
 
 LE 21 DÉCEMBRE, une ONZIÈME PIÈCE, proposée et décidée par elle (« à côté
 de ditherring, une option qui construit des aplats d'une image couleur ») :

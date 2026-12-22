@@ -1139,7 +1139,8 @@
     // L'ANTIALIASING, au menu Options (comme l'appli Mac) : décoché au lancement, la peinture est
     // nette ; coché, net() laisse le canevas lisser. Voulu par l'utilisatrice
     // le 20 décembre, dans HC et dans HC-Web (gAntialias dans l'appli Mac) ;
-    // un geste de l'interface, rien en HyperTalk.
+    // depuis le 22, un script le lit et le pose, « the antialiasing ». L'hôte
+    // le tient, chaque geste l'apporte.
     var lisse = false;
     const netToiles = {};
     // Les deux canevas de travail ont la taille de la FORME, et non de la
@@ -1191,10 +1192,72 @@
       for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
       return x0 > x1 ? undefined : [x0 - marge, y0 - marge, x1 + marge, y1 + marge];
     }
+    // UN BORD D'UN PIXEL, point par point, SANS TROU. Le masque de net() ne
+    // garde que les pixels couverts à moitié : là où une courbe fine passe
+    // entre deux pixels, aucun ne l'était, et le bord s'ouvrait. Le seau
+    // sortait par là : les parts des camemberts de Graph Maker coloriaient
+    // toute la carte, sauf avec l'antialiasing (rapporté par l'utilisatrice
+    // le 22 décembre). Le chemin est rejoué sur un faux contexte qui note les
+    // pixels traversés, chacun voisin du précédent ; chacun se pose une fois.
+    function pixelsFins(chem) {
+      const vus = new Map();
+      const pose = (x, y) => vus.set(x + ',' + y, [x, y]);
+      let px = 0, py = 0, dx = 0, dy = 0, ouvert = false;
+      const segment = (x1, y1, x2, y2) => bresenham(Math.floor(x1), Math.floor(y1), Math.floor(x2), Math.floor(y2), pose);
+      // Un arc, au demi-pixel ; un pixel dont les deux voisins se touchent
+      // déjà par le coin est de trop, et s'ôte.
+      const arc = (cx, cy, rx, ry, a0, a1) => {
+        const n = Math.max(8, Math.ceil(Math.abs(a1 - a0) * Math.max(rx, ry) * 2)), l = [];
+        for (let i = 0; i <= n; i++) {
+          const a = a0 + (a1 - a0) * i / n, x = Math.floor(cx + rx * Math.cos(a)), y = Math.floor(cy + ry * Math.sin(a));
+          const d = l[l.length - 1], v = l[l.length - 2];
+          if (d && d[0] === x && d[1] === y) continue;
+          if (v && Math.abs(v[0] - x) === 1 && Math.abs(v[1] - y) === 1) l.pop();
+          l.push([x, y]);
+        }
+        for (const q of l) pose(q[0], q[1]);
+        return [cx + rx * Math.cos(a1), cy + ry * Math.sin(a1)];
+      };
+      const c = {
+        beginPath() { ouvert = false; },
+        moveTo(x, y) { px = dx = x; py = dy = y; ouvert = true; },
+        lineTo(x, y) { if (!ouvert) return c.moveTo(x, y); segment(px, py, x, y); px = x; py = y; },
+        closePath() { if (ouvert) segment(px, py, dx, dy); px = dx; py = dy; },
+        rect(x, y, w, h) { c.moveTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y + h); c.lineTo(x, y + h); c.closePath(); },
+        ellipse(cx, cy, rx, ry, rot, a0, a1) { arc(cx, cy, rx, ry, a0, a1); },
+        // Le coin rond d'un rectangle arrondi : toujours un angle droit.
+        arcTo(x1, y1, x2, y2, rr) {
+          const l1 = Math.hypot(x1 - px, y1 - py) || 1, l2 = Math.hypot(x2 - x1, y2 - y1) || 1;
+          const ux = (x1 - px) / l1, uy = (y1 - py) / l1, vx = (x2 - x1) / l2, vy = (y2 - y1) / l2;
+          const tx = x1 - ux * rr, ty = y1 - uy * rr, cx = tx + vx * rr, cy = ty + vy * rr;
+          c.lineTo(tx, ty);
+          const a0 = Math.atan2(ty - cy, tx - cx), sens = ux * vy - uy * vx > 0 ? 1 : -1;
+          [px, py] = arc(cx, cy, rr, rr, a0, a0 + sens * Math.PI / 2);
+        },
+      };
+      chem(c);
+      return vus.values();
+    }
+    function traceFin(ctx, chem, style) {
+      ctx.fillStyle = style;
+      for (const [x, y] of pixelsFins(chem)) ctx.fillRect(x, y, 1, 1);
+    }
+    function bresenham(x, y, xf, yf, pose) {
+      const dx = Math.abs(xf - x), dy = Math.abs(yf - y), sx = x < xf ? 1 : -1, sy = y < yf ? 1 : -1;
+      let err = dx - dy;
+      for (;;) {
+        pose(x, y);
+        if (x === xf && y === yf) break;
+        const e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x += sx; }
+        if (e2 < dx) { err += dx; y += sy; }
+      }
+    }
     function cheminNet(ctx, chem, plein, bord, largeur, joint, pts) {
       const m = (largeur > 0 ? largeur : 0) + 2;
       const b = pts && pts.length ? boiteFormes(pts, m) : undefined;
       if (plein) net(ctx, plein, c => { chem(c); c.fill(); }, b);
+      if (bord && largeur === 1 && !lisse) { traceFin(ctx, chem, bord); return; }
       if (bord && largeur > 0)
         net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); }, b);
     }
@@ -1244,18 +1307,8 @@
       // UN PIXEL : point par point, Bresenham, comme le crayon de QuickDraw.
       // Le masque (net) trouerait une diagonale fine.
       if (largeur === 1 && !lisse) {
-        let x = Math.floor(x1), y = Math.floor(y1);
-        const xf = Math.floor(x2), yf = Math.floor(y2);
-        const dx = Math.abs(xf - x), dy = Math.abs(yf - y), sx = x < xf ? 1 : -1, sy = y < yf ? 1 : -1;
-        let err = dx - dy;
         ctx.fillStyle = style;
-        for (;;) {
-          ctx.fillRect(x, y, 1, 1);
-          if (x === xf && y === yf) break;
-          const e2 = 2 * err;
-          if (e2 > -dy) { err -= dy; x += sx; }
-          if (e2 < dx) { err += dx; y += sy; }
-        }
+        bresenham(Math.floor(x1), Math.floor(y1), Math.floor(x2), Math.floor(y2), (x, y) => ctx.fillRect(x, y, 1, 1));
         return;
       }
       const L = largeur + 1;
@@ -1762,6 +1815,7 @@
     }
 
     m.hcPeint = g => {
+      lisse = !!g.antialiasing;
       // Le dernier point peint, main ou script : FatBits s'y centre.
       if ((g.op === 'drag' || g.op === 'click' || g.op === 'twice') && fat) fat.dernier = [g.x2, g.y2];
       if (flotte && g.op !== 'preview' && g.op !== 'toile' && g.op !== 'move') poseFlotte();
@@ -4059,7 +4113,7 @@
         { text: 'Draw Multiple', faire: () => regle('multiple', !reglages.multiple), coche: () => !!reglages.multiple },
         // Au menu Options, avec les autres réglages de la peinture : voulu
         // par l'utilisatrice le 21 décembre (il était au menu Tools).
-        { text: 'Antialiasing', faire: () => { lisse = !lisse; }, coche: () => lisse },
+        { text: 'Antialiasing', faire: () => regle('antialiasing', !reglages.antialiasing), coche: () => !!reglages.antialiasing },
         { text: 'Brush Shape…', faire: montreBrosses },
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },
@@ -4190,7 +4244,6 @@
       if (/^polygon sides/i.test(item)) { montreCotes(); return; }
       if (/^brush shape/i.test(item)) { montreBrosses(); return; }
       if (/^fatbits$/i.test(item)) { basculeFat(); return; }
-      if (/^antialiasing$/i.test(item)) { lisse = !lisse; return; }
       const info = /^(card|bkgnd|stack) info/i.exec(item);
       if (info) {
         // La fiche ne s'ouvre pas pendant un script (ouvreFiche) : elle

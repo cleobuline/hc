@@ -76,8 +76,8 @@ extern BOOL     gFatBits;
 /* L'ANTIALIASING, au menu Options : décoché, la peinture est nette, comme
  * HyperCard ; coché, les tracés (lignes, bords des formes, crayon, courbe,
  * polygone) sont lissés. Voulu par l'utilisatrice le 20 décembre, « question
- * d'interface », dans HC et dans HC-Web ; un geste de l'interface, rien en
- * HyperTalk. Les remplissages restent calculés au pixel (fill_shape). */
+ * d'interface », dans HC et dans HC-Web. Un script le lit et le pose par
+ * « the antialiasing », voulu par elle le 22 décembre. Les remplissages restent calculés au pixel (fill_shape). */
 extern BOOL     gAntialias;
 /* DESSIN CENTRÉ : les formes partent du CENTRE au lieu d'un coin.
  *
