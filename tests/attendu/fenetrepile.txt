@@ -1,10 +1,8 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == 1. hôte à fenêtres : Extras déjà ouverte, derrière ==
-   Ref       closeCard
-   Ref       closeBackground
    Ref       suspendStack
    Extras    resumeStack
-   Extras    openBackground
+   Extras    closeCard Index
    Extras    openCard Glossary:stack
    carte d'arrivée : card "Glossary:stack"
    menus : []
@@ -16,3 +14,17 @@
    Extras    openStack
    Extras    openCard Glossary:stack
    carte d'arrivée : card "Glossary:stack"
+
+== 3. go vers une pile pas encore ouverte, que l'hôte ouvre ==
+   Ref       suspendStack
+   Neuve     openStack
+   Neuve     openBackground
+   Neuve     openCard Une
+   carte d'arrivée : card "Une"
+
+== 4. go vers une pile déjà ouverte, sur la carte qu'elle montre ==
+   Ref       resumeStack
+   (Ref devant)
+   Ref       suspendStack
+   Extras    resumeStack
+   carte d'arrivée : card "Index"

@@ -32,6 +32,9 @@ static __weak HCDocument *gPileQuittee = nil;
  * openBackground et openCard (voir envoiePile:). */
 static BOOL gLeNoyauSuit = NO;
 
+/* Vrai pendant que HC quitte : voir setEnSortie:. */
+static BOOL gEnSortie = NO;
+
 @implementation HCDocument
 
 + (NSArray<HCDocument *> *)allDocuments {
@@ -129,6 +132,8 @@ static BOOL gLeNoyauSuit = NO;
         if (d.stack == stack) return d;
     return nil;
 }
+
++ (void)setEnSortie:(BOOL)enSortie { gEnSortie = enSortie; }
 
 + (HCDocument *)documentPourLeNoyau:(Object *)stack path:(NSString *)path {
     BOOL avant = gLeNoyauSuit;
@@ -358,6 +363,10 @@ static BOOL gLeNoyauSuit = NO;
      * dupliquer le choix ici les aurait fait diverger. */
     [self.view setNeedsDisplay:YES];
 
+    /* En quittant, ce n'est pas l'utilisatrice qui change de pile : voir
+     * setEnSortie: et windowDidResignMain:. */
+    if (gEnSortie) return;
+
     /* resumeStack : on REVIENT sur cette pile. Pas la première fois — voir
      * dejaVue. L'envoi vient en dernier, la fenêtre en place et le document
      * courant désigné, parce que le gestionnaire est du script et peut
@@ -384,6 +393,18 @@ static BOOL gLeNoyauSuit = NO;
 - (void)windowDidResignMain:(NSNotification *)note {
     (void)note;
     if (!self.dejaVue || self.enFermeture) return;
+
+    /* EN QUITTANT HC, PAS DE suspendStack.
+     *
+     * MESURÉ DANS HYPERCARD 2.4.1 sous Basilisk II (System 7.5.3), le 3
+     * décembre 2026 : quitter, Sonde devant, donne closeCard,
+     * closeBackground, closeStack, sans suspendStack avant
+     * (docs/mesures/ouverture_fermeture.txt, G). Relevé DANS HC le 4
+     * décembre : la question « Save changes? » (demandeSiModifie) met devant
+     * la fenêtre de la pile modifiée, et celle qui était devant recevait
+     * suspendStack — sans resumeStack, puisque l'on quitte. HyperCard ne
+     * posait pas cette question. */
+    if (gEnSortie) return;
 
     /* Passer à une autre application n'est pas quitter la pile.
      *
