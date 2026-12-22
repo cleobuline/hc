@@ -40,7 +40,10 @@
   #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
   /* FATBITS : une loupe, un canevas posé sur la carte (voir appliqueFat). */
   #fat-loupe { position:absolute; z-index:5000; pointer-events:none; }
-  .fenetre.fat-cadre { position:relative; }
+  /* isolate : le rang de la loupe ne compte que DANS sa fenêtre. Sans lui,
+     elle passait aussi devant les menus déroulés et les palettes (capture
+     de l'utilisatrice le 22 décembre). */
+  .fenetre.fat-cadre { position:relative; isolation:isolate; }
   .part { position:absolute; box-sizing:border-box; overflow:hidden; font-size:12px; }
   .bouton { display:flex; align-items:center; justify-content:center; text-align:center; }
   .champ { white-space:pre-wrap; padding:0 4px; overflow:hidden; }
