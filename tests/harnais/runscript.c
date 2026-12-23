@@ -81,6 +81,7 @@ static const char *reglage_lu(const char *nom)
     if (!strcasecmp(nom, "multiple"))   return g_multiple;
     if (!strcasecmp(nom, "multiSpace")) return g_multispace;
     if (!strcasecmp(nom, "antialiasing")) return g_lisse;
+    if (!strcasecmp(nom, "transparent")) return "false";
     if (!strcasecmp(nom, "filled"))     return "false";
     return NULL;
 }
@@ -192,6 +193,12 @@ int main(void)
     joue("put the antialiasing");
     joue("set the antialiasing to true\n  put the antialiasing");
     joue("put the antialiasing into a\n  set the antialiasing to false\n  set the antialiasing to a\n  put the antialiasing");
+
+    puts("\n== 7 ter. transparent tout nu est un mot, « the transparent » le réglage ==");
+    joue("put transparent && the transparent");
+    joue("put the style of card button 1 into s\n  set the style of card button 1 to transparent\n"
+         "  put the style of card button 1\n  set the style of card button 1 to s\n  put the style of card button 1");
+    joue("put 7 into transparent\n  put transparent");
 
     puts("\n== 8. choose tool <numéro> ==");
     joue("choose tool 3");

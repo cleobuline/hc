@@ -153,6 +153,20 @@ false,40,500
       -> hôte : antialiasing = true
       true
 
+== 7 ter. transparent tout nu est un mot, « the transparent » le réglage ==
+   put transparent && the transparent
+      transparent false
+   put the style of card button 1 into s
+  set the style of card button 1 to transparent
+  put the style of card button 1
+  set the style of card button 1 to s
+  put the style of card button 1
+      transparent
+      rectangle
+   put 7 into transparent
+  put transparent
+      7
+
 == 8. choose tool <numéro> ==
    choose tool 3
       -> hôte : outil « field »

@@ -375,6 +375,52 @@ static void apply_run_style(NSMutableAttributedString *as, NSRange r,
  * page n'est jamais tout à fait la première.
  *
  * Vidéo inverse, comme l'original en noir et blanc : fond noir, texte blanc. */
+/* LE CONTOUR EST BLANC DEDANS, comme QuickDraw : le liseré à l'encre, la
+ * lettre blanche. Le trait positif de Cocoa la laissait CREUSE, et l'on voyait
+ * le fond au travers : le titre de « HyperTalk Reference » d'Apple, en Outline
+ * sur une bande noire, sortait noir sur noir (rapporté par l'utilisatrice le
+ * 23 décembre, d'abord dans HC-Web). Un trait négatif remplit ET cerne.
+ *
+ * POUR LE DESSIN SEULEMENT. Dans l'éditeur, un trait négatif voudrait dire
+ * « gras simulé » et le blanc, une couleur choisie (style_bits_from_attrs, la
+ * relecture à la fermeture) : la lettre y reste creuse.
+ *
+ * Sur une vidéo inverse — texte choisi, bouton allumé —, l'encre est blanche
+ * et le dedans noir. Rend nil s'il n'y a pas de contour. */
+static NSDictionary *contour_plein(NSDictionary *a)
+{
+    double w = [a[NSStrokeWidthAttributeName] doubleValue];
+    if (w <= 0) return nil;
+    NSColor *blanc = [NSColor whiteColor];
+    BOOL inverse = [a[NSForegroundColorAttributeName] isEqual:blanc];
+    return @{ NSStrokeWidthAttributeName     : @(-w),
+              NSStrokeColorAttributeName     : inverse ? blanc
+                    : (a[NSStrokeColorAttributeName] ?: [NSColor blackColor]),
+              NSForegroundColorAttributeName : inverse ? [NSColor blackColor] : blanc };
+}
+
+NSDictionary *attrs_dessin(NSDictionary *a)
+{
+    NSDictionary *c = contour_plein(a);
+    if (!c) return a;
+    NSMutableDictionary *m = [a mutableCopy];
+    [m addEntriesFromDictionary:c];
+    return m;
+}
+
+static void apply_contour(NSMutableAttributedString *as)
+{
+    if (gForEditor) return;
+    NSUInteger n = [as length];
+    for (NSUInteger i = 0; i < n; ) {
+        NSRange r;
+        NSDictionary *a = [as attributesAtIndex:i effectiveRange:&r];
+        NSDictionary *c = contour_plein(a);
+        if (c) [as addAttributes:c range:r];
+        i = NSMaxRange(r);
+    }
+}
+
 static void apply_selection_highlight(NSMutableAttributedString *as, Object *o)
 {
     if (!o || o->type != OBJ_FIELD) return;
@@ -632,7 +678,7 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
     int n = hc_run_count(o);
     if (getenv("HC_RUNS_DEBUG"))
         NSLog(@"[runs] champ %s : %d plage(s)", o->name ? o->name : "?", n);
-    if (n <= 0) { apply_selection_highlight(as, o); return as; }
+    if (n <= 0) { apply_selection_highlight(as, o); apply_contour(as); return as; }
 
     const char *tx  = hc_field_text(o);
     NSFont  *base   = at[NSFontAttributeName];
@@ -678,6 +724,7 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
                         run_base_font(fn, sz, base), cr);
     }
     apply_selection_highlight(as, o);
+    apply_contour(as);
     return as;
 }
 

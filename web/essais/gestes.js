@@ -72,7 +72,7 @@ lance('gestes', [
   // d'Apple : son titre, en contour sur une bande noire, sortait noir sur noir.
   ['le contour est blanc dedans', async (o, dit) => {
     await o.fais('set the pattern to 2'); await o.fais('set the filled to true'); await o.fais('choose rectangle tool'); await o.fais('drag from 20,20 to 400,80');
-    await o.fais('doMenu "New Field"'); await o.fais('set the style of last card field to "transparent"'); await o.fais('set the rect of last card field to 30,30,390,70');
+    await o.fais('doMenu "New Field"'); await o.fais('set the style of last card field to transparent'); await o.fais('set the rect of last card field to 30,30,390,70');
     await o.fais('set the textSize of last card field to 24'); await o.fais('put "TITRE" into last card field'); await o.fais('choose browse tool');
     // Les points blancs et noirs, sur l'écran, dans un morceau de la carte.
     const compte = async (x, y, w, h) => {
