@@ -1,0 +1,26 @@
+== un bouton, mesuré dans HyperCard ==
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+   bottom       300      → 100,250,200,300
+   right        300      → 200,100,300,150
+   topLeft      50,60    → 50,60,150,110
+   bottomRight  300,280  → 200,230,300,280
+   width        40       → 130,100,170,150
+   height       20       → 100,115,200,135
+== un champ : même règle, NON MESURÉ ==
+   bottom       300      → 100,250,200,300
+   right        300      → 200,100,300,150
+   topLeft      50,60    → 50,60,150,110
+   bottomRight  300,280  → 200,230,300,280
+   width        40       → 130,100,170,150
+   height       20       → 100,115,200,135
+== les voisins ==
+   botRight     300,280  → 200,230,300,280
+   top          50       → 100,50,200,100
+   left         50       → 50,100,150,150
+   width        -5       → 150,100,150,150
+   bottom       patate   → 100,100,200,150
+== une carte garde l'ancienne règle : c'est la pile qu'on taille ==
+   largeur, hauteur   → 0,0,640,400
+   bottomRight        → 0,0,512,342
+
+tout est juste

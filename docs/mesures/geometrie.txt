@@ -1,0 +1,32 @@
+POSER UN BORD, UN COIN, UNE LARGEUR
+===================================
+
+Mesuré DANS HYPERCARD (Basilisk II) par l'utilisatrice, le 23 décembre, sur
+un bouton de carte dont le rect est remis à 100,100,200,150 avant chaque
+ligne.
+
+    set the …            HyperCard            HC, avant
+    bottom 300           100,250,200,300      100,100,200,300
+    right 300            200,100,300,150      100,100,300,150
+    topLeft 50,60        50,60,150,110        50,60,200,150
+    bottomRight 300,280  200,230,300,280      100,100,300,280
+    width 40             130,100,170,150      100,100,140,150
+    height 20            100,115,200,135      100,100,200,120
+
+Un bord ou un coin DÉPLACE l'objet, sa taille ne change pas. La largeur et la
+hauteur gardent le CENTRE. Seul « rect » fixe les quatre bords. C'est ce que
+dit la pile « HyperTalk Reference » d'Apple : « If you set the bottom of an
+element, it moves vertically; its size remains the same. »
+
+Trouvé par la flèche « Pointer » de cette pile, qui s'étirait en barre.
+HyperCard Help, Graph Maker et demo emploient ces mots de la même façon : la
+poignée « Grow » du graphique suit le coin.
+
+Corrigé dans geom_write (HC/hc_core.c), tenu par tests/harnais/geometrie.c.
+
+NON MESURÉ
+  - les champs : la même règle leur est appliquée ;
+  - les largeurs et hauteurs impaires, donc l'arrondi du centre : HC prend la
+    moitié entière, comme pour « loc » ;
+  - la carte et le fond : HC garde son ancienne règle, « set the width of
+    this card » redimensionne la pile sans la déplacer.

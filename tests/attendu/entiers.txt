@@ -1,17 +1,17 @@
 === la notation scientifique vaut la même chose partout ===
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
    > 1000
-   apres 1e2                          x=20 y=100 w=100 h=100
+   apres 1e2                          x=70 y=100 w=100 h=100
 
 === un texte illisible NE remet PAS la propriete a zero ===
-   apres "patate"                     x=20 y=100 w=100 h=100
+   apres "patate"                     x=70 y=100 w=100 h=100
 
 === une valeur hors bornes est refusee, pas subie ===
-   apres 3 000 000                    x=20 y=100 w=100 h=100
-   apres -2147483648                  x=20 y=100 w=100 h=100
+   apres 3 000 000                    x=70 y=100 w=100 h=100
+   apres -2147483648                  x=70 y=100 w=100 h=100
 
 === ce qui est lisible ET dans les bornes passe, evidemment ===
-   apres 220 et 55                    x=20 y=100 w=220 h=55
+   apres 220 et 55                    x=10 y=123 w=220 h=55
 
 === un .stack porteur d'un id extreme ne fait pas deborder le compteur ===
    id relu de la carte A        : 7  (l'id du fichier est hors bornes, il est REFUSE)

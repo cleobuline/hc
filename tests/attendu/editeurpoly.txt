@@ -33,8 +33,8 @@
 
 == 5. un polygone étiré, puis retouché : la forme ne saute pas ==
    set the width of button "p" to 120
-   élargi de 30 à 120 points        3 sommets : 130,80 250,140 130,170   rect 130,80,250,170
-   sommet 1 tiré 10 plus bas         3 sommets : 130,80 250,180 130,170   rect 130,80,250,180
+   élargi de 30 à 120 points        3 sommets : 85,80 205,140 85,170   rect 85,80,205,170
+   sommet 1 tiré 10 plus bas         3 sommets : 85,80 205,180 85,170   rect 85,80,205,180
 
 == 6. un bouton qui n'est pas un polygone ==
    par défaut : 0   déplacer : 0   insérer : -1   ôter : 0
