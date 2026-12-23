@@ -84,6 +84,19 @@ function outils(p) {
   o.point = (x, y) => lit(`const i = (${y} * W + ${x}) * 4; return d[i + 3];`);
   o.couleurs = () => lit('const v = new Set(); for (let i = 0; i < d.length; i += 4) if (d[i + 3]) v.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return v.size;');
   o.flotte = () => p.evaluate(() => { const c = document.getElementById('apercu'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  // Ce que l'ÉCRAN montre d'un morceau de la carte : [points blancs, points noirs].
+  o.ecran = async (x, y, w, h) => {
+    const r = await p.locator('#carte').boundingBox(), img = (await p.screenshot({ clip: { x: r.x + x, y: r.y + y, width: w, height: h } })).toString('base64');
+    return p.evaluate(async b => {
+      const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+      const c = document.createElement('canvas'); c.width = i.width; c.height = i.height;
+      const t = c.getContext('2d'); t.drawImage(i, 0, 0);
+      const d = t.getImageData(0, 0, c.width, c.height).data;
+      let bl = 0, no = 0;
+      for (let k = 0; k < d.length; k += 4) { if (d[k] > 200) bl++; if (d[k] < 60) no++; }
+      return [bl, no];
+    }, img);
+  };
   // Un champ neuf, ouvert en saisie, avec ce texte dedans.
   o.champ = async texte => {
     await o.fais('doMenu "New Field"');
