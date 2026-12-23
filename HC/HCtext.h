@@ -23,8 +23,10 @@ extern BOOL gGroupsShown;
 NSFont       *obj_base_font(Object *o, CGFloat defSize);
 NSFont       *obj_font(Object *o, CGFloat defSize);
 NSDictionary *obj_attrs(Object *o, CGFloat defSize, NSColor *color);
-/* Les mêmes, pour DESSINER : un contour y est blanc dedans. Voir HCtext.m. */
-NSDictionary *attrs_dessin(NSDictionary *a);
+/* Dessiner un texte dont le contour est blanc dedans : une étiquette de bouton,
+ * et le second temps d'un champ, après drawGlyphsForGlyphRange:. HCtext.m. */
+void hcv_dessine_texte(NSString *s, NSRect r, NSDictionary *a);
+void contour_remplit(NSLayoutManager *lm, NSRange plage, NSPoint origine);
 
 /* ---- Chaine attribuee d'un champ, avec ses plages de style ---- */
 NSAttributedString *field_attr_string(Object *o, NSString *s, NSDictionary *at);
