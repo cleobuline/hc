@@ -18,5 +18,5 @@
    bold,condense
    plain
 
-   bouton, en direct : 9,9,60,90
+   bouton, en direct : 24,9,60,90
    champ,  en direct : style 0

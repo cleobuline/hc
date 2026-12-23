@@ -2940,6 +2940,9 @@ static void ajoute_icone(Tampon *t, Object *o)
             ajoute(t, "}");
             return;
         }
+        /* Numérotée, mais introuvable : une pile d'Apple sans sa ressource.
+         * La page doit le savoir, un bouton À ICÔNE ne s'allume pas pareil. */
+        ajoute(t, ",\"iconeAbsente\":1");
         return;
     }
     char cle[64];

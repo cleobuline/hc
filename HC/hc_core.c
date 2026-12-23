@@ -7051,22 +7051,38 @@ static int parse_ints(const char *s, int *v, int maxn)
     return n;
 }
 
-/* Écrit une propriété géométrique depuis une chaîne. Renvoie 0 si pas géométrique. */
+/* Écrit une propriété géométrique depuis une chaîne. Renvoie 0 si pas géométrique.
+ *
+ * SEUL « rect » FIXE LES QUATRE BORDS. Poser un bord ou un coin DÉPLACE
+ * l'objet sans changer sa taille ; poser la largeur ou la hauteur garde son
+ * CENTRE. Mesuré DANS HYPERCARD (Basilisk II) le 23 décembre, sur un bouton :
+ * docs/mesures/geometrie.txt. HC étirait l'objet, et la flèche de « HyperTalk
+ * Reference » devenait une barre.
+ *
+ * La pile, elle, garde l'ancienne règle : une carte n'a pas de place où se
+ * déplacer, et le banc ne la mesurait pas. */
 static int geom_write(Object *o, const char *prop, const char *val)
 {
-    int p[4];
+    int p[4], pile;
     /* Redimensionner une carte ou un fond, c'est redimensionner la pile :
      * c'est elle qui porte la taille, et l'interface la relit de là. */
     if (o->type == OBJ_CARD || o->type == OBJ_BACKGROUND) {
         Object *st = owning_stack(o);
         if (st) o = st;
     }
+    pile = (o->type == OBJ_STACK || o->type == OBJ_CARD || o->type == OBJ_BACKGROUND);
     if (ci_equal(prop, "rect") || ci_equal(prop, "rectangle")) {
         if (parse_ints(val, p, 4) == 4) { o->x = p[0]; o->y = p[1]; o->w = p[2]-p[0]; o->h = p[3]-p[1]; }
     } else if (ci_equal(prop, "topleft")) {
-        if (parse_ints(val, p, 2) == 2) { o->w += o->x - p[0]; o->h += o->y - p[1]; o->x = p[0]; o->y = p[1]; }
+        if (parse_ints(val, p, 2) == 2) {
+            if (pile) { o->w += o->x - p[0]; o->h += o->y - p[1]; }
+            o->x = p[0]; o->y = p[1];
+        }
     } else if (ci_equal(prop, "botright") || ci_equal(prop, "bottomright")) {
-        if (parse_ints(val, p, 2) == 2) { o->w = p[0] - o->x; o->h = p[1] - o->y; }
+        if (parse_ints(val, p, 2) == 2) {
+            if (pile) { o->w = p[0] - o->x; o->h = p[1] - o->y; }
+            else      { o->x = p[0] - o->w; o->y = p[1] - o->h; }
+        }
     /* LES GÉOMÉTRIES PASSENT PAR hc_coord, ET NON PAR atoi.
      *
      * « set the width of card field "x" to 1e2 » donnait UN : atoi s'arrête au
@@ -7079,10 +7095,23 @@ static int geom_write(Object *o, const char *prop, const char *val)
      * refus on garde la valeur actuelle plutôt que d'en inventer une. */
     } else if (ci_equal(prop, "left"))   { o->x = hc_coord(val, o->x); }
     else if (ci_equal(prop, "top"))      { o->y = hc_coord(val, o->y); }
-    else if (ci_equal(prop, "right"))    { o->w = hc_coord(val, o->x + o->w) - o->x; }
-    else if (ci_equal(prop, "bottom"))   { o->h = hc_coord(val, o->y + o->h) - o->y; }
-    else if (ci_equal(prop, "width"))    { o->w = hc_coord(val, o->w); }
-    else if (ci_equal(prop, "height"))   { o->h = hc_coord(val, o->h); }
+    else if (ci_equal(prop, "right")) {
+        int v = hc_coord(val, o->x + o->w);
+        if (pile) o->w = v - o->x; else o->x = v - o->w;
+    } else if (ci_equal(prop, "bottom")) {
+        int v = hc_coord(val, o->y + o->h);
+        if (pile) o->h = v - o->y; else o->y = v - o->h;
+    } else if (ci_equal(prop, "width")) {
+        int v = hc_coord(val, o->w);
+        if (v < 0) v = 0;
+        if (!pile) o->x += o->w / 2 - v / 2;
+        o->w = v;
+    } else if (ci_equal(prop, "height")) {
+        int v = hc_coord(val, o->h);
+        if (v < 0) v = 0;
+        if (!pile) o->y += o->h / 2 - v / 2;
+        o->h = v;
+    }
     else if (ci_equal(prop, "loc") || ci_equal(prop, "location")) {
         if (parse_ints(val, p, 2) == 2) { o->x = p[0] - o->w/2; o->y = p[1] - o->h/2; }
     } else return 0;

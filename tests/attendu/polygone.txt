@@ -26,17 +26,17 @@
 250,315
    set the width of button "aile" to 120
    put the points of button "aile"
-      200,300
-320,290
-300,315
+      170,300
+290,290
+270,315
    set the points of button "aile" to "10,20abc"
       [ERR]    !! points are written "x,y", one per line, at least two
    set the points of button "aile" to "10,20"
       [ERR]    !! points are written "x,y", one per line, at least two
    put the points of button "aile"
-      200,300
-320,290
-300,315
+      170,300
+290,290
+270,315
    set the points of button "aile" to "100,200,160,190,150,215"
    put the points of button "aile"
       100,200
