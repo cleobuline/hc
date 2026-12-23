@@ -222,8 +222,12 @@ veux dans le dépôt »).
   seule page, un rechargement forcé (⌘-Maj-R) est nécessaire. Le remède
   durable, côté Apache (`Cache-Control: no-cache` sur index.html), lui a été
   proposé, pas posé.
-- **Les essais** : des scripts Playwright, aux vrais gestes, dans le dossier
-  de travail ; ils ne sont pas encore dans le dépôt. Le Chromium SANS écran
+- **Les essais** : `web/essais/lance.sh`, de vrais gestes dans Chromium, dix
+  secondes, rangés le 22 décembre à sa demande. À PASSER AVANT CHAQUE ZIP :
+  du 17 au 22, on ne pouvait plus taper dans un champ, et aucun essai ne le
+  disait. Un défaut trouvé à la main y gagne son essai. Un vrai Firefox se
+  pilote aussi d'ici (l'archive de Mozilla et geckodriver, téléchargés dans
+  le dossier de travail) ; Safari, non. Le Chromium SANS écran
   ne paie pas l'affichage : la lenteur du tore de surfaces.stack (400 ticks
   chez elle, 13 ici) ne s'y voyait pas. `xvfb-run` donne un Chromium à
   l'écran, et la vraie mesure reste la sienne.
