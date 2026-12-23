@@ -249,7 +249,10 @@ veux dans le dépôt »).
   chaîne d'AppDelegate.m. Sans .bin, le navigateur n'envoie que la fourche
   de données : la page le dit. File ▸ Open Stack accepte tout fichier.
   Essayé dans Chromium sur des piles SYNTHÉTIQUES des harnais (origine.c,
-  macbinaire.c) ; sur une vraie pile d'Apple, NON MESURÉ.
+  macbinaire.c). MESURÉ DANS HC-Web par elle le 23 décembre : « HyperTalk
+  Reference » d'Apple, glissée du dossier partagé de Basilisk II, s'ouvre et
+  se feuillette (sans .bin, donc sans ses icônes). Avec un .bin d'Apple, NON
+  MESURÉ.
 - **FullDrag DANS HC-Web, GUÉRI le 11 décembre** (« c'est guéri ! ») : ce
   n'était pas FullDrag, mais le « drag … with optionkey » de script qui
   suit, à l'outil Select, depuis la sélection : HC-Web n'avait jamais su la
