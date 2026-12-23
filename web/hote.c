@@ -99,10 +99,12 @@ static void ajoute_json(Tampon *t, const char *s)
 
 /* ---- le journal : la boîte de message et les erreurs ---- */
 static Tampon journal;
+static int nmessages;      /* combien de fois un script a écrit dans la boîte */
 
 static void ligne(HcLineKind k, int d, const char *t)
 {
     (void)d;
+    if (k == HC_MSG) nmessages++;
     if (k == HC_ERR) {
         while (*t == ' ') t++;
         ajoute(&journal, t);
@@ -3572,6 +3574,7 @@ const char *hc_web_journal(void)
 
 EMSCRIPTEN_KEEPALIVE
 const char *hc_web_message(void) { return hc_message_lu(); }
+EMSCRIPTEN_KEEPALIVE int hc_web_messages(void) { return nmessages; }
 
 /* ---- le clavier ----
  *

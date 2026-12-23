@@ -139,6 +139,10 @@ lance('gestes', [
     await o.touche('Control+v'); await o.dors(200); dit('collé, il flotte', await o.flotte() > 0);
     await o.fais('choose pencil tool'); dit('posé', await o.points() === n, await o.points());
   }],
+  ['la boîte de message répond deux fois la même chose', async (o, dit) => {
+    for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
+    await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
+  }],
   // Voulu ainsi par l'utilisatrice : la tirette glisse, l'image attend le lâcher.
   ['Flatten Colors dessine au relâchement', async (o, dit) => {
     await o.fais('choose line tool'); await o.fais('set the lineSize to 8');
