@@ -41,8 +41,8 @@ LE SYMPTÔME, vu par l'utilisatrice DANS HC (l'application) : à la deuxième
 taille de trait, le crayon fait un trait de TROIS pixels de large.
 
 LA CAUSE, LUE : un trait vectoriel de largeur 2, aux bouts ronds, tiré à
-l'endroit exact de la souris, à cheval sur les pixels. HC part avec la taille
-2 : cela se voyait dès le premier trait.
+l'endroit exact de la souris, à cheval sur les pixels. HC partait avec la
+taille 2 : cela se voyait dès le premier trait.
 
 MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice : le crayon fait
 toujours UN pixel, quelle que soit la taille de trait.
@@ -53,6 +53,8 @@ DÉCIDÉ PAR ELLE : « moi je vote pour 1 2 3 4 etc dans hc-web et hc desktop »
     web/index.html, tenu par web/essais) ;
   · par script (« drag », « click at »), un pixel, comme HyperCard : une pile
     qui pose « the lineSize » pour ses lignes ne change pas d'allure ;
+  · la taille de trait vaut 1 au lancement, dans HC et HC-Web ; elle valait 2
+    (« on met 1 au depart ») ;
   · sous Antialiasing, le trait reste lissé.
 
 NON MESURÉ : le rendu à l'écran DANS HC (l'application).

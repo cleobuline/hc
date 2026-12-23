@@ -8,7 +8,7 @@
 HCTool  gTool         = TOOL_BROWSE;
 HCInk   gInk          = INK_BLACK;
 int     gPattern      = 19;
-int     gLineWidth    = 2;
+int     gLineWidth    = 1;   /* comme HyperCard : décidé par l'utilisatrice le 23 décembre */
 int     gBrush        = 5;
 BOOL    gShapeFilled  = NO;
 int     gTextSize     = 16;

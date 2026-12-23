@@ -632,7 +632,7 @@ static void ajoute_peinture(Tampon *t, const char *nom, Object *o)
  * pas. */
 typedef struct { const char *nom; char val[96]; } Reglage;
 static Reglage reglages[] = {
-    { "tool", "browse" }, { "lineSize", "2" }, { "pattern", "20" },
+    { "tool", "browse" }, { "lineSize", "1" }, { "pattern", "20" },
     { "filled", "false" }, { "centered", "false" }, { "polySides", "4" },
     { "brush", "6" }, { "textFont", "Geneva" }, { "textSize", "16" },
     { "textStyle", "plain" }, { "textAlign", "left" },
