@@ -68,6 +68,24 @@ lance('gestes', [
     dit('on tape toujours au bon endroit', (await o.saisie()).endsWith('ligne et la suite'), await o.saisie());
     const b = await bases(), v = ['ceci', 'est', 'un'].map(m => b[m]); dit('en saisie aussi', Math.max(...v) - Math.min(...v) <= 1, JSON.stringify(b));
   }],
+  // Rapporté par l'utilisatrice le 23 décembre, sur « HyperTalk Reference »
+  // d'Apple : son titre, en contour sur une bande noire, sortait noir sur noir.
+  ['le contour est blanc dedans', async (o, dit) => {
+    await o.fais('set the pattern to 2'); await o.fais('set the filled to true'); await o.fais('choose rectangle tool'); await o.fais('drag from 20,20 to 400,80');
+    await o.fais('doMenu "New Field"'); await o.fais('set the style of last card field to transparent'); await o.fais('set the rect of last card field to 30,30,390,70');
+    await o.fais('set the textSize of last card field to 24'); await o.fais('put "TITRE" into last card field'); await o.fais('choose browse tool');
+    // Les points blancs et noirs, sur l'écran, dans un morceau de la carte.
+    const compte = async (x, y, w, h) => {
+      const r = await o.p.locator('#carte').boundingBox(), img = (await o.p.screenshot({ clip: { x: r.x + x, y: r.y + y, width: w, height: h } })).toString('base64');
+      return o.p.evaluate(async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode();
+        const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let bl = 0, no = 0; for (let k = 0; k < d.length; k += 4) { if (d[k] > 200) bl++; if (d[k] < 60) no++; } return [bl, no]; }, img); };
+    dit('sans contour, noir sur noir', (await compte(30, 30, 200, 40))[0] === 0, await compte(30, 30, 200, 40));
+    await o.fais('set the textStyle of last card field to outline'); await o.dors(150);
+    dit('en contour, blanc sur noir', (await compte(30, 30, 200, 40))[0] > 100, await compte(30, 30, 200, 40));
+    await o.fais('set the loc of last card field to 210,200'); await o.dors(150);
+    dit('sur du blanc, le liseré se voit', (await compte(30, 180, 200, 40))[1] > 100, await compte(30, 180, 200, 40));
+  }],
   // Le 22 décembre : le bord net d'un pixel avait des trous, et les parts des
   // camemberts de Graph Maker coloriaient toute la carte.
   ['le seau reste dans la forme', async (o, dit) => {

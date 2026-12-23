@@ -942,7 +942,7 @@ static void draw_btn_label(Object *o, NSString *s, NSRect r, BOOL on, CGFloat de
 
     NSRect tr = NSInsetRect(r, 4, 0);
     tr.origin.y += (r.size.height - fs * 1.2) / 2;
-    [s drawInRect:tr withAttributes:attrs];
+    hcv_dessine_texte(s, tr, attrs);
 }
 
 static void draw_edit_outline(NSRect r) {
@@ -1438,7 +1438,7 @@ static void draw_part(Object *o) {
                     NSRectFill(tb);
                 }
 
-                [s drawInRect:btr withAttributes:bat];
+                hcv_dessine_texte(s, btr, bat);
             }
         }
         else if (isCheck || isRadio) {
@@ -1513,7 +1513,7 @@ static void draw_part(Object *o) {
                 bat[NSParagraphStyleAttributeName] = ps;
                 NSRect btr = NSInsetRect(r, 2, 0);
                 btr.origin.y += (r.size.height - fs * 1.2) / 2;
-                [s drawInRect:btr withAttributes:bat];
+                hcv_dessine_texte(s, btr, bat);
             }
             draw_btn_frame(o, r, on);
             draw_edit_outline(r);
@@ -1812,6 +1812,7 @@ static void draw_part(Object *o) {
             NSRectClip(tr);
             [lm drawBackgroundForGlyphRange:plage atPoint:origine];
             [lm drawGlyphsForGlyphRange:plage atPoint:origine];
+            contour_remplit(lm, plage, origine);
             [NSGraphicsContext restoreGraphicsState];
         }
 

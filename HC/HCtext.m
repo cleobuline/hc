@@ -375,6 +375,105 @@ static void apply_run_style(NSMutableAttributedString *as, NSRange r,
  * page n'est jamais tout à fait la première.
  *
  * Vidéo inverse, comme l'original en noir et blanc : fond noir, texte blanc. */
+/* LE CONTOUR EST BLANC DEDANS, comme QuickDraw : la lettre étalée d'un point
+ * à l'encre, puis elle-même en blanc PAR-DESSUS. Le trait positif de Cocoa la
+ * laissait CREUSE, et l'on voyait le fond au travers : le titre de « HyperTalk
+ * Reference » d'Apple, en Outline sur une bande noire, sortait noir sur noir
+ * (rapporté par l'utilisatrice le 23 décembre, d'abord dans HC-Web). Un trait
+ * négatif, qui remplit et cerne d'un coup, ne va pas non plus : à cheval sur le
+ * bord, il mangeait la moitié du blanc, et les lettres sortaient maigres (vu
+ * sur sa capture, le même jour). Donc deux temps : un trait de deux points,
+ * puis le dedans (contour_remplit, hcv_dessine_texte).
+ *
+ * POUR LE DESSIN SEULEMENT : l'éditeur garde la lettre creuse, la relecture
+ * des styles à la fermeture s'y fie (style_bits_from_attrs).
+ *
+ * Sur une vidéo inverse — texte choisi, bouton allumé —, l'encre est blanche
+ * et le dedans noir. */
+static NSString *const kHCDedans = @"HCContourDedans";
+
+/* Ce qu'un contour change aux attributs du premier temps, ou nil. */
+static NSDictionary *contour_attrs(NSDictionary *a)
+{
+    if ([a[NSStrokeWidthAttributeName] doubleValue] <= 0) return nil;
+    NSColor *blanc = [NSColor whiteColor];
+    BOOL inverse = [a[NSForegroundColorAttributeName] isEqual:blanc];
+    NSFont *f = a[NSFontAttributeName];
+    CGFloat corps = f ? [f pointSize] : 12;
+    if (corps < 1) corps = 12;
+    return @{ NSStrokeWidthAttributeName : @(200.0 / corps),   /* deux points */
+              NSStrokeColorAttributeName : inverse ? blanc
+                    : (a[NSStrokeColorAttributeName] ?: [NSColor blackColor]),
+              kHCDedans : inverse ? [NSColor blackColor] : blanc };
+}
+
+void hcv_dessine_texte(NSString *s, NSRect r, NSDictionary *a)
+{
+    NSDictionary *c = contour_attrs(a);
+    if (!c) { [s drawInRect:r withAttributes:a]; return; }
+    NSMutableDictionary *m = [a mutableCopy];
+    [m addEntriesFromDictionary:c];
+    [s drawInRect:r withAttributes:m];
+    m[NSForegroundColorAttributeName] = c[kHCDedans];
+    [m removeObjectForKey:NSStrokeWidthAttributeName];
+    [m removeObjectForKey:NSStrokeColorAttributeName];
+    [m removeObjectForKey:NSShadowAttributeName];
+    [s drawInRect:r withAttributes:m];
+}
+
+/* Le second temps d'un champ : le dedans de ses lettres en contour, à la
+ * place exacte où la mise en page vient de les tracer. */
+void contour_remplit(NSLayoutManager *lm, NSRange plage, NSPoint origine)
+{
+    NSTextStorage *ts = [lm textStorage];
+    NSUInteger fin = NSMaxRange(plage);
+    NSUInteger n = [ts length];
+    for (NSUInteger g = plage.location; g < fin; ) {
+        NSUInteger car = [lm characterIndexForGlyphAtIndex:g];
+        if (car >= n) break;
+        NSRange suite;
+        NSDictionary *a = [ts attributesAtIndex:car effectiveRange:&suite];
+        NSUInteger bout = NSMaxRange([lm glyphRangeForCharacterRange:suite
+                                                actualCharacterRange:NULL]);
+        if (bout <= g) bout = g + 1;
+        if (bout > fin) bout = fin;
+        NSColor *dedans = a[kHCDedans];
+        NSFont *f = a[NSFontAttributeName];
+        if (dedans && f) {
+            NSBezierPath *p = [NSBezierPath bezierPath];
+            for (NSUInteger k = g; k < bout; k++) {
+                if ([lm notShownAttributeForGlyphAtIndex:k]) continue;
+                NSRect ligne = [lm lineFragmentRectForGlyphAtIndex:k effectiveRange:NULL];
+                NSPoint q = [lm locationForGlyphAtIndex:k];
+                /* La vue est retournée, le chemin d'un glyphe ne l'est pas :
+                 * on le compose à -y, et l'on retourne le tout. */
+                [p moveToPoint:NSMakePoint(origine.x + ligne.origin.x + q.x,
+                                           -(origine.y + ligne.origin.y + q.y))];
+                [p appendBezierPathWithCGGlyph:[lm CGGlyphAtIndex:k] inFont:f];
+            }
+            NSAffineTransform *t = [NSAffineTransform transform];
+            [t scaleXBy:1 yBy:-1];
+            [p transformUsingAffineTransform:t];
+            [dedans setFill];
+            [p fill];
+        }
+        g = bout;
+    }
+}
+
+static void apply_contour(NSMutableAttributedString *as)
+{
+    if (gForEditor) return;
+    NSUInteger n = [as length];
+    for (NSUInteger i = 0; i < n; ) {
+        NSRange r;
+        NSDictionary *a = [as attributesAtIndex:i effectiveRange:&r];
+        NSDictionary *c = contour_attrs(a);
+        if (c) [as addAttributes:c range:r];
+        i = NSMaxRange(r);
+    }
+}
+
 static void apply_selection_highlight(NSMutableAttributedString *as, Object *o)
 {
     if (!o || o->type != OBJ_FIELD) return;
@@ -632,7 +731,7 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
     int n = hc_run_count(o);
     if (getenv("HC_RUNS_DEBUG"))
         NSLog(@"[runs] champ %s : %d plage(s)", o->name ? o->name : "?", n);
-    if (n <= 0) { apply_selection_highlight(as, o); return as; }
+    if (n <= 0) { apply_selection_highlight(as, o); apply_contour(as); return as; }
 
     const char *tx  = hc_field_text(o);
     NSFont  *base   = at[NSFontAttributeName];
@@ -678,6 +777,7 @@ static NSAttributedString *field_attr_string_construit(Object *o, NSString *s,
                         run_base_font(fn, sz, base), cr);
     }
     apply_selection_highlight(as, o);
+    apply_contour(as);
     return as;
 }
 
@@ -979,6 +1079,7 @@ CGFloat champ_pas_fixe(Object *o, NSAttributedString *as)
  * paragraphe avant le 7 décembre. */
 @interface HCPasFixe : NSObject <NSLayoutManagerDelegate>
 @property (nonatomic) CGFloat pas;
+@property (nonatomic) BOOL seule;      /* un champ d'une seule ligne */
 @end
 
 @implementation HCPasFixe
@@ -993,6 +1094,12 @@ CGFloat champ_pas_fixe(Object *o, NSAttributedString *as)
     if (self.pas <= 0) return NO;
     CGFloat plus = self.pas - lineFragmentRect->size.height;
     if (plus > 0) *baselineOffset += plus;
+    /* SAUF DANS UN CHAMP D'UNE SEULE LIGNE, où il n'y a pas de place dessous :
+     * une police qui réserve du vide au-dessus de ses lettres — Palatino, sur
+     * Mac — y descendait sous le bord, et le bas du titre de « HyperTalk
+     * Reference » était rogné (capture de l'utilisatrice, le 23 décembre). Le
+     * texte repose alors sur le bas de sa ligne, comme au pas plus grand. */
+    else if (self.seule) *baselineOffset += plus;
     lineFragmentRect->size.height = self.pas;
     lineFragmentUsedRect->size.height = self.pas;
     return YES;
@@ -1015,8 +1122,11 @@ void champ_pose_pas(NSLayoutManager *lm, Object *o, NSAttributedString *as)
         /* Le disposeur ne retient pas son délégué : on le lui attache. */
         objc_setAssociatedObject(lm, &cle_pas_fixe, d, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (d.pas != pas) {
+    BOOL seule = o->h < 2 * pas
+        && [[as string] rangeOfString:@"\n"].location == NSNotFound;
+    if (d.pas != pas || d.seule != seule) {
         d.pas = pas;
+        d.seule = seule;
         [lm setDelegate:d];
         [lm invalidateLayoutForCharacterRange:NSMakeRange(0, [[lm textStorage] length])
                          actualCharacterRange:NULL];

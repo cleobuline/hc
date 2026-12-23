@@ -677,6 +677,7 @@
       const pas = th + Math.max(0, hauteurCorps(haut) - hauteurCorps(base));
       el.style.lineHeight = pas + 'px';
       el.dataset.pas = pas;
+      const seule = p.h < 2 * pas && !el.textContent.trim().includes('\n');
       for (const sp of el.querySelectorAll('span')) {
         const h = hauteurCorps(corpsDe(sp, base));
         sp.style.lineHeight = Math.min(h, pas) + 'px';
@@ -684,8 +685,12 @@
         // Plus haute que le pas (sans Show Lines) : la police déborde VERS
         // LE HAUT, comme sur la capture d'HyperCard, et non à moitié sur la
         // ligne du dessous. Un décalage relatif ne change pas les lignes.
-        sp.style.position = h > pas ? 'relative' : '';
-        sp.style.top = h > pas ? -Math.round((h - pas) / 2) + 'px' : '';
+        // Sauf dans un champ d'UNE ligne : au-dessus, il n'y a que son bord, et
+        // le haut des lettres était rogné (le titre de « HyperTalk
+        // Reference », le 23 décembre) ; la place est dessous.
+        const monte = h > pas && !seule;
+        sp.style.position = monte ? 'relative' : '';
+        sp.style.top = monte ? -Math.round((h - pas) / 2) + 'px' : '';
       }
       requestAnimationFrame(() => aligneBases(el, pas));
     } else {
@@ -822,11 +827,21 @@
     if (st & 1) el.style.fontWeight = 'bold';
     if (st & 2) el.style.fontStyle = 'italic';
     if (st & 4) el.style.textDecoration = 'underline';
+    // LE CONTOUR, comme QuickDraw : la lettre étalée d'un pixel dans les huit
+    // directions, à l'encre, puis elle-même en BLANC par-dessus. Le dedans
+    // était transparent : invisible sur du blanc, mais le titre de « HyperTalk
+    // Reference », en contour sur une bande noire, sortait noir sur noir
+    // (rapporté par l'utilisatrice le 23 décembre). Choisi, tout s'inverse :
+    // l'encre y est '#fff', et le dedans noir.
+    const ombres = [];
     if (st & 8) {
-      el.style.webkitTextStroke = (st & 1 ? 1.5 : 1) + 'px ' + (couleur || '#000');
-      el.style.color = 'transparent';
+      const encre = couleur || '#000';
+      for (const [x, y] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]])
+        ombres.push(`${x}px ${y}px 0 ${encre}`);
+      el.style.color = encre === '#fff' ? '#000' : '#fff';
     }
-    if (st & 16) el.style.textShadow = '1px 1px 0 #808080';
+    if (st & 16) ombres.push(st & 8 ? `2px 2px 0 ${couleur || '#000'}` : '1px 1px 0 #808080');
+    if (ombres.length) el.style.textShadow = ombres.join(', ');
     if (st & 32) el.style.letterSpacing = '-1px';
     else if (st & 64) el.style.letterSpacing = '1.5px';
   }

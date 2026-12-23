@@ -737,8 +737,17 @@ static HctValeur feuille(HctContexte *ctx, const HctNoeud *n)
         return v;
     }
 
+    /* « TRANSPARENT » TOUT NU EST UN MOT, pas notre réglage de peinture :
+     * « set the style of card field 1 to transparent » rangeait « false »,
+     * la valeur de « the transparent », dans le style du champ. HyperCard n'a
+     * pas de propriété de ce nom — c'est une porte de HC sur le menu Paint —,
+     * il n'y avait donc rien à y lire sans « the ». Trouvé le 23 décembre.
+     * « filled », « grid » et les autres, eux, sont des propriétés
+     * d'HyperCard, et se lisent nus. */
+    int mot_seul = !n->article && !strcasecmp(nom, "transparent");
+
     /* Une fonction sans parenthèses : « the ticks », « the mouse ». */
-    if (ctx->hote.fonction &&
+    if (!mot_seul && ctx->hote.fonction &&
         ctx->hote.fonction(ctx->hote.donnees, nom, NULL, 0, &v)) {
         free(nom);
         return v;
