@@ -1430,6 +1430,25 @@
     // trait est donc décalé de la moitié de son épaisseur. L'outil ligne
     // seul : les côtés du polygone et de la courbe se referment sur une forme
     // remplie qui, elle, n'est pas décalée (non essayé : laissés tels quels).
+    // LE CRAYON, comme hcv_crayon dans HCview.m et hcp_crayon (hc_pixels.h) :
+    // à la main, un carré à la taille de trait, au pixel juste — décidé par
+    // l'utilisatrice le 23 décembre ; par script, un pixel, comme HyperCard
+    // (mesuré par elle le même jour). Chaque pas ne pose que ce que le carré
+    // d'avant ne couvrait pas : une encre translucide ne se charge pas.
+    function crayon(ctx, g) {
+      const n = g.main ? Math.max(1, g.line) : 1, m = (n - 1) >> 1;
+      if (lisse) { trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), n, n > 1 ? 'round' : 'square'); return; }
+      let avant = g.main && (g.x1 !== g.x2 || g.y1 !== g.y2) ? [g.x1, g.y1] : null;
+      ctx.fillStyle = rgba(g.fore);
+      bresenham(g.x1, g.y1, g.x2, g.y2, (x, y) => {
+        for (let j = -m; j < n - m; j++) for (let i = -m; i < n - m; i++) {
+          const u = x + i, v = y + j;
+          if (avant && u >= avant[0] - m && u < avant[0] - m + n && v >= avant[1] - m && v < avant[1] - m + n) continue;
+          ctx.fillRect(u, v, 1, 1);
+        }
+        avant = [x, y];
+      });
+    }
     function traitPendu(ctx, x1, y1, x2, y2, style, largeur, bout) {
       const d = (largeur > 0 ? largeur : 0) / 2;
       trait(ctx, x1 + d, y1 + d, x2 + d, y2 + d, style, largeur, bout);
@@ -2064,7 +2083,7 @@
       // Un glissement, ou un clic qui pose un point — un clic d'un outil de
       // forme, lui, ne dessine rien.
       if (g.op === 'drag' || ['pencil', 'brush', 'eraser', 'spray', 'line', 'curve'].includes(outil)) gardeUndo(g.layer);
-      if (outil === 'pencil') trait(ctx, g.x1 + .5, g.y1 + .5, g.x2 + .5, g.y2 + .5, rgba(g.fore), 1, 'square');
+      if (outil === 'pencil') crayon(ctx, g);
       else if (outil === 'brush') brosse(t, g);
       else if (outil === 'eraser') {
         ctx.save(); ctx.globalCompositeOperation = 'destination-out';

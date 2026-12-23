@@ -30,9 +30,32 @@ le mouseDown (paint_pixel_encre sur floor(p)), puis pencil_pixel (graphics.m)
 de fond, comme unink_stroke : transparent, le pixel se vide ; opaque, il prend
 la couleur de fond. Peindre suit gInk, comme paint_stroke.
 
-NON MESURÉ, et laissé tel quel : le crayon à la souris prend gLineWidth comme
-épaisseur ; celui d'HyperCard ne ferait qu'un pixel quelle que soit la taille
-de trait.
+NON MESURÉ alors, et laissé tel quel : le crayon à la souris prend gLineWidth
+comme épaisseur. La suite est du 23 décembre, ci-dessous.
+
+
+LE CRAYON ET LA TAILLE DE TRAIT — 23 décembre
+---------------------------------------------
+
+LE SYMPTÔME, vu par l'utilisatrice DANS HC (l'application) : à la deuxième
+taille de trait, le crayon fait un trait de TROIS pixels de large.
+
+LA CAUSE, LUE : un trait vectoriel de largeur 2, aux bouts ronds, tiré à
+l'endroit exact de la souris, à cheval sur les pixels. HC part avec la taille
+2 : cela se voyait dès le premier trait.
+
+MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice : le crayon fait
+toujours UN pixel, quelle que soit la taille de trait.
+
+DÉCIDÉ PAR ELLE : « moi je vote pour 1 2 3 4 etc dans hc-web et hc desktop ».
+  · à la main, un carré de n pixels, au pixel juste (hcp_crayon,
+    HC/hc_pixels.h, tenu par le harnais pixels ; crayon() dans
+    web/index.html, tenu par web/essais) ;
+  · par script (« drag », « click at »), un pixel, comme HyperCard : une pile
+    qui pose « the lineSize » pour ses lignes ne change pas d'allure ;
+  · sous Antialiasing, le trait reste lissé.
+
+NON MESURÉ : le rendu à l'écran DANS HC (l'application).
 
 
 LE JUMEAU : L'OUTIL LIGNE PAR SCRIPT TRAÇAIT UNE RANGÉE TROP HAUT

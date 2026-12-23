@@ -704,37 +704,58 @@ int paint_pixel_encre(NSBitmapImageRep *rep, int x, int y)
     return 1;
 }
 
-/* LE CRAYON PAR SCRIPT, PIXEL PAR PIXEL (graphics.h).
+/* LE CRAYON, PIXEL PAR PIXEL (graphics.h).
  *
  * « click at » passait par paint_stroke, d'un point au point voisin : un
  * trait d'un pixel de long, qui en couvrait DEUX, x et x + 1, et toujours
  * en noir. Mesuré le 4 novembre sur la capture de l'utilisatrice : les côtés
  * d'un anneau de Wireworld dessiné par script sortaient sur deux cellules de
  * large, et la ligne du haut d'un pixel trop longue refermait le coin coupé.
- * On écrit donc le pixel lui-même, comme spray_stamp. */
-void pencil_pixel(NSBitmapImageRep *rep, int x, int y, int efface)
+ * On écrit donc les pixels eux-mêmes, comme spray_stamp. */
+typedef struct {
+    unsigned char *data;
+    NSInteger bpr, spp;
+    int W, H, vide, fond;
+    unsigned char e[4], f[3];        /* l'encre et son opacité ; le fond */
+} Crayon;
+
+static void crayon_pose(void *ctx, int x, int y)
+{
+    Crayon *c = ctx;
+    if (x < 0 || x >= c->W || y < 0 || y >= c->H) return;
+    unsigned char *px = c->data + y*c->bpr + x*c->spp;
+    if (c->vide) {
+        px[0] = 0; px[1] = 0; px[2] = 0;
+        if (c->spp >= 4) px[3] = 0;
+    } else if (c->fond) {
+        px[0] = c->f[0]; px[1] = c->f[1]; px[2] = c->f[2];
+        if (c->spp >= 4) px[3] = 255;
+    } else if (c->e[3] >= 255) {
+        px[0] = c->e[0]; px[1] = c->e[1]; px[2] = c->e[2];
+        if (c->spp >= 4) px[3] = 255;
+    } else {
+        hcp_melange(px, (int)c->spp, c->e[0], c->e[1], c->e[2], c->e[3]);
+    }
+}
+
+/* Le trait de crayon, au pixel juste : hcp_crayon (hc_pixels.h) dit où,
+ * et l'encre, le fond ou le vide se posent ici. */
+void pencil_line(NSBitmapImageRep *rep, NSPoint a, NSPoint z, int n, int suite, int efface)
 {
     if (!rep) return;
     if ([rep bitsPerSample] != 8 || [rep samplesPerPixel] < 3) return;
-    int W = (int)[rep pixelsWide], H = (int)[rep pixelsHigh];
-    if (x < 0 || x >= W || y < 0 || y >= H) return;
     unsigned char *data = [rep bitmapData];
     if (!data) return;
-    NSInteger bpr = [rep bytesPerRow], spp = [rep samplesPerPixel];
-    unsigned char *px = data + y*bpr + x*spp;
     INK_RGB_LOCALS;
-
+    Crayon c = { data, [rep bytesPerRow], [rep samplesPerPixel],
+                 (int)[rep pixelsWide], (int)[rep pixelsHigh], 0, 0,
+                 { ir_, ig_, ib_, ia_ }, { br_, bg_, bb_ } };
     /* Le vide : un pixel qu'on retire en mode transparent, ou l'encre
      * « effacer » de paint_stroke. */
-    int vide = efface ? (gTransparentBg ? 1 : 0) : (gInk == INK_ERASE ? 1 : 0);
-    if (vide) {
-        px[0] = 0; px[1] = 0; px[2] = 0;
-        if (spp >= 4) px[3] = 0;
-    } else if (efface || gInk == INK_WHITE) {
-        PUT_BACK(px);
-    } else {
-        PUT_INK(px);
-    }
+    c.vide = efface ? (gTransparentBg ? 1 : 0) : (gInk == INK_ERASE ? 1 : 0);
+    c.fond = !c.vide && (efface || gInk == INK_WHITE);
+    hcp_crayon((int)floor(a.x), (int)floor(a.y), (int)floor(z.x), (int)floor(z.y),
+               n, suite, crayon_pose, &c);
 }
 
 void unink_stroke(NSBitmapImageRep *rep, NSPoint from, NSPoint to, CGFloat width)

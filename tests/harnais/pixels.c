@@ -72,6 +72,15 @@ static void carre_sur_blanc(void)
         for (int x = 2; x <= 5; x++) pose(x, y, 0, 0, 0, 255);
 }
 
+/* Le crayon : on compte combien de fois chaque pixel est posé. */
+enum { CV_L = 24, CV_H = 13 };
+static int crayon_vu[CV_H][CV_L];
+static void crayon_note(void *ctx, int x, int y)
+{
+    (void)ctx;
+    if (x >= 0 && x < CV_L && y >= 0 && y < CV_H) crayon_vu[y][x]++;
+}
+
 int main(void)
 {
     printf("=== 1. Trace Edges sur du NOIR SUR TRANSPARENT ===\n");
@@ -238,6 +247,21 @@ int main(void)
                 }
                 putchar('\n');
             }
+        }
+    }
+
+    printf("=== 13. le crayon à la taille de trait ===\n");
+    printf("   (le nombre de fois que chaque pixel est posé : jamais plus d'une)\n");
+    for (int n = 1; n <= 4; n++) {
+        memset(crayon_vu, 0, sizeof crayon_vu);
+        hcp_crayon(3, 2, 3, 2, n, 0, crayon_note, NULL);          /* le clic */
+        hcp_crayon(3, 2, 12, 2, n, 1, crayon_note, NULL);         /* puis il glisse */
+        hcp_crayon(12, 2, 18, 8, n, 1, crayon_note, NULL);
+        printf("   taille %d :\n", n);
+        for (int y = 0; y < CV_H; y++) {
+            printf("      ");
+            for (int x = 0; x < CV_L; x++) putchar(crayon_vu[y][x] ? '0' + crayon_vu[y][x] : '.');
+            putchar('\n');
         }
     }
     return 0;

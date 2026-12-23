@@ -139,6 +139,19 @@ lance('gestes', [
     await o.touche('Control+v'); await o.dors(200); dit('collé, il flotte', await o.flotte() > 0);
     await o.fais('choose pencil tool'); dit('posé', await o.points() === n, await o.points());
   }],
+  // Voulu par l'utilisatrice : à la main, 1, 2, 3… ; par script, un pixel, comme HyperCard.
+  ['le crayon suit la taille de trait', async (o, dit) => {
+    await o.fais('choose pencil tool');
+    for (const n of [1, 2, 3, 4, 8]) {
+      await o.fais('set the lineSize to ' + n);
+      await o.tire([100, 100], [140, 100], [140, 130]);
+      const lu = await o.points(), dû = 71 * n + n * (n - 1);   // l'équerre : 71 pas, un carré au départ
+      dit('taille ' + n, lu === dû, lu + ' points, ' + dû + ' attendus');
+      await o.fais('choose select tool'); await o.fais('drag from 60,60 to 200,200'); await o.fais('doMenu "Clear Picture"'); await o.fais('choose pencil tool');
+      dit('effacé', await o.points() === 0, await o.points());
+    }
+    await o.fais('drag from 100,100 to 140,100'); dit('par script, un pixel', await o.points() === 41, await o.points());
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);

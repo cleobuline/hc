@@ -760,6 +760,11 @@ static int sel_flotte;
  * d'aperçu de la page et non sur la toile. */
 static int apercu;
 
+/* Le geste vient de la souris (hc_web_geste), et non d'un « drag » de
+ * script : la page a déjà semé ses copies de Draw Multiple, et le crayon
+ * suit la taille de trait (docs/mesures/crayon.txt). */
+static int geste_souris;
+
 static void peint(const char *op, int x1, int y1, int x2, int y2,
                   const char *mods, const char *texte)
 {
@@ -786,6 +791,7 @@ static void peint(const char *op, int x1, int y1, int x2, int y2,
     ajoutef(&geste, ",\"x2\":%d", x2);
     ajoutef(&geste, ",\"y2\":%d", y2);
     ajoutef(&geste, ",\"line\":%d", entier("lineSize", 0, 8));
+    ajoutef(&geste, ",\"main\":%d", geste_souris);
     ajoutef(&geste, ",\"pattern\":%d", entier("pattern", 1, 38) - 1);
     ajoutef(&geste, ",\"brush\":%d", entier("brush", 1, 12) - 1);
     ajoutef(&geste, ",\"filled\":%d", vrai("filled"));
@@ -893,10 +899,6 @@ static int forme_multiple(void)
     return !strcmp(t, "line") || !strcmp(t, "rectangle") || !strcmp(t, "oval")
         || !strcmp(t, "round rect") || !strcmp(t, "regular polygon");
 }
-
-/* Le geste vient de la souris (hc_web_geste), et non d'un « drag » de
- * script : la page a déjà semé ses copies de Draw Multiple. */
-static int geste_souris;
 
 static void glisse(int x1, int y1, int x2, int y2, const char *mods)
 {
