@@ -19,6 +19,29 @@ lance('gestes', [
     await o.p.keyboard.type('sans perdre une lettre', { delay: 60 });
     dit('tout y est', await o.saisie() === 'sans perdre une lettre', await o.saisie());
   }],
+  // La couleur dans la fenêtre Text Style (Style ▸ Other…), voulue par
+  // l'utilisatrice le 23 décembre, et là sur son idée.
+  ['la couleur du texte d’un champ', async (o, dit) => {
+    await o.champ('un deux trois');
+    await o.p.keyboard.press('Home');
+    for (let i = 0; i < 3; i++) await o.p.keyboard.press('ArrowRight');
+    for (let i = 0; i < 4; i++) await o.p.keyboard.press('Shift+ArrowRight');
+    const pose = async nom => { await o.menu('Style', 'Other'); await o.p.click(`#st-couleurs button[title="${nom}"]`); await o.p.click('#st-ok'); await o.dors(90); };
+    const teintes = () => o.p.evaluate(() => [...document.querySelectorAll('.edition [data-run]')].filter(e => e.style.color).map(e => e.textContent + ' ' + e.style.color).join(' | '));
+    await pose('Red'); dit('« deux » est rouge', await teintes() === 'deux rgb(221, 9, 7)', await teintes());
+    await o.touche('Control+z'); dit('⌘Z l’ôte', await teintes() === '', await teintes());
+    await o.touche('Control+z'); dit('⌘Z le remet', await teintes() === 'deux rgb(221, 9, 7)', await teintes());
+    await pose('Blue'); dit('le choix tient encore', await teintes() === 'deux rgb(0, 0, 211)', await teintes());
+    // Sans texte choisi : ce qu'on va taper.
+    await o.p.keyboard.press('End'); await pose('Green');
+    await o.p.keyboard.type(' quatre', { delay: 40 });
+    dit('la frappe est verte', (await teintes()).endsWith(' quatre rgb(31, 183, 20)'), await teintes());
+    dit('le texte est entier', await o.saisie() === 'un deux trois quatre', await o.saisie());
+    dit('le noyau garde le bleu', await o.fais('put the textColor of char 4 to 7 of last card field') === '0,0,211');
+    dit('et le vert', await o.fais('put the textColor of char 16 of last card field') === '31,183,20');
+    await o.fais('choose text tool'); await o.menu('Style', 'Other');
+    dit('cachée pour le texte peint', await o.p.locator('#st-couleurs').isHidden());
+  }],
   // Le 22 décembre : le bord net d'un pixel avait des trous, et les parts des
   // camemberts de Graph Maker coloriaient toute la carte.
   ['le seau reste dans la forme', async (o, dit) => {

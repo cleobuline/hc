@@ -242,12 +242,21 @@
   #styletexte .rang { display:flex; gap:14px; flex-wrap:wrap; }
   #styletexte fieldset { border:1px solid var(--ink); padding:4px 8px; margin:0; }
   #styletexte select { min-width:150px; }
+  #styletexte #st-taille { min-width:64px; }      /* Font, Style et Size sur une rangée */
   #styletexte .exemple { border:1px solid var(--ink); height:44px; display:flex; align-items:center;
                          padding:0 8px; overflow:hidden; white-space:nowrap; }
   #styletexte .boutons { display:flex; justify-content:flex-end; gap:8px; }
   #styletexte button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
                        padding:2px 10px; }
   #styletexte button.defaut { box-shadow:0 0 0 2px var(--paper), 0 0 0 3px var(--ink); }
+  #st-couleurs[hidden] { display:none; }
+  #st-couleurs .cases { display:grid; grid-template-columns:repeat(8, 1fr); gap:3px; }
+  #styletexte #st-couleurs .cases button { min-width:0; height:20px; padding:0; border:1px solid #555; border-radius:0; }
+  #styletexte #st-couleurs .cases button.choisi { outline:2px solid #e00; outline-offset:-1px; }
+  #st-couleurs .bas { display:flex; justify-content:space-between; align-items:center; margin-top:6px; }
+  #st-couleurs .bas label { display:flex; align-items:center; gap:4px; }
+  #st-couleurs .bas input { width:34px; height:18px; padding:0; border:1px solid var(--ink); }
+  #styletexte #st-couleurs .bas button { min-width:0; padding:1px 8px; }
   /* La fenêtre « Flatten Colors » : modale, mais sans voile, pour voir
      l'aperçu des aplats sur la carte. */
   #aplats { position:fixed; inset:0; z-index:6000; display:flex; align-items:flex-end; justify-content:center;
@@ -314,6 +323,11 @@
         <fieldset><legend>Style</legend><div id="st-styles"></div></fieldset>
         <fieldset><legend>Size</legend><select id="st-taille" size="6"></select></fieldset>
       </div>
+      <fieldset id="st-couleurs"><legend>Color</legend>
+        <div class="cases"></div>
+        <div class="bas"><label>Other <input type="color" id="st-libre" value="#dd0907"></label>
+          <button type="button" id="st-champ" title="The color of the field">Default</button></div>
+      </fieldset>
       <div class="exemple" id="st-exemple">The quick brown fox</div>
       <div class="boutons"><button id="st-annule">Cancel</button><button id="st-ok" class="defaut">OK</button></div>
     </div>
@@ -2761,14 +2775,38 @@
     // Poser un style sur le texte choisi : un style bascule (retiré s'il est
     // partout, posé sinon), Plain les ôte tous, un corps se pose, et la
     // fenêtre Text Style pose police, corps et styles d'un coup. Sans texte
-    // choisi, rien : NON FAIT, le style de la frappe à venir, que l'appli
-    // Mac pose sur ses attributs de saisie.
+    // choisi, le style attend la frappe (edition.attente), comme les attributs
+    // de saisie de l'appli Mac ; déplacer le curseur l'oublie.
     function styleEdition(op) {
-      const el = edition.el, p = edition.p;
+      const el = edition.el;
       const [a, z] = edition.selCar || [0, 0];
       el.focus();
-      if (!op || z <= a) { if (z > a) poseSelection(el, a, z - a); return; }
+      if (!op) { if (z > a) poseSelection(el, a, z - a); return; }
+      if (z <= a) {
+        const t = edition.attente;
+        edition.attente = { ou: a, ops: t && t.ou === a ? [...t.ops, op] : [op] };
+        return;
+      }
       gardeFrappe('');
+      changeAttributs(op, a, z);
+      poseSelection(el, a, z - a);
+      edition.selCar = [a, z];
+      touche();
+    }
+    // Ce qu'on vient de taper prend le style qui attendait.
+    function appliqueAttente() {
+      const t = edition && edition.attente;
+      if (!t) return;
+      const fin = selCaracteres(edition.el)[0];
+      if (fin <= t.ou) return;
+      edition.attente = null;
+      for (const op of t.ops) changeAttributs(op, t.ou, fin);
+      poseSelection(edition.el, fin, 0);
+      edition.fin = fin;
+    }
+    // Les attributs des caractères de a à z, et le texte recomposé.
+    function changeAttributs(op, a, z) {
+      const el = edition.el, p = edition.p;
       const [car, attr] = caracteresEdition();
       const commun = attr.slice(a, z).reduce((b, x) => b & x[0], 0xFF);
       for (let i = a; i < z && i < car.length; i++) {
@@ -2778,6 +2816,7 @@
         if (op.corps) corps = op.corps;
         if (op.police) police = op.police;
         if (op.bits !== undefined) bits = (bits & BITS_STYLE.group) | op.bits;
+        if (op.couleur !== undefined) couleur = op.couleur;
         attr[i] = [bits, corps, police, couleur];
       }
       // Les plages : chaque suite de caractères aux mêmes attributs, quand
@@ -2795,9 +2834,14 @@
       el.replaceChildren(...texteStyle(car, runs, null));
       temoinFin(el);
       regleLignes(el, p);
-      poseSelection(el, a, z - a);
-      edition.selCar = [a, z];
-      touche();
+    }
+    // La couleur commune au texte choisi, celle du champ (-1), ou null si elle varie.
+    function coulChoisie() {
+      if (!edition) return null;
+      const [a, z] = edition.selCar || [0, 0], [, attr] = caracteresEdition();
+      if (z <= a) return attr[a - 1] ? attr[a - 1][3] : -1;
+      for (let i = a; i < z && i < attr.length; i++) if (attr[i][3] !== attr[a][3]) return null;
+      return attr[a] ? attr[a][3] : -1;
     }
     // Une police : sur le texte choisi pendant la frappe, ou sur le texte
     // peint avec l'outil texte. Ailleurs, rien.
@@ -2835,7 +2879,8 @@
           const bits = c ? c.bits : (p.textStyle || 0);
           for (const x of stStyles.querySelectorAll('input')) x.checked = !!(bits & BITS_STYLE[x.value]);
           void car;
-          exemple();
+          stCouleurs.hidden = false;
+          choisisCouleur(coulChoisie());
           styleCible = 'edition';
           fenStyle.hidden = false;
           document.getElementById('st-ok').focus();
@@ -2876,15 +2921,45 @@
       const c = document.createElement('input'); c.type = 'checkbox'; c.value = n.toLowerCase();
       l.append(c, ' ' + n); stStyles.appendChild(l);
     }
+    // LA COULEUR, dans la même fenêtre, pour le texte d'un CHAMP : demandée
+    // par l'utilisatrice le 23 décembre, et là plutôt qu'ailleurs sur son
+    // idée. L'appli Mac la donne par le panneau des couleurs du système ; le
+    // noyau garde une couleur par plage (« the textColor of char 1 to 4 of
+    // … »). Le texte PEINT, lui, prend l'encre de la palette d'outils : la
+    // case s'y cache. Seize couleurs, celles du Mac couleur, et une libre.
+    // stCouleur : -1, celle du champ ; null, plusieurs — OK n'y touche pas.
+    const COULTEXTE = [['ffffff', 'White'], ['fbf305', 'Yellow'], ['ff6403', 'Orange'], ['dd0907', 'Red'],
+                       ['f20884', 'Pink'], ['4700a5', 'Purple'], ['0000d3', 'Blue'], ['02abea', 'Light blue'],
+                       ['1fb714', 'Green'], ['006412', 'Dark green'], ['562c05', 'Brown'], ['90713a', 'Tan'],
+                       ['c0c0c0', 'Light gray'], ['808080', 'Gray'], ['404040', 'Dark gray'], ['000000', 'Black']];
+    const stCouleurs = document.getElementById('st-couleurs'), stLibre = document.getElementById('st-libre');
+    let stCouleur = null;
+    function choisisCouleur(c) {
+      stCouleur = c;
+      for (const b of stCouleurs.querySelectorAll('.cases button'))
+        b.classList.toggle('choisi', c !== null && parseInt(b.dataset.c, 16) === c);
+      if (c !== null && c >= 0) stLibre.value = hexa(c);
+      exemple();
+    }
+    for (const [c, nom] of COULTEXTE) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.c = c; b.style.background = '#' + c;
+      b.title = nom; b.setAttribute('aria-label', nom);
+      b.addEventListener('click', () => choisisCouleur(parseInt(c, 16)));
+      stCouleurs.querySelector('.cases').appendChild(b);
+    }
+    document.getElementById('st-champ').addEventListener('click', () => choisisCouleur(-1));
+    stLibre.addEventListener('input', () => choisisCouleur(parseInt(stLibre.value.slice(1), 16)));
     function exemple() {
+      const teinte = !stCouleurs.hidden && stCouleur !== null && stCouleur >= 0 ? hexa(stCouleur) : '#000';
       const st = [...stStyles.querySelectorAll('input:checked')].map(c => c.value);
       stExemple.style.fontFamily = famille(stPolice.value);
       stExemple.style.fontSize = Math.min(+stTaille.value || 12, 36) + 'px';
       stExemple.style.fontWeight = st.includes('bold') ? 'bold' : 'normal';
       stExemple.style.fontStyle = st.includes('italic') ? 'italic' : 'normal';
       stExemple.style.textDecoration = st.includes('underline') ? 'underline' : 'none';
-      stExemple.style.webkitTextStroke = st.includes('outline') || st.includes('shadow') ? '1px #000' : '';
-      stExemple.style.color = st.includes('outline') || st.includes('shadow') ? '#fff' : '#000';
+      stExemple.style.webkitTextStroke = st.includes('outline') || st.includes('shadow') ? '1px ' + teinte : '';
+      stExemple.style.color = st.includes('outline') || st.includes('shadow') ? '#fff' : teinte;
       stExemple.style.textShadow = st.includes('shadow') ? '2px 2px 0 #000' : 'none';
     }
     fenStyle.addEventListener('change', exemple);
@@ -2900,6 +2975,7 @@
       stTaille.value = r.textSize || 12;
       for (const c of stStyles.querySelectorAll('input'))
         c.checked = (r.textStyle || '').toLowerCase().includes(c.value);
+      stCouleurs.hidden = true;
       exemple();
       fenStyle.hidden = false;
       document.getElementById('st-ok').focus();
@@ -2913,7 +2989,9 @@
           let bits = 0;
           for (const c of stStyles.querySelectorAll('input:checked'))
             bits |= BITS_STYLE[c.value] || 0;
-          styleEdition({ police: stPolice.value, corps: +stTaille.value || 12, bits });
+          const op = { police: stPolice.value, corps: +stTaille.value || 12, bits };
+          if (stCouleur !== null) op.couleur = stCouleur;
+          styleEdition(op);
         } else styleEdition(null);
         return;
       }
@@ -3955,7 +4033,12 @@
       el.contentEditable = 'plaintext-only';
       if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
       el.spellcheck = false;
-      el.addEventListener('input', () => { if (edition) edition.fin = selCaracteres(el)[0]; });
+      el.addEventListener('input', ev => {
+        if (!edition) return;
+        edition.fin = selCaracteres(el)[0];
+        if (!ev.isComposing) appliqueAttente();
+      });
+      el.addEventListener('compositionend', () => setTimeout(appliqueAttente));
       el.addEventListener('beforeinput', ev => {
         if (/^history/.test(ev.inputType)) { ev.preventDefault(); defaitFrappe(); return; }
         // Une lettre accentuée se compose en plusieurs temps : sa copie se
@@ -4015,6 +4098,7 @@
     function gardeFrappe(genre) {
       if (!edition) return;
       const el = edition.el, [a, n] = selCaracteres(el);
+      if (edition.attente && (n || a !== edition.attente.ou || genre === 'efface')) edition.attente = null;
       if (genre && edition.genre === genre && !n && a === edition.fin) return;    // la suite
       edition.genre = genre;
       edition.undo = etatFrappe(el);
