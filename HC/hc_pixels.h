@@ -692,4 +692,47 @@ static int hcp_brosse_lisse(unsigned char *data, long bpr, int spp, int W, int H
     return 1;
 }
 
+/* ═══ LE CRAYON À LA TAILLE DE TRAIT ═══════════════════════════════════
+ *
+ * Décidé par l'utilisatrice le 23 décembre : à la main, le crayon suit la
+ * taille de trait, 1, 2, 3… Celui d'HyperCard fait toujours un pixel (mesuré
+ * par elle DANS HYPERCARD, Basilisk II, le même jour), et un SCRIPT garde
+ * cette règle : aucune pile ne change.
+ *
+ * Il passait par un trait vectoriel aux bouts ronds, tiré à l'endroit exact
+ * de la souris : la taille 2, à cheval sur les pixels, en couvrait trois
+ * (docs/mesures/crayon.txt). Ici, un carré de `n` pixels de côté suit la
+ * ligne de Bresenham. Le pixel de la souris en est le milieu, ou, quand n est
+ * pair, celui du haut à gauche du milieu.
+ *
+ * CHAQUE PIXEL N'EST POSÉ QU'UNE FOIS PAR PAS : seuls partent ceux que le
+ * carré d'avant ne couvrait pas, sinon une encre à moitié transparente se
+ * chargerait à chaque pas. `suite` : le premier carré est déjà peint, par le
+ * segment d'avant. */
+typedef void (*HcpPose)(void *ctx, int x, int y);
+
+static void hcp_crayon(int x0, int y0, int x1, int y1, int n, int suite,
+                       HcpPose pose, void *ctx)
+{
+    if (n < 1) n = 1;
+    int m = (n - 1) / 2;
+    int dx = abs(x1 - x0), dy = abs(y1 - y0);
+    int sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
+    int px = x0, py = y0, avant = suite;      /* le carré d'avant, s'il compte */
+    for (;;) {
+        for (int j = 0; j < n; j++)
+            for (int i = 0; i < n; i++) {
+                int x = x0 - m + i, y = y0 - m + j;
+                if (avant && x >= px - m && x < px - m + n
+                          && y >= py - m && y < py - m + n) continue;
+                pose(ctx, x, y);
+            }
+        if (x0 == x1 && y0 == y1) break;
+        px = x0; py = y0; avant = 1;
+        int e2 = 2 * err;
+        if (e2 > -dy) { err -= dy; x0 += sx; }
+        if (e2 <  dx) { err += dx; y0 += sy; }
+    }
+}
+
 #endif /* hc_pixels_h */

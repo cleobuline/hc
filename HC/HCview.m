@@ -2552,7 +2552,8 @@ static void hcv_verrou_ecran(BOOL ferme)
  * couvrent les deux extrémités, comprises. À la souris, les coordonnées ne
  * tombent presque jamais sur un entier, et rien ne change.
  *
- * Seuls les TRAITS — ligne, segment du polygone, crayon — passent par ici :
+ * Seuls les TRAITS — ligne, segment du polygone — passent par ici (le crayon a
+ * son chemin à lui, hcv_crayon) :
  * les rectangles et les ovales ont leur propre géométrie, non mesurée. */
 static NSPoint hcv_centre_trait(NSPoint p)
 {
@@ -2583,6 +2584,20 @@ static void hcv_drag_forme(NSBitmapImageRep *rep, NSPoint a, NSPoint z)
     paint_shape(rep, gTool, a, z, [NSColor blackColor], gLineWidth);
 }
 
+/* LE CRAYON, de a à z, d'une largeur de n pixels. Net, il se pose au pixel
+ * juste (pencil_line) ; sous Antialiasing, il reste le trait lissé d'avant.
+ * L'effacement est toujours au pixel juste. Voir docs/mesures/crayon.txt. */
+static void hcv_crayon(NSBitmapImageRep *rep, NSPoint a, NSPoint z, int n,
+                       int suite, int efface)
+{
+    if (gAntialias && !efface)
+        paint_stroke(rep, NSMakePoint(floor(a.x) + 0.5, floor(a.y) + 0.5),
+                     NSMakePoint(floor(z.x) + 0.5, floor(z.y) + 0.5),
+                     [NSColor blackColor], n);
+    else
+        pencil_line(rep, a, z, n, suite, efface);
+}
+
 static void cocoa_drag(int x1, int y1, int x2, int y2, const char *mods) {
     Object *card = hc_current_card();
     if (!card || !gView) return;
@@ -2607,11 +2622,12 @@ static void cocoa_drag(int x1, int y1, int x2, int y2, const char *mods) {
              * script et au geste deux décisions différentes sur le même
              * pixel — le défaut qu'on venait justement d'éviter en traitant
              * les trois sites ensemble. */
-            if (paint_pixel_encre(rep, (int)floor(a.x), (int)floor(a.y)))
-                unink_stroke(rep, hcv_centre_trait(a), hcv_centre_trait(z),
-                             gLineWidth);
-            else
-                hcv_trait_script(rep, a, z);
+            /* UN PIXEL, quelle que soit la taille de trait : c'est le crayon
+             * d'HyperCard, mesuré par l'utilisatrice le 23 décembre. La
+             * taille ne vaut qu'à la main (hcv_crayon) ; une pile qui pose
+             * « lineSize » pour ses lignes dessine ici comme là-bas. */
+            hcv_crayon(rep, a, z, 1, 0,
+                       paint_pixel_encre(rep, (int)floor(a.x), (int)floor(a.y)));
             break;
         /* Par script, « drag from a to b » avec le polygone trace UN segment.
          * C'est la seule lecture qui ait un sens : la commande donne deux
@@ -2870,7 +2886,7 @@ static void cocoa_click_at(int x, int y, const char *mods) {
                  * n'effaçait jamais. Le mouseDown avait été corrigé, pas son
                  * jumeau par script (docs/mesures/crayon.txt). */
                 int px = (int)floor(p.x), py = (int)floor(p.y);
-                pencil_pixel(rep, px, py, paint_pixel_encre(rep, px, py));
+                pencil_line(rep, p, p, 1, 0, paint_pixel_encre(rep, px, py));
                 marge = 2;
                 break;
             }
@@ -11205,10 +11221,8 @@ static void hcv_defait_frappe(void)
             gPenEfface = (gTool == TOOL_PENCIL) &&
                          paint_pixel_encre(rep, (int)floor(p.x),
                                                 (int)floor(p.y));
-            if (gTool == TOOL_PENCIL) {
-                if (gPenEfface) unink_stroke(rep, p, p, gLineWidth);
-                else paint_stroke(rep, p, p, [NSColor blackColor], gLineWidth);
-            }
+            if (gTool == TOOL_PENCIL)
+                hcv_crayon(rep, p, p, gLineWidth, 0, gPenEfface);
             else if (gTool == TOOL_BRUSH)  brush_stroke(rep, p, p);
             else if (gTool == TOOL_SPRAY) {
                 spray_stamp(rep, (int)lround(p.x), (int)lround(p.y),
@@ -11570,8 +11584,7 @@ static void hcv_defait_frappe(void)
 
         if (gTool == TOOL_PENCIL) {
             /* Le sens vient du mouseDown : voir gPenEfface. */
-            if (gPenEfface) unink_stroke(rep, gPenLast, p, gLineWidth);
-            else paint_stroke(rep, gPenLast, p, [NSColor blackColor], gLineWidth);
+            hcv_crayon(rep, gPenLast, p, gLineWidth, 1, gPenEfface);
         } else if (gTool == TOOL_BRUSH) {
             brush_stroke(rep, gPenLast, p);
         } else if (gTool == TOOL_SPRAY) {
