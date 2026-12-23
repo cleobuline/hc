@@ -687,6 +687,7 @@
         sp.style.position = h > pas ? 'relative' : '';
         sp.style.top = h > pas ? -Math.round((h - pas) / 2) + 'px' : '';
       }
+      requestAnimationFrame(() => aligneBases(el, pas));
     } else {
       delete el.dataset.pas;
       for (const sp of el.querySelectorAll('span')) {
@@ -705,6 +706,65 @@
   // ligne du champ jusqu'en bas. Une image de fond qui défile avec le texte
   // (background-attachment: local) : rien n'entre dans le texte lui-même,
   // que la saisie relit.
+  // UNE SEULE BASE PAR LIGNE, au pas fixe. Posé sur le bas de la ligne,
+  // chaque morceau y est pour soi : un petit corps descendait plus bas qu'un
+  // grand, et « ceci est un texte » montait en escalier (vu sur une capture
+  // de l'utilisatrice le 23 décembre). L'appli Mac règle la base de la LIGNE
+  // (HCPasFixe, HCtext.m), donc celle du plus grand : les autres remontent
+  // jusqu'à elle. Un morceau qui passe à la ligne est coupé en deux, sinon il
+  // ne pourrait pas suivre deux bases. Rien à faire si tout a la même taille.
+  let mesureBases = null;
+  function aligneBases(el, pas) {
+    if (!el.isConnected || +el.dataset.pas !== pas) return;
+    const fontes = [...el.querySelectorAll('span')].filter(sp => sp.firstChild && sp.firstChild.nodeType === 3);
+    const police = sp => { const c = getComputedStyle(sp); return `${c.fontStyle} ${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; };
+    if (new Set(fontes.map(police)).size < 2) return;
+    const enSaisie = document.activeElement === el ? selCarDe(el) : null;
+    const haut0 = el.getBoundingClientRect().top + el.clientTop - el.scrollTop;
+    const r = document.createRange(), lignes = new Map();
+    mesureBases = mesureBases || document.createElement('canvas').getContext('2d');
+    for (const sp0 of fontes) {
+      mesureBases.font = police(sp0);
+      const m = mesureBases.measureText('x');
+      const sous = m.fontBoundingBoxDescent || parseFloat(getComputedStyle(sp0).fontSize) * .22;
+      for (let sp = sp0; sp;) {
+        const t = sp.firstChild;
+        let ligne = -1, base = 0, i = 0, reste = null;
+        for (const ch of t.data) {
+          r.setStart(t, i); r.setEnd(t, i + ch.length);
+          const b = ch === '\n' ? null : r.getClientRects()[0];
+          if (b && b.height) {
+            const n = Math.floor((b.bottom - 1 - haut0) / pas);
+            if (ligne < 0) { ligne = n; base = b.bottom - sous; }
+            else if (n !== ligne) {
+              const suite = t.splitText(i);
+              reste = sp.cloneNode(false); reste.appendChild(suite); sp.after(reste);
+              break;
+            }
+          }
+          i += ch.length;
+        }
+        if (ligne >= 0) {
+          if (!lignes.has(ligne)) lignes.set(ligne, []);
+          lignes.get(ligne).push([sp, base]);
+        }
+        sp = reste;
+      }
+    }
+    for (const l of lignes.values()) {
+      const haute = Math.min(...l.map(x => x[1]));
+      for (const [sp, base] of l) {
+        const d = Math.round(haute - base);
+        if (!d) continue;
+        sp.style.position = 'relative';
+        sp.style.top = (parseFloat(sp.style.top) || 0) + d + 'px';
+      }
+    }
+    if (enSaisie) poseSelDe(el, enSaisie);
+  }
+  // Le choix dans une zone de saisie, en caractères : posé par la page, plus
+  // bas (selCaracteres, poseSelection).
+  let selCarDe = () => null, poseSelDe = () => {};
   function traceLignes(el, p) {
     if (!el.isConnected) return;
     const th = p.lineHeight || hauteurCorps(p.textSize || 12);
@@ -4094,6 +4154,7 @@
       a.selectNodeContents(el); a.setEnd(g.startContainer, g.startOffset);
       return [Array.from(a.toString()).length, Array.from(g.toString()).length];
     }
+    selCarDe = selCaracteres; poseSelDe = (el, s) => poseSelection(el, ...s);
     function etatFrappe(el) { return { noeuds: [...el.childNodes].map(n => n.cloneNode(true)), sel: selCaracteres(el) }; }
     function gardeFrappe(genre) {
       if (!edition) return;
