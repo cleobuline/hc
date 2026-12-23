@@ -169,6 +169,23 @@ lance('gestes', [
     await o.fais('choose pencil tool'); await o.fais('click at 100,100'); await o.fais('click at 100,100');
     dit('par script aussi', await noirs() === 0, await noirs());
   }],
+  ['le double-clic change une teinte d’icône', async (o, dit) => {
+    const p = o.p;
+    await o.fais('doMenu "New Button"'); await o.fais('choose button tool');
+    await p.locator('#carte .bouton').last().dblclick(); await o.dors(200);
+    await p.click('#fiche-corps button:has-text("Icon")'); await o.dors(200);
+    await p.locator('#ic-grille img').nth(3).click(); await p.check('#ic-couleur');
+    await p.evaluate(() => { window.demandes = 0; window.gardee = document.querySelectorAll('#ic-pal div')[1];
+      document.getElementById('ic-teinte').addEventListener('click', ev => { window.demandes++; ev.preventDefault(); }); });
+    const c = p.locator('#ic-pal div').nth(1);
+    // Firefox perd le double-clic si la case est refaite entre les deux clics.
+    await c.click(); dit('la case reste la même', await p.evaluate(() => window.gardee.isConnected && window.gardee.classList.contains('choisie')));
+    await o.dors(600); await c.dblclick(); dit('le sélecteur est demandé', await p.evaluate(() => window.demandes) === 1);
+    const a = await c.boundingBox(), b = await p.locator('#ic-teinte').boundingBox();
+    dit('il s’ouvre près de la case', Math.abs(a.x - b.x) < 3 && Math.abs(a.y - b.y) < 3, JSON.stringify([a, b]));
+    await p.evaluate(() => { const e = document.getElementById('ic-teinte'); e.value = '#ff0000'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); });
+    dit('la teinte change', await c.evaluate(e => getComputedStyle(e).backgroundColor) === 'rgb(255, 0, 0)');
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);

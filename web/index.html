@@ -169,7 +169,8 @@
                align-content:start; }
   #ic-grille img { width:32px; height:32px; padding:4px; image-rendering:pixelated; cursor:default; }
   #ic-grille img.choisie { background:var(--ink); filter:invert(1); }
-  #ic-droite { display:flex; flex-direction:column; gap:6px; width:258px; }
+  #ic-droite { position:relative; display:flex; flex-direction:column; gap:6px; width:258px; }
+  #ic-teinte { position:absolute; opacity:0; pointer-events:none; border:0; padding:0; width:1px; height:1px; }
   #ic-bits { width:256px; height:256px; border:1px solid var(--ink); image-rendering:pixelated;
              touch-action:none; cursor:crosshair; }
   #ic-pal { display:grid; grid-template-columns:repeat(11, 22px); gap:1px; }
@@ -349,7 +350,7 @@
           <canvas id="ic-bits" width="256" height="256"></canvas>
           <label><input type="checkbox" id="ic-couleur"> Color</label>
           <div id="ic-pal" hidden></div>
-          <input type="color" id="ic-teinte" hidden>
+          <input type="color" id="ic-teinte" tabindex="-1" aria-hidden="true">
           <label>Name: <input id="ic-nom" size="20" spellcheck="false"></label>
           <div id="ic-info"></div>
           <div class="gestes">
@@ -3614,7 +3615,10 @@
             t.pal.push([128, 128, 128]); icCourante = t.pal.length - 1; icEcrit(); icPalette(); icTeinteOuvre(icCourante);
             return;
           }
-          icCourante = i; icPalette();
+          // Sans refaire la palette : Firefox perdait la case entre les deux
+          // clics, et le double-clic n'arrivait jamais (23 décembre).
+          icCourante = i;
+          [...icPal.children].forEach((e, k) => e.classList.toggle('choisie', k === i));
         });
         d.addEventListener('dblclick', () => { if (i >= 1 && i < n) icTeinteOuvre(i); });
         icPal.appendChild(d);
@@ -3623,6 +3627,11 @@
     function icTeinteOuvre(i) {
       const c = icTravail.pal[i];
       icTeinteIdx = i; icTeinte.value = '#' + c.map(hex2).join('');
+      // Invisible, mais posé sur la case : le navigateur ouvre son sélecteur
+      // à côté de lui. Caché, il s'ouvrait dans le coin de la fenêtre.
+      const q = icPal.children[i];
+      if (q) { icTeinte.style.left = q.offsetLeft + 'px'; icTeinte.style.top = q.offsetTop + 'px';
+               icTeinte.style.width = q.offsetWidth + 'px'; icTeinte.style.height = q.offsetHeight + 'px'; }
       icTeinte.click();
     }
     icTeinte.addEventListener('input', () => {
