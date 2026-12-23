@@ -42,6 +42,32 @@ lance('gestes', [
     await o.fais('choose text tool'); await o.menu('Style', 'Other');
     dit('cachée pour le texte peint', await o.p.locator('#st-couleurs').isHidden());
   }],
+  // Vu sur une capture de l'utilisatrice le 23 décembre : à Fixed Line
+  // Height, les mots de tailles mélangées montaient en escalier.
+  ['des tailles mélangées sur une même base', async (o, dit) => {
+    await o.fais('doMenu "New Field"'); await o.fais('set the rect of last card field to 20,20,480,320');
+    await o.fais('put "ceci est un texte" & return & "et une petite ligne" into last card field');
+    await o.fais('set the textSize of char 1 to 4 of last card field to 48'); await o.fais('set the textSize of char 6 to 8 of last card field to 24');
+    // La base d'un mot : le pied d'un repère vide posé juste devant lui.
+    const bases = () => o.p.evaluate(() => {
+      const l = [...document.querySelectorAll('#carte .champ')], f = document.querySelector('.edition') || l[l.length - 1], res = {};
+      for (const sp of [...f.querySelectorAll('span')].filter(s => s.textContent.trim())) {
+        const q = document.createElement('i'); q.style.cssText = 'display:inline-block;width:0;height:0'; sp.prepend(q);
+        res[sp.textContent.trim().split(/\s/)[0]] = Math.round(q.getBoundingClientRect().bottom); q.remove();
+      }
+      return res; });
+    for (const lignes of ['false', 'true']) {
+      await o.fais(`set the showLines of last card field to ${lignes}`); await o.fais('set the fixedLineHeight of last card field to true'); await o.dors(150);
+      const b = await bases(), v = ['ceci', 'est', 'un'].map(m => b[m]);
+      dit(`showLines ${lignes}`, v.every(x => x !== undefined) && Math.max(...v) - Math.min(...v) <= 1, JSON.stringify(b));
+    }
+    dit('le texte n’a pas changé', (await o.fais('put line 1 of last card field')) === 'ceci est un texte');
+    // Ouvert en saisie, une ligne trop longue : le curseur et le texte tiennent.
+    await o.fais('choose browse tool'); await o.p.mouse.click(...await o.p.evaluate(() => { const l = [...document.querySelectorAll('#carte .champ')], q = l[l.length - 1].getBoundingClientRect(); return [q.x + 400, q.y + 200]; })); await o.dors(250);
+    await o.p.keyboard.type(' et la suite', { delay: 40 });
+    dit('on tape toujours au bon endroit', (await o.saisie()).endsWith('ligne et la suite'), await o.saisie());
+    const b = await bases(), v = ['ceci', 'est', 'un'].map(m => b[m]); dit('en saisie aussi', Math.max(...v) - Math.min(...v) <= 1, JSON.stringify(b));
+  }],
   // Le 22 décembre : le bord net d'un pixel avait des trous, et les parts des
   // camemberts de Graph Maker coloriaient toute la carte.
   ['le seau reste dans la forme', async (o, dit) => {
