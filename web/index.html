@@ -985,6 +985,7 @@
     const carteJson = m.cwrap('hc_web_carte', 'string', []);
     const journal = m.cwrap('hc_web_journal', 'string', []);
     const message = m.cwrap('hc_web_message', 'string', []);
+    const messages = m.cwrap('hc_web_messages', 'number', []);
 
     // L'état du monde, lu par le noyau pendant un script (hote.c, global_get).
     // L'espace que le navigateur accorde à la page, pour « the diskSpace »
@@ -4749,10 +4750,14 @@
     // un redessin de jeu, cinquante fois par seconde, n'efface pas ce que le
     // visiteur est en train de taper. Une boîte n'a qu'une ligne : un texte
     // de plusieurs lignes s'y montre en entier en dessous, comme avant.
-    let dernierMessage = null;
+    // Après Retour, un résultat égal au précédent s'écrit quand même : « put
+    // 13 » tapé deux fois laissait « put 13 » la seconde (23 décembre).
+    let dernierMessage = null, tapeA = -1;
     function montreMessage(t) {
       t = t || '';
-      if (t === dernierMessage) return;
+      const repond = tapeA >= 0 && messages() !== tapeA;
+      if (t === dernierMessage && !repond) return;
+      tapeA = -1;
       dernierMessage = t;
       const lignes = t.split('\n');
       document.getElementById('boite').value = lignes.length > 1 ? lignes[0] : t;
@@ -5237,6 +5242,7 @@
       ev.preventDefault();
       if (!boite.value.trim() || occupe) return;
       document.getElementById('msg').textContent = '';   // la suite d'un texte d'avant
+      tapeA = messages();
       lance('hc_web_do', ['string'], [boite.value]);
     });
     boite.addEventListener('keyup', ev => ev.stopPropagation());
