@@ -152,6 +152,23 @@ lance('gestes', [
     }
     await o.fais('drag from 100,100 to 140,100'); dit('par script, un pixel', await o.points() === 41, await o.points());
   }],
+  ['le crayon efface ce qu’il a dessiné', async (o, dit) => {
+    const noirs = async () => (await o.ecran(90, 90, 80, 60))[1];
+    for (const transp of ['false', 'true']) {
+      await o.fais('choose pencil tool'); await o.fais('set the lineSize to 1'); await o.fais('set the transparent to ' + transp);
+      await o.clique(100, 100); dit('un clic pose un point', await noirs() === 1, await noirs());
+      await o.clique(100, 100); dit('un second l’efface', await noirs() === 0, await noirs());
+      await o.clique(100, 100); dit('un troisième le repose', await noirs() === 1, await noirs());
+      await o.clique(100, 100);
+      await o.fais('set the lineSize to 3');
+      await o.tire([100, 100], [150, 100], [150, 130]); const n = await noirs(); dit('un trait', n === 249, n);
+      await o.tire([100, 100], [150, 100]); dit('repasser efface, à la même largeur', await noirs() === 249 - 159, await noirs());
+      await o.lache(); await o.touche('Control+z'); dit('⌘Z le rend', await noirs() === 249, await noirs());
+      await o.fais('choose select tool'); await o.fais('drag from 60,60 to 200,200'); await o.fais('doMenu "Clear Picture"');
+    }
+    await o.fais('choose pencil tool'); await o.fais('click at 100,100'); await o.fais('click at 100,100');
+    dit('par script aussi', await noirs() === 0, await noirs());
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
