@@ -2717,6 +2717,38 @@ static void ouvre_sur(Object *premiere)
     }
 }
 
+/* UNE PILE QUI JOUE EN S'OUVRANT, ouverte par son adresse, était muette :
+ * « openstack n'est pas évalué dans ce cas », rapporté par l'utilisatrice le
+ * 24 décembre sur ?stack=demo.stack, dont l'openStack joue la Cinquième. Il
+ * l'était, mais un navigateur refuse le son, les films et la voix tant que
+ * le visiteur n'a rien touché ; depuis la Home, son clic suffisait. La page
+ * demande donc ce clic (hcInvite), et seulement pour ces piles-là : celles
+ * dont openStack, openBackground ou openCard dit play, speak ou start. */
+EM_ASYNC_JS(void, web_invite, (const char *nom), {
+    if (Module.hcInvite) await Module.hcInvite(UTF8ToString(nom));
+});
+
+static int mot_a(const char *l, const char *mot)
+{
+    size_t n = strlen(mot);
+    return !strncasecmp(l, mot, n) && (l[n] == ' ' || l[n] == '\t' || l[n] == '"');
+}
+
+static int joue_en_ouvrant(const Object *o)
+{
+    int dedans = 0;
+    for (const char *l = o && o->script ? o->script : ""; *l;) {
+        while (*l == ' ' || *l == '\t') l++;
+        if (!strncasecmp(l, "on openStack", 12) || !strncasecmp(l, "on openCard", 11) ||
+            !strncasecmp(l, "on openBackground", 17)) dedans = 1;
+        else if (!strncasecmp(l, "end open", 8)) dedans = 0;
+        else if (dedans && (mot_a(l, "play") || mot_a(l, "speak") || mot_a(l, "start"))) return 1;
+        l += strcspn(l, "\n");
+        if (*l) l++;
+    }
+    return 0;
+}
+
 static int icone_par_texte(const char *s);   /* plus bas, avec les icônes */
 static int icone_d_origine(int id);
 
@@ -2779,6 +2811,8 @@ int hc_web_ouvre(const char *fichier)
     for (int i = 0; i < pile->nparts; i++)
         if (pile->parts[i]->type == OBJ_CARD) { premiere = pile->parts[i]; break; }
     if (!premiere) return 0;
+    if (joue_en_ouvrant(pile) || joue_en_ouvrant(premiere->bg) || joue_en_ouvrant(premiere))
+        web_invite(pile->name ? pile->name : "");
     ouvre_sur(premiere);
     return 1;
 }
