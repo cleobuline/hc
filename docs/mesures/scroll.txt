@@ -1,0 +1,56 @@
+LA PALETTE SCROLL, ET LA TAILLE D'UNE PILE
+==========================================
+
+Le 24 décembre, en parlant des grandes cartes que New Stack propose (A4,
+842 pixels de haut). HC accepte « scroll window » dans un script, sans rien
+afficher (formesduguide.c) ; la fenêtre d'une pile a toujours la taille de sa
+carte.
+
+DIT PAR L'UTILISATRICE, sur HyperCard (Basilisk II) :
+  · l'article s'appelle « Scroll », au menu Go ;
+  · « set the height of this stack to 800 » n'est pas compris ; HC, lui,
+    l'accepte et change la taille des cartes ;
+  · une pile ne se redimensionne pas.
+
+DIT PAR ELLE, DE MÉMOIRE : dans la palette, un carré représente la carte, et
+on le bouge à la souris pour faire défiler.
+
+NON MESURÉ
+  · l'allure de la palette, et si tirer le bord du carré rétrécit la fenêtre ;
+  · la carte défile-t-elle pendant le geste, ou au lâcher ;
+  · « the scroll of card window », « the rect of card window » après avoir
+    défilé ;
+  · les tailles de carte que New Stack propose dans HyperCard.
+
+FAIT DANS HC (l'application) LE 24 DÉCEMBRE, demandé par elle : Go ▸ Scroll
+ouvre la palette (HCScrollVue, HCview.m). « La scroll window entière signifie
+la taille de la carte, et le rectangle dedans signifie la partie visible »,
+dit par elle. Une carte plus grande que l'écran prend une fenêtre à la taille
+de l'écran, et défile par la palette ou à deux doigts sur le pavé. Une carte
+qui tient à l'écran garde sa fenêtre d'avant.
+
+NON FAIT : rétrécir la fenêtre par la palette (la poignée le fait, voir plus bas) ; « the scroll of card
+window ». NON MESURÉ dans HC : le rendu, FatBits et les films sur une carte
+qui défile.
+
+DÉCIDÉ PAR ELLE, le même jour : pas de palette Scroll dans HC-Web, « le
+navigateur se charge de scroller sur la carte entière ».
+
+MESURÉ PAR ELLE DANS HC (l'application), le 24 décembre, capture à l'appui :
+une carte plus grande que l'écran, la palette Scroll et son rectangle, le
+pinceau sur la grande carte : « c'est très bien ». Le pinceau s'arrêtait au
+bas de la fenêtre ; la carte défile maintenant quand un outil arrive à
+quatorze points du bord (guetteBord), ce qui reste à essayer.
+
+LA POIGNÉE DE LA FENÊTRE, proposée par elle le même jour : « faut changer la
+taille de la fenêtre pas de la pile, et si la fenêtre est plus large ou plus
+grande on aurait une zone grise ». Toutes les piles passent maintenant par la
+vue défilante (HCClip, defileDans:, HCview.m) ; elles s'ouvrent toujours à la
+taille de leur carte. Le bouton vert remontre la carte entière. Ce que
+faisait HyperCard n'est pas mesuré ; l'essai DANS HC (l'application) reste à
+faire.
+
+MESURÉ PAR ELLE DANS HC (l'application), le 24 décembre au soir, capture à
+l'appui : la fenêtre plus étroite et plus haute que la carte, le gris en haut
+et en bas, le rectangle de la palette à la bonne place. « La synchro est
+parfaite avec la scroll window. »

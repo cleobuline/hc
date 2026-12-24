@@ -240,6 +240,24 @@ lance('gestes', [
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
   }],
+  // La liste des formats, idée de l'utilisatrice, le 24 décembre.
+  ['New Stack à la taille voulue', async (o, dit) => {
+    const q = async (nom, geste) => {
+      await o.fais('doMenu "New Stack…"'); await o.dors(80); await o.p.fill('#nouvelle-nom', nom);
+      if (geste) await geste();
+      await o.p.click('#nouvelle-ok'); await o.dors(300);
+      return await o.fais('put the width of this card & "," & the height of this card');
+    };
+    let v = await q('Un'); dit('classique d’office', v === '512,342', v);
+    v = await q('Deux', () => o.p.selectOption('#nouvelle-format', { label: 'Flyer A5' })); dit('Flyer A5', v === '420,595', v);
+    await o.fais('choose line tool'); await o.fais('set the lineSize to 4');
+    const a = await o.empreinte(); await o.fais('drag from 300,560 to 400,580'); dit('on peint jusqu’en bas', await o.empreinte() !== a);
+    v = await q('Trois', async () => { await o.p.selectOption('#nouvelle-format', { label: 'Flyer A5' }); await o.p.click('#nouvelle-paysage'); });
+    dit('couché', v === '595,420', v);
+    v = await q('Quatre', async () => { await o.p.fill('#nouvelle-l', '300'); await o.p.fill('#nouvelle-h', '200'); dit('la liste dit Custom', await o.p.inputValue('#nouvelle-format') === ''); });
+    dit('sur mesure', v === '300,200', v);
+    v = await q('Cinq', () => o.p.fill('#nouvelle-l', '')); dit('un nombre vide reste raisonnable', v === '64,342', v);
+  }],
   // Voulu ainsi par l'utilisatrice : la tirette glisse, l'image attend le lâcher.
   ['Flatten Colors dessine au relâchement', async (o, dit) => {
     await o.fais('choose line tool'); await o.fais('set the lineSize to 8');

@@ -8927,7 +8927,7 @@ static const char *v3_fenetre_motcle(const char *t)
     static const struct { const char *mot, *nom; } F[] = {
         { "tool window",    "Tools"    },
         { "pattern window", "Patterns" },
-        { "scroll window",  "Scroll"   },   /* sans fenêtre chez HC : voir cocoa_fenetre */
+        { "scroll window",  "Scroll"   },
         { "message window", "Message"  },
         { "message box",    "Message"  },
         { "msg window",     "Message"  },

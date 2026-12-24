@@ -1548,7 +1548,7 @@ EM_JS(void, web_visuel, (const char *effet, const char *vitesse, const char *ima
  *   « Message » : la boîte de messages reste sous la carte — c'est la porte
  *     d'entrée des visiteurs de la vitrine — mais la fenêtre tient son
  *     état, visible et loc, et le rend ;
- *   « Scroll » : sans fenêtre, comme sur Mac (cocoa_fenetre).
+ *   « Scroll » : sans fenêtre, la page défile d'elle-même.
  *
  * Leur loc se pose et se relit sans bouger quoi que ce soit : la page n'a
  * pas d'écran où les placer. NON MESURÉ : ce qu'un script en attend au-delà
@@ -2784,15 +2784,16 @@ int hc_web_ouvre(const char *fichier)
 }
 
 /* NEW STACK, comme newStack: dans AppDelegate.m : une pile neuve du nom
- * donné (« Untitled » à défaut), un fond et une carte, ouverte, puis le
- * message newStack. La pile d'avant reste chargée dans la page : « go »
+ * donné (« Untitled » à défaut), à la taille choisie (0 : celle du noyau,
+ * 512 × 342), un fond et une carte, ouverte, puis le message newStack. La pile d'avant reste chargée dans la page : « go »
  * y ramène. */
 EMSCRIPTEN_KEEPALIVE
-int hc_web_nouvelle(const char *nom)
+int hc_web_nouvelle(const char *nom, int l, int h)
 {
     while (nom && *nom == ' ') nom++;
     Object *st = hc_new_stack(nom && *nom ? nom : "Untitled");
     if (!st) return 0;
+    if (l >= 64 && h >= 64 && l <= 4096 && h <= 4096) { st->w = l; st->h = h; }
     Object *bg = hc_new_background(st, "");
     Object *c = bg ? hc_new_card(st, bg, "") : NULL;
     if (!c) { hc_free(st); return 0; }

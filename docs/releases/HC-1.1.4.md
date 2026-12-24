@@ -1,4 +1,4 @@
-## HC-1.1.4 — Films in the card
+## HC-1.1.4 — Films in the card, and smooth curves
 
 ### Installing
 
@@ -6,27 +6,41 @@ This release is signed and notarised, like 1.1.3. Open the DMG, drag `HC.app`
 into Applications, and open it. The latest DMG is always at
 <https://github.com/cleobuline/hc/releases/latest/download/HC.dmg>.
 
+*Updated on 24 December: the DMG is now build 7. If you downloaded 1.1.4
+before that day, download it again to get the smooth curves, the paint tools
+and the fixes described below.*
+
 ---
 
 **A card can now play a film.** A button of style **player** shows a video
 inside the card, in the Mac app and in [HC-Web](https://hc-web.labynet.fr),
 with the words of LiveCode's player object. It takes its place among the
 other layers like any part: paint a card over a background player, erase a
-hole in the paint, and the film plays through the hole. HC-Web also learns to
-open a stack dropped on the page, and to draw icons; and every message HC
-shows is now in English.
+hole in the paint, and the film plays through the hole.
+
+**The paint tools grow up.** The polygon tool can draw a smooth curve through
+the points you click, lines can be antialiased, and a colour picture can be
+flattened into a few plain colours. HC-Web also learns to open a stack dropped
+on the page, to draw icons and to undo; and every message HC shows is now in
+English.
 
 ### At a glance
 
 | | 1.1.3 | 1.1.4 |
 | -- | -- | -- |
 | Video | none | `player` buttons, in the Mac app and HC-Web |
+| Polygon tool | straight sides | also smooth curves: Options ▸ Smooth Polygon |
+| Painted lines | hard pixels | hard pixels, or smooth: Options ▸ Antialiasing |
+| Colour pictures | Dither Selection | also Paint ▸ Flatten Colors…, 2 to 32 colours |
+| Pencil | uneven above one pixel | exact, 1 to 8 pixels, following the line size |
+| `set the right of` a button | stretched it | moves it, as in HyperCard |
 | Error messages | some still in French | all in English |
 | Name of a stack renamed in the Finder | its old name, from inside the file | its file's name, as in HyperCard |
 | Script editor on a French or German Mac | `"` could turn into `«` or `„` | straight quotes stay straight |
 | Undo after a script that paints | one copy of the card per stroke | one copy per script |
 | HC-Web: opening a stack | File ▸ Open Stack | also by dropping the file on the page |
 | HC-Web: button icons | a number to type | the Icons panel, to choose and draw |
+| HC-Web: Undo | none | ⌘Z, for paint and for text |
 
 ---
 
@@ -69,22 +83,61 @@ Not done: QuickTime Tools' `Movie` XCMD, which opened a film in a separate
 window. Old films in QuickTime formats of the 1990s may not play on a modern
 Mac.
 
-### 2. HC-Web
+### 2. The paint tools
+
+All of this works in the Mac app and in HC-Web. The three commands are new
+extensions; both check marks are off when HC starts, so painting stays as
+HyperCard does it until you ask otherwise.
+
+**Smooth Polygon**, in the Options menu. The polygon tool draws a curve that
+passes through every point you click. Hold **Shift** on a click to make a
+sharp corner there. Finish on the first point and the shape closes without a
+seam. With **Filled** on, it fills. By script:
+
+    set the polySmooth to true
+    choose polygon tool
+    click at 100,200
+    click at 160,120
+    click at 220,200 with shiftKey
+    click twice at 100,200
+
+`Chameau.stack`, in the DMG, draws a camel this way, in one click.
+
+**Antialiasing**, in the Options menu, or `set the antialiasing to true`:
+lines, shapes and the round brushes get smooth edges.
+
+**Flatten Colors…**, in the Paint menu next to Dither Selection, turns a
+colour picture into plain areas of 2 to 32 colours. A window shows the result
+as you choose, and stray dots are cleaned away.
+
+**The pencil** draws exact squares of 1 to 8 pixels, following the line size.
+By script it always draws one pixel, as in HyperCard. The line size is now 1
+when HC starts.
+
+### 3. HC-Web
 
 - **Drop a stack on the page** to open it: HC's own stacks, HyperCard's, and
   MacBinary files, with or without an extension.
 - **The Icons panel**, as in the Mac app: **Icon…** in Button Info opens the
   catalogue of the stack and of HyperCard, with fat bits, colour, New,
   Duplicate, Erase, Delete, Rotate and Paste.
-- **The Home has ten stacks**, among them a fireplace that burns on a film,
-  and 3D surfaces now drawn as shaded facets.
+- **Undo**: ⌘Z takes back the last painting, or the last typing in a field.
+- **More of the Mac app**: FatBits with its grid, Grid, New Background, the
+  Brushes palette, Draw Multiple, Keep and Revert, `the cursor`, `flash`,
+  `start using`, visual effects, `ask file` and `answer file`.
+- **A second Home card** holds the help and the references. The first one gains
+  games, a fireplace that burns on a film, a music keyboard, and 3D surfaces
+  drawn as shaded facets.
+- **Painting is much faster**, in Firefox, Chrome, Safari and Brave.
+- **`speak` uses the system's voice**, instead of whichever one the browser
+  listed first.
 - **Touch screens**: `the mouse is down` sees a finger, anywhere on the page,
   and the tap that starts a script no longer stops it at once. The on-screen
   keyboard gains an **⌥** key.
 - `the rect of card window` gives where the card really is on the page, and
   `type numtochar(8)` clears a paint selection, as on the Mac.
 
-### 3. Fixes in the Mac app and the kernel
+### 4. Fixes in the Mac app and the kernel
 
 - **A stack takes its file's name** when it opens, as in HyperCard: renamed
   in the Finder, it no longer comes back under its old name.
@@ -95,6 +148,22 @@ Mac.
 - **Painting by script keeps one undo copy**, not one per stroke. A script
   that paints a thousand facets copied the whole card a thousand times;
   **Undo** now removes all of a script's painting at once.
+- **Setting an edge or a corner moves the object**, and setting its width or
+  height keeps its centre, as measured in HyperCard. HC used to stretch it.
+  Apple's HyperTalk Reference and HyperCard Help rely on this.
+- **Two melodies in a row play one after the other**, as in HyperCard; HC
+  played them on top of each other.
+- **⌘Z brings back text deleted in a field**, and **Select All** switches to
+  the Select tool, so Cut, Copy and Clear work at once.
+- **Outline text is white inside**, so it can be read on black.
+- **The parser accepts more of HyperTalk**: dotted notes without quotes
+  (`play harpsichord cw. eq`), `unlock screen with zoom in`, `scroll window`, and `set the style of
+  field 1 to transparent` without quotes.
+- **A system message that nobody handles passes silently**, as in HyperCard:
+  `send "openCard" to this card` no longer stops a script.
+- **`word 2 to 99`** stops at the last word.
+- **About HC** credits TheJimmyJames, author of the popup button code, along
+  with mkculp and Yamael.
 - **All error messages are in English**, the kernel's last French ones
   included. They follow HyperCard's tone, not always its exact words.
 
@@ -102,10 +171,12 @@ Mac.
 
 ### Test status
 
-- C kernel: **347 checks, all green**, including under AddressSanitizer,
+- C kernel: **351 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
-  words, its hooks, saving and reading it back) and `nomfichier` (a stack's
-  name from its file).
+  words, its hooks, saving and reading it back), `nomfichier` (a stack's
+  name from its file) and `geometrie` (edges, corners and sizes).
+- HC-Web now has its own tests, real clicks and keys in a browser, run before
+  every update of the site.
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
@@ -113,11 +184,10 @@ Mac.
   format, 20,000 in Apple's), after the canary check caught its three
   planted faults.
 - The player was tried by the author in the Mac app and in HC-Web, in
-  Firefox, Safari, Chrome and Opera.
+  Firefox, Safari, Chrome and Opera; Smooth Polygon, in both as well.
 
 ### Not measured yet
 
-- The speed of painting by script in the Mac app since the undo change.
 - Opening real HyperCard stacks in HC-Web was tried on a few stacks only.
 - Everything listed in 1.1.3 under "Not measured yet".
 
@@ -140,3 +210,19 @@ Mac.
 - [#301](https://github.com/cleobuline/hc/pull/301): dropping a stack on HC-Web
 - [#302](https://github.com/cleobuline/hc/pull/302) to [#304](https://github.com/cleobuline/hc/pull/304): the player, in HC-Web and the Mac app
 - [#305](https://github.com/cleobuline/hc/pull/305): the fireplace on HC-Web's Home
+- [#311](https://github.com/cleobuline/hc/pull/311), [#313](https://github.com/cleobuline/hc/pull/313): more HyperTalk accepted by the parser
+- [#314](https://github.com/cleobuline/hc/pull/314): melodies queue, as in HyperCard
+- [#318](https://github.com/cleobuline/hc/pull/318): HC-Web's second Home card
+- [#320](https://github.com/cleobuline/hc/pull/320), [#324](https://github.com/cleobuline/hc/pull/324): system messages, windows, word ranges
+- [#331](https://github.com/cleobuline/hc/pull/331), [#332](https://github.com/cleobuline/hc/pull/332): HC-Web's brushes, and Draw Multiple
+- [#335](https://github.com/cleobuline/hc/pull/335): HC-Web's FatBits
+- [#333](https://github.com/cleobuline/hc/pull/333), [#342](https://github.com/cleobuline/hc/pull/342), [#349](https://github.com/cleobuline/hc/pull/349): antialiasing
+- [#338](https://github.com/cleobuline/hc/pull/338), [#341](https://github.com/cleobuline/hc/pull/341): Flatten Colors
+- [#347](https://github.com/cleobuline/hc/pull/347), [#348](https://github.com/cleobuline/hc/pull/348), [#351](https://github.com/cleobuline/hc/pull/351): Undo in HC-Web, and in fields
+- [#356](https://github.com/cleobuline/hc/pull/356): outline text, and `transparent` without quotes
+- [#357](https://github.com/cleobuline/hc/pull/357): edges, corners and sizes
+- [#359](https://github.com/cleobuline/hc/pull/359): the pencil
+- [#362](https://github.com/cleobuline/hc/pull/362): credits
+- [#363](https://github.com/cleobuline/hc/pull/363): faster fills in HC-Web
+- [#364](https://github.com/cleobuline/hc/pull/364): Smooth Polygon
+- [#365](https://github.com/cleobuline/hc/pull/365): HC-Web's voice

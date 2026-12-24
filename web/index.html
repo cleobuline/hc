@@ -154,6 +154,8 @@
   .modale .couleurs { display:flex; flex-direction:column; gap:2px; margin-top:6px; }
   .modale .couleurs label { display:flex; align-items:center; gap:4px; }
   .modale .ident { color:#444; }
+  .modale .taille { display:flex; flex-wrap:wrap; gap:4px 14px; }
+  .modale .taille input[type=number] { width:64px; }
   .modale .boutons { display:flex; justify-content:flex-end; gap:8px; }
   .modale button { min-width:70px; border:1px solid var(--ink); border-radius:8px; background:var(--paper);
                    padding:2px 10px; }
@@ -377,6 +379,13 @@
       <div class="titre"><span>New Stack</span></div>
       <div>The open stack will be closed. Anything not saved will be lost.</div>
       <label>Name: <input id="nouvelle-nom" value="Untitled" size="30" spellcheck="false"></label>
+      <label>Card size: <select id="nouvelle-format"></select></label>
+      <div class="taille">
+        <label>Width: <input id="nouvelle-l" type="number" min="64" max="4096"></label>
+        <label>Height: <input id="nouvelle-h" type="number" min="64" max="4096"></label>
+        <label><input id="nouvelle-paysage" type="checkbox"> Landscape</label>
+      </div>
+      <div class="ident" id="nouvelle-papier"></div>
       <div class="boutons"><button id="nouvelle-annule">Cancel</button><button id="nouvelle-ok" class="defaut">Create</button></div>
     </div>
   </div>
@@ -3927,17 +3936,54 @@
     // l'avertissement, Create ou Cancel. L'article est d'abord passé par
     // doMenu : une pile peut le détourner. La pile neuve a un fond et une
     // carte, et reçoit newStack ; Save a Copy l'emporte.
+    //
+    // LA TAILLE DE LA CARTE, idée de l'utilisatrice, le 24 décembre : une
+    // liste de formats, pour les flyers et les cartes de vœux. Un pixel vaut
+    // un point, 72 au pouce : c'est la taille réelle à « print card » dans
+    // l'appli Mac. La carte classique est choisie d'office. Les tailles que
+    // proposait HyperCard ne sont pas mesurées : elles n'y sont pas.
     const nouvelle = document.getElementById('nouvelle'), nouvelleNom = document.getElementById('nouvelle-nom');
+    const FORMATS = [
+      ['HyperCard', [['Classic', 512, 342]]],
+      ['Cards', [['Postcard A6', 420, 298], ['Postcard 4 × 6 in', 432, 288],
+        ['Greeting card 5 × 7 in', 360, 504], ['Greeting card, square 14 cm', 397, 397]]],
+      ['Flyers', [['Flyer A5', 420, 595], ['Flyer half letter', 396, 612], ['Flyer DL 10 × 21 cm', 283, 595]]],
+      ['Pages', [['A4', 595, 842], ['US Letter', 612, 792]]],
+    ];
+    const nvFormat = document.getElementById('nouvelle-format'), nvL = document.getElementById('nouvelle-l'),
+          nvH = document.getElementById('nouvelle-h'), nvPaysage = document.getElementById('nouvelle-paysage'),
+          nvPapier = document.getElementById('nouvelle-papier');
+    for (const [groupe, liste] of FORMATS) {
+      const g = document.createElement('optgroup'); g.label = groupe;
+      for (const [nom, l, h] of liste) g.append(new Option(nom, l + ',' + h));
+      nvFormat.append(g);
+    }
+    nvFormat.append(new Option('Custom', ''));
+    const nvBorne = e => Math.min(4096, Math.max(64, Math.round(+e.value) || 64));
+    // La case et la taille sur papier se déduisent des deux nombres.
+    function nvMontre() {
+      const l = nvBorne(nvL), h = nvBorne(nvH), cm = v => (v / 72 * 2.54).toFixed(1), po = v => +(v / 72).toFixed(2);
+      nvPaysage.checked = l > h; nvPaysage.disabled = l === h;
+      nvPapier.textContent = `On paper: ${cm(l)} × ${cm(h)} cm, ${po(l)} × ${po(h)} in`;
+    }
+    function nvPose() {
+      if (nvFormat.value) [nvL.value, nvH.value] = nvFormat.value.split(',');
+      nvMontre();
+    }
+    nvFormat.addEventListener('change', nvPose);
+    nvPaysage.addEventListener('change', () => { const l = nvBorne(nvL); nvL.value = nvBorne(nvH); nvH.value = l; nvMontre(); });
+    for (const e of [nvL, nvH]) e.addEventListener('input', () => { nvFormat.value = ''; nvMontre(); });
     function ouvreNouvelle() {
       nouvelleNom.value = 'Untitled';
+      nvFormat.selectedIndex = 0; nvPose();
       nouvelle.hidden = false;
       nouvelleNom.focus(); nouvelleNom.select();
     }
     function fermeNouvelle(ok) {
       nouvelle.hidden = true;
       if (!ok) return;
-      const nom = nouvelleNom.value.trim() || 'Untitled';
-      const va = () => occupe ? setTimeout(va, 30) : lance('hc_web_nouvelle', ['string'], [nom]);
+      const nom = nouvelleNom.value.trim() || 'Untitled', l = nvBorne(nvL), h = nvBorne(nvH);
+      const va = () => occupe ? setTimeout(va, 30) : lance('hc_web_nouvelle', ['string', 'number', 'number'], [nom, l, h]);
       va();
     }
     document.getElementById('nouvelle-ok').addEventListener('click', () => fermeNouvelle(true));
