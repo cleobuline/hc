@@ -8855,6 +8855,15 @@ static BOOL hcv_presse_image_systeme(void)
         memcpy(gClipPts, gPressePts, sizeof gClipPts[0] * (size_t)gPressePtsCount);
     }
     if (acoller) {
+        /* LA SÉLECTION, C'EST MAINTENANT LE MORCEAU COLLÉ. L'ancienne restait
+         * active après Copy : un clic sur le collage tombait hors d'elle, et
+         * mouseDown: le posait au lieu de le prendre. Rapporté par
+         * l'utilisatrice DANS HC (l'application) le 24 décembre : « le click
+         * sur le paste ne bouge pas la sélection ». Au lasso de même. */
+        gSelRectActive  = NO;
+        gSelRectDrawing = NO;
+        gLassoActive    = NO;
+        gLassoCount     = 0;
         gClipboard = acoller;
         gFloating = YES;
         NSRect b = [self bounds];
