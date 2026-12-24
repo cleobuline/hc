@@ -11718,7 +11718,73 @@ static void hcv_defait_frappe(void)
     [self setNeedsDisplay:YES];
 }
 
+/* LA CARTE DÉFILE QUAND L'OUTIL ARRIVE AU BORD, demandé par l'utilisatrice le
+ * 24 décembre : sur une carte plus grande que l'écran, le pinceau s'arrêtait
+ * au bas de la fenêtre.
+ *
+ * autoscroll: d'AppKit ne suffit pas : il attend que la souris SORTE de la
+ * vue, et la fenêtre touche le bas de l'écran — elle n'en sort jamais. On
+ * prend donc une marge de quelques points DANS la vue. Une minuterie avance
+ * la carte tant que le doigt y reste, et rejoue le glisser au même endroit de
+ * la fenêtre : le trait, le cadre ou l'objet suit la carte.
+ *
+ * Rien à l'outil Browse, dont le glisser appartient aux scripts. */
+#define DEFILE_MARGE 14.0
+static NSTimer *gDefileBord;
+
+/* De combien avancer sur un axe : 0 loin du bord, plus vite tout contre. */
+static CGFloat defile_pas(CGFloat s, CGFloat debut, CGFloat fin, CGFloat max)
+{
+    CGFloat pas = 0;
+    if (s > fin - DEFILE_MARGE)
+        pas = MIN(3 + (s - (fin - DEFILE_MARGE)), 24);
+    else if (s < debut + DEFILE_MARGE)
+        pas = -MIN(3 + ((debut + DEFILE_MARGE) - s), 24);
+    if (debut + pas < 0)  pas = -debut;
+    if (fin + pas > max)  pas = max - fin;
+    return round(pas);
+}
+
+- (NSPoint)pasDuBord {
+    NSRect v = hcv_visible(self), b = [self bounds];
+    NSPoint s = [self convertPoint:[[self window] mouseLocationOutsideOfEventStream]
+                          fromView:nil];
+    return NSMakePoint(defile_pas(s.x, NSMinX(v), NSMaxX(v), NSWidth(b)),
+                       defile_pas(s.y, NSMinY(v), NSMaxY(v), NSHeight(b)));
+}
+
+- (void)guetteBord {
+    if (gDefileBord || ![self enclosingScrollView] || gTool == TOOL_BROWSE) return;
+    NSPoint pas = [self pasDuBord];
+    if (pas.x == 0 && pas.y == 0) return;
+    __weak HCView *moi = self;
+    gDefileBord = [NSTimer timerWithTimeInterval:0.03 repeats:YES
+                                           block:^(NSTimer *tm) {
+        HCView *v = moi;
+        NSScrollView *d = [v enclosingScrollView];
+        NSPoint q = d ? [v pasDuBord] : NSZeroPoint;
+        if (!([NSEvent pressedMouseButtons] & 1) || (q.x == 0 && q.y == 0)) {
+            [tm invalidate];
+            gDefileBord = nil;
+            return;
+        }
+        NSRect vu = hcv_visible(v);
+        [[d contentView] scrollToPoint:NSMakePoint(NSMinX(vu) + q.x, NSMinY(vu) + q.y)];
+        [d reflectScrolledClipView:[d contentView]];
+        NSWindow *w = [v window];
+        NSEvent *e = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged
+                                        location:[w mouseLocationOutsideOfEventStream]
+                                   modifierFlags:[NSEvent modifierFlags]
+                                       timestamp:[[NSProcessInfo processInfo] systemUptime]
+                                    windowNumber:[w windowNumber]
+                                         context:nil eventNumber:0 clickCount:1 pressure:1];
+        if (e) [v mouseDragged:e];
+    }];
+    [[NSRunLoop currentRunLoop] addTimer:gDefileBord forMode:NSRunLoopCommonModes];
+}
+
 - (void)mouseDragged:(NSEvent *)event {
+    if (!gFatGlisse) [self guetteBord];
     NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
     /* Le déplacement de la fenêtre grossie, AVANT la conversion : il se
      * mesure en points de vue, contre ce qui a été saisi et ne bouge plus.

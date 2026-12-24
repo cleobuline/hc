@@ -35,3 +35,9 @@ qui défile.
 
 DÉCIDÉ PAR ELLE, le même jour : pas de palette Scroll dans HC-Web, « le
 navigateur se charge de scroller sur la carte entière ».
+
+MESURÉ PAR ELLE DANS HC (l'application), le 24 décembre, capture à l'appui :
+une carte plus grande que l'écran, la palette Scroll et son rectangle, le
+pinceau sur la grande carte : « c'est très bien ». Le pinceau s'arrêtait au
+bas de la fenêtre ; la carte défile maintenant quand un outil arrive à
+quatorze points du bord (guetteBord), ce qui reste à essayer.
