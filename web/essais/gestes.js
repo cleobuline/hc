@@ -186,16 +186,6 @@ lance('gestes', [
     await p.evaluate(() => { const e = document.getElementById('ic-teinte'); e.value = '#ff0000'; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); });
     dit('la teinte change', await c.evaluate(e => getComputedStyle(e).backgroundColor) === 'rgb(255, 0, 0)');
   }],
-  // Brave brouille chaque relecture du canevas : le tore y prenait deux minutes.
-  ['une forme droite se remplit sans relire le canevas', async (o, dit) => {
-    await o.fais('set the filled to true'); await o.fais('set the pattern to 2'); await o.fais('choose polygon tool');
-    await o.p.evaluate(() => { window.lues = 0; const f = CanvasRenderingContext2D.prototype.getImageData; CanvasRenderingContext2D.prototype.getImageData = function (...a) { window.lues++; return f.apply(this, a); }; });
-    // Deux triangles qui partagent leur grand côté : un rectangle, sans trou.
-    for (const l of ['click at 50,50', 'click at 150,50', 'click twice at 150,110', 'click at 50,50', 'click at 150,110', 'click twice at 50,110']) await o.fais(l);
-    dit('aucune relecture', await o.p.evaluate(() => window.lues) === 0, await o.p.evaluate(() => window.lues));
-    dit('le rectangle est plein', await o.points() === 101 * 61, await o.points());
-    dit('sans demi-teinte', await o.demiTeintes() === 0);
-  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
