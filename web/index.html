@@ -4597,6 +4597,46 @@
       else bm.focus();
     };
 
+    // LA VOIX DE « speak », choisie ici et non par le navigateur. Laissé libre,
+    // il prend une voix de la langue de la PAGE, l'anglais : sur le Mac de
+    // l'utilisatrice, dont la voix est française, c'était toujours Zarvox
+    // (rapporté par elle DANS HC-Web, le 24 décembre). La même règle que
+    // l'appli Mac (hcv_voix_cherche) : un nom se cherche sans majuscules ni
+    // accents, « Aurelie » trouve « Aurélie » ; sans nom, ou s'il est
+    // introuvable, la voix du système, et à défaut une voix de la langue du
+    // visiteur, jamais une des voix pour rire d'Apple.
+    const POUR_RIRE = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|jester|junior|organ|pipe organ|ralph|superstar|trinoids|whisper|wobble|zarvox)\b/;
+    const sansAccent = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    function choisitVoix(voix, nom) {
+      const n = sansAccent(nom || '').trim(), noms = voix.map(v => sansAccent(v.name));
+      if (n) {
+        let i = noms.indexOf(n);
+        if (i < 0) i = noms.findIndex(x => x.startsWith(n));
+        if (i < 0) i = noms.findIndex(x => x.includes(n));
+        if (i >= 0) return voix[i];
+      }
+      const bonne = voix.filter((v, i) => !POUR_RIRE.test(noms[i])), l = (navigator.language || 'en').toLowerCase();
+      const code = v => v.lang.toLowerCase().replace('_', '-');
+      return bonne.find(v => v.default) || bonne.find(v => code(v) === l)
+          || bonne.find(v => code(v).split('-')[0] === l.split('-')[0]) || null;
+    }
+    m.hcParle = (texte, nom) => {
+      const S = window.speechSynthesis;
+      if (!S) return;
+      const dit = () => {
+        const u = new SpeechSynthesisUtterance(texte), v = choisitVoix(S.getVoices(), nom);
+        if (v) { u.voice = v; u.lang = v.lang; } else u.lang = navigator.language || 'en';
+        S.speak(u);
+      };
+      // Chrome donne la liste des voix un peu après la première demande.
+      if (S.getVoices().length || !S.addEventListener) { dit(); return; }
+      let fait = false;
+      const une = () => { if (!fait) { fait = true; dit(); } };
+      S.addEventListener('voiceschanged', une, { once: true });
+      setTimeout(une, 700);
+    };
+    if (window.speechSynthesis) window.speechSynthesis.getVoices();
+
     // LE SON SE RÉVEILLE AU PREMIER GESTE. Un navigateur garde le son
     // suspendu tant qu'on n'a pas touché la page, et ne le laisse reprendre
     // que DANS un geste : un resume() lancé plus tard, au bout d'un script,

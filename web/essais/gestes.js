@@ -219,6 +219,23 @@ lance('gestes', [
     dit('par script, with shiftKey', await pres(90, 105) && await pres(150, 105));
     await o.menu('Options', 'Smooth Polygon'); dit('le menu la bascule', await o.fais('put the polySmooth') === 'false');
   }],
+  // Sans voix demandée, Firefox prenait Zarvox, la page étant en anglais.
+  ['speak prend la voix du système', async (o, dit) => {
+    await o.p.evaluate(() => {
+      const V = (name, lang, d) => ({ name, lang, default: !!d });
+      window.voix = [V('Albert', 'en-US'), V('Alex', 'en-US'), V('Amélie', 'fr-CA'), V('Aurélie', 'fr-FR'), V('Thomas', 'fr-FR', true), V('Zarvox', 'en-US')];
+      window.dits = [];
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      speechSynthesis.getVoices = () => window.voix; speechSynthesis.speak = u => window.dits.push(u.voice ? u.voice.name + '/' + u.lang : 'aucune/' + u.lang);
+    });
+    const dite = async l => { await o.fais(l); return o.p.evaluate(() => window.dits.pop()); };
+    for (const [l, v] of [['speak "a"', 'Thomas/fr-FR'], ['speak "a" with voice "Zarvox"', 'Zarvox/en-US'], ['speak "a"', 'Thomas/fr-FR'],
+                          ['speak "a" with voice "aurelie"', 'Aurélie/fr-FR'], ['speak "a" with voice "personne"', 'Thomas/fr-FR']]) {
+      const d = await dite(l); dit(l, d === v, d);
+    }
+    await o.p.evaluate(() => window.voix.forEach(v => { v.default = false; }));
+    const d = await dite('speak "a"'); dit('sans voix du système, la langue du visiteur', d === 'Alex/en-US', d);
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
