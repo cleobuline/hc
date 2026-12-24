@@ -44,9 +44,9 @@ quatorze points du bord (guetteBord), ce qui reste à essayer.
 
 LA POIGNÉE DE LA FENÊTRE, proposée par elle le même jour : « faut changer la
 taille de la fenêtre pas de la pile, et si la fenêtre est plus large ou plus
-grande on aurait une zone grise ». Toutes les piles passent maintenant par la
-vue défilante (HCClip, defileDans:, HCview.m) ; elles s'ouvrent toujours à la
-taille de leur carte. Le bouton vert remontre la carte entière. Ce que
+grande on aurait une zone grise ». Une pile s'ouvre toujours à la taille
+de sa carte ; elle passe dans une vue défilante (HCClip, defileDans:,
+HCview.m) quand la poignée est tirée. Le bouton vert remontre la carte entière. Ce que
 faisait HyperCard n'est pas mesuré ; l'essai DANS HC (l'application) reste à
 faire.
 
@@ -54,3 +54,11 @@ MESURÉ PAR ELLE DANS HC (l'application), le 24 décembre au soir, capture à
 l'appui : la fenêtre plus étroite et plus haute que la carte, le gris en haut
 et en bas, le rectangle de la palette à la bonne place. « La synchro est
 parfaite avec la scroll window. »
+
+LE TRIANGLE DE LA CHEMINÉE, rapporté par elle DANS HC (l'application) le même
+soir. D'abord, toutes les piles étaient dans la vue défilante : la cheminée,
+dont le film attend un clic, n'avait plus son triangle, alors que « start
+player 1 » le démarrait ; la pluie, qui part par script et sans barre,
+marchait. Les piles ordinaires sont donc revenues à leur vue d'avant. NON
+MESURÉ : si le triangle est revenu, pourquoi AVKit le cache, et s'il manque
+encore quand la fenêtre est redimensionnée.
