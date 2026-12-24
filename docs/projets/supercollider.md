@@ -182,6 +182,10 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   un filtre sur la bande passante, élargir ou rétrécir un filtre ». D'où deux
   échelles à prévoir : droite pour le mixage, et par octaves (exponentielle)
   pour les fréquences, où l'oreille compte en rapports et non en hertz.
+  Puis, le même soir : « et pourquoi pas un type de bouton potentiomètre ».
+  Proposé : le même objet sous deux allures, la tirette et le bouton rond,
+  avec les mêmes réglages (minimum, maximum, valeur, échelle) et les mêmes
+  messages. Un script passerait de l'un à l'autre sans changer. À décider.
   « On va commencer comme HC, un simple bouton, et ça va finir avec des tas
   d'oscillateurs, de LFO, de filtres », dit par elle le même soir.
 
