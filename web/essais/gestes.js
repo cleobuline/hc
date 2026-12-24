@@ -196,6 +196,19 @@ lance('gestes', [
     dit('le rectangle est plein', await o.points() === 101 * 61, await o.points());
     dit('sans demi-teinte', await o.demiTeintes() === 0);
   }],
+  // L'essai des courbes souples (le chameau de l'utilisatrice, 24 décembre).
+  ['Smooth Polygon passe par les points cliqués', async (o, dit) => {
+    const P = [[60, 150], [120, 60], [180, 150], [240, 60], [300, 150]];
+    const trace = async () => { for (const q of P) { await o.clique(...q); await o.dors(450); } const r = await o.p.locator('#carte').boundingBox(); await o.p.mouse.dblclick(r.x + 360, r.y + 60); await o.dors(150); };
+    await o.fais('choose polygon tool'); await o.fais('set the lineSize to 1');
+    await trace(); dit('sans la coche, des lignes droites', await o.point(90, 105) === 255, await o.point(90, 105));
+    await o.lache(); await o.touche('Control+z'); dit('⌘Z l’enlève', await o.points() === 0, await o.points());
+    await o.menu('Options', 'Smooth Polygon'); await trace();
+    for (const q of [...P.slice(1), [360, 60]]) dit('passe par ' + q, (await Promise.all([[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(d => o.point(q[0] + d[0], q[1] + d[1])))).some(Boolean));
+    // Entre deux points, la courbe s'écarte de la corde : elle est souple.
+    dit('s’arrondit en haut', await o.point(115, 67) === 0 || await o.point(125, 67) === 0);
+    await o.menu('Options', 'Smooth Polygon'); await o.lache(); await o.touche('Control+z'); dit('⌘Z aussi', await o.points() === 0, await o.points());
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
