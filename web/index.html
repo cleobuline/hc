@@ -1147,6 +1147,46 @@
     document.addEventListener('pointerdown', () => { gesteN++; }, true);
     const rgba = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
     let sommets = [], plume = null;
+    // LA COURBE SOUPLE qui passe PAR les points cliqués : « Smooth Polygon » au
+    // menu Options, voulu par l'utilisatrice le 24 décembre (« si un user veut
+    // dessiner un chameau avec des splines ce serait plus facile »). Le même
+    // calcul que hcp_souple (HC/hc_pixels.h), celui de l'appli Mac.
+    // Catmull-Rom centripète : elle passe par chaque point, et ne fait ni
+    // boucle ni pointe là où deux points sont proches. Rend une suite de
+    // points serrés, que le polygone trace et remplit comme les siens.
+    // Fermée si on le demande, ou si l'on finit sur le premier point.
+    //
+    // UN COIN : un point cliqué avec Majuscule (« with shiftKey » par script)
+    // porte un troisième élément vrai. La courbe y arrive et en repart droit
+    // devant elle, sans rien savoir de l'autre côté : un sabot, une oreille.
+    function souple(pts, ferme) {
+      const loin = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      let q = pts.filter((p, i) => !i || loin(p, pts[i - 1]) > 0).map(p => p.slice());
+      // Le double-clic pose un sommet de trop, à un poil du précédent.
+      const fond = i => { const d = q.pop(); if (d[2]) q[i < 0 ? q.length - 1 : i][2] = true; };
+      if (q.length > 2 && loin(q[q.length - 1], q[q.length - 2]) < 5) fond(-1);
+      if (q.length > 3 && loin(q[0], q[q.length - 1]) < 5) { fond(0); ferme = true; }
+      // Fermée, le côté du dernier au premier ne doit pas être nul.
+      while (ferme && q.length > 1 && loin(q[0], q[q.length - 1]) === 0) fond(0);
+      const n = q.length;
+      if (n < 3) return q;
+      const mir = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];
+      const p = i => ferme ? q[(i + n) % n] : i < 0 ? mir(q[0], q[1]) : i >= n ? mir(q[n - 1], q[n - 2]) : q[i];
+      const l = [q[0]];
+      for (let i = 0; i < (ferme ? n : n - 1); i++) {
+        const b = p(i), c = p(i + 1);
+        const a = b[2] ? mir(b, c) : p(i - 1), d = c[2] ? mir(c, b) : p(i + 2);
+        const t1 = Math.sqrt(loin(a, b)), t2 = t1 + Math.sqrt(loin(b, c)), t3 = t2 + Math.sqrt(loin(c, d));
+        const pas = Math.max(4, Math.min(80, Math.ceil(loin(b, c) / 3)));
+        for (let k = 1; k <= pas; k++) {
+          const t = t1 + (t2 - t1) * k / pas;
+          const m = (u, v, x, y) => [0, 1].map(j => (u[j] * (y - t) + v[j] * (t - x)) / (y - x));
+          const A = m(a, b, 0, t1), B = m(b, c, t1, t2), C = m(c, d, t2, t3);
+          l.push(m(m(A, B, 0, t2), m(B, C, t1, t3), t1, t2));
+        }
+      }
+      return l;
+    }
 
     function toile(g) {
       let t = toiles.get(g.layer);
@@ -1732,8 +1772,9 @@
       if (g.tool === 'line') { traitPendu(actx, g.x1, g.y1, g.x2, g.y2, rgba(g.fore), g.line, 'square'); return; }
       if (g.tool === 'polygon') {
         if (!sommets.length) return;
-        cheminNet(actx, c => { c.beginPath(); sommets.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.lineTo(g.x2, g.y2); },
-                  null, rgba(g.fore), g.line > 0 ? g.line : 1, 'round', [...sommets, [g.x2, g.y2]]);
+        const sp = g.souple ? souple([...sommets, [g.x2, g.y2, /shift/.test(g.mods)]]) : [...sommets, [g.x2, g.y2]];
+        cheminNet(actx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); },
+                  null, rgba(g.fore), g.line > 0 ? g.line : 1, 'round', sp);
         return;
       }
       forme(actx, g);
@@ -2122,9 +2163,9 @@
       }
       if (g.op === 'click' || g.op === 'twice') {
         if (outil === 'polygon') {
-          sommets.push([g.x1, g.y1]);
+          sommets.push([g.x1, g.y1, /shift/.test(g.mods)]);
           if (g.op === 'twice' && sommets.length >= 2) {
-            const sp = sommets.slice();
+            const sp = g.souple ? souple(sommets, g.filled) : sommets.slice();
             gardeUndo(g.layer);
             if (g.filled) cheminNet(ctx, c => { c.beginPath(); sp.forEach((p, i) => c[i ? 'lineTo' : 'moveTo'](p[0], p[1])); c.closePath(); },
                                     motif(ctx, g), null, 0, 'round', sp);
@@ -4409,6 +4450,8 @@
         // Au menu Options, avec les autres réglages de la peinture : voulu
         // par l'utilisatrice le 21 décembre (il était au menu Tools).
         { text: 'Antialiasing', faire: () => regle('antialiasing', !reglages.antialiasing), coche: () => !!reglages.antialiasing },
+        // L'essai des courbes souples, demandé par l'utilisatrice le 24 décembre.
+        { text: 'Smooth Polygon', faire: () => regle('polySmooth', !reglages.polySmooth), coche: () => !!reglages.polySmooth },
         { text: 'Brush Shape…', faire: montreBrosses },
         { text: 'Polygon Sides…', faire: montreCotes },
       ] },

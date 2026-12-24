@@ -31,6 +31,7 @@
  * pourquoi Invert noircit ce qui est vide : inverser du blanc donne du noir,
  * et c'est bien ce que fait HyperCard sur une sélection vierge. */
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -733,6 +734,101 @@ static void hcp_crayon(int x0, int y0, int x1, int y1, int n, int suite,
         if (e2 > -dy) { err -= dy; x0 += sx; }
         if (e2 <  dx) { err += dx; y0 += sy; }
     }
+}
+
+/* ═══ LA COURBE SOUPLE QUI PASSE PAR LES POINTS ════════════════════════
+ *
+ * « Smooth Polygon », la coche du menu Options, et « the polySmooth » : la
+ * DOUZIÈME pièce, voulue par l'utilisatrice le 24 décembre (« si un user veut
+ * dessiner un chameau avec des splines ce serait plus facile »). L'outil
+ * polygone trace alors une courbe qui passe PAR chaque point cliqué.
+ *
+ * Catmull-Rom centripète : elle passe par chaque point, et ne fait ni boucle
+ * ni pointe là où deux points sont proches. Rend une suite de points serrés
+ * (trois pixels environ), que le polygone trace et remplit comme les siens. Le
+ * même calcul que souple(), dans web/index.html.
+ *
+ * UN COIN : coin[i] vrai, un point cliqué avec Majuscule. La courbe y arrive et
+ * en repart droit devant elle, sans rien savoir de l'autre côté.
+ *
+ * *ferme : en entrée, fermer ou non ; en sortie, vrai aussi quand le dernier
+ * point retombe sur le premier (à moins de cinq pixels), et la couture ne se
+ * voit pas. Un dernier point à moins de cinq pixels du précédent est celui
+ * d'un double-clic : il s'ôte.
+ *
+ * Rend le nombre de points écrits dans sx, sy (max au plus ; le pas s'allonge
+ * s'il le faut), ou 0 sans mémoire. Moins de trois points : rendus tels
+ * quels. */
+static void hcp_souple_mele(const double *u, const double *v, double x, double y,
+                            double t, double *o)
+{
+    for (int j = 0; j < 2; j++)
+        o[j] = (u[j] * (y - t) + v[j] * (t - x)) / (y - x);
+}
+
+static int hcp_souple(const double *px, const double *py, const unsigned char *coin,
+                      int n, int *ferme, double *sx, double *sy, int max)
+{
+    if (n < 1 || max < 2) return 0;
+    double (*q)[2] = malloc((size_t)n * sizeof *q);
+    unsigned char *c = malloc((size_t)n);
+    if (!q || !c) { free(q); free(c); return 0; }
+    int m = 0;
+    for (int i = 0; i < n; i++) {
+        if (i && px[i] == px[i-1] && py[i] == py[i-1]) continue;
+        q[m][0] = px[i]; q[m][1] = py[i]; c[m] = coin ? coin[i] : 0; m++;
+    }
+#define HCP_LOIN(a, b) hypot((a)[0] - (b)[0], (a)[1] - (b)[1])
+    if (m > 2 && HCP_LOIN(q[m-1], q[m-2]) < 5) { m--; if (c[m]) c[m-1] = 1; }
+    if (m > 3 && HCP_LOIN(q[0], q[m-1]) < 5)   { m--; if (c[m]) c[0] = 1; *ferme = 1; }
+    /* Fermée, le côté du dernier au premier ne doit pas être nul : on y
+     * diviserait par zéro. */
+    while (*ferme && m > 1 && HCP_LOIN(q[0], q[m-1]) == 0) { m--; if (c[m]) c[0] = 1; }
+
+    int k = 0;
+    if (m < 3) {
+        for (; k < m && k < max; k++) { sx[k] = q[k][0]; sy[k] = q[k][1]; }
+        free(q); free(c);
+        return k;
+    }
+    int seg = *ferme ? m : m - 1;
+    double maille = 3;
+    for (;;) {                               /* le pas qui tient dans max */
+        long total = 1;
+        for (int i = 0; i < seg; i++) {
+            double p = ceil(HCP_LOIN(q[i], q[(i + 1) % m]) / maille);
+            total += p < 4 ? 4 : p > 80 ? 80 : (long)p;
+        }
+        if (total <= max || maille > 1e6) break;
+        maille *= 2;
+    }
+    sx[0] = q[0][0]; sy[0] = q[0][1]; k = 1;
+    for (int i = 0; i < seg; i++) {
+        const double *b = q[i], *d = q[(i + 1) % m];
+        double a[2], e[2];
+        for (int j = 0; j < 2; j++) {
+            a[j] = (c[i] || (!*ferme && i == 0)) ? 2 * b[j] - d[j] : q[(i - 1 + m) % m][j];
+            e[j] = (c[(i + 1) % m] || (!*ferme && i == m - 2)) ? 2 * d[j] - b[j]
+                                                              : q[(i + 2) % m][j];
+        }
+        double t1 = sqrt(HCP_LOIN(a, b)), t2 = t1 + sqrt(HCP_LOIN(b, d)),
+               t3 = t2 + sqrt(HCP_LOIN(d, e));
+        double p = ceil(HCP_LOIN(b, d) / maille);
+        int pas = p < 4 ? 4 : p > 80 ? 80 : (int)p;
+        for (int s = 1; s <= pas && k < max; s++) {
+            double t = t1 + (t2 - t1) * s / pas, A[2], B[2], C[2], D[2], E[2], o[2];
+            hcp_souple_mele(a, b, 0, t1, t, A);
+            hcp_souple_mele(b, d, t1, t2, t, B);
+            hcp_souple_mele(d, e, t2, t3, t, C);
+            hcp_souple_mele(A, B, 0, t2, t, D);
+            hcp_souple_mele(B, C, t1, t3, t, E);
+            hcp_souple_mele(D, E, t1, t2, t, o);
+            sx[k] = o[0]; sy[k] = o[1]; k++;
+        }
+    }
+#undef HCP_LOIN
+    free(q); free(c);
+    return k;
 }
 
 #endif /* hc_pixels_h */

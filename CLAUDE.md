@@ -186,6 +186,17 @@ Rien en HyperTalk que doMenu. Mesuré par elle dans HC-Web sur une photo
 (« excellent »). Elle s'annonce dans les notes de version, avec
 l'antialiasing.
 
+LE 24 DÉCEMBRE, une DOUZIÈME PIÈCE, proposée et décidée par elle (« si un
+user veut dessiner un chameau avec des splines ce serait plus facile ») :
+SMOOTH POLYGON, une coche au menu Options, après Antialiasing. L'outil
+polygone trace alors une courbe qui passe par chaque point cliqué ;
+Majuscule y fait un coin ; finir sur le premier point ferme sans couture. Le
+geste du polygone ne change pas. Par script : « the polySmooth », et « click
+at p with shiftKey » pour un coin. Essayée d'abord dans HC-Web (« genial »,
+« formidable »), puis portée dans HC à sa demande le même jour. Le calcul :
+hcp_souple (HC/hc_pixels.h) et souple() (web/index.html), le même, comparés sur
+six mille formes. Elle s'annonce dans les notes de version.
+
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
 la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de

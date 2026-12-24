@@ -313,9 +313,15 @@ static int gCourbeCount = 0;
  * tableau, pas pour brider qui que ce soit. */
 #define HCV_POLY_MAX 1024
 static NSPoint gPolyPts[HCV_POLY_MAX];
+static unsigned char gPolyCoins[HCV_POLY_MAX];   /* cliqué avec Majuscule : voir gPolySouple */
 static int     gPolyCount   = 0;
 static BOOL    gPolyDrawing = NO;
 static NSPoint gPolyVise    = {0, 0};
+static BOOL    gPolyViseCoin = NO;               /* Majuscule tenue, pour l'aperçu */
+/* La courbe souple calculée : assez pour un dessin entier, le pas s'allonge
+ * au-delà (hcp_souple, hc_pixels.h). */
+#define HCV_SOUPLE_MAX 8192
+static NSPoint gPolySoupleTmp[HCV_SOUPLE_MAX];
 
 /* FAIRE SUIVRE — OU NON — LES DÉPLACEMENTS DE SOURIS À LA FENÊTRE.
  *
@@ -372,8 +378,15 @@ static void hcv_ligne_brisee_termine(void)
              * l'ordre qu'emploie déjà le tracé libre, et les formes. */
             int ferme = (gShapeFilled && gPolyCount >= 3);
             if (rep) {
-                if (ferme) fill_freeform(rep, gPolyPts, gPolyCount);
-                paint_freeform(rep, gPolyPts, gPolyCount, gLineWidth, ferme);
+                NSPoint *pts = gPolyPts;
+                int n = gPolyCount, plein = ferme;
+                if (gPolySouple) {
+                    int k = poly_souple(gPolyPts, gPolyCoins, gPolyCount, &ferme,
+                                        gPolySoupleTmp, HCV_SOUPLE_MAX);
+                    if (k >= 2) { pts = gPolySoupleTmp; n = k; }
+                }
+                if (plein) fill_freeform(rep, pts, n);
+                paint_freeform(rep, pts, n, gLineWidth, ferme);
             }
         }
     }
@@ -2779,7 +2792,7 @@ static void cocoa_drag(int x1, int y1, int x2, int y2, const char *mods) {
  * cocoa_click_at. Une seule fonction pour les deux chemins, pour qu'ils ne
  * divergent plus — le défaut du crayon, corrigé à la souris et oublié par
  * script (docs/mesures/crayon.txt), était déjà celui-là. */
-static void hcv_ligne_brisee_sommet(HCView *v, NSPoint p)
+static void hcv_ligne_brisee_sommet(HCView *v, NSPoint p, BOOL coin)
 {
     if (!v) return;
     if (!gPolyDrawing) {
@@ -2801,20 +2814,21 @@ static void hcv_ligne_brisee_sommet(HCView *v, NSPoint p)
      * s'achève. */
     if (gPolyCount >= HCV_POLY_MAX) { hcv_ligne_brisee_termine(); return; }
 
+    gPolyCoins[gPolyCount] = coin ? 1 : 0;
     gPolyPts[gPolyCount++] = p;
     gPolyVise = p;
+    gPolyViseCoin = coin;
     [v setNeedsDisplay:YES];
 }
 
 static void cocoa_click_at(int x, int y, const char *mods) {
-    (void)mods;
     if (!gView) return;
     NSPoint p = NSMakePoint(x, y);
 
     /* L'outil polygone : un clic de script pose un sommet, comme la souris.
      * NON MESURÉ dans HyperCard : ce qu'y fait un « click at » de script avec
      * cet outil ; on y suit le geste de la main, que le clic simule. */
-    if (gTool == TOOL_POLY) { hcv_ligne_brisee_sommet(gView, p); return; }
+    if (gTool == TOOL_POLY) { hcv_ligne_brisee_sommet(gView, p, mods_has(mods, "shift")); return; }
 
     Object *hit = part_at(hc_current_card(), p);
     gClickPoint = p;
@@ -2933,7 +2947,7 @@ static void cocoa_click_at(int x, int y, const char *mods) {
 static void cocoa_click_twice_at(int x, int y, const char *mods) {
     if (!gView) return;
     if (gTool == TOOL_POLY) {
-        hcv_ligne_brisee_sommet(gView, NSMakePoint(x, y));
+        hcv_ligne_brisee_sommet(gView, NSMakePoint(x, y), mods_has(mods, "shift"));
         hcv_ligne_brisee_termine();
         return;
     }
@@ -3182,6 +3196,7 @@ static void cocoa_menu_hypercard(const char *item)
         /* « doMenu "Antialiasing" » bascule la coche comme le clic, comme
          * dans HC-Web. Voulu par l'utilisatrice le 21 décembre. */
         { "Antialiasing",   "toggleAntialias:"   },
+        { "Smooth Polygon", "togglePolySouple:"  },
         { "Flatten Colors", "flattenColors:"     },
         { NULL, NULL }
     };
@@ -4325,6 +4340,8 @@ static const char *cocoa_global_get(const char *name) {
         return gCentered ? "true" : "false";
     if (strcasecmp(name, "antialiasing") == 0)
         return gAntialias ? "true" : "false";
+    if (strcasecmp(name, "polySmooth") == 0)
+        return gPolySouple ? "true" : "false";
     if (strcasecmp(name, "polySides") == 0) {
         snprintf(gGlobBuf, sizeof gGlobBuf, "%d", gPolySides);
         return gGlobBuf;
@@ -4597,6 +4614,11 @@ static void cocoa_global_set(const char *name, const char *value) {
     /* « the antialiasing », la coche du menu Options (gAntialias, HCglobals.h). */
     if (strcasecmp(name, "antialiasing") == 0) {
         gAntialias = vrai ? YES : NO;
+        return;
+    }
+    /* « the polySmooth », la coche Smooth Polygon (gPolySouple). */
+    if (strcasecmp(name, "polySmooth") == 0) {
+        gPolySouple = vrai ? YES : NO;
         return;
     }
     if (strcasecmp(name, "multiple") == 0) {
@@ -8706,6 +8728,11 @@ static BOOL hcv_presse_image_systeme(void)
         return YES;
     }
 
+    if (a == @selector(togglePolySouple:)) {
+        [item setState:gPolySouple ? NSControlStateValueOn : NSControlStateValueOff];
+        return YES;
+    }
+
     if (a == @selector(togglePalette:)) {
         [item setState:[self paletteVisibleForTag:[item tag]]
                         ? NSControlStateValueOn : NSControlStateValueOff];
@@ -10065,9 +10092,25 @@ static BOOL draw_layer_fat(NSBitmapImageRep *rep, NSRect dest)
     if (gPolyDrawing && gPolyCount > 0) {
         [[NSColor blueColor] setStroke];
         NSBezierPath *lb = [NSBezierPath bezierPath];
-        [lb moveToPoint:gPolyPts[0]];
-        for (int i = 1; i < gPolyCount; i++) [lb lineToPoint:gPolyPts[i]];
-        [lb lineToPoint:gPolyVise];
+        int k = 0;
+        if (gPolySouple && gPolyCount < HCV_POLY_MAX) {
+            /* La courbe telle qu'elle sera, la souris comptée comme un sommet
+             * de plus. gPolyCount ne bouge pas : la case d'après sert de
+             * brouillon. Elle ne se ferme que si l'on revient au départ. */
+            int ferme = 0;
+            gPolyPts[gPolyCount] = gPolyVise;
+            gPolyCoins[gPolyCount] = gPolyViseCoin ? 1 : 0;
+            k = poly_souple(gPolyPts, gPolyCoins, gPolyCount + 1, &ferme,
+                            gPolySoupleTmp, HCV_SOUPLE_MAX);
+        }
+        if (k >= 1) {
+            [lb moveToPoint:gPolySoupleTmp[0]];
+            for (int i = 1; i < k; i++) [lb lineToPoint:gPolySoupleTmp[i]];
+        } else {
+            [lb moveToPoint:gPolyPts[0]];
+            for (int i = 1; i < gPolyCount; i++) [lb lineToPoint:gPolyPts[i]];
+            [lb lineToPoint:gPolyVise];
+        }
         [lb setLineWidth:1];
         [lb stroke];
     }
@@ -10876,6 +10919,7 @@ static void hcv_defait_frappe(void)
     if (gPolyDrawing) {
         gPolyVise = hcv_vue_vers_calque(
             [self convertPoint:[event locationInWindow] fromView:nil]);
+        gPolyViseCoin = ([event modifierFlags] & NSEventModifierFlagShift) != 0;
         [self setNeedsDisplay:YES];
         return;
     }
@@ -11183,7 +11227,7 @@ static void hcv_defait_frappe(void)
      * invisible à l'écran, bien présent dans le bitmap. */
     if (gTool == TOOL_POLY) {
         if ([event clickCount] >= 2) { hcv_ligne_brisee_termine(); return; }
-        hcv_ligne_brisee_sommet(self, p);
+        hcv_ligne_brisee_sommet(self, p, ([event modifierFlags] & NSEventModifierFlagShift) != 0);
         return;
     }
 
@@ -12431,6 +12475,14 @@ static NSTextField  *gSprayDensityLabel = nil;
 - (void)toggleAntialias:(id)sender {
     (void)sender;
     gAntialias = !gAntialias;
+}
+
+/* Smooth Polygon : voir gPolySouple (HCglobals.h). Une ligne commencée change
+ * d'allure aussitôt, dans l'aperçu comme à la gravure. */
+- (void)togglePolySouple:(id)sender {
+    (void)sender;
+    gPolySouple = !gPolySouple;
+    [self setNeedsDisplay:YES];
 }
 
 - (void)togglePalette:(id)sender {

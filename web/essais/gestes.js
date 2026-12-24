@@ -196,6 +196,29 @@ lance('gestes', [
     dit('le rectangle est plein', await o.points() === 101 * 61, await o.points());
     dit('sans demi-teinte', await o.demiTeintes() === 0);
   }],
+  // L'essai des courbes souples (le chameau de l'utilisatrice, 24 décembre).
+  ['Smooth Polygon passe par les points cliqués', async (o, dit) => {
+    const P = [[60, 150], [120, 60], [180, 150], [240, 60], [300, 150]];
+    const trace = async () => { for (const q of P) { await o.clique(...q); await o.dors(450); } const r = await o.p.locator('#carte').boundingBox(); await o.p.mouse.dblclick(r.x + 360, r.y + 60); await o.dors(150); };
+    const pres = async (x, y) => (await Promise.all([[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]].map(d => o.point(x + d[0], y + d[1])))).some(Boolean);
+    await o.fais('choose polygon tool'); await o.fais('set the lineSize to 1');
+    await trace(); dit('sans la coche, des lignes droites', await o.point(90, 105) === 255, await o.point(90, 105));
+    await o.lache(); await o.touche('Control+z'); dit('⌘Z l’enlève', await o.points() === 0, await o.points());
+    dit('décochée au départ', await o.fais('put the polySmooth') === 'false');
+    await o.fais('set the polySmooth to true'); dit('un script la pose', await o.fais('put the polySmooth') === 'true'); await trace();
+    for (const q of [...P.slice(1), [360, 60]]) dit('passe par ' + q, await pres(...q));
+    // Entre deux points, la courbe s'écarte de la corde : elle est souple.
+    dit('quitte la corde', !await pres(210, 105) || !await pres(135, 82), '');
+    dit('s’arrondit en haut', await o.point(115, 67) === 0 || await o.point(125, 67) === 0);
+    await o.lache(); await o.touche('Control+z'); dit('⌘Z aussi', await o.points() === 0, await o.points());
+    // Majuscule : un coin. Tous les points en coins, ce sont les lignes droites.
+    await o.p.keyboard.down('Shift'); await trace(); await o.p.keyboard.up('Shift');
+    dit('Majuscule fait des coins', await pres(135, 82) && await pres(90, 105) && await pres(150, 105) && await pres(210, 105));
+    await o.lache(); await o.touche('Control+z');
+    await o.fais('click at 60,150'); await o.fais('click at 120,60 with shiftKey'); await o.fais('click twice at 180,150');
+    dit('par script, with shiftKey', await pres(90, 105) && await pres(150, 105));
+    await o.menu('Options', 'Smooth Polygon'); dit('le menu la bascule', await o.fais('put the polySmooth') === 'false');
+  }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
