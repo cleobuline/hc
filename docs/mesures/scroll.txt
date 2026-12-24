@@ -32,3 +32,6 @@ qui tient à l'écran garde sa fenêtre d'avant.
 NON FAIT : rétrécir la fenêtre par la palette ; « the scroll of card
 window ». NON MESURÉ dans HC : le rendu, FatBits et les films sur une carte
 qui défile.
+
+DÉCIDÉ PAR ELLE, le même jour : pas de palette Scroll dans HC-Web, « le
+navigateur se charge de scroller sur la carte entière ».
