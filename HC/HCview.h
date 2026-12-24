@@ -221,6 +221,7 @@ void    hcv_selectionne(Object *o);
 - (void)deplaceSelectionDe:(int)pas;
 - (void)installPatternPalette;
 - (void)applyStackSize;
+- (void)ajusteFenetre:(BOOL)bouge;
 - (void)installWidthPalette;
 - (void)installBrushPalette;
 - (void)startSprayTimer;

@@ -2009,6 +2009,17 @@ void hc_set_id(Object *o, int id)
      * nomme donc l'objet et les deux numéros, pour que la pile soit
      * réparable. */
     Object *espace = espace_du_numero(o);
+
+    /* LA PILE CÈDE SON NUMÉRO, elle n'y tient pas : son fichier ne l'écrit
+     * pas, il sort du compteur à l'ouverture. Ouverte après une pile dont le
+     * plus grand numéro est 122984, elle prenait 122985 — celui de sa propre
+     * carte, qui se voyait refuser le sien : « ID 122985 already taken in this
+     * stack: card id 122992 holds 122992 ». Rapporté par l'utilisatrice le 24
+     * décembre, DANS HC (l'application), sur la pile de la cheminée. La carte
+     * changeait de numéro pour de bon au prochain enregistrement. */
+    if (espace && espace != o && espace->type == OBJ_STACK && espace->id == id)
+        espace->id = id_neuf(espace);
+
     if (espace && id_pris_par_un_autre(espace, id, o)) {
         char d[HC_NOM_MAX];
         hc_describe(o, d, sizeof d);

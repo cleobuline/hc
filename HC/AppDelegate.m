@@ -830,11 +830,17 @@ static NSMenu *gRecentMenu = nil;
      * l'historique change à chaque openCard, et un menu bâti une fois pour
      * toutes montrerait l'état du lancement.
      *
-     * « Home » manque encore : il demande une pile d'accueil, que rien ici ne
-     * désigne. L'omettre reste plus honnête que de l'afficher mort. */
+     * « Home » manquait, et HC-Web l'avait : signalé par l'utilisatrice le 24
+     * décembre. Le noyau le sert depuis longtemps (MENUS_NOYAU, « go home »)
+     * et dit la faute quand il n'y a pas de pile Home sous la main. L'ordre
+     * est celui de HC-Web : Back, Home, puis les quatre directions. */
     NSMenuItem *goItem = [[NSMenuItem alloc] init];
     NSMenu *goMenu = [[NSMenu alloc] initWithTitle:@"Go"];
-    for (NSString *t in @[ @"Back", @"First", @"Prev", @"Next", @"Last" ]) {
+    for (NSString *t in @[ @"Back", @"Home", @"-", @"First", @"Prev", @"Next", @"Last" ]) {
+        if ([t isEqualToString:@"-"]) {
+            [goMenu addItem:[NSMenuItem separatorItem]];
+            continue;
+        }
         NSMenuItem *mi = [[NSMenuItem alloc] initWithTitle:t
                                                     action:@selector(goMenuItem:)
                                              keyEquivalent:@""];

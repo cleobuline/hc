@@ -175,8 +175,8 @@ static BOOL gLeNoyauSuit = NO;
     [win setDelegate:d];
 
     [d registerDocument];
-    /* La vue entre dans sa vue défilante, la fenêtre reçoit sa poignée, et
-     * une carte plus grande que l'écran s'y range. */
+    /* La fenêtre reçoit sa poignée, et une carte plus grande que l'écran s'y
+     * range. */
     [v applyStackSize];
     [win setTitle:path ? [path lastPathComponent]
                        : (stack->name ? hcv_texte(stack->name)
@@ -249,9 +249,22 @@ static BOOL gLeNoyauSuit = NO;
     return hc_enregistre_document(self);                     /* Save */
 }
 
-/* La poignée : la palette Scroll montre la nouvelle partie visible. */
+/* La poignée : la carte passe dans sa vue défilante AVANT que la fenêtre ne
+ * bouge, et en sort si la fenêtre retrouve la taille de la carte. La palette
+ * Scroll montre la nouvelle partie visible. */
+- (void)windowWillStartLiveResize:(NSNotification *)n {
+    (void)n;
+    [self.view ajusteFenetre:YES];
+}
+
+- (void)windowDidEndLiveResize:(NSNotification *)n {
+    (void)n;
+    [self.view ajusteFenetre:NO];
+}
+
 - (void)windowDidResize:(NSNotification *)n {
     (void)n;
+    if (![self.window inLiveResize]) [self.view ajusteFenetre:NO];
     hcv_scroll_suit();
 }
 
