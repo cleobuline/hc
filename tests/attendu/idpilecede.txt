@@ -1,0 +1,17 @@
+après une pile qui va jusqu'à -3
+   couches : 1000 1001 1002
+après une pile qui va jusqu'à -2
+   couches : 2000 2001 2002
+après une pile qui va jusqu'à -1
+   couches : 3000 3001 3002
+après une pile qui va jusqu'à 0
+   couches : 4000 4001 4002
+après une pile qui va jusqu'à 1
+   couches : 5000 5001 5002
+après une pile qui va jusqu'à 2
+   couches : 6000 6001 6002
+après une pile qui va jusqu'à 3
+   couches : 7000 7001 7002
+un vrai doublon dans le fichier
+   [ERR]    !! ID 50002 already taken in this stack: card id 50009 holds 50009
+   couches : 50001 50002 50009
