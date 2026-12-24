@@ -7,8 +7,8 @@ into Applications, and open it. The latest DMG is always at
 <https://github.com/cleobuline/hc/releases/latest/download/HC.dmg>.
 
 *Updated on 24 December: the DMG is now build 7. If you downloaded 1.1.4
-before that day, download it again to get the smooth curves, the paint tools
-and the fixes described below.*
+before that day, or earlier that day, download it again to get the card sizes,
+the Scroll palette, the smooth curves, the paint tools and the fixes below.*
 
 ---
 
@@ -17,6 +17,11 @@ inside the card, in the Mac app and in [HC-Web](https://hc-web.labynet.fr),
 with the words of LiveCode's player object. It takes its place among the
 other layers like any part: paint a card over a background player, erase a
 hole in the paint, and the film plays through the hole.
+
+**Cards of any size.** New Stack offers a list of formats, from the classic
+HyperCard card to postcards, greeting cards and flyers. The window can now be
+resized without touching the card, and the **Scroll** palette moves around a
+card larger than its window.
 
 **The paint tools grow up.** The polygon tool can draw a smooth curve through
 the points you click, lines can be antialiased, and a colour picture can be
@@ -29,6 +34,8 @@ English.
 | | 1.1.3 | 1.1.4 |
 | -- | -- | -- |
 | Video | none | `player` buttons, in the Mac app and HC-Web |
+| New Stack | a name | a name and a card size: postcards, greeting cards, flyers, A4, US Letter, or your own |
+| Stack window | fixed, the size of the card | resizable, with the Scroll palette to move around the card |
 | Polygon tool | straight sides | also smooth curves: Options ▸ Smooth Polygon |
 | Painted lines | hard pixels | hard pixels, or smooth: Options ▸ Antialiasing |
 | Colour pictures | Dither Selection | also Paint ▸ Flatten Colors…, 2 to 32 colours |
@@ -83,7 +90,26 @@ Not done: QuickTime Tools' `Movie` XCMD, which opened a film in a separate
 window. Old films in QuickTime formats of the 1990s may not play on a modern
 Mac.
 
-### 2. The paint tools
+### 2. Card sizes, the window, and the Scroll palette
+
+**New Stack** asks for a card size, in the Mac app and in HC-Web: the classic
+512 × 342 by default, postcards, greeting cards, flyers, A4 and US Letter, or
+any width and height. **Landscape** turns the card on its side, and the window
+gives the size on paper: 72 pixels make an inch. `print card` prints a card at
+that size when it fits on the page, and shrinks it when it does not.
+
+**The window can be resized**, in the Mac app. Only the window changes: the
+card and its painting keep their size. A window larger than the card shows
+grey around it, and the green button shows the whole card again.
+
+**Go ▸ Scroll** opens the Scroll palette, as in HyperCard. The palette is the
+whole card, and the rectangle in it is the part you see: drag it to move
+around. Two fingers on the trackpad work too, and the card scrolls by itself
+when a paint tool reaches the edge. A card larger than the screen opens in a
+window that fits the screen. `show scroll window` and `hide scroll window`,
+which HC accepted without showing anything, now work.
+
+### 3. The paint tools
 
 All of this works in the Mac app and in HC-Web. The three commands are new
 extensions; both check marks are off when HC starts, so painting stays as
@@ -114,7 +140,7 @@ as you choose, and stray dots are cleaned away.
 By script it always draws one pixel, as in HyperCard. The line size is now 1
 when HC starts.
 
-### 3. HC-Web
+### 4. HC-Web
 
 - **Drop a stack on the page** to open it: HC's own stacks, HyperCard's, and
   MacBinary files, with or without an extension.
@@ -137,7 +163,7 @@ when HC starts.
 - `the rect of card window` gives where the card really is on the page, and
   `type numtochar(8)` clears a paint selection, as on the Mac.
 
-### 4. Fixes in the Mac app and the kernel
+### 5. Fixes in the Mac app and the kernel
 
 - **A stack takes its file's name** when it opens, as in HyperCard: renamed
   in the Finder, it no longer comes back under its old name.
@@ -161,6 +187,8 @@ when HC starts.
   field 1 to transparent` without quotes.
 - **A system message that nobody handles passes silently**, as in HyperCard:
   `send "openCard" to this card` no longer stops a script.
+- **No more false "ID already taken"** when a stack opened after another one
+  whose numbers ended just below its own.
 - **`word 2 to 99`** stops at the last word.
 - **About HC** credits TheJimmyJames, author of the popup button code, along
   with mkculp and Yamael.
@@ -171,7 +199,7 @@ when HC starts.
 
 ### Test status
 
-- C kernel: **351 checks, all green**, including under AddressSanitizer,
+- C kernel: **352 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
   words, its hooks, saving and reading it back), `nomfichier` (a stack's
   name from its file) and `geometrie` (edges, corners and sizes).
@@ -188,6 +216,8 @@ when HC starts.
 
 ### Not measured yet
 
+- What HyperCard's own Scroll palette looked like, and which card sizes its
+  New Stack offered.
 - Opening real HyperCard stacks in HC-Web was tried on a few stacks only.
 - Everything listed in 1.1.3 under "Not measured yet".
 
@@ -226,3 +256,4 @@ when HC starts.
 - [#363](https://github.com/cleobuline/hc/pull/363): faster fills in HC-Web
 - [#364](https://github.com/cleobuline/hc/pull/364): Smooth Polygon
 - [#365](https://github.com/cleobuline/hc/pull/365): HC-Web's voice
+- [#366](https://github.com/cleobuline/hc/pull/366): card sizes in New Stack, the Scroll palette, the resizable window
