@@ -85,6 +85,20 @@ Trois pièces :
   gens téléchargent et fassent tourner le logiciel ». Le projet est pour
   l'appli seule. (Un navigateur n'envoie d'ailleurs pas d'UDP.)
 
+- **UN DMG SPÉCIAL**, idée d'elle le 24 décembre : « une dmg spéciale avec
+  SuperCollider dedans et notre jeu de stacks, ça va faciliter les choses ».
+  Un seul téléchargement, à côté du DMG ordinaire ; pas pour l'App Store. À
+  vérifier avant, rien n'est fait :
+  - la licence : SuperCollider est sous GPL, HC sous MIT. Livrés côte à côte,
+    en deux applications qui se parlent, SuperCollider intact, avec sa licence
+    et l'adresse de ses sources : c'est l'usage, à relire dans la GPL ;
+  - prendre leur application telle qu'ils la publient et la signent, sans la
+    modifier ; la notarisation du DMG avec elle dedans n'est pas essayée ;
+  - la version pour Intel et pour Apple Silicon, le macOS minimum, le poids ;
+  - prévenir l'équipe de SuperCollider, par politesse ;
+  - le premier lancement : qui démarre le serveur de son, et comment HC sait
+    qu'il tourne.
+
 ## Ce que dit la référence du serveur
 
 Lu dans `HelpSource/Reference/Server-Command-Reference.schelp` du dépôt de
