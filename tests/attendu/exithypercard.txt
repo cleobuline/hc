@@ -1,0 +1,20 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+1. le banc d'HyperCard
+      dans quitte
+2. trois niveaux, dans une boucle
+      tour 1
+      dans quitte
+3. depuis une fonction : la variable garde sa valeur
+      avant
+4. par « do »
+5. par « send »
+      dans quitte
+6. le script d'après tourne normalement
+      un
+      deux
+7. la boîte de message aussi
+      42
+8. l'écran n'est pas resté verrouillé
+
+      dans quitte
+      false

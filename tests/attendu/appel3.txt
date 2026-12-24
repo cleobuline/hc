@@ -9,6 +9,8 @@
         (pas de gestionnaire dans button "B1")
       · traité par card "Une"
          [message box] dedans
+→ message "bilan" à button "B1"
+   · traité par button "B1"
    — retours de la v3 vers l'ancien interpréteur —
       (aucun)
    — ce que l'ancien interprète exécute encore —
