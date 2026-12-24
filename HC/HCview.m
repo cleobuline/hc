@@ -11734,7 +11734,7 @@ static void hcv_defait_frappe(void)
         /* hcv_fat_centre borne au calque, et prend un CENTRE : on lui donne
          * celui qui correspond à l'origine voulue, plutôt que de recopier ici
          * le bornage — une seconde copie qui aurait divergé de la première. */
-        hcv_fat_centre(NSMakePoint(org.x + w / 2, org.y + h / 2), vue);
+        hcv_fat_centre(NSMakePoint(org.x + w / 2, org.y + h / 2), vue, vue);
         [self setNeedsDisplay:YES];
         return;
     }
