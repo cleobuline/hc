@@ -178,6 +178,10 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
      LiveCode a cet objet, sous le nom de scrollbar, et ses mots ;
   3. sans rien ajouter à HC : deux boutons et « on mouseStillDown ». Assez pour
      le premier jour, et pour savoir ce qu'il faut vraiment.
+  À quoi il servira, dit par elle : « modifier la fréquence, le mixage, changer
+  un filtre sur la bande passante, élargir ou rétrécir un filtre ». D'où deux
+  échelles à prévoir : droite pour le mixage, et par octaves (exponentielle)
+  pour les fréquences, où l'oreille compte en rapports et non en hertz.
   « On va commencer comme HC, un simple bouton, et ça va finir avec des tas
   d'oscillateurs, de LFO, de filtres », dit par elle le même soir.
 
