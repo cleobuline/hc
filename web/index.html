@@ -1387,10 +1387,56 @@
         if (e2 < dx) { err += dx; y += sy; }
       }
     }
+    // LE DEDANS D'UNE FORME AUX CÔTÉS DROITS, ligne par ligne, SANS RELIRE LE
+    // CANEVAS. Le masque de net() le relit à chaque forme, et Brave brouille
+    // chaque relecture pour déjouer le pistage : le tore à facettes y prenait
+    // 7639 ticks, 1447 avec l'antialiasing, qui saute le masque (mesuré par
+    // l'utilisatrice DANS HC-Web, le 24 décembre). Un pixel est dedans si son
+    // CENTRE y est (règle non nulle, comme fill) : deux formes qui partagent un
+    // côté se touchent sans trou ni double pose. À 50 % de transparence, le
+    // tore passe de 114 points clairs à 30, compté dans Firefox et dans
+    // Chromium (« des petits points blancs dans les traits », vus par
+    // l'utilisatrice dans Firefox le même jour). Rend faux pour une courbe :
+    // au masque de s'en charger.
+    function remplitDroit(ctx, chem, style) {
+      const tours = []; let t = null, courbe = false;
+      const non = () => { courbe = true; };
+      chem({
+        beginPath() { tours.length = 0; t = null; },
+        moveTo(x, y) { tours.push(t = [[x, y]]); },
+        lineTo(x, y) { if (t) t.push([x, y]); else tours.push(t = [[x, y]]); },
+        rect(x, y, w, h) { tours.push([[x, y], [x + w, y], [x + w, y + h], [x, y + h]]); t = null; },
+        closePath() {}, ellipse: non, arcTo: non,
+      });
+      if (courbe) return false;
+      const cotes = []; let haut = Infinity, bas = -Infinity;
+      for (const q of tours) for (let i = 0; i < q.length; i++) {
+        const [xa, ya] = q[i], [xb, yb] = q[(i + 1) % q.length];
+        haut = Math.min(haut, ya); bas = Math.max(bas, ya);
+        if (ya !== yb) cotes.push(ya < yb ? [ya, yb, xa, (xb - xa) / (yb - ya), 1] : [yb, ya, xb, (xa - xb) / (ya - yb), -1]);
+      }
+      ctx.save(); ctx.fillStyle = style;
+      const y1 = Math.min(ctx.canvas.height, Math.ceil(bas - 0.5));
+      for (let y = Math.max(0, Math.ceil(haut - 0.5)); y < y1; y++) {
+        const c = y + 0.5, l = [];
+        for (const e of cotes) if (e[0] <= c && c < e[1]) l.push([e[2] + (c - e[0]) * e[3], e[4]]);
+        l.sort((a, b) => a[0] - b[0]);
+        for (let i = 0, n = 0; i < l.length; i++) {
+          const avant = n; n += l[i][1];
+          if (!avant) l.debut = l[i][0];
+          else if (!n) {
+            const a = Math.ceil(l.debut - 0.5), z = Math.ceil(l[i][0] - 0.5);
+            if (z > a) ctx.fillRect(a, y, z - a, 1);
+          }
+        }
+      }
+      ctx.restore();
+      return true;
+    }
     function cheminNet(ctx, chem, plein, bord, largeur, joint, pts) {
       const m = (largeur > 0 ? largeur : 0) + 2;
       const b = pts && pts.length ? boiteFormes(pts, m) : undefined;
-      if (plein) net(ctx, plein, c => { chem(c); c.fill(); }, b);
+      if (plein && (lisse || !remplitDroit(ctx, chem, plein))) net(ctx, plein, c => { chem(c); c.fill(); }, b);
       if (bord && largeur === 1 && !lisse) { traceFin(ctx, chem, bord); return; }
       if (bord && largeur > 0)
         net(ctx, bord, c => { chem(c); c.lineWidth = largeur; c.lineJoin = joint || 'round'; c.stroke(); }, b);
