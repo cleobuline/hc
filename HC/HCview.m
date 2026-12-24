@@ -1076,6 +1076,8 @@ static void draw_btn_frame(Object *o, NSRect r, BOOL on) {
     NSFrameRectWithWidthUsingOperation(r, 1.0, NSCompositingOperationSourceOver);
 }
 
+/* Le code des boutons popup vient de TheJimmyJames (Macintosh Repository), dit
+ * par l'utilisatrice le 24 décembre ; il est nommé dans « About ». */
 static void close_popup_menu(void) {
     [gPopupFlashTimer invalidate];
     gPopupFlashTimer = nil;
