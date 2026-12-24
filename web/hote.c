@@ -639,7 +639,7 @@ static Reglage reglages[] = {
     { "foreColor", "black" }, { "backColor", "white" },
     { "editBkgnd", "false" }, { "grid", "false" }, { "multiple", "false" },
     { "multiSpace", "1" }, { "transparent", "false" }, { "antialiasing", "false" },
-    { "polySmooth", "false" },     /* Smooth Polygon, « the polySmooth » : HC-Web seul (24 décembre) */
+    { "polySmooth", "false" },     /* Smooth Polygon, « the polySmooth » (24 décembre) */
     /* L'interligne du texte peint : vide, la taille plus 3, comme gTextHeight
      * dans HCview.m. Graph Maker lit « the textHeight » pour placer sa
      * légende ; la page ne le connaissait pas (le 11 décembre). */

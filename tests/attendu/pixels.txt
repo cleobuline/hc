@@ -199,3 +199,16 @@
       .................1111...
       ........................
       ........................
+=== 14. la courbe souple par les points (Smooth Polygon) ===
+   ouverte : 149 points, fermée 0, passe par 5 sommets sur 5
+      au quart (120.00,60.00), à la fin (300.00,150.00)
+   fermée : 229 points, fermée 1, passe par 5 sommets sur 5
+      au quart (152.43,110.46), à la fin (60.00,150.00)
+   tout en coins : 149 points, fermée 0, passe par 5 sommets sur 5
+      au quart (120.00,60.00), à la fin (300.00,150.00)
+   un losange qui revient au départ : 97 points, fermée 1, passe par 4 sommets sur 5
+      au quart (100.00,50.00), à la fin (50.00,0.00)
+   la même, en vingt points au plus : 17 points, fermée 1, passe par 4 sommets sur 5
+      au quart (100.00,50.00), à la fin (50.00,0.00)
+   un aller-retour fermé : 2 points, aucun hors des nombres : 1
+   deux points : 2 ; un seul : 1

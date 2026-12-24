@@ -1125,6 +1125,21 @@ for (int y=y0;y<=y1;y++)
 // dessine un objet (bouton ou champ) à son rectangle
 /* ---- dessine le nom d'un bouton, centre dans le rect ---- */
 
+int poly_souple(const NSPoint *pts, const unsigned char *coins, int n, int *ferme,
+                NSPoint *sortie, int max)
+{
+    if (n < 1 || max < 2) return 0;
+    double *px = malloc((size_t)n * 2 * sizeof *px), *sx = malloc((size_t)max * 2 * sizeof *sx);
+    int k = 0;
+    if (px && sx) {
+        for (int i = 0; i < n; i++) { px[i] = pts[i].x; px[n + i] = pts[i].y; }
+        k = hcp_souple(px, px + n, coins, n, ferme, sx, sx + max, max);
+        for (int i = 0; i < k; i++) sortie[i] = NSMakePoint(sx[i], sx[max + i]);
+    }
+    free(px); free(sx);
+    return k;
+}
+
 void fill_freeform(NSBitmapImageRep *rep, NSPoint *pts, int n) {
     if (!rep || n < 3) return;
     int W = (int)[rep pixelsWide];

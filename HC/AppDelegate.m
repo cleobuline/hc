@@ -862,6 +862,13 @@ static NSMenu *gRecentMenu = nil;
                                                  keyEquivalent:@""];
             [aa setTarget:view];
             [optMenu addItem:aa];
+            /* SMOOTH POLYGON (gPolySouple, HCglobals.h), à la même place que
+             * dans HC-Web. */
+            NSMenuItem *sp = [[NSMenuItem alloc] initWithTitle:@"Smooth Polygon"
+                                                        action:@selector(togglePolySouple:)
+                                                 keyEquivalent:@""];
+            [sp setTarget:view];
+            [optMenu addItem:sp];
         }
     }
     [optItem setSubmenu:optMenu];

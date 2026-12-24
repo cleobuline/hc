@@ -203,10 +203,10 @@ int main(void)
          "  put the style of card button 1\n  set the style of card button 1 to s\n  put the style of card button 1");
     joue("put 7 into transparent\n  put transparent");
 
-    puts("\n== 7 quater. the polySmooth : HC-Web la connaît, HC (l'application) le dit ==");
+    puts("\n== 7 quater. the polySmooth, la coche Smooth Polygon : sans hôte, puis avec ==");
     joue("put the polySmooth");
     joue("set the polySmooth to true\n  put \"suite\"");
-    snprintf(g_souple, sizeof g_souple, "false");        /* l'hôte de HC-Web */
+    snprintf(g_souple, sizeof g_souple, "false");        /* un hôte qui la tient */
     joue("put the polySmooth");
     joue("put the polySmooth into a\n  set the polySmooth to true\n  put the polySmooth\n  set the polySmooth to a\n  put the polySmooth");
 

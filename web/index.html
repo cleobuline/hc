@@ -1148,8 +1148,9 @@
     const rgba = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3] / 255})`;
     let sommets = [], plume = null;
     // LA COURBE SOUPLE qui passe PAR les points cliqués : « Smooth Polygon » au
-    // menu Options, un essai voulu par l'utilisatrice le 24 décembre (« si un
-    // user veut dessiner un chameau avec des splines ce serait plus facile »).
+    // menu Options, voulu par l'utilisatrice le 24 décembre (« si un user veut
+    // dessiner un chameau avec des splines ce serait plus facile »). Le même
+    // calcul que hcp_souple (HC/hc_pixels.h), celui de l'appli Mac.
     // Catmull-Rom centripète : elle passe par chaque point, et ne fait ni
     // boucle ni pointe là où deux points sont proches. Rend une suite de
     // points serrés, que le polygone trace et remplit comme les siens.
@@ -1165,6 +1166,8 @@
       const fond = i => { const d = q.pop(); if (d[2]) q[i < 0 ? q.length - 1 : i][2] = true; };
       if (q.length > 2 && loin(q[q.length - 1], q[q.length - 2]) < 5) fond(-1);
       if (q.length > 3 && loin(q[0], q[q.length - 1]) < 5) { fond(0); ferme = true; }
+      // Fermée, le côté du dernier au premier ne doit pas être nul.
+      while (ferme && q.length > 1 && loin(q[0], q[q.length - 1]) === 0) fond(0);
       const n = q.length;
       if (n < 3) return q;
       const mir = (a, b) => [2 * a[0] - b[0], 2 * a[1] - b[1]];

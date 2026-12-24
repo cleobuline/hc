@@ -167,7 +167,7 @@ false,40,500
   put transparent
       7
 
-== 7 quater. the polySmooth : HC-Web la connaît, HC (l'application) le dit ==
+== 7 quater. the polySmooth, la coche Smooth Polygon : sans hôte, puis avec ==
    put the polySmooth
       [ERR]    !! unknown property or function: polySmooth (line 2 of button "Run the Script", mouseUp)
    set the polySmooth to true

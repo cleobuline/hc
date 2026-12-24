@@ -264,5 +264,33 @@ int main(void)
             putchar('\n');
         }
     }
+
+    printf("=== 14. la courbe souple par les points (Smooth Polygon) ===\n");
+    {
+        static const double X[] = { 60, 120, 180, 240, 300 }, Y[] = { 150, 60, 150, 60, 150 };
+        static const double LX[] = { 50, 100, 50, 0, 52 }, LY[] = { 0, 50, 100, 50, 1 };
+        static double sx[8192], sy[8192];
+        unsigned char coin[5] = { 0 }, tous[5] = { 1, 1, 1, 1, 1 };
+        for (int k = 0; k < 5; k++) {
+            int ferme = k == 1;
+            const char *titre[] = { "ouverte", "fermée", "tout en coins", "un losange qui revient au départ",
+                                    "la même, en vingt points au plus" };
+            const double *x = k >= 3 ? LX : X, *y = k >= 3 ? LY : Y;
+            int n = hcp_souple(x, y, k == 2 ? tous : coin, 5, &ferme, sx, sy, k == 4 ? 20 : 8192);
+            int passe = 0;
+            for (int i = 0; i < 5; i++)
+                for (int j = 0; j < n; j++)
+                    if (hypot(sx[j] - x[i], sy[j] - y[i]) < 1e-6) { passe++; break; }
+            printf("   %s : %d points, fermée %d, passe par %d sommets sur 5\n", titre[k], n, ferme, passe);
+            printf("      au quart (%.2f,%.2f), à la fin (%.2f,%.2f)\n", sx[n/4], sy[n/4], sx[n-1], sy[n-1]);
+        }
+        int ferme = 0;
+        double ax[] = { 5, 9, 5 }, ay[] = { 5, 9, 5 };      /* pleine, le dernier sur le premier */
+        int plein = 1, n3 = hcp_souple(ax, ay, NULL, 3, &plein, sx, sy, 8192);
+        printf("   un aller-retour fermé : %d points, aucun hors des nombres : %d\n", n3, sx[n3-1] == sx[n3-1]);
+        double dx[2] = { 3, 9 }, dy[2] = { 4, 9 };
+        printf("   deux points : %d ; un seul : %d\n", hcp_souple(dx, dy, NULL, 2, &ferme, sx, sy, 10),
+               hcp_souple(dx, dy, NULL, 1, &ferme, sx, sy, 10));
+    }
     return 0;
 }

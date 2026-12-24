@@ -79,6 +79,10 @@ extern BOOL     gFatBits;
  * d'interface », dans HC et dans HC-Web. Un script le lit et le pose par
  * « the antialiasing », voulu par elle le 22 décembre. Les remplissages restent calculés au pixel (fill_shape). */
 extern BOOL     gAntialias;
+/* SMOOTH POLYGON, au menu Options : l'outil polygone trace une courbe qui passe
+ * par les points cliqués ; Majuscule y fait un coin. Voulu par l'utilisatrice
+ * le 24 décembre, dans HC-Web puis dans HC. « the polySmooth » par script. */
+extern BOOL     gPolySouple;
 /* DESSIN CENTRÉ : les formes partent du CENTRE au lieu d'un coin.
  *
  * La touche Option le faisait déjà, et c'est pour cela que l'article de menu

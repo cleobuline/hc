@@ -128,6 +128,12 @@ void flood_fill(NSBitmapImageRep *rep, int sx, int sy);
 void paint_freeform(NSBitmapImageRep *rep, NSPoint *pts, int n, CGFloat width,
                     int ferme);
 void fill_freeform(NSBitmapImageRep *rep, NSPoint *pts, int n);
+
+/* La courbe souple par les points (« Smooth Polygon », hcp_souple dans
+ * hc_pixels.h) : n sommets, leurs coins, vers max points au plus. Rend leur
+ * nombre ; *ferme passe à vrai quand la courbe retombe sur son départ. */
+int poly_souple(const NSPoint *pts, const unsigned char *coins, int n, int *ferme,
+                NSPoint *sortie, int max);
 void erase_freeform(NSBitmapImageRep *rep, NSPoint *pts, int n);
 void erase_rect(NSBitmapImageRep *rep, NSPoint a, NSPoint b);
 
