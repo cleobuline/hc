@@ -167,6 +167,25 @@ false,40,500
   put transparent
       7
 
+== 7 quater. the polySmooth : HC-Web la connaît, HC (l'application) le dit ==
+   put the polySmooth
+      [ERR]    !! unknown property or function: polySmooth (line 2 of button "Run the Script", mouseUp)
+   set the polySmooth to true
+  put "suite"
+      [ERR]    !! unknown property: polySmooth
+      suite
+   put the polySmooth
+      false
+   put the polySmooth into a
+  set the polySmooth to true
+  put the polySmooth
+  set the polySmooth to a
+  put the polySmooth
+      -> hôte : polySmooth = true
+      true
+      -> hôte : polySmooth = false
+      false
+
 == 8. choose tool <numéro> ==
    choose tool 3
       -> hôte : outil « field »

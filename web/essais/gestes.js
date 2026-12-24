@@ -204,7 +204,8 @@ lance('gestes', [
     await o.fais('choose polygon tool'); await o.fais('set the lineSize to 1');
     await trace(); dit('sans la coche, des lignes droites', await o.point(90, 105) === 255, await o.point(90, 105));
     await o.lache(); await o.touche('Control+z'); dit('⌘Z l’enlève', await o.points() === 0, await o.points());
-    await o.menu('Options', 'Smooth Polygon'); await trace();
+    dit('décochée au départ', await o.fais('put the polySmooth') === 'false');
+    await o.fais('set the polySmooth to true'); dit('un script la pose', await o.fais('put the polySmooth') === 'true'); await trace();
     for (const q of [...P.slice(1), [360, 60]]) dit('passe par ' + q, await pres(...q));
     // Entre deux points, la courbe s'écarte de la corde : elle est souple.
     dit('quitte la corde', !await pres(210, 105) || !await pres(135, 82), '');
@@ -216,7 +217,7 @@ lance('gestes', [
     await o.lache(); await o.touche('Control+z');
     await o.fais('click at 60,150'); await o.fais('click at 120,60 with shiftKey'); await o.fais('click twice at 180,150');
     dit('par script, with shiftKey', await pres(90, 105) && await pres(150, 105));
-    await o.menu('Options', 'Smooth Polygon');
+    await o.menu('Options', 'Smooth Polygon'); dit('le menu la bascule', await o.fais('put the polySmooth') === 'false');
   }],
   ['la boîte de message répond deux fois la même chose', async (o, dit) => {
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }

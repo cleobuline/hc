@@ -76,11 +76,13 @@ static int fenetre(const char *nom, const char *quoi, const char *prop,
 
 /* Les réglages de peinture, tenus par le faux hôte comme par HCview.m. */
 static char g_multiple[16] = "false", g_multispace[16] = "1", g_lisse[16] = "false";
+static char g_souple[16] = "";      /* vide : un hôte qui ne connaît pas polySmooth */
 static const char *reglage_lu(const char *nom)
 {
     if (!strcasecmp(nom, "multiple"))   return g_multiple;
     if (!strcasecmp(nom, "multiSpace")) return g_multispace;
     if (!strcasecmp(nom, "antialiasing")) return g_lisse;
+    if (!strcasecmp(nom, "polySmooth")) return g_souple[0] ? g_souple : NULL;
     if (!strcasecmp(nom, "transparent")) return "false";
     if (!strcasecmp(nom, "filled"))     return "false";
     return NULL;
@@ -91,6 +93,7 @@ static void reglage_pose(const char *nom, const char *val)
     if (!strcasecmp(nom, "multiple"))   snprintf(g_multiple, sizeof g_multiple, "%s", val);
     if (!strcasecmp(nom, "multiSpace")) snprintf(g_multispace, sizeof g_multispace, "%s", val);
     if (!strcasecmp(nom, "antialiasing")) snprintf(g_lisse, sizeof g_lisse, "%s", val);
+    if (!strcasecmp(nom, "polySmooth")) snprintf(g_souple, sizeof g_souple, "%s", val);
 }
 static void outil(const char *nom) { printf("      -> hôte : outil « %s »\n", nom); }
 
@@ -199,6 +202,13 @@ int main(void)
     joue("put the style of card button 1 into s\n  set the style of card button 1 to transparent\n"
          "  put the style of card button 1\n  set the style of card button 1 to s\n  put the style of card button 1");
     joue("put 7 into transparent\n  put transparent");
+
+    puts("\n== 7 quater. the polySmooth : HC-Web la connaît, HC (l'application) le dit ==");
+    joue("put the polySmooth");
+    joue("set the polySmooth to true\n  put \"suite\"");
+    snprintf(g_souple, sizeof g_souple, "false");        /* l'hôte de HC-Web */
+    joue("put the polySmooth");
+    joue("put the polySmooth into a\n  set the polySmooth to true\n  put the polySmooth\n  set the polySmooth to a\n  put the polySmooth");
 
     puts("\n== 8. choose tool <numéro> ==");
     joue("choose tool 3");

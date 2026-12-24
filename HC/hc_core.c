@@ -9995,6 +9995,11 @@ static const char *V3_GLOBALES_HOTE[] = {
      * menu Options, lue et posée par un script. Demandé par l'utilisatrice le
      * 22 décembre. HyperCard n'a pas ce mot. */
     "antialiasing",
+    /* « the polySmooth », la coche Smooth Polygon : l'outil polygone trace une
+     * courbe qui passe par les points cliqués. Demandée par l'utilisatrice le
+     * 24 décembre, un essai dans HC-Web seul : HC (l'application) ne la connaît
+     * pas, et l'écriture le dit (voir l'emploi de V3_GLOBALES_ECRIVABLES). */
+    "polySmooth",
     "cursor", "editBkgnd",
     "foreColor", "backColor", "foregroundColor", "backgroundColor",
     "paintColor", "paintBackColor", "inkColor",
@@ -10029,6 +10034,7 @@ static const char *V3_GLOBALES_ECRIVABLES[] = {
     "lockScreen", "editBkgnd", "cursor",
     "filled", "lineSize", "pattern", "brush", "grid", "polySides",
     "transparent", "centered", "multiple", "multiSpace", "antialiasing",
+    "polySmooth",
     "textHeight", "textSize", "textFont", "textStyle", "textAlign",
     "foreColor", "backColor", "foregroundColor", "backgroundColor",
     "paintColor", "paintBackColor", "inkColor",
@@ -13830,11 +13836,15 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
          * l'hôte —, mais il sait lesquelles existent, et c'est tout ce qu'il
          * faut pour refuser le reste. Un seul endroit, donc, et les deux sens
          * du même nom ne peuvent plus diverger. */
-        if (!dans_liste(prop, V3_GLOBALES_ECRIVABLES)) {
+        /* polySmooth n'existe que chez l'hôte qui la tient (HC-Web) : ailleurs,
+         * la poser ne ferait rien, et ce silence-là se dit comme une propriété
+         * inconnue, exactement ce que répond sa lecture. */
+        int sans_hote = ci_equal(prop, "polySmooth") && !host_global(prop);
+        if (sans_hote || !dans_liste(prop, V3_GLOBALES_ECRIVABLES)) {
             /* Deux refus BIEN DISTINCTS, parce qu'ils appellent deux gestes
              * différents : corriger une coquille, ou renoncer à écrire ce qui
              * ne s'écrit pas. */
-            if (dans_liste(prop, V3_GLOBALES_HOTE)) {
+            if (!sans_hote && dans_liste(prop, V3_GLOBALES_HOTE)) {
                 set_result("read-only property");
                 emit(HC_ERR, "   !! read-only property: %s", prop);
             } else {
