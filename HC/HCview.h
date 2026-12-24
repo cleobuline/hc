@@ -70,6 +70,10 @@ enum {
 };
 
 BOOL hcv_menu_trappe(const char *article);
+/* Une carte de cette taille passe-t-elle l'écran ? Elle défile alors, par la
+ * palette Scroll. Et : la palette suit la pile qui passe devant. */
+BOOL hcv_carte_deborde(int l, int h);
+void hcv_scroll_suit(void);
 
 /* Redemander à la vue de carte quel curseur elle veut.
  *

@@ -1548,7 +1548,7 @@ EM_JS(void, web_visuel, (const char *effet, const char *vitesse, const char *ima
  *   « Message » : la boîte de messages reste sous la carte — c'est la porte
  *     d'entrée des visiteurs de la vitrine — mais la fenêtre tient son
  *     état, visible et loc, et le rend ;
- *   « Scroll » : sans fenêtre, comme sur Mac (cocoa_fenetre).
+ *   « Scroll » : sans fenêtre, la page défile d'elle-même.
  *
  * Leur loc se pose et se relit sans bouger quoi que ce soit : la page n'a
  * pas d'écran où les placer. NON MESURÉ : ce qu'un script en attend au-delà

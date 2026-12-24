@@ -90,6 +90,7 @@ static BOOL gLeNoyauSuit = NO;
      * suivre ici est ce qui rend le reste du programme indifférent au nombre
      * de piles ouvertes. */
     gView = doc.view;
+    hcv_scroll_suit();
     /* L'état de document suit la fenêtre active : sans cela, toutes les vues
      * partageraient un même champ en édition, un même objet sélectionné, une
      * même carte — et la seconde fenêtre afficherait le contenu de la
@@ -176,6 +177,8 @@ static BOOL gLeNoyauSuit = NO;
     [win setDelegate:d];
 
     [d registerDocument];
+    /* Plus grande que l'écran : la fenêtre s'y range, et la carte défile. */
+    if (hcv_carte_deborde(w, h)) [v applyStackSize];
     [win setTitle:path ? [path lastPathComponent]
                        : (stack->name ? hcv_texte(stack->name)
                                       : @"Untitled")];

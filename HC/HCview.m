@@ -241,6 +241,15 @@ static NSPanel *gToolPanel = nil;
 static NSPanel *gWidthPanel = nil;
 static NSPanel *gPolySidesPanel = nil;
 static NSPanel *gBrushPanel = nil;
+static NSPanel *gScrollPanel = nil;       /* la palette Scroll, plus bas */
+
+/* Ce que la fenêtre montre de la carte, en coordonnées de carte : toute la
+ * vue, sauf quand une carte plus grande que l'écran défile (applyStackSize). */
+static NSRect hcv_visible(HCView *v)
+{
+    NSScrollView *d = [v enclosingScrollView];
+    return d ? [[d contentView] bounds] : [v bounds];
+}
 
 /* ═══ Prévenir une palette qu'un script vient de changer son réglage ═════
  *
@@ -735,11 +744,13 @@ static NSRect hcv_fat_zone(NSRect vue)
 /* Centrer la fenêtre grossie sur un point du calque, sans sortir du calque.
  * Appelé quand on ALLUME FatBits : sans cela on tomberait sur le coin
  * supérieur gauche, qui n'est presque jamais ce qu'on regardait. */
-static void hcv_fat_centre(NSPoint sur, NSRect vue)
+static void hcv_fat_centre(NSPoint sur, NSRect vue, NSRect visible)
 {
     CGFloat w = vue.size.width  / HCV_FATBITS;
     CGFloat h = vue.size.height / HCV_FATBITS;
-    CGFloat x = sur.x - w / 2, y = sur.y - h / 2;
+    /* Au milieu de ce qui se VOIT : la vue entière, sauf carte qui défile. */
+    CGFloat x = sur.x - NSMidX(visible) / HCV_FATBITS;
+    CGFloat y = sur.y - NSMidY(visible) / HCV_FATBITS;
     if (x < 0) x = 0;
     if (y < 0) y = 0;
     if (x > vue.size.width  - w) x = vue.size.width  - w;
@@ -3127,6 +3138,16 @@ static BOOL cocoa_menu_message(void)
     return YES;
 }
 
+/* « Scroll » : la palette qui fait défiler la carte, au menu Go. */
+static BOOL cocoa_menu_scroll(void)
+{
+    NSMenuItem *m = [[NSMenuItem alloc] initWithTitle:@"Scroll" action:nil
+                                        keyEquivalent:@""];
+    [m setTag:7];
+    [gView togglePalette:m];
+    return YES;
+}
+
 /* « Recent » : les cartes récentes. HyperCard ouvrait une boîte de vignettes ;
  * HC tient la même liste dans le sous-menu Recent du menu Go, et c'est lui
  * qu'on déroule, là où est la souris. Son délégué le reconstruit à
@@ -3168,6 +3189,7 @@ static void cocoa_menu_hypercard(const char *item)
     {
         NSString *v = menu_normalise(hcv_texte(item));
         if ([v isEqualToString:@"message"]     && cocoa_menu_message())          return;
+        if ([v isEqualToString:@"scroll"]      && cocoa_menu_scroll())           return;
         if ([v isEqualToString:@"recent"]      && cocoa_menu_recent())           return;
         if ([v isEqualToString:@"next window"] && cocoa_menu_fenetre_suivante()) return;
     }
@@ -4222,13 +4244,16 @@ static const char *cocoa_global_get(const char *name) {
      * depuis le bas de cet écran ; on retourne l'axe.
      *
      * La carte occupe l'origine de la vue — mouseLoc fait la même
-     * hypothèse. Le nom porte des espaces : aucun script ne peut poser la
+     * hypothèse. Quand elle défile, c'est le coin de la FENÊTRE, donc de ce
+     * qui se voit. Le nom porte des espaces : aucun script ne peut poser la
      * question lui-même. */
     if (strcasecmp(name, "card window topLeft") == 0) {
         NSWindow *fen = [gView window];
         NSArray<NSScreen *> *ecrans = [NSScreen screens];
         if (!gView || !fen || [ecrans count] == 0) return NULL;
-        NSRect dansFen  = [gView convertRect:NSMakeRect(0, 0, 1, 1) toView:nil];
+        NSPoint coin = hcv_visible(gView).origin;
+        NSRect dansFen  = [gView convertRect:NSMakeRect(coin.x, coin.y, 1, 1)
+                                      toView:nil];
         NSRect surEcran = [fen convertRectToScreen:dansFen];
         NSRect principal = [ecrans[0] frame];
         int gauche = (int)lround(NSMinX(surEcran) - NSMinX(principal));
@@ -7202,8 +7227,8 @@ static int nav_pose(const char *prop, const char *val)
 }
 
 /* LES FENÊTRES D'HYPERCARD LUI-MÊME : « tool window », « pattern window »,
- * « message window » — dont les noms, chez HyperCard comme ici, sont
- * « Tools », « Patterns » et « Message ». Le noyau traduit les mots-clés.
+ * « message window », « scroll window » — dont les noms, chez HyperCard comme
+ * ici, sont « Tools », « Patterns », « Message » et « Scroll ». Le noyau traduit les mots-clés.
  *
  * Venues de la démonstration « Run the Script » de « HyperTalk Reference »,
  * qui lit leur visible et leur loc, les cache pour jouer son exemple, puis
@@ -7214,8 +7239,140 @@ static int nav_pose(const char *prop, const char *val)
  * barre de menus, y vers le bas — comme la Navigator. La valeur exacte
  * qu'HyperCard rend pour ces palettes n'est PAS MESURÉE ; ce qui compte pour
  * la démonstration est qu'une loc relue se repose au même endroit. */
+/* ═══ LA PALETTE SCROLL ═══════════════════════════════════════════════════
+ *
+ * Go ▸ Scroll : la palette entière est la carte, et le rectangle dedans la
+ * partie visible ; on le tire à la souris pour faire défiler. Dit ainsi par
+ * l'utilisatrice, de mémoire d'HyperCard, le 24 décembre (docs/mesures/
+ * scroll.txt, le non-mesuré compris). Demandée par elle le même jour, pour
+ * les grandes cartes de New Stack.
+ *
+ * Une carte qui tient à l'écran remplit sa fenêtre, comme toujours : le
+ * rectangle occupe alors toute la palette, et rien ne bouge.
+ *
+ * NON MESURÉ : son allure exacte, la carte qui suit PENDANT le geste, et si
+ * tirer le bord du rectangle rétrécissait la fenêtre — HC ne le fait pas. */
+#define SCROLL_COTE 128            /* le plus grand côté de la palette */
+
+@interface HCScrollVue : NSView
+@end
+
+@implementation HCScrollVue {
+    NSPoint _prise;                /* du doigt au coin du rectangle, en carte */
+}
+
+- (BOOL)isFlipped { return YES; }
+- (BOOL)isOpaque  { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)e { (void)e; return YES; }
+
+/* Points de carte par point de palette. */
+- (CGFloat)rapport {
+    CGFloat l = NSWidth([self bounds]);
+    return (gView && l > 0) ? NSWidth([gView bounds]) / l : 1;
+}
+
+- (void)drawRect:(NSRect)sale {
+    (void)sale;
+    [[NSColor colorWithCalibratedWhite:0.75 alpha:1] setFill];
+    NSRectFill([self bounds]);
+    if (!gView) return;
+    CGFloat k = [self rapport];
+    NSRect v = hcv_visible(gView);
+    NSRect r = NSIntegralRect(NSMakeRect(NSMinX(v) / k, NSMinY(v) / k,
+                                         NSWidth(v) / k, NSHeight(v) / k));
+    r = NSIntersectionRect(r, [self bounds]);
+    [[NSColor whiteColor] setFill];
+    NSRectFill(r);
+    [[NSColor blackColor] setFill];
+    NSFrameRect(r);
+}
+
+- (NSPoint)carteDe:(NSEvent *)e {
+    NSPoint p = [self convertPoint:[e locationInWindow] fromView:nil];
+    CGFloat k = [self rapport];
+    return NSMakePoint(p.x * k, p.y * k);
+}
+
+- (void)poseSous:(NSPoint)p {
+    NSScrollView *d = [gView enclosingScrollView];
+    if (!d) return;
+    NSRect v = hcv_visible(gView), b = [gView bounds];
+    CGFloat x = round(p.x - _prise.x), y = round(p.y - _prise.y);
+    x = MAX(0, MIN(x, NSWidth(b) - NSWidth(v)));
+    y = MAX(0, MIN(y, NSHeight(b) - NSHeight(v)));
+    [[d contentView] scrollToPoint:NSMakePoint(x, y)];
+    [d reflectScrolledClipView:[d contentView]];
+    [self setNeedsDisplay:YES];
+}
+
+- (void)mouseDown:(NSEvent *)e {
+    if (!gView) return;
+    NSPoint p = [self carteDe:e];
+    NSRect v = hcv_visible(gView);
+    /* Hors du rectangle : il vient se centrer sous la souris. */
+    _prise = NSPointInRect(p, v)
+        ? NSMakePoint(p.x - NSMinX(v), p.y - NSMinY(v))
+        : NSMakePoint(NSWidth(v) / 2, NSHeight(v) / 2);
+    [self poseSous:p];
+}
+
+- (void)mouseDragged:(NSEvent *)e { [self poseSous:[self carteDe:e]]; }
+
+- (void)defile:(NSNotification *)n { (void)n; [self setNeedsDisplay:YES]; }
+
+@end
+
+/* La palette prend la forme de la carte active, son coin haut-gauche tenu. */
+static void hcv_scroll_maj(void)
+{
+    if (!gScrollPanel || !gView) return;
+    NSSize c = [gView bounds].size;
+    if (c.width < 1 || c.height < 1) return;
+    CGFloat k = SCROLL_COTE / MAX(c.width, c.height);
+    NSSize t = NSMakeSize(MAX(24, round(c.width * k)), MAX(24, round(c.height * k)));
+    NSRect f = [gScrollPanel frame];
+    if (!NSEqualSizes([[gScrollPanel contentView] frame].size, t)) {
+        NSRect n = [gScrollPanel frameRectForContentRect:
+                       NSMakeRect(0, 0, t.width, t.height)];
+        n.origin = NSMakePoint(NSMinX(f), NSMaxY(f) - NSHeight(n));
+        [gScrollPanel setFrame:n display:YES];
+    }
+    [[gScrollPanel contentView] setNeedsDisplay:YES];
+}
+
+/* Créée cachée ; c'est l'appelant qui la montre. */
+static void hcv_scroll_cree(void)
+{
+    if (gScrollPanel) return;
+    gScrollPanel = [[NSPanel alloc]
+        initWithContentRect:NSMakeRect(560, 420, SCROLL_COTE, SCROLL_COTE)
+                  styleMask:(NSWindowStyleMaskTitled | NSWindowStyleMaskUtilityWindow |
+                             NSWindowStyleMaskClosable |
+                             NSWindowStyleMaskNonactivatingPanel)
+                    backing:NSBackingStoreBuffered defer:NO];
+    [gScrollPanel setTitle:@"Scroll"];
+    [gScrollPanel setFloatingPanel:YES];
+    [gScrollPanel setBecomesKeyOnlyIfNeeded:YES];
+    [gScrollPanel setHidesOnDeactivate:YES];
+    [gScrollPanel setReleasedWhenClosed:NO];
+    HCScrollVue *v = [[HCScrollVue alloc]
+        initWithFrame:NSMakeRect(0, 0, SCROLL_COTE, SCROLL_COTE)];
+    [gScrollPanel setContentView:v];
+    /* La carte peut défiler sans la palette : deux doigts sur le pavé. */
+    [[NSNotificationCenter defaultCenter] addObserver:v selector:@selector(defile:)
+        name:NSViewBoundsDidChangeNotification object:nil];
+    hcv_scroll_maj();
+}
+
+/* Une autre pile passe devant : Hcdocument.m, setCurrent:. */
+void hcv_scroll_suit(void) { hcv_scroll_maj(); }
+
 static NSPanel *hcv_palette_hc(const char *nom, BOOL creer)
 {
+    if (!strcasecmp(nom, "Scroll")) {
+        if (creer) hcv_scroll_cree();
+        return gScrollPanel;
+    }
     if (!strcasecmp(nom, "Tools")) {
         if (!gToolPanel && creer) {
             [gView installToolPalette];       /* elle se montre en naissant */
@@ -7239,7 +7396,7 @@ static NSPanel *hcv_palette_hc(const char *nom, BOOL creer)
 static BOOL hcv_palette_hc_nom(const char *nom)
 {
     return !strcasecmp(nom, "Tools") || !strcasecmp(nom, "Patterns") ||
-           !strcasecmp(nom, "Message");
+           !strcasecmp(nom, "Message") || !strcasecmp(nom, "Scroll");
 }
 
 static void hcv_palette_montre(NSPanel *p, BOOL montrer)
@@ -7248,6 +7405,7 @@ static void hcv_palette_montre(NSPanel *p, BOOL montrer)
     /* Comme le menu : la boîte a pu changer pendant qu'elle était cachée. */
     if (p == gMsgPanel && gMsgBox)
         [gMsgBox setStringValue:hcv_texte(hc_message_lu())];
+    if (p == gScrollPanel) hcv_scroll_maj();
     [p orderFront:nil];                    /* sans prendre le clavier */
 }
 
@@ -7319,53 +7477,13 @@ static int hcv_palette_fenetre(const char *nom, const char *quoi,
     return -1;
 }
 
-/* Le rappel `fenetre` du noyau : la Navigator, et les trois fenêtres
+/* Le rappel `fenetre` du noyau : la Navigator, et les quatre fenêtres
  * d'HyperCard ci-dessus. Toute autre est introuvable, et le noyau le dit. */
 static int cocoa_fenetre(const char *nom, const char *quoi, const char *prop,
                          const char *valeur, char *out, int outlen)
 {
     if (nom && quoi && hcv_palette_hc_nom(nom))
         return hcv_palette_fenetre(nom, quoi, prop, valeur, out, outlen);
-    /* « scroll window », la palette d'HyperCard qui fait défiler une carte
-     * plus grande que sa fenêtre. HC n'en a pas : ses cartes tiennent dans
-     * leur fenêtre. On l'accepte donc SANS RIEN AFFICHER, en retenant ce
-     * qu'on lui pose pour le rendre à la lecture — sans quoi « set loc of
-     * scroll window to 0,240 » (HyperEnvelope, 1993) arrêtait son openStack
-     * sur « No such window. ». NON MESURÉ : ce qu'HyperCard rendait pour sa
-     * loc avant tout « set ». */
-    if (nom && quoi && strcasecmp(nom, "Scroll") == 0) {
-        static BOOL visible = NO;
-        static char loc[32] = "0,0";
-        if (!strcmp(quoi, "existe")) return 1;
-        if (!strcmp(quoi, "montre")) { visible = YES; return 1; }
-        if (!strcmp(quoi, "cache") || !strcmp(quoi, "ferme")) { visible = NO; return 1; }
-        if (!prop) return -1;
-        if (!strcmp(quoi, "lit")) {
-            if (!out || outlen <= 0) return -1;
-            if (!strcasecmp(prop, "visible"))
-                snprintf(out, (size_t)outlen, "%s", visible ? "true" : "false");
-            else if (!strcasecmp(prop, "name"))
-                snprintf(out, (size_t)outlen, "Scroll");
-            else if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") ||
-                     !strcasecmp(prop, "topLeft"))
-                snprintf(out, (size_t)outlen, "%s", loc);
-            else return -1;
-            return 1;
-        }
-        if (!strcmp(quoi, "pose")) {
-            const char *v = valeur ? valeur : "";
-            if (!strcasecmp(prop, "visible")) { visible = !strcasecmp(v, "true"); return 1; }
-            if (!strcasecmp(prop, "loc") || !strcasecmp(prop, "location") ||
-                !strcasecmp(prop, "topLeft")) {
-                int g, h;
-                if (sscanf(v, "%d , %d", &g, &h) != 2) return -1;
-                snprintf(loc, sizeof loc, "%d,%d", g, h);
-                return 1;
-            }
-            return -1;
-        }
-        return -1;
-    }
     /* « show window "Message Watcher" », « hide window … ». NON MESURÉ : si
      * HyperCard l'acceptait ainsi, et ses autres propriétés. */
     if (nom && quoi && strcasecmp(nom, "Message Watcher") == 0) {
@@ -8693,6 +8811,11 @@ static BOOL hcv_presse_image_systeme(void)
         gFloating = YES;
         NSRect b = [self bounds];
         gFloatPos = NSMakePoint((b.size.width - gClipW)/2, (b.size.height - gClipH)/2);
+        if ([self enclosingScrollView]) {      /* au milieu de ce qu'on voit */
+            NSRect vu = hcv_visible(self);
+            gFloatPos = NSMakePoint(round(NSMidX(vu) - gClipW / 2.0),
+                                    round(NSMidY(vu) - gClipH / 2.0));
+        }
         [gView setNeedsDisplay:YES];
     }
 }
@@ -9285,6 +9408,60 @@ static NSTextField *gAplatsVu;
 
 - (BOOL)isFlipped { return YES; }
 
+/* UNE CARTE PLUS GRANDE QUE L'ÉCRAN DÉFILE, le 24 décembre.
+ *
+ * La vue garde la taille de la carte — la peinture, la souris, l'impression
+ * n'en savent rien —, et se glisse dans une vue défilante sans barres, à la
+ * taille de l'écran. La palette Scroll ou deux doigts sur le pavé la font
+ * bouger. Une carte qui tient à l'écran ne passe JAMAIS par là : sa fenêtre
+ * reste ce qu'elle était. Le seuil ne compte pas le Dock : une fenêtre qui
+ * passait un peu dessous n'est pas rognée pour autant. */
+static BOOL hcv_deborde(NSScreen *ecran, CGFloat l, CGFloat h)
+{
+    if (!ecran) ecran = [NSScreen mainScreen];
+    if (!ecran) return NO;
+    NSRect tout = [ecran frame], vis = [ecran visibleFrame];
+    CGFloat titre = NSHeight([NSWindow frameRectForContentRect:NSMakeRect(0, 0, 100, 100)
+                                  styleMask:NSWindowStyleMaskTitled]) - 100;
+    return l > NSWidth(tout) || h + titre > NSMaxY(vis) - NSMinY(tout);
+}
+
+BOOL hcv_carte_deborde(int l, int h)
+{
+    return hcv_deborde([[gView window] screen], l, h);
+}
+
+/* Entrer dans la vue défilante, ou en sortir. */
+- (void)defileDans:(NSWindow *)win taille:(NSSize)carte oui:(BOOL)oui {
+    NSScrollView *d = [self enclosingScrollView];
+    if (oui == (d != nil)) {
+        if (d && !NSEqualSizes([self frame].size, carte)) [self setFrameSize:carte];
+        return;
+    }
+    BOOL clavier = [win firstResponder] == self;
+    if (oui) {
+        d = [[NSScrollView alloc] initWithFrame:[self frame]];
+        [d setHasVerticalScroller:NO];
+        [d setHasHorizontalScroller:NO];
+        [d setBorderType:NSNoBorder];
+        [d setDrawsBackground:NO];
+        [d setAutomaticallyAdjustsContentInsets:NO];
+        [d setHorizontalScrollElasticity:NSScrollElasticityNone];
+        [d setVerticalScrollElasticity:NSScrollElasticityNone];
+        [[d contentView] setPostsBoundsChangedNotifications:YES];
+        [win setContentView:d];
+        [self setAutoresizingMask:NSViewNotSizable];
+        [self setFrame:NSMakeRect(0, 0, carte.width, carte.height)];
+        [d setDocumentView:self];
+    } else {
+        [d setDocumentView:nil];
+        [self setFrame:NSMakeRect(0, 0, carte.width, carte.height)];
+        [self setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+        [win setContentView:self];
+    }
+    if (clavier) [win makeFirstResponder:self];
+}
+
 - (void)applyStackSize {
     Object *card = [self documentCard];
     if (!card) return;
@@ -9298,10 +9475,25 @@ static NSTextField *gAplatsVu;
     if (!win) return;
     NSRect frame = [win frame];
     NSRect content = NSMakeRect(0, 0, w, h);
+    BOOL grande = hcv_deborde([win screen], w, h);
+    NSRect vis = [([win screen] ?: [NSScreen mainScreen]) visibleFrame];
+    if (grande) {
+        NSRect place = [win contentRectForFrameRect:vis];
+        content.size.width  = MIN(w, floor(NSWidth(place)));
+        content.size.height = MIN(h, floor(NSHeight(place)));
+    }
+    [self defileDans:win taille:NSMakeSize(w, h) oui:grande];
     NSRect newFrame = [win frameRectForContentRect:content];
     newFrame.origin = frame.origin;
     newFrame.origin.y = frame.origin.y + frame.size.height - newFrame.size.height;
+    /* La grande fenêtre se range dans l'écran quand elle change de taille ;
+     * ensuite, on la laisse là où l'utilisatrice la met. */
+    if (grande && !NSEqualSizes(newFrame.size, frame.size)) {
+        newFrame.origin.x = MAX(NSMinX(vis), MIN(NSMinX(newFrame), NSMaxX(vis) - NSWidth(newFrame)));
+        newFrame.origin.y = MAX(NSMinY(vis), MIN(NSMinY(newFrame), NSMaxY(vis) - NSHeight(newFrame)));
+    }
     [win setFrame:newFrame display:YES animate:NO];
+    if (self == gView) hcv_scroll_maj();
     [self updateWindowTitle];
     [self setNeedsDisplay:YES];
 }
@@ -9578,7 +9770,7 @@ static BOOL hcv_zone_peinture(int *x0, int *y0, int *x1, int *y1,
 
     if (quoi == HCV_PAINT_FATBITS) {
         gFatBits = !gFatBits;
-        if (gFatBits) hcv_fat_centre(gFatDernier, [gView bounds]);
+        if (gFatBits) hcv_fat_centre(gFatDernier, [gView bounds], hcv_visible(gView));
         [gView setNeedsDisplay:YES];
         return;
     }
@@ -12116,7 +12308,7 @@ static void hcv_survol(HCView *v, Object *carte)
     if (w && [w isKeyWindow]) {
         NSPoint p = [v convertPoint:[w mouseLocationOutsideOfEventStream]
                            fromView:nil];
-        if (NSPointInRect(p, [v bounds])) sous = part_at(carte, p);
+        if (NSPointInRect(p, hcv_visible(v))) sous = part_at(carte, p);
     }
 
     if (sous == gSurvole) {
@@ -12495,6 +12687,7 @@ static NSTextField  *gSprayDensityLabel = nil;
         case 4: if (!gBrushPanel)   { [self installBrushPalette];   return; } p = gBrushPanel;   break;
         case 5: if (!gMsgPanel)     { [self installMessageBox];     return; } p = gMsgPanel;     break;
         case 6: hcv_mw_montre(!(gMWPanel && [gMWPanel isVisible])); return;
+        case 7: hcv_scroll_cree(); hcv_scroll_maj(); p = gScrollPanel;                          break;
         default: return;
     }
     if ([p isVisible]) [p orderOut:nil];
@@ -12517,6 +12710,7 @@ static NSTextField  *gSprayDensityLabel = nil;
         case 4: return gBrushPanel   && [gBrushPanel isVisible];
         case 5: return gMsgPanel     && [gMsgPanel isVisible];
         case 6: return gMWPanel      && [gMWPanel isVisible];
+        case 7: return gScrollPanel  && [gScrollPanel isVisible];
     }
     return NO;
 }

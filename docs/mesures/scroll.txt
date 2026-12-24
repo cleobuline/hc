@@ -21,3 +21,14 @@ NON MESURÉ
   · « the scroll of card window », « the rect of card window » après avoir
     défilé ;
   · les tailles de carte que New Stack propose dans HyperCard.
+
+FAIT DANS HC (l'application) LE 24 DÉCEMBRE, demandé par elle : Go ▸ Scroll
+ouvre la palette (HCScrollVue, HCview.m). « La scroll window entière signifie
+la taille de la carte, et le rectangle dedans signifie la partie visible »,
+dit par elle. Une carte plus grande que l'écran prend une fenêtre à la taille
+de l'écran, et défile par la palette ou à deux doigts sur le pavé. Une carte
+qui tient à l'écran garde sa fenêtre d'avant.
+
+NON FAIT : rétrécir la fenêtre par la palette ; « the scroll of card
+window ». NON MESURÉ dans HC : le rendu, FatBits et les films sur une carte
+qui défile.

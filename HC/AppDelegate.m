@@ -129,14 +129,13 @@ static int format_borne(NSTextField *c)
 }
 
 /* La case, et la taille sur papier, se déduisent des deux nombres. Une carte
- * plus grande que l'écran le dit : sa fenêtre ne défile pas. */
+ * plus grande que l'écran dit comment s'y promener. */
 - (void)montre {
     int l = [self largeur], h = [self hauteur];
     [self.paysage setState:l > h ? NSControlStateValueOn : NSControlStateValueOff];
     [self.paysage setEnabled:l != h];
-    NSRect ecran = [[NSScreen mainScreen] visibleFrame];
-    if (l > ecran.size.width || h + 28 > ecran.size.height)
-        [self.papier setStringValue:@"This card is larger than your screen."];
+    if (hcv_carte_deborde(l, h))
+        [self.papier setStringValue:@"Larger than your screen: use Go ▸ Scroll."];
     else
         [self.papier setStringValue:[NSString stringWithFormat:
             @"On paper: %.1f × %.1f cm, %.4g × %.4g in",
@@ -853,6 +852,15 @@ static NSMenu *gRecentMenu = nil;
     [gRecentMenu setDelegate:self];
     [recentItem setSubmenu:gRecentMenu];
     [goMenu addItem:recentItem];
+
+    /* « Scroll », au menu Go comme dans HyperCard — dit par l'utilisatrice le
+     * 24 décembre. Sa place exacte dans le menu n'est pas mesurée. */
+    NSMenuItem *defItem = [[NSMenuItem alloc] initWithTitle:@"Scroll"
+                                                     action:@selector(togglePalette:)
+                                              keyEquivalent:@""];
+    [defItem setTag:7];
+    [defItem setTarget:view];
+    [goMenu addItem:defItem];
 
     [goItem setSubmenu:goMenu];
     [mainMenu addItem:goItem];
