@@ -168,7 +168,9 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   pour parler au public pendant la démo.
 
 - **Un slider**, le 24 décembre : « on fera un xcmd slider ça manque à HC ».
-  Trois chemins, à choisir par elle à la rentrée :
+  DÉCIDÉ PAR ELLE le même soir, pour la rentrée : le deuxième des trois
+  chemins ci-dessous, « un type de bouton slider avec une tirette pour
+  faciliter les réglages ». Dans l'appli et dans HC-Web, comme le player.
   1. l'XCMD : aujourd'hui, un module de HC dessine dans SA fenêtre, qui flotte
      à côté de la carte, pas dans la carte ;
   2. un bouton de style nouveau, comme le « player » : posé dans la carte, il
