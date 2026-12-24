@@ -258,6 +258,9 @@ void    hcv_selectionne(Object *o);
 - (void)keepPaint;      /* menu Paint : Keep   — l'état courant fait référence */
 - (void)revertPaint;    /* menu Paint : Revert — retour à cette référence */
 - (void)undo:(id)sender;
+- (void)cut:(id)sender;
+- (void)copy:(id)sender;
+- (void)paste:(id)sender;
 /* Cartes : articles de menu distincts de Couper et Copier, comme dans
  * HyperCard. Coller reste commun — il pose ce que le presse-papiers contient. */
 - (void)copyCard:(id)sender;
