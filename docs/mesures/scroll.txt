@@ -1,0 +1,23 @@
+LA PALETTE SCROLL, ET LA TAILLE D'UNE PILE
+==========================================
+
+Le 24 décembre, en parlant des grandes cartes que New Stack propose (A4,
+842 pixels de haut). HC accepte « scroll window » dans un script, sans rien
+afficher (formesduguide.c) ; la fenêtre d'une pile a toujours la taille de sa
+carte.
+
+DIT PAR L'UTILISATRICE, sur HyperCard (Basilisk II) :
+  · l'article s'appelle « Scroll », au menu Go ;
+  · « set the height of this stack to 800 » n'est pas compris ; HC, lui,
+    l'accepte et change la taille des cartes ;
+  · une pile ne se redimensionne pas.
+
+DIT PAR ELLE, DE MÉMOIRE : dans la palette, un carré représente la carte, et
+on le bouge à la souris pour faire défiler.
+
+NON MESURÉ
+  · l'allure de la palette, et si tirer le bord du carré rétrécit la fenêtre ;
+  · la carte défile-t-elle pendant le geste, ou au lâcher ;
+  · « the scroll of card window », « the rect of card window » après avoir
+    défilé ;
+  · les tailles de carte que New Stack propose dans HyperCard.
