@@ -3229,6 +3229,21 @@ static void cocoa_menu_hypercard(const char *item)
          * des répondeurs : elle part de la boîte de message quand la ligne y
          * est tapée, et c'est elle qui déferait sa frappe. */
         if ([v isEqualToString:@"undo"]) { [gView undo:nil]; return; }
+        /* Cut, Copy et Paste, le même trou et la même route, à sa demande :
+         * l'objet choisi, ou le morceau de peinture, comme par le menu. Un
+         * champ en saisie garde les siens, ceux de son texte. */
+        if ([v isEqualToString:@"cut"] || [v isEqualToString:@"copy"] ||
+            [v isEqualToString:@"paste"]) {
+            BOOL texte = gEditingField && gFieldEditor;
+            if ([v isEqualToString:@"cut"]) {
+                if (texte) [gFieldEditor cut:nil];   else [gView cut:nil];
+            } else if ([v isEqualToString:@"copy"]) {
+                if (texte) [gFieldEditor copy:nil];  else [gView copy:nil];
+            } else {
+                if (texte) [gFieldEditor paste:nil]; else [gView paste:nil];
+            }
+            return;
+        }
         if ([v isEqualToString:@"scroll"]      && cocoa_menu_scroll())           return;
         if ([v isEqualToString:@"recent"]      && cocoa_menu_recent())           return;
         if ([v isEqualToString:@"next window"] && cocoa_menu_fenetre_suivante()) return;
