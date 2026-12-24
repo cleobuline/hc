@@ -9450,10 +9450,9 @@ static NSTextField *gAplatsVu;
  * à cette taille, et la souris, le dessin et l'impression n'en savent rien. Elle
  * se glisse dans une vue défilante sans barres, qui suit, elle, la fenêtre.
  * SEULEMENT QUAND IL LE FAUT : la poignée tirée, ou la carte trop grande.
- * Toutes les piles y étaient d'abord, et la cheminée y a perdu le triangle de
- * son film — les boutons qu'AVKit dessine — alors que « start player 1 » le
- * démarrait : rapporté DANS HC (l'application) par l'utilisatrice le même
- * soir. Pourquoi AVKit les cache dans une vue défilante n'est pas mesuré.
+ * Une pile ordinaire garde ainsi la vue toute simple d'avant. (Toutes y
+ * étaient d'abord ; le triangle disparu du film de la cheminée les en a fait
+ * sortir, à tort : il manque aussi dans la 1.1.4. docs/mesures/scroll.txt.)
  *
  * Une pile s'ouvre à la taille de sa carte, ou de l'écran si elle le passe.
  * Le seuil ne compte pas le Dock : une fenêtre qui passait un peu dessous

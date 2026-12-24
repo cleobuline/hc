@@ -59,6 +59,8 @@ LE TRIANGLE DE LA CHEMINÉE, rapporté par elle DANS HC (l'application) le même
 soir. D'abord, toutes les piles étaient dans la vue défilante : la cheminée,
 dont le film attend un clic, n'avait plus son triangle, alors que « start
 player 1 » le démarrait ; la pluie, qui part par script et sans barre,
-marchait. Les piles ordinaires sont donc revenues à leur vue d'avant. NON
-MESURÉ : si le triangle est revenu, pourquoi AVKit le cache, et s'il manque
-encore quand la fenêtre est redimensionnée.
+marchait. Les piles ordinaires sont donc revenues à leur vue d'avant.
+CE N'ÉTAIT PAS LA CAUSE : le triangle n'est pas revenu, et il manque aussi
+dans la 1.1.4 du DMG, qui n'a rien de tout cela — mesuré par elle. Les
+contrôles du film et « start player 1 » marchent ; le triangle est à macOS,
+et on le laisse (« c'est l'essentiel ! »). Sa cause n'est pas mesurée.
