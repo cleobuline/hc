@@ -29,7 +29,7 @@ dit par elle. Une carte plus grande que l'écran prend une fenêtre à la taille
 de l'écran, et défile par la palette ou à deux doigts sur le pavé. Une carte
 qui tient à l'écran garde sa fenêtre d'avant.
 
-NON FAIT : rétrécir la fenêtre par la palette ; « the scroll of card
+NON FAIT : rétrécir la fenêtre par la palette (la poignée le fait, voir plus bas) ; « the scroll of card
 window ». NON MESURÉ dans HC : le rendu, FatBits et les films sur une carte
 qui défile.
 
@@ -41,3 +41,11 @@ une carte plus grande que l'écran, la palette Scroll et son rectangle, le
 pinceau sur la grande carte : « c'est très bien ». Le pinceau s'arrêtait au
 bas de la fenêtre ; la carte défile maintenant quand un outil arrive à
 quatorze points du bord (guetteBord), ce qui reste à essayer.
+
+LA POIGNÉE DE LA FENÊTRE, proposée par elle le même jour : « faut changer la
+taille de la fenêtre pas de la pile, et si la fenêtre est plus large ou plus
+grande on aurait une zone grise ». Toutes les piles passent maintenant par la
+vue défilante (HCClip, defileDans:, HCview.m) ; elles s'ouvrent toujours à la
+taille de leur carte. Le bouton vert remontre la carte entière. Ce que
+faisait HyperCard n'est pas mesuré ; l'essai DANS HC (l'application) reste à
+faire.

@@ -244,12 +244,32 @@ static NSPanel *gBrushPanel = nil;
 static NSPanel *gScrollPanel = nil;       /* la palette Scroll, plus bas */
 
 /* Ce que la fenêtre montre de la carte, en coordonnées de carte : toute la
- * vue, sauf quand une carte plus grande que l'écran défile (applyStackSize). */
+ * vue, sauf quand la fenêtre est plus petite (applyStackSize). */
 static NSRect hcv_visible(HCView *v)
 {
     NSScrollView *d = [v enclosingScrollView];
-    return d ? [[d contentView] bounds] : [v bounds];
+    return d ? NSIntersectionRect([[d contentView] bounds], [v bounds]) : [v bounds];
 }
+
+/* Montrer la carte à partir de ce point. Le bornage est celui de la vue
+ * défilante : jamais au-delà de la carte, et au milieu si elle tient. */
+static void hcv_defile_a(HCView *v, CGFloat x, CGFloat y)
+{
+    NSScrollView *d = [v enclosingScrollView];
+    if (!d) return;
+    NSRect r = [[d contentView] bounds];
+    r.origin = NSMakePoint(round(x), round(y));
+    r = [[d contentView] constrainBoundsRect:r];
+    [[d contentView] scrollToPoint:r.origin];
+    [d reflectScrolledClipView:[d contentView]];
+}
+
+/* Pour quelle pile, et à quelle taille de carte, la fenêtre s'est taillée. */
+@interface HCView () {
+    Object *_pileTaillee;
+    NSSize  _carteTaillee;
+}
+@end
 
 /* ═══ Prévenir une palette qu'un script vient de changer son réglage ═════
  *
@@ -7247,11 +7267,11 @@ static int nav_pose(const char *prop, const char *val)
  * scroll.txt, le non-mesuré compris). Demandée par elle le même jour, pour
  * les grandes cartes de New Stack.
  *
- * Une carte qui tient à l'écran remplit sa fenêtre, comme toujours : le
- * rectangle occupe alors toute la palette, et rien ne bouge.
+ * Une carte qui tient dans sa fenêtre s'y montre entière : le rectangle
+ * occupe alors toute la palette, et rien ne bouge.
  *
  * NON MESURÉ : son allure exacte, la carte qui suit PENDANT le geste, et si
- * tirer le bord du rectangle rétrécissait la fenêtre — HC ne le fait pas. */
+ * tirer le bord du rectangle rétrécissait la fenêtre — HC a sa poignée pour cela. */
 #define SCROLL_COTE 128            /* le plus grand côté de la palette */
 
 @interface HCScrollVue : NSView
@@ -7294,14 +7314,7 @@ static int nav_pose(const char *prop, const char *val)
 }
 
 - (void)poseSous:(NSPoint)p {
-    NSScrollView *d = [gView enclosingScrollView];
-    if (!d) return;
-    NSRect v = hcv_visible(gView), b = [gView bounds];
-    CGFloat x = round(p.x - _prise.x), y = round(p.y - _prise.y);
-    x = MAX(0, MIN(x, NSWidth(b) - NSWidth(v)));
-    y = MAX(0, MIN(y, NSHeight(b) - NSHeight(v)));
-    [[d contentView] scrollToPoint:NSMakePoint(x, y)];
-    [d reflectScrolledClipView:[d contentView]];
+    hcv_defile_a(gView, p.x - _prise.x, p.y - _prise.y);
     [self setNeedsDisplay:YES];
 }
 
@@ -8811,8 +8824,8 @@ static BOOL hcv_presse_image_systeme(void)
         gFloating = YES;
         NSRect b = [self bounds];
         gFloatPos = NSMakePoint((b.size.width - gClipW)/2, (b.size.height - gClipH)/2);
-        if ([self enclosingScrollView]) {      /* au milieu de ce qu'on voit */
-            NSRect vu = hcv_visible(self);
+        NSRect vu = hcv_visible(self);
+        if (!NSEqualRects(vu, b)) {            /* au milieu de ce qu'on voit */
             gFloatPos = NSMakePoint(round(NSMidX(vu) - gClipW / 2.0),
                                     round(NSMidY(vu) - gClipH / 2.0));
         }
@@ -9408,14 +9421,37 @@ static NSTextField *gAplatsVu;
 
 - (BOOL)isFlipped { return YES; }
 
-/* UNE CARTE PLUS GRANDE QUE L'ÉCRAN DÉFILE, le 24 décembre.
+/* LA FENÊTRE N'A PLUS FORCÉMENT LA TAILLE DE LA CARTE, le 24 décembre.
  *
- * La vue garde la taille de la carte — la peinture, la souris, l'impression
- * n'en savent rien —, et se glisse dans une vue défilante sans barres, à la
- * taille de l'écran. La palette Scroll ou deux doigts sur le pavé la font
- * bouger. Une carte qui tient à l'écran ne passe JAMAIS par là : sa fenêtre
- * reste ce qu'elle était. Le seuil ne compte pas le Dock : une fenêtre qui
- * passait un peu dessous n'est pas rognée pour autant. */
+ * Deux demandes de l'utilisatrice, le même jour : la palette Scroll, pour les
+ * cartes plus grandes que l'écran, et la poignée de la fenêtre — « changer la
+ * taille de la fenêtre pas de la pile, et si la fenêtre est plus large ou plus
+ * grande on aurait une zone grise ».
+ *
+ * La vue garde TOUJOURS la taille de la carte — le calque de peinture est créé
+ * à cette taille, et la souris, le dessin et l'impression n'en savent rien. Elle
+ * se glisse dans une vue défilante sans barres, qui suit, elle, la fenêtre.
+ * Toutes les piles y sont : entrer et sortir au premier coup de poignée
+ * aurait laissé un instant la vue suivre la fenêtre, et perdu la peinture.
+ *
+ * Une pile s'ouvre à la taille de sa carte, ou de l'écran si elle le passe.
+ * Le seuil ne compte pas le Dock : une fenêtre qui passait un peu dessous
+ * n'est pas rognée pour autant. */
+
+/* La carte plus petite que la fenêtre se tient au milieu, dans le gris. */
+@interface HCClip : NSClipView
+@end
+
+@implementation HCClip
+- (NSRect)constrainBoundsRect:(NSRect)voulu {
+    NSRect r = [super constrainBoundsRect:voulu];
+    NSSize c = [[self documentView] frame].size;
+    if (NSWidth(r)  > c.width)  r.origin.x = -floor((NSWidth(r)  - c.width)  / 2);
+    if (NSHeight(r) > c.height) r.origin.y = -floor((NSHeight(r) - c.height) / 2);
+    return r;
+}
+@end
+
 static BOOL hcv_deborde(NSScreen *ecran, CGFloat l, CGFloat h)
 {
     if (!ecran) ecran = [NSScreen mainScreen];
@@ -9426,39 +9462,56 @@ static BOOL hcv_deborde(NSScreen *ecran, CGFloat l, CGFloat h)
     return l > NSWidth(tout) || h + titre > NSMaxY(vis) - NSMinY(tout);
 }
 
+/* Le bouton vert de la fenêtre : la carte entière, ou ce qui tient. */
+NSRect hcv_cadre_entier(HCView *v, NSRect place)
+{
+    NSWindow *win = [v window];
+    if (!win) return place;
+    NSRect c = [win contentRectForFrameRect:place];
+    NSSize s = [v bounds].size;
+    NSRect n = [win frameRectForContentRect:
+                   NSMakeRect(0, 0, MIN(s.width, floor(NSWidth(c))),
+                                    MIN(s.height, floor(NSHeight(c))))];
+    NSRect f = [win frame];
+    n.origin.x = MAX(NSMinX(place), MIN(NSMinX(f), NSMaxX(place) - NSWidth(n)));
+    n.origin.y = MAX(NSMinY(place), MIN(NSMaxY(f) - NSHeight(n), NSMaxY(place) - NSHeight(n)));
+    return n;
+}
+
 BOOL hcv_carte_deborde(int l, int h)
 {
     return hcv_deborde([[gView window] screen], l, h);
 }
 
-/* Entrer dans la vue défilante, ou en sortir. */
-- (void)defileDans:(NSWindow *)win taille:(NSSize)carte oui:(BOOL)oui {
+/* Poser la vue dans sa vue défilante, une fois ; ensuite, à la taille de la
+ * carte. C'est ici, et pas avant, que la fenêtre reçoit sa poignée : sans la
+ * vue défilante, elle étirerait le calque de peinture. */
+- (void)defileDans:(NSWindow *)win taille:(NSSize)carte {
     NSScrollView *d = [self enclosingScrollView];
-    if (oui == (d != nil)) {
-        if (d && !NSEqualSizes([self frame].size, carte)) [self setFrameSize:carte];
+    if (d) {
+        if (!NSEqualSizes([self frame].size, carte)) [self setFrameSize:carte];
         return;
     }
     BOOL clavier = [win firstResponder] == self;
-    if (oui) {
-        d = [[NSScrollView alloc] initWithFrame:[self frame]];
-        [d setHasVerticalScroller:NO];
-        [d setHasHorizontalScroller:NO];
-        [d setBorderType:NSNoBorder];
-        [d setDrawsBackground:NO];
-        [d setAutomaticallyAdjustsContentInsets:NO];
-        [d setHorizontalScrollElasticity:NSScrollElasticityNone];
-        [d setVerticalScrollElasticity:NSScrollElasticityNone];
-        [[d contentView] setPostsBoundsChangedNotifications:YES];
-        [win setContentView:d];
-        [self setAutoresizingMask:NSViewNotSizable];
-        [self setFrame:NSMakeRect(0, 0, carte.width, carte.height)];
-        [d setDocumentView:self];
-    } else {
-        [d setDocumentView:nil];
-        [self setFrame:NSMakeRect(0, 0, carte.width, carte.height)];
-        [self setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-        [win setContentView:self];
-    }
+    NSRect f = [self frame];
+    d = [[NSScrollView alloc] initWithFrame:f];
+    [d setContentView:[[HCClip alloc] initWithFrame:f]];
+    [d setHasVerticalScroller:NO];
+    [d setHasHorizontalScroller:NO];
+    [d setBorderType:NSNoBorder];
+    [d setDrawsBackground:YES];
+    [d setBackgroundColor:[NSColor colorWithCalibratedWhite:0.6 alpha:1]];
+    [d setAutomaticallyAdjustsContentInsets:NO];
+    [d setHorizontalScrollElasticity:NSScrollElasticityNone];
+    [d setVerticalScrollElasticity:NSScrollElasticityNone];
+    [[d contentView] setPostsBoundsChangedNotifications:YES];
+    [win setContentView:d];
+    [self setAutoresizingMask:NSViewNotSizable];
+    [self setFrame:NSMakeRect(0, 0, carte.width, carte.height)];
+    [d setDocumentView:self];
+    [win setStyleMask:[win styleMask] | NSWindowStyleMaskResizable];
+    [win setCollectionBehavior:NSWindowCollectionBehaviorFullScreenNone];
+    [win setContentMinSize:NSMakeSize(120, 80)];
     if (clavier) [win makeFirstResponder:self];
 }
 
@@ -9473,6 +9526,16 @@ BOOL hcv_carte_deborde(int l, int h)
 
     NSWindow *win = [self window];
     if (!win) return;
+    /* Appelée à chaque ligne de la boîte de message : la fenêtre ne se
+     * retaille que pour une autre pile, ou une carte qui a changé de taille.
+     * Sans quoi elle reprendrait à chaque fois ce que la poignée a fait. */
+    if (stack == _pileTaillee && NSEqualSizes(_carteTaillee, NSMakeSize(w, h))) {
+        [self updateWindowTitle];
+        [self setNeedsDisplay:YES];
+        return;
+    }
+    _pileTaillee  = stack;
+    _carteTaillee = NSMakeSize(w, h);
     NSRect frame = [win frame];
     NSRect content = NSMakeRect(0, 0, w, h);
     BOOL grande = hcv_deborde([win screen], w, h);
@@ -9482,13 +9545,11 @@ BOOL hcv_carte_deborde(int l, int h)
         content.size.width  = MIN(w, floor(NSWidth(place)));
         content.size.height = MIN(h, floor(NSHeight(place)));
     }
-    [self defileDans:win taille:NSMakeSize(w, h) oui:grande];
+    [self defileDans:win taille:NSMakeSize(w, h)];
     NSRect newFrame = [win frameRectForContentRect:content];
     newFrame.origin = frame.origin;
     newFrame.origin.y = frame.origin.y + frame.size.height - newFrame.size.height;
-    /* La grande fenêtre se range dans l'écran quand elle change de taille ;
-     * ensuite, on la laisse là où l'utilisatrice la met. */
-    if (grande && !NSEqualSizes(newFrame.size, frame.size)) {
+    if (grande) {                        /* rangée dans l'écran */
         newFrame.origin.x = MAX(NSMinX(vis), MIN(NSMinX(newFrame), NSMaxX(vis) - NSWidth(newFrame)));
         newFrame.origin.y = MAX(NSMinY(vis), MIN(NSMinY(newFrame), NSMaxY(vis) - NSHeight(newFrame)));
     }
@@ -11761,16 +11822,14 @@ static CGFloat defile_pas(CGFloat s, CGFloat debut, CGFloat fin, CGFloat max)
     gDefileBord = [NSTimer timerWithTimeInterval:0.03 repeats:YES
                                            block:^(NSTimer *tm) {
         HCView *v = moi;
-        NSScrollView *d = [v enclosingScrollView];
-        NSPoint q = d ? [v pasDuBord] : NSZeroPoint;
+        NSPoint q = v ? [v pasDuBord] : NSZeroPoint;
         if (!([NSEvent pressedMouseButtons] & 1) || (q.x == 0 && q.y == 0)) {
             [tm invalidate];
             gDefileBord = nil;
             return;
         }
         NSRect vu = hcv_visible(v);
-        [[d contentView] scrollToPoint:NSMakePoint(NSMinX(vu) + q.x, NSMinY(vu) + q.y)];
-        [d reflectScrolledClipView:[d contentView]];
+        hcv_defile_a(v, NSMinX(vu) + q.x, NSMinY(vu) + q.y);
         NSWindow *w = [v window];
         NSEvent *e = [NSEvent mouseEventWithType:NSEventTypeLeftMouseDragged
                                         location:[w mouseLocationOutsideOfEventStream]

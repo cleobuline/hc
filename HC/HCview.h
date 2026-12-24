@@ -74,6 +74,8 @@ BOOL hcv_menu_trappe(const char *article);
  * palette Scroll. Et : la palette suit la pile qui passe devant. */
 BOOL hcv_carte_deborde(int l, int h);
 void hcv_scroll_suit(void);
+@class HCView;
+NSRect hcv_cadre_entier(HCView *v, NSRect place);
 
 /* Redemander à la vue de carte quel curseur elle veut.
  *

@@ -517,11 +517,9 @@ static NSMenu *gRecentMenu = nil;
     [self.window setContentView:view];
     [self.window setTitle:@"HyperCard"];
 
-    /* Ni redimensionnement, ni plein ecran : la taille d'une fenetre de pile
-     * est celle de ses cartes, comme dans HyperCard, ou l'on passait par
-     * « Infos pile » et non par le coin de la fenetre.
-     *
-     * Ce n'est pas qu'une question de fidelite. Le calque de peinture est cree
+    /* Ni redimensionnement, ni plein ecran, POUR L'INSTANT : applyStackSize
+     * donne sa poignee a la fenetre une fois la vue dans sa vue defilante
+     * (HCview.m), et jamais avant. Le calque de peinture est cree
      * a la taille de la vue, et le laisser changer en cours de route le fait
      * repartir du PNG enregistre : tout ce qui a ete peint depuis la derniere
      * sauvegarde disparait. Voir paint_bitmap.

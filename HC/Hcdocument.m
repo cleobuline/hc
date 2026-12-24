@@ -152,10 +152,8 @@ static BOOL gLeNoyauSuit = NO;
 
     NSWindow *win = [[NSWindow alloc]
         initWithContentRect:NSMakeRect(140 + dx, 320 - dy, w, h)
-                     /* Pas de redimensionnement : la taille d'une fenetre de pile
-                      * est celle de ses cartes, comme dans HyperCard, ou l'on
-                      * passait par « Infos pile » et non par le coin de la
-                      * fenetre. Ce n'est pas qu'une question de fidelite — le
+                     /* Pas de redimensionnement ICI : applyStackSize le permet
+                      * (HCview.m), une fois la vue dans sa vue defilante. Le
                       * calque de peinture est cree a la taille de la vue, et le
                       * laisser changer en cours de route le faisait repartir du
                       * PNG enregistre, effacant tout ce qui avait ete peint
@@ -177,8 +175,9 @@ static BOOL gLeNoyauSuit = NO;
     [win setDelegate:d];
 
     [d registerDocument];
-    /* Plus grande que l'écran : la fenêtre s'y range, et la carte défile. */
-    if (hcv_carte_deborde(w, h)) [v applyStackSize];
+    /* La vue entre dans sa vue défilante, la fenêtre reçoit sa poignée, et
+     * une carte plus grande que l'écran s'y range. */
+    [v applyStackSize];
     [win setTitle:path ? [path lastPathComponent]
                        : (stack->name ? hcv_texte(stack->name)
                                       : @"Untitled")];
@@ -248,6 +247,18 @@ static BOOL gLeNoyauSuit = NO;
     if (r == NSAlertSecondButtonReturn) return NO;          /* Cancel */
     if (r == NSAlertThirdButtonReturn)  return YES;         /* Don't Save */
     return hc_enregistre_document(self);                     /* Save */
+}
+
+/* La poignée : la palette Scroll montre la nouvelle partie visible. */
+- (void)windowDidResize:(NSNotification *)n {
+    (void)n;
+    hcv_scroll_suit();
+}
+
+/* Le bouton vert : la carte entière. */
+- (NSRect)windowWillUseStandardFrame:(NSWindow *)w defaultFrame:(NSRect)place {
+    (void)w;
+    return self.view ? hcv_cadre_entier(self.view, place) : place;
 }
 
 /* La case rouge de la fenêtre : la question d'abord, s'il y a lieu. */
