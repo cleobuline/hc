@@ -16,9 +16,14 @@ int main(void)
       "on mouseUp\n"
       "debug raz\n"
       "  drawChart\n"
+      "end mouseUp\n"
+      "on bilan\n"
       "debug bilan\n"
-      "end mouseUp\n");
+      "end bilan\n");
     hc_send(btn, "mouseUp");
+    /* À part : « exit to HyperCard » arrête aussi mouseUp, qui portait le
+     * bilan (mesuré le 24 décembre, docs/mesures/exit_to_hypercard.txt). */
+    hc_send(btn, "bilan");
     hc_free(stack);
     return 0;
 }

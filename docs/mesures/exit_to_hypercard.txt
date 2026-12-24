@@ -1,0 +1,19 @@
+« EXIT TO HYPERCARD »
+=====================
+
+MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice, le 24 décembre :
+
+    on mouseUp                     on quitte
+      quitte                         exit to HyperCard
+      answer "continued"           end quitte
+    end mouseUp
+
+Le « answer » n'est pas exécuté : tout le script s'arrête, l'appelant compris.
+
+HC l'exécutait : l'exécuteur levait HCT_SIG_EXIT_TOUT, que personne ne lisait.
+Trouvé en écrivant une pile de démonstration, dont un clic devait arrêter le
+spectacle. Corrigé par le chemin de l'abandon (sortie_vers_hypercard,
+hc_core.c), tenu par tests/harnais/exithypercard.c.
+
+NON MESURÉ : la même chose depuis une fonction, un « do » ou un « send » ; et
+ce que devient une impression ouverte (HC la garde).

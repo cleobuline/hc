@@ -3223,6 +3223,27 @@ static void cocoa_menu_hypercard(const char *item)
     {
         NSString *v = menu_normalise(hcv_texte(item));
         if ([v isEqualToString:@"message"]     && cocoa_menu_message())          return;
+        /* « doMenu "Undo" » ne menait nulle part, alors que HC-Web le sert :
+         * rapporté par l'utilisatrice le 24 décembre, DANS HC
+         * (l'application). Droit à la vue de la carte, et non par la chaîne
+         * des répondeurs : elle part de la boîte de message quand la ligne y
+         * est tapée, et c'est elle qui déferait sa frappe. */
+        if ([v isEqualToString:@"undo"]) { [gView undo:nil]; return; }
+        /* Cut, Copy et Paste, le même trou et la même route, à sa demande :
+         * l'objet choisi, ou le morceau de peinture, comme par le menu. Un
+         * champ en saisie garde les siens, ceux de son texte. */
+        if ([v isEqualToString:@"cut"] || [v isEqualToString:@"copy"] ||
+            [v isEqualToString:@"paste"]) {
+            BOOL texte = gEditingField && gFieldEditor;
+            if ([v isEqualToString:@"cut"]) {
+                if (texte) [gFieldEditor cut:nil];   else [gView cut:nil];
+            } else if ([v isEqualToString:@"copy"]) {
+                if (texte) [gFieldEditor copy:nil];  else [gView copy:nil];
+            } else {
+                if (texte) [gFieldEditor paste:nil]; else [gView paste:nil];
+            }
+            return;
+        }
         if ([v isEqualToString:@"scroll"]      && cocoa_menu_scroll())           return;
         if ([v isEqualToString:@"recent"]      && cocoa_menu_recent())           return;
         if ([v isEqualToString:@"next window"] && cocoa_menu_fenetre_suivante()) return;
@@ -8834,6 +8855,15 @@ static BOOL hcv_presse_image_systeme(void)
         memcpy(gClipPts, gPressePts, sizeof gClipPts[0] * (size_t)gPressePtsCount);
     }
     if (acoller) {
+        /* LA SÉLECTION, C'EST MAINTENANT LE MORCEAU COLLÉ. L'ancienne restait
+         * active après Copy : un clic sur le collage tombait hors d'elle, et
+         * mouseDown: le posait au lieu de le prendre. Rapporté par
+         * l'utilisatrice DANS HC (l'application) le 24 décembre : « le click
+         * sur le paste ne bouge pas la sélection ». Au lasso de même. */
+        gSelRectActive  = NO;
+        gSelRectDrawing = NO;
+        gLassoActive    = NO;
+        gLassoCount     = 0;
         gClipboard = acoller;
         gFloating = YES;
         NSRect b = [self bounds];

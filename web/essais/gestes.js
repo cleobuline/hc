@@ -240,6 +240,18 @@ lance('gestes', [
     for (const l of ['put 13', 'put 13', 'put 6+7']) { const v = await o.fais(l); dit(l, v === '13', v); }
     await o.fais('go next card'); const v = await o.fais('beep 0'); dit('sans réponse, la ligne reste', v === 'beep 0', v);
   }],
+  // Dans l'appli Mac, l'ancienne sélection restait active après Copy, et le
+  // clic sur le collage le posait (rapporté le 24 décembre).
+  ['Copy, Paste, et le collage se prend à la souris', async (o, dit) => {
+    await o.fais('set the filled to true'); await o.fais('choose rectangle tool'); await o.fais('drag from 40,40 to 80,80');
+    await o.fais('choose select tool'); await o.tire([30, 30], [90, 90]);
+    await o.touche('Control+c'); await o.touche('Control+v');
+    dit('le collage flotte', await o.flotte() > 0);
+    await o.tire([256, 171], [406, 271]); await o.fais('choose browse tool'); await o.dors(150);
+    dit('le trait est à la nouvelle place', await o.point(386, 251) > 0 || await o.point(406, 271) > 0, await o.points());
+    dit('et pas au milieu', await o.point(256, 171) === 0);
+    dit('l’original est resté', await o.point(40, 60) > 0);
+  }],
   // La liste des formats, idée de l'utilisatrice, le 24 décembre.
   ['New Stack à la taille voulue', async (o, dit) => {
     const q = async (nom, geste) => {

@@ -556,6 +556,22 @@ static const char *g_exec_message = NULL;
  * été dite une fois, par celui qui l'a commise. Il retombe avec le script. */
 static int g_abandon = 0;
 
+/* « EXIT TO HYPERCARD » QUITTE TOUT, appelants compris. L'exécuteur en portait
+ * le signal, que personne ne lisait : seul le gestionnaire en cours s'arrêtait,
+ * et celui qui l'avait appelé continuait. MESURÉ DANS HYPERCARD (Basilisk II)
+ * par l'utilisatrice le 24 décembre : un « answer » placé après l'appel n'y est
+ * pas exécuté.
+ *
+ * Il prend le chemin de l'abandon, et vaut 2 au lieu de 1 : ce n'est pas une
+ * faute, un travail d'impression ouvert n'est donc pas jeté (non mesuré). */
+#define ABANDON_VOULU 2
+static void sortie_vers_hypercard(void);
+
+static void sortie_vers_hypercard(void)
+{
+    if ((g_depth > 0 || g_msg_box > 0) && !g_abandon) g_abandon = ABANDON_VOULU;
+}
+
 void hc_interrompre(void)
 {
     /* La pile courante a posé cantAbort : la touche ne fait rien. */
@@ -5989,7 +6005,8 @@ static int      g_tache_ouverte = 0;
 static void tache_si_script_avorte(void)
 {
     if (!g_tache_ouverte) return;
-    if (g_err_n <= 0 && !g_interrompu && !g_abandon) return;
+    if (g_err_n <= 0 && !g_interrompu &&
+        (!g_abandon || g_abandon == ABANDON_VOULU)) return;
     g_tache_ouverte = 0;
     if (g_tache_n > 0)
         emit(HC_INFO, "   → travail d'impression abandonné : le script s'est arrêté "
@@ -18752,6 +18769,7 @@ static int v3_execute(Object *o, const char *message, int isfunc)
     /* Les signaux redeviennent les drapeaux de hc_core : « pass » doit faire
      * remonter le message, et l'ancien code les lit sous cette forme. */
     if (x.signal == HCT_SIG_PASS) g_pass = 1;
+    if (x.signal == HCT_SIG_EXIT_TOUT) sortie_vers_hypercard();
 
     /* La valeur d'un `return` va dans `the result` — pour une FONCTION comme
      * pour un gestionnaire de message, comme le faisait l'ancien exécuteur
@@ -20615,6 +20633,7 @@ static int v3_do_ligne(const char *line)
     hct_exec_init(&x, v3_hote());
     x.script = bloc;
     hct_exec(&x, bloc);
+    if (x.signal == HCT_SIG_EXIT_TOUT) sortie_vers_hypercard();   /* do "exit to…" */
 
     if (x.a_rendu && x.retour.txt) set_result(x.retour.txt);
     if (x.ctx.erreur && x.ctx.erreur != HCT_INTERROMPU) {
