@@ -18,6 +18,158 @@
 #import "hc_origine.h"   /* lire une pile au format d'HyperCard */
 #import "hc_importe.h"   /* et en bâtir une des nôtres */
 #import "Hcdocument.h"
+
+/* ═══ LA TAILLE D'UNE PILE NEUVE ═══════════════════════════════════════════
+ *
+ * Idée de l'utilisatrice, le 24 décembre : New Stack propose une liste de
+ * formats, pour dessiner des flyers et des cartes de vœux. La même fenêtre
+ * que HC-Web (FORMATS, web/index.html), les mêmes noms et les mêmes nombres.
+ *
+ * Un pixel vaut un point, 72 au pouce : « print card » imprime une carte à
+ * sa taille réelle tant qu'elle tient dans la page (HCprint.m). La carte
+ * classique est choisie d'office. Les tailles que proposait HyperCard ne sont
+ * pas mesurées : elles n'y sont pas. */
+static const struct { const char *nom; int l, h; } FORMATS_PILE[] = {
+    { "HyperCard", 0, 0 },                     /* 0 : le titre d'un groupe */
+    { "Classic", 512, 342 },
+    { "Cards", 0, 0 },
+    { "Postcard A6", 420, 298 },
+    { "Postcard 4 × 6 in", 432, 288 },
+    { "Greeting card 5 × 7 in", 360, 504 },
+    { "Greeting card, square 14 cm", 397, 397 },
+    { "Flyers", 0, 0 },
+    { "Flyer A5", 420, 595 },
+    { "Flyer half letter", 396, 612 },
+    { "Flyer DL 10 × 21 cm", 283, 595 },
+    { "Pages", 0, 0 },
+    { "A4", 595, 842 },
+    { "US Letter", 612, 792 },
+};
+#define NFORMATS_PILE ((int)(sizeof FORMATS_PILE / sizeof FORMATS_PILE[0]))
+
+@interface HCFormatPile : NSObject <NSTextFieldDelegate>
+@property (strong) NSView        *vue;
+@property (strong) NSTextField   *nom, *champL, *champH, *papier;
+@property (strong) NSPopUpButton *liste;
+@property (strong) NSButton      *paysage;
+@end
+
+@implementation HCFormatPile
+
+static NSTextField *format_etiquette(NSView *v, NSString *s, NSRect r)
+{
+    NSTextField *e = [[NSTextField alloc] initWithFrame:r];
+    [e setStringValue:s];
+    [e setEditable:NO]; [e setSelectable:NO];
+    [e setBezeled:NO];  [e setDrawsBackground:NO];
+    [v addSubview:e];
+    return e;
+}
+
+/* Un nombre de la fenêtre, ramené entre les bornes de HC-Web. */
+static int format_borne(NSTextField *c)
+{
+    NSInteger n = [c integerValue];
+    return n < 64 ? 64 : n > 4096 ? 4096 : (int)n;
+}
+
+- (int)largeur { return format_borne(self.champL); }
+- (int)hauteur { return format_borne(self.champH); }
+
+- (instancetype)init {
+    if (!(self = [super init])) return nil;
+    NSView *v = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 330, 146)];
+    self.vue = v;
+
+    format_etiquette(v, @"Name:", NSMakeRect(0, 121, 74, 18));
+    self.nom = [[NSTextField alloc] initWithFrame:NSMakeRect(76, 118, 250, 24)];
+    [self.nom setStringValue:@"Untitled"];
+    [v addSubview:self.nom];
+
+    format_etiquette(v, @"Card size:", NSMakeRect(0, 88, 74, 18));
+    self.liste = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(73, 83, 256, 26)];
+    [self.liste setAutoenablesItems:NO];
+    NSMenu *m = [self.liste menu];
+    for (int i = 0; i < NFORMATS_PILE; i++) {
+        NSMenuItem *it = [[NSMenuItem alloc]
+            initWithTitle:[NSString stringWithUTF8String:FORMATS_PILE[i].nom]
+                   action:nil keyEquivalent:@""];
+        [it setTag:i];
+        if (FORMATS_PILE[i].l) [it setIndentationLevel:1];
+        else                   [it setEnabled:NO];
+        [m addItem:it];
+    }
+    [m addItem:[NSMenuItem separatorItem]];
+    NSMenuItem *libre = [[NSMenuItem alloc] initWithTitle:@"Custom" action:nil keyEquivalent:@""];
+    [libre setTag:-1];
+    [m addItem:libre];
+    [self.liste selectItemWithTag:1];
+    [self.liste setTarget:self];
+    [self.liste setAction:@selector(choisi:)];
+    [v addSubview:self.liste];
+
+    format_etiquette(v, @"Width:", NSMakeRect(0, 55, 74, 18));
+    self.champL = [[NSTextField alloc] initWithFrame:NSMakeRect(76, 52, 52, 24)];
+    format_etiquette(v, @"Height:", NSMakeRect(140, 55, 50, 18));
+    self.champH = [[NSTextField alloc] initWithFrame:NSMakeRect(192, 52, 52, 24)];
+    for (NSTextField *c in @[self.champL, self.champH]) {
+        [c setDelegate:self];
+        [v addSubview:c];
+    }
+    self.paysage = [NSButton checkboxWithTitle:@"Landscape" target:self
+                                        action:@selector(couche:)];
+    [self.paysage setFrame:NSMakeRect(76, 28, 160, 20)];
+    [v addSubview:self.paysage];
+
+    self.papier = format_etiquette(v, @"", NSMakeRect(0, 4, 330, 18));
+    [self.papier setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
+    [self.papier setTextColor:[NSColor secondaryLabelColor]];
+    [self choisi:self.liste];
+    return self;
+}
+
+/* La case, et la taille sur papier, se déduisent des deux nombres. Une carte
+ * plus grande que l'écran le dit : sa fenêtre ne défile pas. */
+- (void)montre {
+    int l = [self largeur], h = [self hauteur];
+    [self.paysage setState:l > h ? NSControlStateValueOn : NSControlStateValueOff];
+    [self.paysage setEnabled:l != h];
+    NSRect ecran = [[NSScreen mainScreen] visibleFrame];
+    if (l > ecran.size.width || h + 28 > ecran.size.height)
+        [self.papier setStringValue:@"This card is larger than your screen."];
+    else
+        [self.papier setStringValue:[NSString stringWithFormat:
+            @"On paper: %.1f × %.1f cm, %.4g × %.4g in",
+            l / 72.0 * 2.54, h / 72.0 * 2.54,
+            round(l / 0.72) / 100, round(h / 0.72) / 100]];
+}
+
+- (void)choisi:(id)sender {
+    (void)sender;
+    NSInteger i = [[self.liste selectedItem] tag];
+    if (i >= 0 && i < NFORMATS_PILE && FORMATS_PILE[i].l) {
+        [self.champL setIntegerValue:FORMATS_PILE[i].l];
+        [self.champH setIntegerValue:FORMATS_PILE[i].h];
+    }
+    [self montre];
+}
+
+- (void)couche:(id)sender {
+    (void)sender;
+    int l = [self largeur], h = [self hauteur];
+    [self.champL setIntegerValue:h];
+    [self.champH setIntegerValue:l];
+    [self montre];
+}
+
+- (void)controlTextDidChange:(NSNotification *)n {
+    (void)n;
+    [self.liste selectItemWithTag:-1];
+    [self montre];
+}
+
+@end
+
 @interface AppDelegate () <NSMenuDelegate>
 @property (strong) IBOutlet NSWindow *window;
 @end
@@ -2231,19 +2383,20 @@ void cocoa_stack_changed(Object *stack) {
     [a addButtonWithTitle:@"Create"];
     [a addButtonWithTitle:@"Cancel"];
 
-    NSTextField *nameField =
-        [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 240, 24)];
-    [nameField setStringValue:@"Untitled"];
-    [a setAccessoryView:nameField];
-    [[a window] setInitialFirstResponder:nameField];
+    HCFormatPile *f = [[HCFormatPile alloc] init];
+    [a setAccessoryView:f.vue];
+    [[a window] setInitialFirstResponder:f.nom];
 
     if ([a runModal] != NSAlertFirstButtonReturn) return;
 
-    NSString *name = [[nameField stringValue]
+    NSString *name = [[f.nom stringValue]
         stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     if ([name length] == 0) name = @"Untitled";
 
     Object *st = hc_new_stack([name UTF8String]);
+    /* Avant installStack: — la fenêtre et sa toile se taillent là-dessus. */
+    st->w = [f largeur];
+    st->h = [f hauteur];
     Object *bg = hc_new_background(st, "");
     hc_new_card(st, bg, "");
 
