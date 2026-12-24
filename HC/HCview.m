@@ -3223,6 +3223,12 @@ static void cocoa_menu_hypercard(const char *item)
     {
         NSString *v = menu_normalise(hcv_texte(item));
         if ([v isEqualToString:@"message"]     && cocoa_menu_message())          return;
+        /* « doMenu "Undo" » ne menait nulle part, alors que HC-Web le sert :
+         * rapporté par l'utilisatrice le 24 décembre, DANS HC
+         * (l'application). Droit à la vue de la carte, et non par la chaîne
+         * des répondeurs : elle part de la boîte de message quand la ligne y
+         * est tapée, et c'est elle qui déferait sa frappe. */
+        if ([v isEqualToString:@"undo"]) { [gView undo:nil]; return; }
         if ([v isEqualToString:@"scroll"]      && cocoa_menu_scroll())           return;
         if ([v isEqualToString:@"recent"]      && cocoa_menu_recent())           return;
         if ([v isEqualToString:@"next window"] && cocoa_menu_fenetre_suivante()) return;
