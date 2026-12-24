@@ -167,6 +167,18 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   sur le morceau. Et elle a proposé le mode vocal de l'interface de Claude,
   pour parler au public pendant la démo.
 
+- **Un slider**, le 24 décembre : « on fera un xcmd slider ça manque à HC ».
+  Trois chemins, à choisir par elle à la rentrée :
+  1. l'XCMD : aujourd'hui, un module de HC dessine dans SA fenêtre, qui flotte
+     à côté de la carte, pas dans la carte ;
+  2. un bouton de style nouveau, comme le « player » : posé dans la carte, il
+     s'enregistre avec elle et parle à son script pendant qu'on le tire.
+     LiveCode a cet objet, sous le nom de scrollbar, et ses mots ;
+  3. sans rien ajouter à HC : deux boutons et « on mouseStillDown ». Assez pour
+     le premier jour, et pour savoir ce qu'il faut vraiment.
+  « On va commencer comme HC, un simple bouton, et ça va finir avec des tas
+  d'oscillateurs, de LFO, de filtres », dit par elle le même soir.
+
 ## Les premières mesures, DANS SUPERCOLLIDER, sur son Mac
 
 Le 21 décembre, la dernière version de SuperCollider téléchargée par elle
