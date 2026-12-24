@@ -264,6 +264,20 @@ static void hcv_defile_a(HCView *v, CGFloat x, CGFloat y)
     [d reflectScrolledClipView:[d contentView]];
 }
 
+/* La carte plus petite que la fenêtre se tient au milieu, dans le gris. */
+@interface HCClip : NSClipView
+@end
+
+@implementation HCClip
+- (NSRect)constrainBoundsRect:(NSRect)voulu {
+    NSRect r = [super constrainBoundsRect:voulu];
+    NSSize c = [[self documentView] frame].size;
+    if (NSWidth(r)  > c.width)  r.origin.x = -floor((NSWidth(r)  - c.width)  / 2);
+    if (NSHeight(r) > c.height) r.origin.y = -floor((NSHeight(r) - c.height) / 2);
+    return r;
+}
+@end
+
 /* Pour quelle pile, et à quelle taille de carte, la fenêtre s'est taillée. */
 @interface HCView () {
     Object *_pileTaillee;
@@ -9437,20 +9451,6 @@ static NSTextField *gAplatsVu;
  * Une pile s'ouvre à la taille de sa carte, ou de l'écran si elle le passe.
  * Le seuil ne compte pas le Dock : une fenêtre qui passait un peu dessous
  * n'est pas rognée pour autant. */
-
-/* La carte plus petite que la fenêtre se tient au milieu, dans le gris. */
-@interface HCClip : NSClipView
-@end
-
-@implementation HCClip
-- (NSRect)constrainBoundsRect:(NSRect)voulu {
-    NSRect r = [super constrainBoundsRect:voulu];
-    NSSize c = [[self documentView] frame].size;
-    if (NSWidth(r)  > c.width)  r.origin.x = -floor((NSWidth(r)  - c.width)  / 2);
-    if (NSHeight(r) > c.height) r.origin.y = -floor((NSHeight(r) - c.height) / 2);
-    return r;
-}
-@end
 
 static BOOL hcv_deborde(NSScreen *ecran, CGFloat l, CGFloat h)
 {
