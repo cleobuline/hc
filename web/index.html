@@ -374,6 +374,13 @@
     </div>
   </div>
   <div id="bulle" hidden role="tooltip"></div>
+  <div id="invite" class="modale" hidden role="dialog" aria-modal="true" aria-label="Open stack">
+    <div class="fenetre">
+      <div class="titre"><span id="invite-nom"></span></div>
+      <div>This stack plays as it opens. Browsers wait for a click before they let a page be heard.</div>
+      <div class="boutons"><button id="invite-ok" class="defaut">Open</button></div>
+    </div>
+  </div>
   <div id="nouvelle" class="modale" hidden role="dialog" aria-modal="true" aria-label="New Stack">
     <div class="fenetre">
       <div class="titre"><span>New Stack</span></div>
@@ -443,7 +450,8 @@
 <script>
   const carte = document.getElementById('carte');
   // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
-  // fichier du site, sans chemin.
+  // fichier du site, sans chemin. (« ?demo » tout court, essayé le 24
+  // décembre : « c'est pas la peine », dit l'utilisatrice.)
   const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
 
   // Les styles de bouton d'HyperCard, approchés en CSS.
@@ -3932,6 +3940,24 @@
     editeur.addEventListener('keydown', ev => { ev.stopPropagation(); if (ev.key === 'Escape') fermeEditeur(false); });
     editeur.addEventListener('keyup', ev => ev.stopPropagation());
 
+    // LE CLIC QUI DONNE LE SON à une pile ouverte par son adresse (web_invite,
+    // hote.c). Rien si le visiteur a déjà touché la page, ou si son
+    // navigateur laisse déjà jouer celle-ci.
+    m.hcInvite = async nom => {
+      const touchee = () => navigator.userActivation ? navigator.userActivation.hasBeenActive : m.hcGeste;
+      if (touchee()) return;
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!m.hcAudio && C) m.hcAudio = new C();
+      if (m.hcAudio) await new Promise(r => setTimeout(r, 120));
+      if (!m.hcAudio || m.hcAudio.state === 'running') return;
+      const d = document.getElementById('invite'), ok = document.getElementById('invite-ok');
+      document.getElementById('invite-nom').textContent = nom;
+      d.hidden = false; ok.focus();
+      await new Promise(r => ok.addEventListener('click', r, { once: true }));
+      d.hidden = true;
+      if (m.hcAudio.state === 'suspended') await Promise.race([m.hcAudio.resume(), new Promise(r => setTimeout(r, 500))]);
+    };
+
     // NEW STACK, comme newStack: dans AppDelegate.m : le nom (« Untitled »),
     // l'avertissement, Create ou Cancel. L'article est d'abord passé par
     // doMenu : une pile peut le détourner. La pile neuve a un fond et une
@@ -4979,7 +5005,9 @@
       document.getElementById('boite').value = lignes.length > 1 ? lignes[0] : t;
       document.getElementById('msg').textContent = lignes.length > 1 ? t : '';
     }
-    function dessine() { dessineDepuis(JSON.parse(carteJson())); }
+    // Aucune pile ouverte (« {} ») : rien à dessiner. Sans ce garde, une pile
+    // introuvable plantait la page avant qu'elle ait pu le dire.
+    function dessine() { const c = JSON.parse(carteJson()); if (c.parts) dessineDepuis(c); }
     // Appelé par le noyau, du milieu d'un script : il a déjà fait le JSON.
     m.hcDessine = json => dessineDepuis(JSON.parse(json));
 
@@ -5474,7 +5502,12 @@
     });
 
     lance('hc_web_ouvre', ['string'], [pile])
-      .then(ok => { if (!ok) document.getElementById('nom').textContent = 'Stack not found: ' + pile; });
+      .then(async ok => {
+        if (ok) return;
+        // Une adresse mal tapée : la Home, et le nom qui manque.
+        if (pile !== 'Home.stack') await lance('hc_web_ouvre', ['string'], ['Home.stack']);
+        document.getElementById(pile === 'Home.stack' ? 'nom' : 'msg').textContent = 'Stack not found: ' + pile;
+      });
   });
 </script>
 </body>
