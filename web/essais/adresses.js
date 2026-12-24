@@ -1,8 +1,8 @@
-// LES ADRESSES COURTES, « ?demo », idée de l'utilisatrice, le 24 décembre.
+// L'ADRESSE D'UNE PILE, « ?stack=demo.stack », à donner aux gens. Un nom
+// introuvable plantait la page en silence, jusqu'au 24 décembre.
 const { serveur } = require('./banc'), { chromium } = require('playwright');
-const CAS = [['', 'Home'], ['?tetris', 'Tetris'], ['?TETRIS', 'Tetris'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=pendu', 'Pendu'],
-  ['?AlienMusk', 'Alien Musk|AlienMusk'], ['?alien-musk', 'Alien Musk|AlienMusk'], ['?drawings', 'Dessins'],
-  ['?music&utm_source=x', 'Music'], ['?fbclid=abc', 'Home'], ['?nexistepas', 'Home', 'Stack not found: nexistepas.stack']];
+const CAS = [['', 'Home'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=tetris.stack', 'Tetris'], ['?fbclid=abc', 'Home'],
+  ['?stack=nexistepas.stack', 'Home', 'Stack not found: nexistepas.stack']];
 (async () => {
   const s = await serveur(), b = await chromium.launch(); let mal = 0;
   await Promise.all(CAS.map(async ([q, attendu, mot]) => {

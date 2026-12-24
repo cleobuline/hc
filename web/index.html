@@ -442,25 +442,10 @@
 <script src="hc.js?v=@VERSION@"></script>
 <script>
   const carte = document.getElementById('carte');
-  // LA PILE DE DÉPART. « ?demo », idée de l'utilisatrice, le 24 décembre :
-  // une adresse courte par pile, à donner. « ?stack=Tetris.stack » marche
-  // toujours ; sans rien, la Home. Un nom de fichier du site, sans chemin.
-  //
-  // Les majuscules, les tirets et les espaces ne comptent pas : l'hôte essaie
-  // plusieurs casses (web_va_chercher), et cette table tient les noms de la
-  // Home qui ne sont pas celui du fichier. « ?utm_source=… » et les autres
-  // marques qu'un site colle aux liens ont un « = » : on les ignore.
-  const NOMS_COURTS = { alienmusk: 'AlienMusk', mouse: 'Souris', drawings: 'Dessins',
-    fireplace: 'cheminee', rain: 'Pluie', graphmaker: 'Graph Maker', invaders: 'Space Invaders',
-    spaceinvaders: 'Space Invaders', gobeprout: 'Gobe-Prout', boulderprout: 'Boulder-Prout',
-    astroprout: 'Astro-Prout', pousseprout: 'Pousse-Prout', help: 'HC Help', hchelp: 'HC Help',
-    maccamhelp: 'Maccam Help', hypercardhelp: 'HyperCard Help', hypertalkreference: 'HyperTalk Reference' };
-  const pile = (() => {
-    const q = new URLSearchParams(location.search);
-    const nom = (q.get('stack') || [...q].filter(([k, v]) => k && !v).map(([k]) => k)[0] || 'Home.stack')
-      .split('/').pop().replace(/\.stack$/i, '');
-    return (NOMS_COURTS[nom.toLowerCase().replace(/[^a-z0-9]/g, '')] || nom) + '.stack';
-  })();
+  // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
+  // fichier du site, sans chemin. (« ?demo » tout court, essayé le 24
+  // décembre : « c'est pas la peine », dit l'utilisatrice.)
+  const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
 
   // Les styles de bouton d'HyperCard, approchés en CSS.
   // Les balises <video> des players, par clé d'objet (voir habille).
