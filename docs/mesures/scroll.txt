@@ -49,3 +49,8 @@ vue défilante (HCClip, defileDans:, HCview.m) ; elles s'ouvrent toujours à la
 taille de leur carte. Le bouton vert remontre la carte entière. Ce que
 faisait HyperCard n'est pas mesuré ; l'essai DANS HC (l'application) reste à
 faire.
+
+MESURÉ PAR ELLE DANS HC (l'application), le 24 décembre au soir, capture à
+l'appui : la fenêtre plus étroite et plus haute que la carte, le gris en haut
+et en bas, le rectangle de la palette à la bonne place. « La synchro est
+parfaite avec la scroll window. »
