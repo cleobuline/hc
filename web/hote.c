@@ -224,16 +224,9 @@ EM_JS(char *, web_son_en_cours, (void), {
     var l = Module.hcSons || [];
     return stringToNewUTF8(l.length ? (Module.hcSonNom || "") : "");
 });
+/* « speak » : la page choisit la voix (hcParle, index.html). */
 EM_JS(void, web_parle, (const char *t, const char *voix), {
-    if (!window.speechSynthesis) return;
-    var u = new SpeechSynthesisUtterance(UTF8ToString(t));
-    var v = voix ? UTF8ToString(voix).toLowerCase() : "";
-    if (v) {
-        var l = speechSynthesis.getVoices();
-        for (var i = 0; i < l.length; i++)
-            if (l[i].name.toLowerCase().indexOf(v) >= 0) { u.voice = l[i]; break; }
-    }
-    speechSynthesis.speak(u);
+    if (Module.hcParle) Module.hcParle(UTF8ToString(t), voix ? UTF8ToString(voix) : "");
 });
 EM_JS(int, web_graine, (void), { return Math.floor(Math.random() * 2147483647); });
 
