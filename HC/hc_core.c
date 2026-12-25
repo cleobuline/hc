@@ -15938,20 +15938,31 @@ static int v3_ajoute_mot(char **buf, size_t *len, const char *mot)
  * nombres de -100 à 100, séparés par des virgules, des espaces ou des
  * retours ; l'hôte la relit 220 fois par seconde, jusqu'à « play stop ».
  *
+ * « … attack 50 decay 800 », demandés par elle le même jour (« il manque plus
+ * que deux sliders attack et decay ») : en millisecondes, facultatifs, dans
+ * n'importe quel ordre. La note monte en 50, tient, et s'éteint en 800 APRÈS
+ * « play stop » : une touche frappée et lâchée résonne, comme sur un Minimoog.
+ *
  * Aucune pile d'HyperCard ne change : il faut le MOT NU « wave » suivi d'une
  * expression ET du mot « at », ce qui n'est pas une mélodie. « play "wave" »
  * et « play wave "c4 e4" » jouent toujours un son nommé wave. */
-#define ONDE_MAX 4096
+#define ONDE_MAX    4096
+#define ONDE_DUREE  20.0          /* attaque et chute, si on n'en dit rien (ms) */
 
 static int v3_est_onde(const HctNoeud *n)
 {
     char m[16];
-    if (n->nfils != 4 || n->fils[0]->genre != HCTN_IDENT || n->fils[2]->genre != HCTN_IDENT)
-        return 0;
+    if (n->nfils < 4 || n->nfils > 8 || n->nfils % 2) return 0;
+    if (n->fils[0]->genre != HCTN_IDENT) return 0;
     v3_brut(n->fils[0], m, sizeof m);
     if (!ci_equal(m, "wave")) return 0;
-    v3_brut(n->fils[2], m, sizeof m);
-    return ci_equal(m, "at");
+    for (int i = 2; i < n->nfils; i += 2) {
+        if (n->fils[i]->genre != HCTN_IDENT) return 0;
+        v3_brut(n->fils[i], m, sizeof m);
+        if (i == 2 ? !ci_equal(m, "at") : !ci_equal(m, "attack") && !ci_equal(m, "decay"))
+            return 0;
+    }
+    return 1;
 }
 
 static int v3_joue_onde(HctContexte *ctx, const HctNoeud *n)
@@ -15968,6 +15979,20 @@ static int v3_joue_onde(HctContexte *ctx, const HctNoeud *n)
         hct_val_libere(&v);
         hct_ctx_faute(ctx, n->fils[3], "expected a number of times per second, up to 20000");
         return 1;
+    }
+    double attaque = ONDE_DUREE, chute = ONDE_DUREE;
+    for (int i = 4; i < n->nfils; i += 2) {
+        char m[16];
+        v3_brut(n->fils[i], m, sizeof m);
+        v3_val_texte(ctx, n->fils[i + 1], t, sizeof t);
+        if (ctx->erreur) { hct_val_libere(&v); return 1; }
+        double ms = strtod(t, &fin);
+        if (fin == t || *skip_spaces(fin) || !(ms >= 0 && ms <= 60000)) {
+            hct_val_libere(&v);
+            hct_ctx_faute(ctx, n->fils[i + 1], "expected milliseconds, from 0 to 60000");
+            return 1;
+        }
+        if (ci_equal(m, "attack")) attaque = ms; else chute = ms;
     }
     float *table = malloc(sizeof *table * ONDE_MAX);
     if (!table) {
@@ -15996,7 +16021,7 @@ static int v3_joue_onde(HctContexte *ctx, const HctNoeud *n)
         return 1;
     }
     if (g_host && g_host->play_wave) {
-        g_host->play_wave(table, k, hz);
+        g_host->play_wave(table, k, hz, attaque / 1000, chute / 1000);
         set_result("");
     } else set_result("Can't play a wave here");
     free(table);

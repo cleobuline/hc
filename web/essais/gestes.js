@@ -289,6 +289,7 @@ lance('gestes', [
     await o.fais('play wave "0,50,0,-50" at 440'); let v = await pic(); dit('un la', pres(v, 440), v);
     await o.fais('play wave "0,50,0,-50,0,50,0,-50" at 330'); v = await pic(); dit('la table change', pres(v, 660), v);
     await o.fais('play stop'); v = await pic(); dit('play stop', v === 0, v);
+    await o.fais('play wave "0,50,0,-50" at 440 attack 20 decay 9000'); await o.fais('play stop'); v = await pic(); dit('elle résonne après play stop', pres(v, 440), v);
     await o.fais('play wave "0,50,0,-50" at 440'); await o.lache(); await o.touche('Control+.'); v = await pic(); dit('⌘-.', v === 0, v);
     await o.fais('play wave "0,50,0,-50" at 440'); await o.fais('go home'); v = await pic(); dit('la pile quittée', v === 0, v);
   }],

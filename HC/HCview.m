@@ -5757,23 +5757,24 @@ static void cocoa_play_notes(const char *name, const HcNote *notes, int n) {
  * ESSAYÉ : un casque branché pendant que l'onde joue. */
 #define HCV_ONDE_TRANCHE  1024
 #define HCV_ONDE_FREQ     44100.0
-static HcOnde gOnde;
+static HcOndes gOnde;
 static AVAudioPlayerNode *gOndeVoix = nil;
 static AVAudioFormat *gOndeFormat = nil;
 static BOOL gOndeTourne = NO;
 static unsigned long gOndeChaine = 0;       /* la chaîne de tranches en cours */
 static unsigned long gOndeVoulue = 0;       /* la dernière demande */
+static unsigned long gOndeArrets = 0;       /* les « play stop » donnés */
 static Object *gOndePile = NULL;            /* fil principal ; comparée, jamais lue */
 
 static void hcv_onde_verse(unsigned long chaine)
 {
     if (chaine != gOndeChaine) return;
-    if (hco_muette(&gOnde)) { gOndeTourne = NO; gOndeChaine++; return; }
+    if (hco_silence(&gOnde)) { gOndeTourne = NO; gOndeChaine++; return; }
     AVAudioPCMBuffer *b = [[AVAudioPCMBuffer alloc] initWithPCMFormat:gOndeFormat
                                                        frameCapacity:HCV_ONDE_TRANCHE];
     if (!b) { gOndeTourne = NO; gOndeChaine++; return; }
     [b setFrameLength:HCV_ONDE_TRANCHE];
-    hco_rend(&gOnde, [b floatChannelData][0], HCV_ONDE_TRANCHE, HCV_ONDE_FREQ);
+    hco_melange(&gOnde, [b floatChannelData][0], HCV_ONDE_TRANCHE, HCV_ONDE_FREQ);
     [gOndeVoix scheduleBuffer:b completionHandler:^{
         dispatch_async(gFileSons, ^{ @autoreleasepool { hcv_onde_verse(chaine); } });
     }];
@@ -5781,7 +5782,7 @@ static void hcv_onde_verse(unsigned long chaine)
     if (fin > gSilenceDes) gSilenceDes = fin;
 }
 
-static void hcv_onde_joue(NSData *pts, double hz)
+static void hcv_onde_joue(NSData *pts, double hz, double attaque, double chute)
 {
     BOOL tournait = [gMoteur isRunning];
     if (!hcv_moteur_pret()) return;          /* pas de sortie audio */
@@ -5792,7 +5793,8 @@ static void hcv_onde_joue(NSData *pts, double hz)
         [gMoteur attachNode:gOndeVoix];
         [gMoteur connect:gOndeVoix to:[gMoteur mainMixerNode] format:gOndeFormat];
     }
-    hco_pose(&gOnde, [pts bytes], (int)([pts length] / sizeof(float)), hz, HCV_ONDE_FREQ);
+    hco_joue(&gOnde, [pts bytes], (int)([pts length] / sizeof(float)), hz, HCV_ONDE_FREQ,
+             attaque, chute);
     if (gOndeTourne && tournait) return;     /* les tranches suivantes l'entendront */
 
     unsigned long chaine = ++gOndeChaine;    /* les rappels de l'ancienne se taisent */
@@ -5803,47 +5805,48 @@ static void hcv_onde_joue(NSData *pts, double hz)
     hcv_veille_dans(HCV_SILENCE);
 }
 
-static BOOL hcv_onde_perimee(unsigned long v)
+/* Remplacée par une autre avant d'avoir servi. Un « play stop » entre les deux
+ * la sauve : c'était une vraie note, frappée puis lâchée, et elle résonne. */
+static BOOL hcv_onde_perimee(unsigned long v, unsigned long arrets)
 {
     os_unfair_lock_lock(&gSonVerrou);
-    BOOL oui = v != gOndeVoulue;
+    BOOL oui = v != gOndeVoulue && arrets == gOndeArrets;
     os_unfair_lock_unlock(&gSonVerrou);
     return oui;
 }
 
-static unsigned long hcv_onde_numero(void)
-{
-    os_unfair_lock_lock(&gSonVerrou);
-    unsigned long v = ++gOndeVoulue;
-    os_unfair_lock_unlock(&gSonVerrou);
-    return v;
-}
-
-static void cocoa_play_wave(const float *table, int n, double hz)
+static void cocoa_play_wave(const float *table, int n, double hz,
+                            double attaque, double chute)
 {
     Object *c = hc_current_card();
     gOndePile = c ? c->owner : NULL;
     if (!gFileSons)
         gFileSons = dispatch_queue_create("fr.labynet.hc.sons", DISPATCH_QUEUE_SERIAL);
     NSData *pts = [NSData dataWithBytes:table length:sizeof *table * (NSUInteger)n];
-    unsigned long v = hcv_onde_numero();
+    os_unfair_lock_lock(&gSonVerrou);
+    unsigned long v = ++gOndeVoulue, arrets = gOndeArrets;
+    os_unfair_lock_unlock(&gSonVerrou);
     dispatch_async(gFileSons, ^{
-        @autoreleasepool { if (!hcv_onde_perimee(v)) hcv_onde_joue(pts, hz); }
+        @autoreleasepool { if (!hcv_onde_perimee(v, arrets)) hcv_onde_joue(pts, hz, attaque, chute); }
     });
 }
 
-static void hcv_onde_tais(void)
+/* `net` : toutes les notes, tout de suite. Sinon (« play stop »), la note tenue
+ * s'éteint en sa chute, et celles qui résonnent finissent de résonner. */
+static void hcv_onde_tais(BOOL net)
 {
     if (!gOndePile) return;
-    gOndePile = NULL;
-    (void)hcv_onde_numero();                 /* une demande encore en file ne part plus */
-    dispatch_async(gFileSons, ^{ hco_tais(&gOnde); });
+    if (net) gOndePile = NULL;
+    os_unfair_lock_lock(&gSonVerrou);
+    gOndeArrets++;
+    os_unfair_lock_unlock(&gSonVerrou);
+    dispatch_async(gFileSons, ^{ hco_tais(&gOnde, net); });
 }
 
 /* La pile courante a changé (cocoa_stack_changed, AppDelegate.m). */
 void hcv_onde_change_de_pile(Object *pile)
 {
-    if (gOndePile && pile != gOndePile) hcv_onde_tais();
+    if (gOndePile && pile != gOndePile) hcv_onde_tais(YES);
 }
 
 /* « play stop » : tout ce qui a été demandé jusqu'ici se tait — ce qui joue,
@@ -5851,7 +5854,7 @@ void hcv_onde_change_de_pile(Object *pile)
  * sans attendre que la file y soit arrivée. NON MESURÉ : ce que répond
  * HyperCard juste après « play stop » ; « done » est ce que dit un son fini. */
 static void cocoa_stop_sound(void) {
-    hcv_onde_tais();
+    hcv_onde_tais(NO);
     os_unfair_lock_lock(&gSonVerrou);
     gSonCoupeA = gSonDemandes;
     gSonFin = 0;
@@ -6022,7 +6025,7 @@ static void hcv_guette_cmd_point(void)
     /* À l'envers, chacune EN TÊTE : l'ordre d'origine est rétabli. */
     for (NSEvent *g in [gardees reverseObjectEnumerator])
         [NSApp postEvent:g atStart:YES];
-    if (vu) { hc_interrompre(); hcv_onde_tais(); }
+    if (vu) { hc_interrompre(); hcv_onde_tais(YES); }
 }
 
 /* UNE RÉSERVE D'OBJETS TEMPORAIRES PAR IMAGE.
@@ -11035,7 +11038,7 @@ static BOOL      gSansMessageChamp = NO;
      * suit son chemin, comme avant. */
     if (hcv_est_cmd_point(event)) {
         hc_interrompre();
-        hcv_onde_tais();                    /* une onde se tait aussi au repos */
+        hcv_onde_tais(YES);                 /* une onde se tait aussi au repos */
         if (hc_interrompu()) return YES;
     }
 
@@ -12720,7 +12723,7 @@ static void cocoa_object_gone(Object *mort)
 
     /* Un player qui meurt emporte sa vue et son film. */
     hcv_lecteur_oublie(mort);
-    if (mort == gOndePile) hcv_onde_tais();
+    if (mort == gOndePile) hcv_onde_tais(YES);
 
     /* Chaque fenêtre de script tient l'adresse de son objet. */
     hcv_editions_oublient(mort);

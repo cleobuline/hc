@@ -997,8 +997,11 @@ typedef struct {
     /* LA TABLE D'ONDE : « play wave x at 220 » (hc_core.c, v3_joue_onde).
      * `n` hauteurs, de -1 à 1, relues en boucle `hz` fois par seconde jusqu'à
      * « play stop ». Un second appel remplace la table SANS couper le son.
-     * Le tableau n'appartient qu'à l'appel. */
-    void (*play_wave)(const float *table, int n, double hz);
+     * `attaque` : les secondes qu'une note NEUVE met à monter. `chute` : ce
+     * qu'elle met à s'éteindre après « play stop » ; pendant ce temps, une
+     * autre peut déjà commencer. Le tableau n'appartient qu'à l'appel. */
+    void (*play_wave)(const float *table, int n, double hz,
+                      double attaque, double chute);
     /* LE LECTEUR VIDÉO d'un player (un bouton de style « player ») : `op`
      * vaut "start", "stop", "currentTime" (lu, en secondes, dans out),
      * "duration" (lu), "setTime" (valeur dans `v`). Rend 1 si l'hôte a su,

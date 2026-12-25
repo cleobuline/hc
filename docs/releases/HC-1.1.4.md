@@ -154,8 +154,18 @@ from -100 to 100, and how many times per second to read it:
 The list can hold up to 4096 numbers, in a variable or a field, separated by
 commas, spaces or returns. The wave plays until `play stop`, ⌘-. or another
 stack comes forward. Play another wave while it sounds and it changes without
-a break or a click, so a rotator can shape the sound as you turn it. `play
-"wave"` still plays a sound named wave, as in HyperCard.
+a break or a click, so a rotator can shape the sound as you turn it. Two
+optional times, in milliseconds, shape each note: how long it takes to rise,
+and how long it rings after `play stop`, while the next note may already play:
+
+    play wave x at 220 attack 5 decay 3000
+
+`MinSynth.stack`, in the DMG and on [HC-Web](https://hc-web.labynet.fr), is a
+pocket synthesizer made this way: seven rotators, three sliders, five ready
+sounds, and a two-octave keyboard you play with the mouse, a finger or the
+computer's keys. What you see on its screen is what you hear.
+
+`play "wave"` still plays a sound named wave, as in HyperCard.
 
 ### 4. The paint tools
 

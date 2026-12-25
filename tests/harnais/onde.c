@@ -15,8 +15,8 @@ static void ligne(HcLineKind k, int d, const char *t)
 static void joue(const char *n) { printf("      hôte : play_sound(%s)\n", n); }
 static void notes(const char *n, const HcNote *t, int k) { (void)t; printf("      hôte : play_notes(%s), %d\n", n, k); }
 static void coupe(void) { puts("      hôte : stop_sound"); }
-static void onde(const float *t, int n, double hz)
-{ printf("      hôte : play_wave, %d points à %g :", n, hz);
+static void onde(const float *t, int n, double hz, double attaque, double chute)
+{ printf("      hôte : play_wave, %d points à %g, %g s / %g s :", n, hz, attaque, chute);
   for (int i = 0; i < n && i < 6; i++) printf(" %.3g", (double)t[i]);
   puts(n > 6 ? " …" : ""); }
 
@@ -37,6 +37,14 @@ int main(void)
     essai("put 3 into g");
     essai("PLAY WAVE x AT g + .5");
     essai("play wave item 1 to 2 of \"1,2,3\" at g");
+
+    puts("\n== attack et decay, en millisecondes ==");
+    essai("play wave x at 220 attack 50 decay 800");
+    essai("play wave x at 220 DECAY g * 100");
+    essai("play wave x at 220 attack 0");
+    essai("play wave x at 220 attack -1");
+    essai("play wave x at 220 decay \"long\"");
+    essai("play wave x at 220 sustain 5");
 
     puts("\n== depuis un script, une variable nommée wave ou at ==");
     hc_set_script(c, "on essai\n  put \"boing\" into wave\n  put 7 into at\n  put \"0,10,20\" into o\n"

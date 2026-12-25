@@ -6,7 +6,9 @@
 #include <stdio.h>
 
 #define F 44100
-static HcOnde o;
+static HcOndes o;
+#define JOUE(t, n, hz)       hco_joue(&o, t, n, hz, F, 0, 0)
+#define REND(s, n)           hco_melange(&o, s, n, F)
 static float s[F];
 
 /* L'amplitude à `f` hertz, sur une demi-seconde au milieu (fenêtre de Hann). */
@@ -23,38 +25,53 @@ int main(void)
 {
     static const float la[] = { 0, 1, 0, -1 }, carre[] = { 1, 1, 1, 1, -1, -1, -1, -1 };
     puts("== un sinus de quatre points, 440 tours ==");
-    hco_pose(&o, la, 4, 440, F); hco_rend(&o, s, F, F);
+    JOUE(la, 4, 440); REND(s, F);
     printf("   440 Hz : %.3f   880 : %.3f   1320 : %.3f   saut %.3f\n", force(440), force(880), force(1320), saut(0, F));
 
     puts("== un carré très haut : rien ne se replie ==");
-    hco_pose(&o, carre, 8, 5000, F); hco_rend(&o, s, F, F); hco_rend(&o, s, F, F);
+    JOUE(carre, 8, 5000); REND(s, F); REND(s, F);
     printf("   5000 : %.3f   15000 : %.3f   repli de 25000 (19100) : %.3f\n", force(5000), force(15000), force(19100));
 
     puts("== la table change en pleine note : pas de claquement ==");
-    hco_pose(&o, la, 4, 100, F); hco_rend(&o, s, F, F); hco_rend(&o, s, F, F);
+    JOUE(la, 4, 100); REND(s, F); REND(s, F);
     double calme = saut(0, F);
     static float inverse[] = { 0, -1, 0, 1 };
-    hco_rend(&o, s, 1000, F);
-    for (int k = 0; k < 5; k++) { hco_pose(&o, k & 1 ? la : inverse, 4, 100, F); hco_rend(&o, s + 1000 + 100 * k, 100, F); }
-    hco_rend(&o, s + 1500, 2000, F);
+    REND(s, 1000);
+    for (int k = 0; k < 5; k++) { JOUE(k & 1 ? la : inverse, 4, 100); REND(s + 1000 + 100 * k, 100); }
+    REND(s + 1500, 2000);
     printf("   note tenue : saut %.4f ; retournée cinq fois : moins de %s\n", calme, saut(0, 3500) < 0.02 ? "0.02" : "TROP");
 
     puts("== la hauteur glisse ==");
-    hco_pose(&o, la, 4, 660, F); hco_rend(&o, s, F, F);
+    JOUE(la, 4, 660); REND(s, F);
     printf("   660 Hz : %.3f   saut %.3f\n", force(660), saut(0, F));
 
     puts("== elle se tait, puis repart ==");
-    hco_tais(&o); hco_rend(&o, s, F, F);
-    printf("   muette %d, dernier échantillon %s, saut %.3f\n", hco_muette(&o), fabs((double)s[F - 1]) < 1e-6 ? "nul" : "NON NUL", saut(0, F));
-    hco_pose(&o, la, 4, 220, F); hco_rend(&o, s, F, F);
+    hco_tais(&o, 0); REND(s, F);
+    printf("   muette %d, dernier échantillon %s, saut %.3f\n", hco_silence(&o), fabs((double)s[F - 1]) < 1e-6 ? "nul" : "NON NUL", saut(0, F));
+    JOUE(la, 4, 220); REND(s, F);
     printf("   220 Hz : %.3f   premier échantillon %s\n", force(220), fabs((double)s[0]) < 1e-6 ? "nul" : "NON NUL");
 
     puts("== une table entière d'écran, et ce qui se refuse ==");
     static float ecran[230];
     for (int i = 0; i < 230; i++) ecran[i] = (float)(.5 + .4 * sin(2 * M_PI * 8 * i / 230));
-    hco_pose(&o, ecran, 230, 55, F); hco_rend(&o, s, F, F);
+    JOUE(ecran, 230, 55); REND(s, F);
     printf("   440 Hz : %.3f   55 : %.3f   (la moyenne ne passe pas)\n", force(440), force(55));
-    hco_pose(&o, ecran, 1, 55, F); hco_pose(&o, ecran, 230, 0, F);
-    printf("   toujours %.0f tours\n", o.hz_voulu);
+    JOUE(ecran, 1, 55); JOUE(ecran, 230, 0);
+    printf("   toujours %.0f tours\n", o.v[o.cour].hz_voulu);
+
+    puts("== l'enveloppe : l'attaque monte, la chute s'éteint, et deux notes se mêlent ==");
+    hco_tais(&o, 1); REND(s, F);
+    printf("   ⌘-. : silence %d\n", hco_silence(&o));
+    hco_joue(&o, la, 4, 200, F, .5, 1); REND(s, F);
+    double c[4] = { 0, 0, 0, 0 };
+    for (int i = 0; i < F; i++) { int k = i / (F / 4); if (k < 4) c[k] = fmax(c[k], fabs((double)s[i])); }
+    printf("   attaque d'une demi-seconde, crêtes par quart : %.2f %.2f %.2f %.2f\n", c[0], c[1], c[2], c[3]);
+    hco_tais(&o, 0); hco_joue(&o, la, 4, 300, F, 0, 0); REND(s, F);
+    printf("   une seconde de chute pendant la suivante : 200 Hz %.3f, 300 Hz %.3f, saut %.3f\n", force(200), force(300), saut(0, F));
+    REND(s, F); printf("   la seconde d'après : 200 Hz %.3f, 300 Hz %.3f\n", force(200), force(300));
+    for (int k = 0; k < 9; k++) { hco_tais(&o, 0); hco_joue(&o, la, 4, 100 + 10 * k, F, 0, 5); REND(s, 2000); }
+    double m = 0; REND(s, F); for (int i = 0; i < F; i++) m = fmax(m, fabs((double)s[i]));
+    printf("   neuf notes d'affilée, six voix : crête %s\n", m < 2.4 ? "bornée" : "TROP");
+    hco_tais(&o, 1); REND(s, F / 10); printf("   ⌘-. : silence %d\n", hco_silence(&o));
     return 0;
 }

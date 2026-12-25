@@ -1,0 +1,255 @@
+/* minsynth — LE SYNTHÉTISEUR DE POCHE, MONTÉ PAR LE CODE.
+ *
+ * Voulu par l'utilisatrice le 25 décembre, pour la 1.1.4 et pour la Home de
+ * HC-Web, « à la place de la pile music » : l'onde qu'on voit est celle qu'on
+ * entend. Sept rotators, trois sliders, « play wave », et un clavier, à la
+ * souris, au doigt ou aux touches de l'ordinateur. MESURÉ par elle DANS HC
+ * (l'application) — « ça sonne super bien pas de crachotis du tout » — et
+ * dans HC-Web sur son Galaxy, avant Attack et Decay.
+ *
+ *     minsynth                  les essais
+ *     minsynth MinSynth.stack   la pile du site et du DMG */
+#include "hc_core.h"
+#include "hc_file.h"
+#include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static Object *c;
+static const char *g_tenues = "";
+
+static void ligne(HcLineKind k, int d, const char *t)
+{ (void)d; if (k == HC_ERR) printf("   [ERR] %s\n", t ? t : ""); }
+
+static const char *lit(const char *n) { return !strcmp(n, "keysDown") ? g_tenues : NULL; }
+static void coupe(void) { puts("      hôte : play stop"); }
+static void onde(const float *t, int n, double hz, double attaque, double chute)
+{
+    double m = 0;
+    for (int i = 0; i < n; i++) m = fmax(m, fabs((double)t[i]));
+    printf("      hôte : %d points à %.2f, crête %.2f, %g s / %g s\n", n, hz, m, attaque, chute);
+}
+
+static Object *bouton(const char *nom, const char *style, int x, int y, int w, int h,
+                      int montre, const char *script)
+{
+    Object *b = hc_new_button(c, nom);
+    b->x = x; b->y = y; b->w = w; b->h = h;
+    b->showname = montre;
+    b->autohilite = 0;
+    free(b->style);
+    b->style = strdup(style);
+    if (script) hc_set_script(b, script);
+    return b;
+}
+
+static void champ(const char *nom, int y, int h, int taille, int style, const char *texte)
+{
+    Object *f = hc_new_field(c, nom);
+    f->x = 0; f->y = y; f->w = 512; f->h = h;
+    f->textsize = taille; f->textstyle = style; f->text_align = 1;
+    f->locktext = 1;
+    free(f->style);
+    f->style = strdup("transparent");
+    hc_set_field_text(f, texte);
+}
+
+static void fais(const char *f, ...)
+{
+    char q[400];
+    va_list a;
+    va_start(a, f);
+    vsnprintf(q, sizeof q, f, a);
+    va_end(a);
+    hc_do(q);
+}
+
+static const char SCRIPT[] =
+"-- MINSYNTH: the green wave is what you hear.\n"
+"-- draw computes it from the knobs; play wave reads it again and again.\n\n"
+"on openCard\n  draw\nend openCard\n\n"
+"on draw\n  global wave\n"
+"  put the thumbPosition of button \"Cycles\" into f\n"
+"  put 0.8 * the thumbPosition of button \"Volume\" into a\n"
+"  put the thumbPosition of button \"Phase\" / 360 into ph\n"
+"  put the thumbPosition of button \"Tone\" / 100 into k\n"
+"  put the thumbPosition of button \"LFO\" into lfo\n"
+"  put the thumbPosition of button \"Tremolo\" / 200 into tr\n"
+"  put the thumbPosition of button \"FM\" / 10 into fm\n"
+"  put empty into wave\n  put empty into top\n  put empty into bottom\n"
+"  repeat with x = 0 to 230\n"
+"    put x / 230 into u\n"
+"    put sin(2 * pi * lfo * u) into slow\n"
+"    put 2 * pi * (f * u + ph) + fm * slow into t\n"
+"    put sin(t) + k * (sin(3 * t) / 3 + sin(5 * t) / 5) into y\n"
+"    put y * a * (1 - tr * (1 + slow)) into y\n"
+"    if x < 230 then put round(y * 100) / 100 & \",\" after wave\n"
+"    put 26 + x * 2 & \",\" & round(112 - 0.8 * y) & return after top\n"
+"    put 26 + x * 2 & \",\" & round(115 - 0.8 * y) & return before bottom\n"
+"  end repeat\n"
+"  set the points of button \"Wave\" to top & bottom\n"
+"  sound\nend draw\n\n"
+"on sound\n  global wave, note\n"
+"  put the thumbPosition of button \"Cycles\" into f\n"
+"  if note is empty then put the thumbPosition of button \"Speed\" into turns\n"
+"  else put note / f into turns\n"
+"  put the thumbPosition of button \"Attack\" into rise\n"
+"  put the thumbPosition of button \"Decay\" into fall\n"
+"  put f && \"cycles x\" && round(turns) && \"per second =\" && round(f * turns) && \"Hz\" into card field \"Says\"\n"
+"  if the hilite of button \"Sound\" or note is not empty then\n"
+"    play wave wave at turns attack rise decay fall\n"
+"  else\n    play stop -- the note rings for as long as Decay says\n  end if\nend sound\n\n"
+"-- a key: it sounds as long as you hold it\n"
+"on key hz\n  set the hilite of the target to true\n  press hz\nend key\n\n"
+"on unkey hz\n  set the hilite of the target to false\n  release hz\nend unkey\n\n"
+"on press hz\n  global note\n  put hz into note\n  sound\nend press\n\n"
+"on release hz\n  global note\n  put empty into note\n"
+"  set the thumbPosition of button \"Speed\" to hz / the thumbPosition of button \"Cycles\"\n  sound\nend release\n\n"
+"-- THE COMPUTER KEYBOARD: Q S D F G H J K L M are the white keys,\n"
+"-- Z E  T Y U  O P the black ones (A S D F... and W on a QWERTY keyboard)\n"
+"on keyDown k\n  global held\n"
+"  if k = \"a\" then put \"q\" into k\n  if k = \"w\" then put \"z\" into k\n  if k = \";\" then put \"m\" into k\n"
+"  put offset(k, \"qzsedftgyhujkolpm\") into n\n"
+"  if n = 0 or the length of k is not 1 then pass keyDown\n"
+"  put item n of \"C3,C#3,D3,D#3,E3,F3,F#3,G3,G#3,A3,A#3,B3,C4,C#4,D4,D#4,E4\" into nom\n"
+"  if nom is item 2 of held then exit keyDown -- the key repeats\n"
+"  if held is not empty then set the hilite of button (item 2 of held) to false\n"
+"  put charToNum(k) & \",\" & nom into held\n"
+"  set the hilite of button nom to true\n"
+"  press 130.8128 * 2 ^ ((n - 1) / 12)\nend keyDown\n\n"
+"on idle\n  global held, note\n  if held is empty then exit idle\n"
+"  put item 1 of held into c\n  put \",\" & the keysDown & \",\" into d\n"
+"  if (\",\" & c & \",\") is in d then exit idle\n"
+"  if c = 113 and \",97,\" is in d then exit idle\n  if c = 122 and \",119,\" is in d then exit idle\n"
+"  if c = 109 and \",59,\" is in d then exit idle\n"
+"  put note into hz\n  put item 2 of held into nom\n  put empty into held\n"
+"  set the hilite of button nom to false\n  release hz\nend idle\n\n"
+"on preset f, k, lfo, tr, fm, rise, fall\n"
+"  set the thumbPosition of button \"Cycles\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
+"  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
+"  set the thumbPosition of button \"FM\" to fm\n"
+"  set the thumbPosition of button \"Attack\" to rise\n  set the thumbPosition of button \"Decay\" to fall\n  draw\nend preset\n\n"
+"on closeCard\n  global note, held\n  put empty into note\n  put empty into held\n  play stop\nend closeCard\n";
+
+static Object *pile(void)
+{
+    Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
+    s->w = 512; s->h = 420;
+    c = hc_new_card(s, f, "Synth");
+    hc_set_current_card(c);
+    hc_set_script(c, SCRIPT);
+
+    champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
+    bouton("Sound", "roundRect", 420, 8, 72, 24, 1,
+           "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
+    bouton("Screen", "roundRect", 20, 38, 472, 152, 0, NULL);
+    bouton("Wave", "polygon", 26, 40, 460, 150, 0, NULL);
+    fais("set the backColor of button \"Screen\" to \"20,40,30\"");
+    fais("set the backColor of button \"Wave\" to \"90,255,140\"");
+    fais("set the foreColor of button \"Wave\" to \"90,255,140\"");
+
+    static const struct { const char *nom; int x, w; const char *bornes, *couleur; int v; } T[] = {
+        { "Speed",  20,  222, "start 5\nend 440\nscale octaves",   "120,120,120", 55 },
+        { "Attack", 258, 110, "start 5\nend 2000\nscale octaves",  "80,140,240",  20 },
+        { "Decay",  382, 110, "start 20\nend 5000\nscale octaves", "240,110,60",  200 },
+    };
+    for (int i = 0; i < 3; i++) {
+        Object *b = bouton(T[i].nom, "slider", T[i].x, 194, T[i].w, 40, 1,
+                           i ? "" : "on scrollbarDrag v\n  sound\nend scrollbarDrag\n");
+        hc_set_field_text(b, T[i].bornes);
+        fais("set the hiliteColor of button \"%s\" to \"%s\"", T[i].nom, T[i].couleur);
+        fais("set the thumbPosition of button \"%s\" to %d", T[i].nom, T[i].v);
+    }
+    static const struct { const char *nom, *bornes, *couleur; int v; } R[] = {
+        { "Cycles",  "start 1\nend 40\nstep 1",  "255,120,40", 8 },
+        { "Volume",  "start 0\nend 100\nstep 1", "230,40,60",  85 },
+        { "Phase",   "start 0\nend 360\nstep 5", "40,90,230",  0 },
+        { "Tone",    "start 0\nend 100\nstep 1", "40,180,70",  0 },
+        { "LFO",     "start 1\nend 8\nstep 1",   "150,60,200", 1 },
+        { "Tremolo", "start 0\nend 100\nstep 1", "240,190,30", 60 },
+        { "FM",      "start 0\nend 100\nstep 1", "0,170,190",  30 },
+    };
+    for (int i = 0; i < 7; i++) {
+        Object *b = bouton(R[i].nom, "rotator", 22 + i * 68, 238, 60, 74, 1,
+                           "on scrollbarDrag v\n  draw\nend scrollbarDrag\n");
+        hc_set_field_text(b, R[i].bornes);
+        fais("set the hiliteColor of button \"%s\" to \"%s\"", R[i].nom, R[i].couleur);
+        fais("set the thumbPosition of button \"%s\" to %d", R[i].nom, R[i].v);
+    }
+    champ("Says", 314, 18, 12, 0, "");
+
+    /* cycles, tone, lfo, tremolo, fm, attack, decay */
+    static const char *const P[][2] = {
+        { "Whistle", "1, 0, 1, 0, 0, 60, 150" },  { "Reed",  "1, 100, 1, 0, 0, 30, 100" },
+        { "Bell",    "7, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
+        { "Siren",   "20, 20, 3, 0, 100, 800, 1200" },
+    };
+    for (int i = 0; i < 5; i++) {
+        char t[120];
+        snprintf(t, sizeof t, "on mouseUp\n  preset %s\nend mouseUp\n", P[i][1]);
+        bouton(P[i][0], "roundRect", 21 + i * 96, 334, 86, 20, 1, t)->autohilite = 1;
+    }
+
+    /* Deux octaves, de do3 à do5 : les blanches, puis les noires par-dessus. */
+    static const int B[] = { 0, 2, 4, 5, 7, 9, 11 }, M[] = { 1, 3, -1, 6, 8, 10, -1 };
+    static const char *const L[] = { "C", "D", "E", "F", "G", "A", "B" };
+    for (int noir = 0; noir < 2; noir++)
+        for (int i = 0; i < 15; i++) {
+            int d = noir ? M[i % 7] : B[i % 7];
+            if (d < 0 || (noir && i == 14)) continue;
+            double hz = 130.8128 * pow(2, (i / 7 * 12 + d) / 12.0);
+            char nom[16], t[200];
+            snprintf(nom, sizeof nom, "%s%s%d", L[i % 7], noir ? "#" : "", 3 + i / 7);
+            snprintf(t, sizeof t,
+                     "on mouseDown\n  key %.2f\nend mouseDown\n\n"
+                     "on mouseUp\n  unkey %.2f\nend mouseUp\n\n"
+                     "on mouseLeave\n  if the hilite of me then unkey %.2f\nend mouseLeave\n",
+                     hz, hz, hz);
+            bouton(nom, "rectangle", 21 + i * 31 + (noir ? 21 : 0), 360,
+                   noir ? 20 : 32, noir ? 32 : 54, 0, t);
+            if (noir) fais("set the backColor of button \"%s\" to black", nom);
+            fais("set the hiliteColor of button \"%s\" to \"90,255,140\"", nom);
+        }
+    hc_send(c, "openCard");
+    return s;
+}
+
+int main(int argc, char **argv)
+{
+    static HcHost h;
+    h.line = ligne;
+    hc_set_host(&h);
+    if (argc > 1) return hc_save(pile(), argv[1]) != 0;
+
+    h.play_wave = onde;
+    h.stop_sound = coupe;
+    h.global_get = lit;
+    puts("== à l'ouverture : l'onde se dessine, et se tait ==");
+    Object *s = pile();
+
+    puts("== la touche H du clavier, son la3, puis lâchée ==");
+    g_tenues = "104";
+    hc_do("send \"keyDown h\" to this card");
+    hc_send(c, "idle");
+    g_tenues = "";
+    hc_send(c, "idle");
+    hc_send(c, "idle");
+
+    puts("== les préréglages ==");
+    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Siren" };
+    for (int i = 0; i < 5; i++) {
+        fais("send mouseUp to button \"%s\"", P[i]);
+        fais("send mouseDown to button \"C4\"");
+        fais("send mouseUp to button \"C4\"");
+    }
+
+    puts("== Sound : la note tient, et suit la vitesse ==");
+    fais("send mouseUp to button \"Sound\"");
+    fais("set the thumbPosition of button \"Speed\" to 110");
+    fais("send \"scrollbarDrag 110\" to button \"Speed\"");
+    fais("send mouseUp to button \"Sound\"");
+    hc_free(s);
+    return 0;
+}

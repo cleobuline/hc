@@ -219,10 +219,10 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
  * parasites, et il change de table sans couper ni claquer. La moyenne des
  * points, qui ne s'entend pas, s'écarte aussi.
  *
- * 100 vaut la moitié du plein volume : une onde continue porte bien plus
+ * 100 vaut les deux cinquièmes du plein volume : une onde continue porte bien plus
  * qu'un « boing ». « the sound » ne la compte pas — « wait until the sound is
  * "done" » attendrait toujours. */
-EM_JS(void, web_onde, (const float *p, int n, double hz), {
+EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double chute), {
     try {
         var C = window.AudioContext || window.webkitAudioContext;
         var a = Module.hcAudio = Module.hcAudio || new C();
@@ -236,39 +236,57 @@ EM_JS(void, web_onde, (const float *p, int n, double hz), {
             re[k] = r * g; im[k] = s * g;
         }
         var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
-        var o = Module.hcOnde, t = a.currentTime;
+        var o = Module.hcOnde, t = a.currentTime, V = .4;
+        attaque = Math.max(attaque, .02); chute = Math.max(chute, .02);
+        /* Le volume d'une voix, calculé et non demandé : au milieu d'une
+         * montée, chaque navigateur répond à sa façon, et ça claquerait. */
+        var vol = function (o, t) {
+            var m = V * Math.min(1, Math.max(0, ((o.fin || t) - o.debut) / o.attaque));
+            return o.fin ? m * Math.exp(-(t - o.fin) / o.tau) : m;
+        };
+        var eteins = function (o, t, chute) {
+            var g = vol(o, t);
+            o.vol.gain.cancelScheduledValues(t); o.vol.gain.setValueAtTime(g, t);
+            o.vol.gain.setTargetAtTime(0, t, chute / 6.9);
+            o.osc.stop(t + chute * 1.4);
+        };
         if (!o) {
-            o = Module.hcOnde = { osc: a.createOscillator(), vol: a.createGain() };
+            o = Module.hcOnde = { osc: a.createOscillator(), vol: a.createGain(), debut: t, attaque: attaque };
             o.osc.connect(o.vol); o.vol.connect(a.destination);
             o.osc.setPeriodicWave(onde);
             o.osc.frequency.setValueAtTime(hz, t);
-            o.vol.gain.setValueAtTime(0, t); o.vol.gain.linearRampToValueAtTime(.5, t + .02);
+            o.vol.gain.setValueAtTime(0, t); o.vol.gain.linearRampToValueAtTime(V, t + attaque);
             o.osc.start();
-            Module.hcOndeStop = function () {       /* la page l'appelle aussi, à ⌘-. */
-                var o = Module.hcOnde, t = a.currentTime; Module.hcOnde = null;
-                if (!o) return;
-                o.vol.gain.cancelScheduledValues(t); o.vol.gain.setTargetAtTime(0, t, .008);
-                o.osc.stop(t + .08);
+            /* Une note lâchée résonne à côté de la suivante : six au plus. */
+            Module.hcOndeQueues = Module.hcOndeQueues || [];
+            Module.hcOndeStop = function (net) {       /* la page l'appelle aussi, à ⌘-. */
+                var o = Module.hcOnde, t = a.currentTime, q = Module.hcOndeQueues; Module.hcOnde = null;
+                if (o) {
+                    eteins(o, t, o.chute); o.fin = t; o.tau = o.chute / 6.9; q.push(o);
+                    o.osc.onended = function () { var i = q.indexOf(o); if (i >= 0) q.splice(i, 1); };
+                }
+                while (q.length > (net ? 0 : 5)) eteins(q.shift(), t, .02);
             };
         } else {
             o.osc.setPeriodicWave(onde);
             o.osc.frequency.setTargetAtTime(hz, t, .01);
         }
+        o.chute = chute;
         if (a.state === "suspended") a.resume();
     } catch (e) {}
 });
 EM_JS(void, web_onde_stop, (void), {
-    if (Module.hcOndeStop) Module.hcOndeStop();
+    if (Module.hcOndeStop) Module.hcOndeStop(true);
 });
 /* Une onde ne s'arrête jamais d'elle-même : elle se tait quand on quitte sa
  * pile, et à ⌘-. */
 static Object *pile_de_l_onde;
-static void joue_onde(const float *p, int n, double hz)
+static void joue_onde(const float *p, int n, double hz, double attaque, double chute)
 {
     pile_de_l_onde = hc_current_card() ? hc_current_card()->owner : NULL;
-    web_onde(p, n, hz);
+    web_onde(p, n, hz, attaque, chute);
 }
-/* « play stop » : tout ce qui joue se tait. */
+/* « play stop » : tout ce qui joue se tait — une onde, en sa chute. */
 EM_JS(void, web_son_stop, (void), {
     if (Module.hcOndeStop) Module.hcOndeStop();
     Module.hcFinNotes = 0;              /* la file des mélodies se vide aussi */

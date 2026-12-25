@@ -1,0 +1,26 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== à l'ouverture : l'onde se dessine, et se tait ==
+      hôte : play stop
+== la touche H du clavier, son la3, puis lâchée ==
+      hôte : 230 points à 27.50, crête 0.68, 0.02 s / 0.2 s
+      hôte : play stop
+== les préréglages ==
+      hôte : play stop
+      hôte : 230 points à 261.63, crête 0.68, 0.06 s / 0.15 s
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 261.63, crête 0.63, 0.03 s / 0.1 s
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 37.38, crête 0.68, 0.005 s / 3 s
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 65.41, crête 0.60, 0.005 s / 0.06 s
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 13.08, crête 0.66, 0.8 s / 1.2 s
+      hôte : play stop
+== Sound : la note tient, et suit la vitesse ==
+      hôte : 230 points à 13.10, crête 0.66, 0.8 s / 1.2 s
+      hôte : 230 points à 110.00, crête 0.66, 0.8 s / 1.2 s
+      hôte : play stop
