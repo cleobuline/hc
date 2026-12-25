@@ -211,8 +211,9 @@ même jour, le style ROTATOR, le bouton rond (« après on fera rotator avec le
 même contents ») : le même objet pour le noyau (hc_est_slider dit oui aux
 deux), les mêmes mots, un autre dessin (hc_rotator_dessin) et un autre geste :
 on tire vers le haut ou la droite, sans saut à l'appui, Majuscule affine cinq
-fois. Et l'on peut aussi TOURNER autour du centre, comme un vrai bouton, décidé
-par elle le soir même (« va pour le geste en rond ») : rotator_tourne.
+fois. TOURNER EN ROND autour du centre a été essayé le soir même, et REFUSÉ par
+elle : « c'est pas précis, c'est saccadé, ça gâche la fluidité d'avant ». Ne pas
+y revenir.
 
 LE MÊME JOUR, une QUATORZIÈME PIÈCE, née de sa question devant la pile des
 rotators (« ya pas un moyen d'envoyer ça sur le son du mac en table

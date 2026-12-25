@@ -142,8 +142,7 @@ travelled.
 
 The style **rotator** is the same control as a round knob: the same Contents,
 the same `thumbPosition`, the same `scrollbarDrag`. Drag up or to the right to
-turn it up, down or to the left to turn it down, or move in a circle around it,
-as with a real knob; hold **Shift** for a finer
+turn it up, down or to the left to turn it down; hold **Shift** for a finer
 move.
 
 **`play wave`** plays a wave your script computes. Give it a list of numbers

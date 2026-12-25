@@ -4051,69 +4051,6 @@ static int slider_vers(Object *o, double place)
 
 #define ROTATOR_COURSE  150.0     /* points à tirer, de start à end */
 
-/* Un écart d'angles, ramené entre -180 et 180. */
-static double ecart_degres(double a)
-{
-    a = fmod(a, 360);
-    return a > 180 ? a - 360 : a < -180 ? a + 360 : a;
-}
-
-/* TOURNER EN ROND MARCHE AUSSI, décidé par l'utilisatrice le 25 décembre, après
- * un « on les change, ça change rien » sur son IRC : qui tourne la main autour
- * du bouton monte d'un côté, redescend de l'autre, et n'arrive nulle part.
- *
- * Le geste commence toujours DROIT. Il devient ROND quand la main a tourné
- * autour du centre d'au moins ROND_SEUIL degrés EN COURBANT sa route d'autant :
- * une ligne droite qui passe devant le bouton balaie aussi un angle, mais ne
- * courbe pas ; un aller et retour courbe sans balayer. La valeur se recale
- * alors sur l'angle balayé depuis l'appui, et suit la main jusqu'au lâcher. */
-#define ROND_SEUIL   45.0
-#define ROND_PAS      4.0         /* points : en dessous, une direction ne dit rien */
-
-static struct {
-    int    rond, sens;            /* sens : une direction est connue */
-    double depart, x, y;          /* la place à l'appui ; le dernier point retenu */
-    double angle, route;          /* vu du centre, et la direction de la main */
-    double balaye, courbe;
-} g_tour;
-
-/* Rend 1 quand la main tourne ; *delta est alors de combien, en degrés. */
-static int rotator_tourne(const Object *o, int x, int y, int appui, double *delta)
-{
-    double g[5];
-    hc_rotator_dessin(o, g);
-    double cx = x - o->x - g[0], cy = y - o->y - g[1], loin = hypot(cx, cy);
-    double angle = atan2(cx, -cy) * 180 / M_PI;      /* depuis le haut, en horloge */
-    *delta = 0;
-    if (appui) {
-        memset(&g_tour, 0, sizeof g_tour);
-        g_tour.x = x; g_tour.y = y;
-        g_tour.angle = angle;
-        return 0;
-    }
-    double dx = x - g_tour.x, dy = y - g_tour.y;
-    if (hypot(dx, dy) < (g_tour.rond ? 1 : ROND_PAS) || loin < ROND_PAS) return g_tour.rond;
-    double d = ecart_degres(angle - g_tour.angle);
-    double route = atan2(dx, -dy) * 180 / M_PI;
-    double virage = g_tour.sens ? ecart_degres(route - g_tour.route) : 0;
-    g_tour.x = x; g_tour.y = y;
-    g_tour.angle = angle;
-    g_tour.route = route;
-    g_tour.sens = 1;
-    if (g_tour.rond) { *delta = d; return 1; }
-
-    if (fabs(virage) > 100 || loin > 3 * g[2] + 12) {      /* demi-tour, ou au loin */
-        g_tour.balaye = g_tour.courbe = 0;
-        return 0;
-    }
-    g_tour.balaye += d;
-    g_tour.courbe += virage;
-    double b = fabs(g_tour.balaye), rapport = b > 0 ? g_tour.courbe / g_tour.balaye : 0;
-    if (b < ROND_SEUIL || rapport < 0.55 || rapport > 1.5) return 0;
-    g_tour.rond = 2;                                       /* il vient de le devenir */
-    return 1;
-}
-
 /* La place se garde sans être calée sur le pas : à petits gestes, le calage
  * mangerait tout, et un pas large ne se franchirait jamais. */
 static int rotator_geste(Object *o, int x, int y, int appui)
@@ -4122,22 +4059,15 @@ static int rotator_geste(Object *o, int x, int y, int appui)
     static double place;
     int pas = (x - x0) - (y - y0);
     x0 = x; y0 = y;
-    double tour;
-    int rond = rotator_tourne(o, x, y, appui, &tour);
     if (appui) {
         Bornes b = slider_bornes(o);
-        g_tour.depart = place = slider_place(b, slider_lu(o, b));
+        place = slider_place(b, slider_lu(o, b));
         return 0;
     }
+    if (!pas) return 0;
     const char *maj = g_host->global_get ? g_host->global_get("shiftKey") : NULL;
-    double fin = maj && ci_equal(maj, "down") ? 5 : 1, avant = place;
-    if (!rond) place += pas / ROTATOR_COURSE / fin;
-    else if (g_tour.rond == 2) {
-        g_tour.rond = 1;
-        place = g_tour.depart + g_tour.balaye / 270 / fin;
-    } else place += tour / 270 / fin;
+    place += pas / ROTATOR_COURSE / (maj && ci_equal(maj, "down") ? 5 : 1);
     place = place < 0 ? 0 : place > 1 ? 1 : place;
-    if (fabs(place - avant) < 1e-12) return 0;
     return slider_vers(o, place);
 }
 

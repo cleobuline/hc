@@ -270,14 +270,6 @@ lance('gestes', [
     await o.fais(`set the thumbPosition of ${S} to 100`); await o.fais(`set the enabled of ${S} to false`);
     await o.tire([70, 170], [70, 52]); await o.dors(150); dit('éteint, il ne bouge pas', +await val() === 100, await val());
   }],
-  ['Le rotator se tourne aussi en rond', async (o, dit) => {
-    const R = 'card button "R"', val = async () => +await o.fais(`put the thumbPosition of ${R}`);
-    await o.fais('doMenu "New Button"'); await o.fais('set the name of last card button to "R"'); await o.fais('choose browse tool');
-    await o.fais(`set the style of ${R} to rotator`); await o.fais(`set the showName of ${R} to false`); await o.fais(`set the rect of ${R} to 300,200,370,270`);
-    const cercle = (de, tour) => Array.from({ length: 19 }, (_, k) => { const a = (de + tour * k / 18) * Math.PI / 180; return [335 + 24 * Math.sin(a), 235 - 24 * Math.cos(a)]; });
-    await o.tire(...cercle(0, 135)); await o.dors(150); let v = await val(); dit('un demi-parcours en horloge', Math.abs(v - 50) <= 4, v);
-    await o.tire(...cercle(90, -135)); await o.dors(150); v = await val(); dit('et retour, à l’envers', v <= 4, v);
-  }],
   ['Le rotator se tire vers le haut', async (o, dit) => {
     const R = 'card button "R"', val = async () => +await o.fais(`put the thumbPosition of ${R}`);
     await o.fais('doMenu "New Button"'); await o.fais('set the name of last card button to "R"'); await o.fais('choose browse tool');

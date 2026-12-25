@@ -655,10 +655,9 @@ int     hc_est_slider(const Object *o);     /* « slider » OU « rotator » */
  * même jour. C'est un slider dessiné en rond, de style « rotator » : mêmes
  * réglages, même thumbPosition, même scrollbarDrag — hc_est_slider répond oui
  * pour lui aussi. Il tourne sur 270 degrés, start en bas à gauche, end en bas
- * à droite. On tire vers le HAUT ou la DROITE pour monter, comme dans les
- * logiciels de musique, sans saut à l'appui ; ou bien on TOURNE autour du
- * centre, comme un vrai bouton (rotator_tourne). Majuscule rend l'un et
- * l'autre cinq fois plus fins. */
+ * à droite. On ne le fait pas tourner en rond : on tire vers le HAUT ou la
+ * DROITE pour monter, comme dans les logiciels de musique, sans saut à
+ * l'appui, et Majuscule rend le geste cinq fois plus fin. */
 int     hc_est_rotator(const Object *o);
 /* Centre x, y ; rayon de l'anneau (son milieu) ; rayon du bouton ; angle du
  * repère, en degrés depuis le haut, dans le sens des aiguilles : -135 à 135. */
