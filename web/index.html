@@ -116,6 +116,12 @@
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
   /* LE SLIDER : le doigt le tire, au lieu de faire défiler la page. */
+  /* LE TEXTE DE LA CARTE NE SE SÉLECTIONNE PAS PAR LE NAVIGATEUR : un appui
+     long d'Android y prenait un mot. Rapporté par l'utilisatrice le 25
+     décembre, sur son Galaxy. Un champ où l'on écrit garde la sienne, et la
+     sélection d'HyperCard est la nôtre (hote.c). */
+  #carte { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #carte [contenteditable], #carte input, #carte textarea { user-select:text; -webkit-user-select:text; }
   .part.slider, .part.tenu { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .part.slider svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
   .part.slider div { position:absolute; box-sizing:border-box; pointer-events:none; }
@@ -5208,7 +5214,7 @@
     document.addEventListener('pointerup', leveDoigt); document.addEventListener('pointercancel', leveDoigt);
     // Et le navigateur ne fait rien d'autre de ce toucher : ni défilement, ni
     // appui long, qui nous prendraient le doigt en plein geste. « allumée un
-    // très bref instant », rapporté par l'utilisatrice sur son Galaxy ; la
+    // très bref instant », rapporté par l'utilisatrice sur son Galaxy, où c'est guéri ; la
     // cause exacte n'y est pas mesurée, aucun navigateur d'ici ne le montre.
     carte.addEventListener('touchstart', ev => {
       if (reglages.tool === 'browse' && ev.cancelable && ev.target.closest('.part.tenu, .part.slider')) ev.preventDefault();
