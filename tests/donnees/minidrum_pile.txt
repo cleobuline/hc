@@ -1,0 +1,340 @@
+-- MINIDRUM: ten pads, a sixteen-step sequencer, and no sound file.
+-- Every drum is computed: short waves and noise, given to play wave.
+-- Tap a pad: it sounds, and the sixteen steps show its pattern.
+-- While a pattern plays, one loop does everything: it keeps time,
+-- and reads the clicks, the keys and the knobs by itself.
+
+on openCard
+  global gOn, gSel, gPats, gLit, gGrab, gQuiet, gKeys, gFirst
+  put false into gOn
+  put 1 into gSel
+  put empty into gLit
+  put empty into gGrab
+  put 0 into gQuiet
+  put empty into gKeys
+  put 0 into gFirst
+  makeSounds
+  readKnobs
+  preset "Rock"
+end openCard
+
+on closeCard
+  global gOn
+  put false into gOn
+  play stop
+end closeCard
+
+function padNames
+  return "Kick,Snare,Clap,Closed Hat,Open Hat,Low Tom,High Tom,Cowbell,Rim,Crash"
+end padNames
+
+-- ─── THE SOUNDS ─────────────────────────────────────────────
+
+-- One drum is several sounds at once: "wave turns decay" for each.
+-- Waves: 1 loud sine, 2 soft sine, 3 noise, 4 soft noise,
+--        5 bright noise, 6 soft bright noise, 7 square
+function hitsOf p
+  if p = 1 then return "1 52 420;2 104 120;2 190 45;4 12 25"
+  if p = 2 then return "3 40 150;2 185 130;2 330 70;6 47 110"
+  if p = 3 then return "3 17 150;3 11 60;6 29 40"
+  if p = 4 then return "5 43 55;6 57 45"
+  if p = 5 then return "5 43 420;6 57 480"
+  if p = 6 then return "1 98 380;2 150 90;4 20 25"
+  if p = 7 then return "1 165 300;2 250 80;4 20 20"
+  if p = 8 then return "7 540 260;7 800 240"
+  if p = 9 then return "2 1700 25;2 800 35;3 30 20"
+  return "5 43 1300;6 57 1700;6 31 1100"
+end hitsOf
+
+on makeSounds
+  global gWaves
+  put sine(92) & return & sine(50) & return & noise(70, false) & return & ¬
+      noise(30, false) & return & noise(80, true) & return & noise(40, true) into gWaves
+  put return & "34,34,34,34,34,34,34,34,-34,-34,-34,-34,-34,-34,-34,-34" after gWaves
+end makeSounds
+
+function sine v
+  repeat with i = 0 to 31
+    put round(v * sin(i * pi / 16)) & "," after w
+  end repeat
+  return w
+end sine
+
+-- Bright noise is the difference between one number and the next.
+function noise v, bright
+  put 0 into last1
+  repeat with i = 1 to 512
+    put random(2 * v + 1) - v - 1 into r
+    if bright then put round((r - last1) * 0.7) & "," after w
+    else put r & "," after w
+    put r into last1
+  end repeat
+  return w
+end noise
+
+on strike p
+  global gWaves, gTune, gDecay, gLit
+  put hitsOf(p) into h
+  set the itemDelimiter to ";"
+  repeat with i = 1 to the number of items of h
+    put item i of h into c
+    put line (word 1 of c) of gWaves into w
+    put gTune * word 2 of c into turns
+    put gDecay * word 3 of c into ms
+    play wave w at turns attack 2 decay ms
+    play stop
+  end repeat
+  set the itemDelimiter to ","
+  put item p of padNames() into nom
+  if nom is not in gLit then set the hilite of button nom to true
+  put nom & "," & (the ticks + 6) & return after gLit
+end strike
+
+-- Pads light up when they sound, and go out a moment later.
+on lightsOut
+  global gLit
+  repeat while gLit is not empty and item 2 of line 1 of gLit <= the ticks
+    put item 1 of line 1 of gLit into nom
+    delete line 1 of gLit
+    if nom is not in gLit then set the hilite of button nom to false
+  end repeat
+end lightsOut
+
+-- ─── PADS, STEPS AND BUTTONS ────────────────────────────────
+
+on pad p
+  global gSel
+  strike p
+  if gSel <> p then
+    put p into gSel
+    showSteps
+  end if
+end pad
+
+on showSteps
+  global gSel, gPats
+  put line gSel of gPats into l
+  lock screen
+  repeat with i = 1 to 16
+    showStep i, char i of l
+  end repeat
+  put "Steps of the" && item gSel of padNames() && "- tap a pad to choose, tap the steps to play it" into card field "Says"
+  set the textColor of line 1 of card field "Says" to "215,215,210"
+  unlock screen
+end showSteps
+
+on showStep i, c
+  put (i - 1) div 4 + 1 into g
+  if c is "x" then put line g of ("225,55,45" & return & "240,130,35" & return & "245,205,50" & return & "240,240,235") into coul
+  else put line g of ("88,38,36" & return & "92,60,32" & return & "92,80,36" & return & "92,92,90") into coul
+  set the backColor of button ("s" & i) to coul
+end showStep
+
+on toggle i
+  global gSel, gPats
+  if char i of line gSel of gPats is "x" then put "." into c
+  else put "x" into c
+  put c into char i of line gSel of gPats
+  showStep i, c
+end toggle
+
+on preset nom
+  global gPats
+  put empty into gPats
+  repeat 10
+    put "................" & return after gPats
+  end repeat
+  if nom is "Rock" then
+    put "x.......x.x....." into line 1 of gPats
+    put "....x.......x..." into line 2 of gPats
+    put "x.x.x.x.x.x.x.x." into line 4 of gPats
+    setKnobs 112, 0
+  else if nom is "Disco" then
+    put "x...x...x...x..." into line 1 of gPats
+    put "....x.......x..." into line 3 of gPats
+    put "x.xxx.xxx.xxx.xx" into line 4 of gPats
+    put "..x...x...x...x." into line 5 of gPats
+    setKnobs 120, 0
+  else if nom is "Hip-hop" then
+    put "x..x...x..x....." into line 1 of gPats
+    put "....x.......x..." into line 2 of gPats
+    put "x.x.x.x.x.x.x.xx" into line 4 of gPats
+    put "...............x" into line 9 of gPats
+    setKnobs 90, 34
+  else if nom is "Samba" then
+    put "x..xx..xx..xx..x" into line 1 of gPats
+    put "x.xx.x.xx.xx.x.x" into line 9 of gPats
+    put "xxxxxxxxxxxxxxxx" into line 4 of gPats
+    put "..x..x....x..x.." into line 6 of gPats
+    put "x.x.xx.x.x.xx.x." into line 8 of gPats
+    setKnobs 104, 12
+  end if
+  showSteps
+end preset
+
+-- ─── THE KNOBS ──────────────────────────────────────────────
+
+on setKnobs t, s
+  set the thumbPosition of button "Tempo" to t
+  set the thumbPosition of button "Swing" to s
+  readKnobs
+end setKnobs
+
+on readKnobs
+  global gLen, gSwing, gTune, gDecay
+  put 900 / the thumbPosition of button "Tempo" into gLen -- ticks in a step
+  put the thumbPosition of button "Swing" / 100 into gSwing
+  put 2 ^ (the thumbPosition of button "Tune" / 12) into gTune
+  put the thumbPosition of button "Decay" / 100 into gDecay
+end readKnobs
+
+function knobRange nom
+  if nom is "Tempo" then return 140
+  if nom is "Swing" then return 60
+  if nom is "Tune" then return 24
+  return 270
+end knobRange
+
+-- ─── THE KEYBOARD ───────────────────────────────────────────
+
+-- W X C V B, then Q S D F G (Z and A on a QWERTY keyboard)
+function padOfCode c
+  put "119,120,99,118,98,113,115,100,102,103,122,97" into l
+  repeat with i = 1 to 12
+    if item i of l is c then
+      if i = 11 then return 1
+      if i = 12 then return 6
+      return i
+    end if
+  end repeat
+  return 0
+end padOfCode
+
+on keyDown k
+  global gKeys, gFirst
+  if k is space then
+    playStop
+    exit keyDown
+  end if
+  put charToNum(k) into c
+  put padOfCode(c) into p
+  if p = 0 then pass keyDown
+  -- a key that repeats by itself does not strike again
+  if ("," & c & ",") is in ("," & gKeys & ",") and the ticks - gFirst > 14 then exit keyDown
+  put the ticks into gFirst
+  pad p
+end keyDown
+
+on idle
+  global gOn, gKeys
+  if gOn then stopped -- the loop was interrupted
+  put the keysDown into gKeys
+  lightsOut
+end idle
+
+-- ─── THE SEQUENCER ──────────────────────────────────────────
+
+on playStop
+  global gOn, gQuiet
+  if gOn then
+    put false into gOn
+    exit playStop
+  end if
+  if the ticks < gQuiet then exit playStop
+  sequence
+end playStop
+
+on sequence
+  global gOn, gPats, gLen, gSwing, gKeys
+  put true into gOn
+  set the name of button "Play" to "Stop"
+  put the keysDown into gKeys
+  put 0 into s
+  put the ticks into t0
+  repeat while gOn
+    put t0 into quand
+    if s mod 2 = 1 then add gSwing * gLen to quand
+    repeat until the ticks >= quand or not gOn
+      watch
+      if quand - the ticks > 1 then wait 1 tick
+    end repeat
+    if not gOn then exit repeat
+    repeat with p = 1 to 10
+      if char s + 1 of line p of gPats is "x" then strike p
+    end repeat
+    set the hilite of button ("s" & (s + 15) mod 16 + 1) to false
+    set the hilite of button ("s" & s + 1) to true
+    put (s + 1) mod 16 into s
+    add gLen to t0
+    if the ticks > t0 + 30 then put the ticks into t0 -- it was held up
+    watch
+  end repeat
+  stopped
+end sequence
+
+on stopped
+  global gOn, gQuiet, gGrab
+  put false into gOn
+  put empty into gGrab
+  put the ticks + 20 into gQuiet -- clicks already taken do not play twice
+  repeat with i = 1 to 16
+    set the hilite of button ("s" & i) to false
+  end repeat
+  if there is a button "Stop" then set the name of button "Stop" to "Play"
+end stopped
+
+-- During the loop: a click, the keys, a knob being turned.
+on watch
+  global gKeys, gGrab
+  if the mouseClick then touched the clickLoc
+  put the keysDown into d
+  if d is not gKeys then
+    repeat with i = 1 to the number of items of d
+      put item i of d into c
+      if ("," & c & ",") is not in ("," & gKeys & ",") then
+        put padOfCode(c) into p
+        if p > 0 then pad p
+        if c = 32 then playStop
+      end if
+    end repeat
+    put d into gKeys
+  end if
+  if gGrab is not empty then
+    if the mouse is down then
+      put item 1 of gGrab into nom
+      put (the mouseH - item 2 of gGrab - the mouseV + item 3 of gGrab) / 150 into v
+      set the thumbPosition of button nom to item 4 of gGrab + v * knobRange(nom)
+      readKnobs
+    else put empty into gGrab
+  end if
+  lightsOut
+end watch
+
+on touched p
+  global gGrab
+  put item 1 of p into x
+  put item 2 of p into y
+  if x < 20 or x > 620 then exit touched
+  if y >= 40 and y < 240 then
+    put (x - 20) div 121 + 1 into c
+    if y < 140 then pad c + 5
+    else pad c
+  else if y >= 252 and y < 302 then
+    toggle min(16, trunc((x - 20) / 37.6) + 1)
+  else if y >= 312 and y < 348 then
+    if x < 130 then
+      playStop
+    else if x >= 140 then
+      preset item ((x - 140) div 97 + 1) of "Rock,Disco,Hip-hop,Samba,Clear"
+    end if
+  else if y >= 376 and y < 464 and x >= 140 and x < 508 then
+    put item ((x - 140) div 92 + 1) of "Tempo,Swing,Tune,Decay" into nom
+    put nom & "," & x & "," & y & "," & the thumbPosition of button nom into gGrab
+  end if
+end touched
+
+-- The buttons, when nothing plays: the same gestures.
+on tap
+  global gQuiet
+  if the ticks >= gQuiet then touched the clickLoc
+end tap

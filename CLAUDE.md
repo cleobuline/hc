@@ -233,6 +233,14 @@ son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
 de Music, voulu par elle. Elle s'annonce dans les notes de version.
 
+LE SOIR DU 25, MINIDRUM, décidée par elle (« on fait miniDrum ? ») pour
+« oliveeee », un batteur de son IRC (« t'as pas une version avec des pad ? ») :
+dix pads, seize pas, rien de neuf dans HC, tout en « play wave ». Faite par
+tests/harnais/minidrum.c et donnees/minidrum_pile.txt. Pendant qu'un rythme
+tourne, une seule boucle lit les clics, les touches et les rotators ; dans
+HC-Web, un toucher y devient « the mouseClick ». Le MIDI, évoqué par elle,
+attend la 1.1.5.
+
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
 la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de

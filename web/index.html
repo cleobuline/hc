@@ -5196,21 +5196,27 @@
     // fait toujours défiler en partant d'eux.
     let doigt = null, fileDoigts = Promise.resolve();
     const libre = async () => { while (occupe) await new Promise(r => setTimeout(r, 8)); };
-    const sertDoigt = (quoi, xy) => { fileDoigts = fileDoigts.then(async () => { await libre(); await lance(quoi, ['number', 'number'], xy); }).catch(() => {}); };
+    // PENDANT UN SCRIPT QUI LIT « the mouseClick » — la boucle d'un séquenceur
+    // —, le toucher est un clic, qu'il prend lui-même ; servi, il ne se
+    // rejoue pas ensuite. Un script bref, qui ne le lit pas, le laisse à la file.
+    const cliqueEnScript = () => { if (!occupe) return 0; etat.clic = [etat.x, etat.y]; return etat.clicNo = (etat.clicNo || 0) + 1; };
+    const pasServi = no => !no || no > (etat.clicServi || 0);
+    const sertDoigt = (quoi, xy, no) => { fileDoigts = fileDoigts.then(async () => { await libre(); if (!pasServi(no)) return; await lance(quoi, ['number', 'number'], xy); }).catch(() => {}); };
     carte.addEventListener('pointerdown', ev => {
-      if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !ev.target.closest('.part.tenu')) return;
+      if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !(ev.target.closest('.part.tenu') || (occupe && ev.target.closest('.part.slider')))) return;
+      const tirette = !ev.target.closest('.part.tenu');
       ev.preventDefault();       // pas de mousedown de rattrapage au lever
       // La touche se redessine, allumée, SOUS le doigt : l'élément touché
       // quitte la page. Le doigt s'accroche donc à la carte, qui reste.
       try { carte.setPointerCapture(ev.pointerId); } catch (e) {}
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-      if (doigt) sertDoigt('hc_web_relache', doigt.ou);
+      if (doigt && !doigt.tirette) sertDoigt('hc_web_relache', doigt.ou, doigt.no);
       [etat.x, etat.y] = ou(ev); mods(ev);
-      doigt = { id: ev.pointerId, ou: [etat.x, etat.y] };
-      sertDoigt('hc_web_appui', doigt.ou);
+      doigt = { id: ev.pointerId, ou: [etat.x, etat.y], no: cliqueEnScript(), tirette };
+      if (!tirette) sertDoigt('hc_web_appui', doigt.ou, doigt.no);
     });
     document.addEventListener('pointermove', ev => { if (doigt && doigt.id === ev.pointerId) doigt.ou = [etat.x, etat.y] = ou(ev); });
-    const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev); doigt = null; sertDoigt('hc_web_relache', xy); };
+    const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev), d = doigt; doigt = null; if (!d.tirette) sertDoigt('hc_web_relache', xy, d.no); };
     document.addEventListener('pointerup', leveDoigt); document.addEventListener('pointercancel', leveDoigt);
     // Et le navigateur ne fait rien d'autre de ce toucher : ni défilement, ni
     // appui long, qui nous prendraient le doigt en plein geste. « allumée un
