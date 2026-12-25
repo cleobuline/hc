@@ -71,7 +71,12 @@ int main(void)
     REND(s, F); printf("   la seconde d'après : 200 Hz %.3f, 300 Hz %.3f\n", force(200), force(300));
     for (int k = 0; k < 9; k++) { hco_tais(&o, 0); hco_joue(&o, la, 4, 100 + 10 * k, F, 0, 5); REND(s, 2000); }
     double m = 0; REND(s, F); for (int i = 0; i < F; i++) m = fmax(m, fabs((double)s[i]));
-    printf("   neuf notes d'affilée, six voix : crête %s\n", m < 2.4 ? "bornée" : "TROP");
+    printf("   neuf notes d'affilée : crête %s\n", m <= 1 ? "sous le plein" : "TROP");
+    hco_tais(&o, 1); REND(s, F); hco_joue(&o, la, 4, 440, F, 0, .5); hco_tais(&o, 0);
+    hco_joue(&o, la, 4, 660, F, 0, .5); hco_tais(&o, 0); REND(s, F);
+    m = 0; for (int i = 0; i < F / 50; i++) m = fmax(m, fabs((double)s[i]));
+    printf("   deux coups au même instant : crête %.1f, 440 Hz %s, 660 Hz %s\n", m,
+           force(440) > 0.001 ? "oui" : "NON", force(660) > 0.001 ? "oui" : "NON");
     hco_tais(&o, 1); REND(s, F / 10); printf("   ⌘-. : silence %d\n", hco_silence(&o));
     return 0;
 }

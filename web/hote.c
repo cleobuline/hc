@@ -219,7 +219,7 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
  * parasites, et il change de table sans couper ni claquer. La moyenne des
  * points, qui ne s'entend pas, s'écarte aussi.
  *
- * 100 vaut les deux cinquièmes du plein volume : une onde continue porte bien plus
+ * 100 vaut les trois cinquièmes du plein volume : une onde continue porte bien plus
  * qu'un « boing ». « the sound » ne la compte pas — « wait until the sound is
  * "done" » attendrait toujours. */
 EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double chute), {
@@ -236,13 +236,22 @@ EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double 
             re[k] = r * g; im[k] = s * g;
         }
         var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
-        var o = Module.hcOnde, t = a.currentTime, V = .4;
+        var o = Module.hcOnde, t = a.currentTime, V = .6;
+        /* Au bout, le son se tasse au-dessus de 0,7 au lieu de s'écrêter
+         * (hco_doux, hc_onde.h). La courbe couvre de -4 à 4. */
+        var fin = Module.hcOndeSortie;
+        if (!fin) {
+            fin = Module.hcOndeSortie = a.createGain(); fin.gain.value = .25;
+            var doux = a.createWaveShaper(), c = new Float32Array(4097);
+            for (var i = 0; i < 4097; i++) { var u = (i - 2048) / 512, v = Math.abs(u); c[i] = v <= .7 ? u : Math.sign(u) * (.7 + .3 * Math.tanh((v - .7) / .3)); }
+            doux.curve = c; fin.connect(doux); doux.connect(a.destination);
+        }
         attaque = Math.max(attaque, .002); chute = Math.max(chute, .02);
         /* Le volume d'une voix, calculé et non demandé : au milieu d'une
          * montée, chaque navigateur répond à sa façon, et ça claquerait. */
         var vol = function (o, t) {
-            var m = V * Math.min(1, Math.max(0, ((o.fin || t) - o.debut) / o.attaque));
-            return o.fin ? m * Math.exp(-(t - o.fin) / o.tau) : m;
+            var m = V * Math.min(1, Math.max(0, (Math.min(o.fin || t, t) - o.debut) / o.attaque));
+            return o.fin && t > o.fin ? m * Math.exp(-(t - o.fin) / o.tau) : m;
         };
         var eteins = function (o, t, chute) {
             var g = vol(o, t);
@@ -252,20 +261,26 @@ EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double 
         };
         if (!o) {
             o = Module.hcOnde = { osc: a.createOscillator(), vol: a.createGain(), debut: t, attaque: attaque };
-            o.osc.connect(o.vol); o.vol.connect(a.destination);
+            o.osc.connect(o.vol); o.vol.connect(fin);
             o.osc.setPeriodicWave(onde);
             o.osc.frequency.setValueAtTime(hz, t);
             o.vol.gain.setValueAtTime(0, t); o.vol.gain.linearRampToValueAtTime(V, t + attaque);
             o.osc.start();
-            /* Une note lâchée résonne à côté de la suivante : six au plus. */
+            /* Une note lâchée résonne à côté de la suivante : douze au plus. */
             Module.hcOndeQueues = Module.hcOndeQueues || [];
             Module.hcOndeStop = function (net) {       /* la page l'appelle aussi, à ⌘-. */
                 var o = Module.hcOnde, t = a.currentTime, q = Module.hcOndeQueues; Module.hcOnde = null;
                 if (o) {
-                    eteins(o, t, o.chute); o.fin = t; o.tau = o.chute / 6.9; q.push(o);
+                    /* Le coup : une attaque brève s'achève, puis s'éteint. */
+                    var pleine = o.debut + o.attaque;
+                    if (!net && t < pleine && o.attaque <= .05) {
+                        o.vol.gain.setTargetAtTime(0, pleine, o.chute / 6.9);
+                        o.osc.stop(pleine + o.chute * 1.4); t = pleine;
+                    } else eteins(o, t, o.chute);
+                    o.fin = t; o.tau = o.chute / 6.9; q.push(o);
                     o.osc.onended = function () { var i = q.indexOf(o); if (i >= 0) q.splice(i, 1); };
                 }
-                while (q.length > (net ? 0 : 5)) eteins(q.shift(), t, .02);
+                while (q.length > (net ? 0 : 11)) eteins(q.shift(), a.currentTime, .02);
             };
         } else {
             o.osc.setPeriodicWave(onde);

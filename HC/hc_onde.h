@@ -23,7 +23,11 @@
  *
  * L'ENVELOPPE : l'attaque monte en ligne droite ; la chute, après « play
  * stop », s'éteint comme une corde, d'un millième en `chute` secondes. PLUSIEURS
- * VOIX : une note lâchée finit de résonner pendant que la suivante commence. */
+ * VOIX : une note lâchée finit de résonner pendant que la suivante commence.
+ *
+ * LE COUP : « play wave … » puis « play stop » aussitôt. La note n'a pas eu le
+ * temps de monter, et rien ne sonnait. Une attaque brève s'achève donc, puis la
+ * note s'éteint : c'est une frappe, et plusieurs partent au même instant. */
 
 #include <math.h>
 #include <string.h>
@@ -31,10 +35,11 @@
 #define HCO_CYCLE     8192
 #define HCO_HARMO     1024
 #define HCO_FONDU     256         /* échantillons, d'une table à l'autre */
-#define HCO_VOLUME    0.4         /* 100 = les deux cinquièmes du plein, comme HC-Web */
-#define HCO_VOIX      6
+#define HCO_VOLUME    0.6         /* 100 = les trois cinquièmes du plein, comme HC-Web */
+#define HCO_VOIX      12
 #define HCO_VITE      0.02        /* secondes : rien ne coupe plus sec */
 #define HCO_SEC       0.002       /* ni ne monte plus sec : un coup de baguette */
+#define HCO_FRAPPE    0.05        /* une attaque plus brève s'achève toujours */
 
 typedef struct {
     float  vieille[HCO_CYCLE + 1], table[HCO_CYCLE + 1];
@@ -43,6 +48,7 @@ typedef struct {
     double hz, hz_voulu;
     double gain;
     int    tenue;                 /* 1 : elle monte, ou tient ; 0 : elle s'éteint */
+    int    frappe;                /* lâchée avant d'avoir fini de monter */
     double attaque, chute;        /* secondes */
 } HcOnde;
 
@@ -84,7 +90,7 @@ static inline void hco_pose(HcOnde *o, const float *pts, int n, double hz, doubl
     }
     o->table[HCO_CYCLE] = o->table[0];
 
-    if (o->gain == 0 && !o->tenue) {             /* elle dormait : tout de suite */
+    if (o->gain == 0 && !o->tenue && !o->frappe) {   /* elle dormait : tout de suite */
         o->hz = hz;
         o->phase = 0;
         o->fondu = 0;
@@ -93,7 +99,7 @@ static inline void hco_pose(HcOnde *o, const float *pts, int n, double hz, doubl
     o->tenue = 1;
 }
 
-static inline int hco_muette(const HcOnde *o) { return o->gain == 0 && !o->tenue; }
+static inline int hco_muette(const HcOnde *o) { return o->gain == 0 && !o->tenue && !o->frappe; }
 
 /* AJOUTE `n` échantillons à `sortie`. */
 static inline void hco_rend(HcOnde *o, float *sortie, int n, double freq)
@@ -108,7 +114,10 @@ static inline void hco_rend(HcOnde *o, float *sortie, int n, double freq)
             v += (double)o->fondu / HCO_FONDU * (hco_lit(o->vieille, o->phase) - v);
             o->fondu--;
         }
-        if (o->tenue) o->gain = fmin(o->gain + pas, HCO_VOLUME);
+        if (o->tenue || o->frappe) {
+            o->gain = fmin(o->gain + pas, HCO_VOLUME);
+            if (o->gain == HCO_VOLUME) o->frappe = 0;
+        }
         else if ((o->gain *= baisse) < HCO_VOLUME * 1e-3) o->gain = 0;
         o->hz += (o->hz_voulu - o->hz) * glisse;
         o->phase += o->hz / freq;
@@ -121,6 +130,8 @@ static inline void hco_rend(HcOnde *o, float *sortie, int n, double freq)
 
 typedef struct { HcOnde v[HCO_VOIX]; int cour; } HcOndes;
 
+static inline double hco_presence(const HcOnde *v) { return v->gain + v->frappe; }
+
 /* « play wave » : la note tenue change de table et de hauteur ; s'il n'y en a
  * pas, une voix neuve se lève — une qui dort, ou la plus éteinte. */
 static inline void hco_joue(HcOndes *o, const float *pts, int n, double hz, double freq,
@@ -129,11 +140,12 @@ static inline void hco_joue(HcOndes *o, const float *pts, int n, double hz, doub
     HcOnde *v = &o->v[o->cour];
     if (!v->tenue) {
         int k = 0;
-        for (int i = 1; i < HCO_VOIX; i++) if (o->v[i].gain < o->v[k].gain) k = i;
+        for (int i = 1; i < HCO_VOIX; i++) if (hco_presence(&o->v[i]) < hco_presence(&o->v[k])) k = i;
         o->cour = k;
         v = &o->v[k];
         v->gain = 0;
         v->fondu = 0;
+        v->frappe = 0;
     }
     v->attaque = attaque;
     v->chute = chute;
@@ -143,9 +155,11 @@ static inline void hco_joue(HcOndes *o, const float *pts, int n, double hz, doub
 /* « play stop » : la note tenue s'éteint, à sa façon. `net` : toutes, vite. */
 static inline void hco_tais(HcOndes *o, int net)
 {
-    o->v[o->cour].tenue = 0;
+    HcOnde *v = &o->v[o->cour];
+    if (v->tenue && v->gain < HCO_VOLUME && v->attaque <= HCO_FRAPPE) v->frappe = 1;
+    v->tenue = 0;
     if (!net) return;
-    for (int i = 0; i < HCO_VOIX; i++) o->v[i].chute = 0;
+    for (int i = 0; i < HCO_VOIX; i++) o->v[i].chute = o->v[i].frappe = 0;
 }
 
 static inline int hco_silence(const HcOndes *o)
@@ -154,10 +168,19 @@ static inline int hco_silence(const HcOndes *o)
     return 1;
 }
 
+/* Douze voix ensemble dépassent le plein : au-dessus de 0,7, le son se tasse au
+ * lieu de s'écrêter. En dessous, il n'est pas touché. */
+static inline double hco_doux(double x)
+{
+    double a = fabs(x);
+    return a <= 0.7 ? x : copysign(0.7 + 0.3 * tanh((a - 0.7) / 0.3), x);
+}
+
 static inline void hco_melange(HcOndes *o, float *sortie, int n, double freq)
 {
     memset(sortie, 0, sizeof *sortie * (size_t)n);
     for (int i = 0; i < HCO_VOIX; i++) hco_rend(&o->v[i], sortie, n, freq);
+    for (int i = 0; i < n; i++) sortie[i] = (float)hco_doux((double)sortie[i]);
 }
 
 #endif
