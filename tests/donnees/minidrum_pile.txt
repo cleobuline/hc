@@ -106,6 +106,7 @@ on pad p
   global gSel
   strike p
   if gSel <> p then
+    frame gSel, "20,20,24"
     put p into gSel
     showSteps
   end if
@@ -113,8 +114,9 @@ end pad
 
 on showSteps
   global gSel, gPats
-  put line gSel of gPats into l
   lock screen
+  frame gSel, "255,255,255"
+  put line gSel of gPats into l
   repeat with i = 1 to 16
     showStep i, char i of l
   end repeat
@@ -122,6 +124,30 @@ on showSteps
   set the textColor of line 1 of card field "Says" to "215,215,210"
   unlock screen
 end showSteps
+
+-- Under its name, each pad shows its own sixteen steps, so that the whole
+-- rhythm is there to see. One polygon: a line, with a bump for each stroke.
+on showStrip p
+  global gPats
+  put 28 + (p - 1) mod 5 * 121 into x0
+  put 228 into y0
+  if p > 5 then subtract 102 from y0
+  put x0 & "," & y0 & return into pts
+  repeat with i = 0 to 15
+    put x0 + round(i * 6.3) into x
+    if char i + 1 of line p of gPats is "x" then
+      put x & "," & y0 - 1 & return & x & "," & y0 - 10 & return after pts
+      put x + 4 & "," & y0 - 10 & return & x + 4 & "," & y0 - 1 & return after pts
+    end if
+  end repeat
+  put x0 + 100 & "," & y0 - 1 & return & x0 + 100 & "," & y0 after pts
+  set the points of button ("strip" & p) to pts
+end showStrip
+
+-- The pad whose steps are shown wears a bright frame.
+on frame p, coul
+  set the foreColor of button (item p of padNames()) to coul
+end frame
 
 on showStep i, c
   put (i - 1) div 4 + 1 into g
@@ -135,11 +161,12 @@ on toggle i
   if char i of line gSel of gPats is "x" then put "." into c
   else put "x" into c
   put c into char i of line gSel of gPats
+  showStrip gSel
   showStep i, c
 end toggle
 
 on preset nom
-  global gPats
+  global gPats, gSel
   put empty into gPats
   repeat 10
     put "................" & return after gPats
@@ -169,7 +196,17 @@ on preset nom
     put "x.x.xx.x.x.xx.x." into line 8 of gPats
     setKnobs 104, 12
   end if
+  -- a pad that this rhythm does not use would show nothing: back to the kick
+  if nom is not "Clear" and "x" is not in line gSel of gPats then
+    frame gSel, "20,20,24"
+    put 1 into gSel
+  end if
+  lock screen
+  repeat with p = 1 to 10
+    showStrip p
+  end repeat
   showSteps
+  unlock screen
 end preset
 
 -- ─── THE KNOBS ──────────────────────────────────────────────

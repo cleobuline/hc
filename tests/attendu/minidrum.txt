@@ -11,6 +11,7 @@
    Rim         32@1700/25ms 32@800/35ms 512@30/20ms
    Crash       512@43/1300ms 512@57/1700ms 512@31/1100ms
 == les rythmes, et une case qu'on touche ==
+   19 3
    ..x...x...x...x.
    x.x...x...x...x.
    ..x...x...x...x.

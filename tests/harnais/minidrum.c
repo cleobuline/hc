@@ -97,10 +97,16 @@ static Object *pile(const char *script)
         char t[80];
         snprintf(t, sizeof t, "on mouseDown\n  tap\nend mouseDown\n");
         bouton(P[i].nom, "roundRect", 20 + i % 5 * 121, i < 5 ? 142 : 40, 116, 94,
-               P[i].coul, "250,250,245", t);
+               P[i].coul, "20,20,24", t);
         char q[160];
         snprintf(q, sizeof q, "set the hiliteColor of button \"%s\" to \"255,255,235\"", P[i].nom);
         hc_do(q);
+    }
+    for (int i = 0; i < 10; i++) {             /* le rythme de chaque pad, sous son nom */
+        char nom[8];
+        snprintf(nom, sizeof nom, "strip%d", i + 1);
+        bouton(nom, "polygon", 28 + i % 5 * 121, i < 5 ? 216 : 114, 100, 12,
+               "255,255,250", "255,255,250", "on mouseDown\n  tap\nend mouseDown\n")->showname = 0;
     }
     for (int i = 0; i < 16; i++) {
         char nom[8], q[160];
@@ -169,6 +175,7 @@ int main(int argc, char **argv)
     puts("== les rythmes, et une case qu'on touche ==");
     hc_do("global gPats, gSel");
     hc_do("send \"preset Disco\" to this card");
+    hc_do("put the number of lines of the points of button \"strip1\" && the number of lines of the points of button \"strip2\"");
     hc_do("put line 5 of gPats");
     hc_do("send \"pad 5\" to this card");
     hc_do("send \"toggle 1\" to this card");
