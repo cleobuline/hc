@@ -116,7 +116,13 @@
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
   /* LE SLIDER : le doigt le tire, au lieu de faire défiler la page. */
-  .part.slider { touch-action:none; user-select:none; -webkit-user-select:none; }
+  /* LE TEXTE DE LA CARTE NE SE SÉLECTIONNE PAS PAR LE NAVIGATEUR : un appui
+     long d'Android y prenait un mot. Rapporté par l'utilisatrice le 25
+     décembre, sur son Galaxy. Un champ où l'on écrit garde la sienne, et la
+     sélection d'HyperCard est la nôtre (hote.c). */
+  #carte { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  #carte [contenteditable], #carte input, #carte textarea { user-select:text; -webkit-user-select:text; }
+  .part.slider, .part.tenu { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
   .part.slider svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
   .part.slider div { position:absolute; box-sizing:border-box; pointer-events:none; }
   .part.slider .nom { left:0; right:0; height:14px; line-height:14px; font-size:10px; text-align:center; overflow:hidden; white-space:nowrap; }
@@ -548,7 +554,7 @@
       if (p.showName) { const n = pose('nom', 0, 0, 0, 0, { color: encre }); n.textContent = p.name; if (p.debout) n.style.bottom = 0; else n.style.top = 0; }
       return;
     } else {
-      d.className = 'part bouton';
+      d.className = p.tenu ? 'part bouton tenu' : 'part bouton';
       const encre = p.foreColor || '#000';
       if (s === 'roundrect' || s === 'standard' || s === 'default' || s === '') {
         d.style.border = '1px solid ' + encre; d.style.borderRadius = '8px';
@@ -5130,7 +5136,8 @@
       etat.bouton = true;
       if (occupe) etat.appuiScript = true;
     }, true);
-    const pointeurLeve = () => { etat.bouton = false; };
+    // Un doigt se lève, l'autre tient encore : « the mouse » reste « down ».
+    const pointeurLeve = ev => { if (!doigt || doigt.id === ev.pointerId) etat.bouton = false; };
     document.addEventListener('pointerup', pointeurLeve, true);
     document.addEventListener('pointercancel', pointeurLeve, true);
     document.addEventListener('mouseup', ev => {
@@ -5178,6 +5185,50 @@
     carte.addEventListener('pointerup', lacheSlider); carte.addEventListener('pointercancel', lacheSlider);
     // La souris envoie aussi son mousedown : le slider l'a déjà pris.
     carte.addEventListener('mousedown', ev => { if (tireSlider || (reglages.tool === 'browse' && !occupe && ev.target.closest('.part.slider'))) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+    // LE DOIGT QUI TIENT un bouton dont le script veut mouseDown : un clavier
+    // de piano. Au doigt, le navigateur n'envoie mousedown qu'au LEVER, les
+    // deux d'un coup : la touche restait muette tant qu'on la tenait. Rapporté
+    // par l'utilisatrice le 25 décembre, sur son Galaxy, avec MinSynth.
+    //
+    // Les gestes se servent dans l'ordre, et aucun ne se perd : un second
+    // doigt posé avant que le premier se lève lâche l'un et prend l'autre,
+    // comme on joue. Les autres boutons gardent leur chemin, et la page se
+    // fait toujours défiler en partant d'eux.
+    let doigt = null, fileDoigts = Promise.resolve();
+    const libre = async () => { while (occupe) await new Promise(r => setTimeout(r, 8)); };
+    const sertDoigt = (quoi, xy) => { fileDoigts = fileDoigts.then(async () => { await libre(); await lance(quoi, ['number', 'number'], xy); }).catch(() => {}); };
+    carte.addEventListener('pointerdown', ev => {
+      if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !ev.target.closest('.part.tenu')) return;
+      ev.preventDefault();       // pas de mousedown de rattrapage au lever
+      // La touche se redessine, allumée, SOUS le doigt : l'élément touché
+      // quitte la page. Le doigt s'accroche donc à la carte, qui reste.
+      try { carte.setPointerCapture(ev.pointerId); } catch (e) {}
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      if (doigt) sertDoigt('hc_web_relache', doigt.ou);
+      [etat.x, etat.y] = ou(ev); mods(ev);
+      doigt = { id: ev.pointerId, ou: [etat.x, etat.y] };
+      sertDoigt('hc_web_appui', doigt.ou);
+    });
+    document.addEventListener('pointermove', ev => { if (doigt && doigt.id === ev.pointerId) doigt.ou = [etat.x, etat.y] = ou(ev); });
+    const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev); doigt = null; sertDoigt('hc_web_relache', xy); };
+    document.addEventListener('pointerup', leveDoigt); document.addEventListener('pointercancel', leveDoigt);
+    // Et le navigateur ne fait rien d'autre de ce toucher : ni défilement, ni
+    // appui long, qui nous prendraient le doigt en plein geste. « allumée un
+    // très bref instant », rapporté par l'utilisatrice sur son Galaxy, où c'est guéri ; la
+    // cause exacte n'y est pas mesurée, aucun navigateur d'ici ne le montre.
+    carte.addEventListener('touchstart', ev => {
+      if (reglages.tool === 'browse' && ev.cancelable && ev.target.closest('.part.tenu, .part.slider')) ev.preventDefault();
+    }, { passive: false });
+    // UNE TRACE, pour un appareil qu'on n'a pas sous la main : « …&gestes »
+    // au bout de l'adresse écrit sous la carte ce que le navigateur envoie.
+    if (new URLSearchParams(location.search).has('gestes')) {
+      const j = document.getElementById('journal'), t0 = performance.now(); let dernier = '';
+      j.textContent += navigator.userAgent + '\n';
+      for (const q of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'contextmenu', 'blur', 'scroll'])
+        window.addEventListener(q, ev => { if (q === dernier) return; dernier = q; j.textContent += `${Math.round(performance.now() - t0)} ${q} ${ev.target.className || ''}\n`; }, true);
+    }
+    // Tenir le doigt n'ouvre pas le menu du navigateur.
+    carte.addEventListener('contextmenu', ev => { if (reglages.tool === 'browse' && ev.target.closest('.part.tenu, .part.slider')) ev.preventDefault(); });
     // Le caractère sous le point dans un champ, compté comme le noyau compte
     // (un caractère par point de code, les sauts de ligne compris) : -1 si
     // le point ne tombe pas sur du texte de ce champ.
@@ -5467,7 +5518,7 @@
     window.addEventListener('blur', () => { tenues.clear(); majTenues(); etat.bouton = false; });
     document.addEventListener('keydown', ev => {
       mods(ev);
-      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; if (m.hcOndeStop) m.hcOndeStop(true); ev.preventDefault(); return; }
       // ⌘C, ⌘X, ⌘V (Ctrl ailleurs) : le menu Edit, hors des zones de texte,
       // qui gardent ceux du navigateur. ⌘V attend l'événement « paste »,
       // qui porte une image du système ; sans lui (Firefox hors d'une zone

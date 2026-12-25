@@ -124,6 +124,8 @@ NSString *hcv_texte(const char *s);
 void hcv_peinture_touchee(void);
 BOOL hcv_pile_peinte(Object *pile);
 void hcv_pile_peinte_oublie(Object *pile);
+/* « play wave » se tait quand on quitte sa pile (HCview.m). */
+void hcv_onde_change_de_pile(Object *pile);
 
 /* Les bulles d'aide (HMShowBalloon d'un module) : « Show Balloons », au menu
  * Help. L'état se garde dans les réglages de HC. */

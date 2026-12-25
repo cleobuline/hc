@@ -1993,6 +1993,7 @@ Object *cocoa_open_stack(const char *nom) {
 }
 
 void cocoa_stack_changed(Object *stack) {
+    hcv_onde_change_de_pile(stack);
     if (!stack) return;
 
     /* Le noyau vient de se déplacer sur une autre pile : amener sa fenêtre au

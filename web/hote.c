@@ -212,8 +212,83 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
     Module.hcFinNotes = t + n / frequence;
     s.start(t);
 });
-/* « play stop » : tout ce qui joue se tait. */
+/* LA TABLE D'ONDE : « play wave x at 220 » (hc_core.c, v3_joue_onde). Un
+ * oscillateur du navigateur la relit sans fin. On ne lui donne pas les points
+ * mais leurs HARMONIQUES (une transformée de Fourier de la table) : il écarte
+ * de lui-même celles qui dépassent l'ouïe, au lieu de les replier en sons
+ * parasites, et il change de table sans couper ni claquer. La moyenne des
+ * points, qui ne s'entend pas, s'écarte aussi.
+ *
+ * 100 vaut les deux cinquièmes du plein volume : une onde continue porte bien plus
+ * qu'un « boing ». « the sound » ne la compte pas — « wait until the sound is
+ * "done" » attendrait toujours. */
+EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double chute), {
+    try {
+        var C = window.AudioContext || window.webkitAudioContext;
+        var a = Module.hcAudio = Module.hcAudio || new C();
+        var x = HEAPF32.slice(p >> 2, (p >> 2) + n);
+        var h = Math.min(n >> 1, 1024), re = new Float32Array(h + 1), im = new Float32Array(h + 1);
+        var co = new Float64Array(n), si = new Float64Array(n);
+        for (var i = 0; i < n; i++) { co[i] = Math.cos(2 * Math.PI * i / n); si[i] = Math.sin(2 * Math.PI * i / n); }
+        for (var k = 1; k <= h; k++) {
+            var r = 0, s = 0, j = 0, g = (2 * k === n ? 1 : 2) / n;
+            for (i = 0; i < n; i++) { r += x[i] * co[j]; s += x[i] * si[j]; j += k; if (j >= n) j -= n; }
+            re[k] = r * g; im[k] = s * g;
+        }
+        var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
+        var o = Module.hcOnde, t = a.currentTime, V = .4;
+        attaque = Math.max(attaque, .02); chute = Math.max(chute, .02);
+        /* Le volume d'une voix, calculé et non demandé : au milieu d'une
+         * montée, chaque navigateur répond à sa façon, et ça claquerait. */
+        var vol = function (o, t) {
+            var m = V * Math.min(1, Math.max(0, ((o.fin || t) - o.debut) / o.attaque));
+            return o.fin ? m * Math.exp(-(t - o.fin) / o.tau) : m;
+        };
+        var eteins = function (o, t, chute) {
+            var g = vol(o, t);
+            o.vol.gain.cancelScheduledValues(t); o.vol.gain.setValueAtTime(g, t);
+            o.vol.gain.setTargetAtTime(0, t, chute / 6.9);
+            o.osc.stop(t + chute * 1.4);
+        };
+        if (!o) {
+            o = Module.hcOnde = { osc: a.createOscillator(), vol: a.createGain(), debut: t, attaque: attaque };
+            o.osc.connect(o.vol); o.vol.connect(a.destination);
+            o.osc.setPeriodicWave(onde);
+            o.osc.frequency.setValueAtTime(hz, t);
+            o.vol.gain.setValueAtTime(0, t); o.vol.gain.linearRampToValueAtTime(V, t + attaque);
+            o.osc.start();
+            /* Une note lâchée résonne à côté de la suivante : six au plus. */
+            Module.hcOndeQueues = Module.hcOndeQueues || [];
+            Module.hcOndeStop = function (net) {       /* la page l'appelle aussi, à ⌘-. */
+                var o = Module.hcOnde, t = a.currentTime, q = Module.hcOndeQueues; Module.hcOnde = null;
+                if (o) {
+                    eteins(o, t, o.chute); o.fin = t; o.tau = o.chute / 6.9; q.push(o);
+                    o.osc.onended = function () { var i = q.indexOf(o); if (i >= 0) q.splice(i, 1); };
+                }
+                while (q.length > (net ? 0 : 5)) eteins(q.shift(), t, .02);
+            };
+        } else {
+            o.osc.setPeriodicWave(onde);
+            o.osc.frequency.setTargetAtTime(hz, t, .01);
+        }
+        o.chute = chute;
+        if (a.state === "suspended") a.resume();
+    } catch (e) {}
+});
+EM_JS(void, web_onde_stop, (void), {
+    if (Module.hcOndeStop) Module.hcOndeStop(true);
+});
+/* Une onde ne s'arrête jamais d'elle-même : elle se tait quand on quitte sa
+ * pile, et à ⌘-. */
+static Object *pile_de_l_onde;
+static void joue_onde(const float *p, int n, double hz, double attaque, double chute)
+{
+    pile_de_l_onde = hc_current_card() ? hc_current_card()->owner : NULL;
+    web_onde(p, n, hz, attaque, chute);
+}
+/* « play stop » : tout ce qui joue se tait — une onde, en sa chute. */
 EM_JS(void, web_son_stop, (void), {
+    if (Module.hcOndeStop) Module.hcOndeStop();
     Module.hcFinNotes = 0;              /* la file des mélodies se vide aussi */
     (Module.hcSons || []).splice(0).forEach(function (s) {
         try { if (s.stop) s.stop(); else { s.pause(); s.currentTime = 0; } } catch (e) {}
@@ -1016,8 +1091,11 @@ static void disparu(Object *o)
  * #linux, le 18 décembre). Faute de pouvoir lire le dossier du serveur, on
  * essaie le nom tel quel, puis en minuscules, en MAJUSCULES, et avec une
  * capitale à chaque mot (« gobe-prout » → Gobe-Prout, « graph maker » →
- * Graph Maker). Une autre casse encore (« AlienMusk ») ne se devine pas :
- * le remède entier est côté serveur (mod_speling d'Apache, CheckCaseOnly).
+ * Graph Maker). « AlienMusk » et « MinSynth », avec leur capitale au milieu,
+ * ne se devinent pas : on les cherche dans la HOME, qui nomme ses piles
+ * (« go to stack "MinSynth" »). Rapporté par l'utilisatrice le 25 décembre,
+ * « ?stack=minsynth.stack ça marche pas ». Une pile absente de la Home, avec
+ * une casse pareille, reste introuvable en minuscules.
  * Le fichier est rangé sous le nom DEMANDÉ, et la pile prend le nom du
  * fichier TROUVÉ (« Tetris », pas « tetris »), comme HyperCard. Rend ce nom
  * (à libérer), ou 0.
@@ -1041,6 +1119,17 @@ EM_ASYNC_JS(char *, web_va_chercher, (const char *fichier), {
     document.documentElement.classList.add("charge");
     try {
         for (var i = 0; i < essais.length; i++) {
+            if (i === 1) {
+                var h = await fetch("Home.stack");
+                var noms = h.ok ? (await h.text()).split('go to stack "').slice(1) : [];
+                for (var j = 0; j < noms.length; j++) {
+                    var nom = noms[j].split('"')[0];
+                    if (nom.toLowerCase().endsWith(".stack")) nom = nom.slice(0, -6);
+                    if (nom.toLowerCase() !== p.toLowerCase()) continue;
+                    if (essais.indexOf(nom + ".stack") < 0) essais.splice(1, 0, nom + ".stack");
+                    break;
+                }
+            }
             var r = await fetch(encodeURIComponent(essais[i]));
             if (!r.ok) continue;
             var b = new Uint8Array(await r.arrayBuffer());
@@ -1669,7 +1758,7 @@ static void verrou_ecran(int ferme)
 static void souffle(void)
 {
     static double prochaine;
-    if (web_stop_demande()) hc_interrompre();
+    if (web_stop_demande()) { hc_interrompre(); web_onde_stop(); }
     /* Le clic arrivé pendant le script est pris ici, pour que clickLoc le
      * garde même si le script ne demande the mouseClick que plus tard. */
     int xy[2];
@@ -2765,6 +2854,7 @@ int hc_web_ouvre(const char *fichier)
         h.answer = repond;
         h.play_sound = joue;
         h.play_notes = joue_notes;
+        h.play_wave = joue_onde;
         h.player = player;
         h.flash_screen = flash;
         h.visual_effect = visuel;
@@ -3155,6 +3245,13 @@ int hc_web_icone_colle(int id, const unsigned char *rvba)
     return n;
 }
 
+static int contient_mot(const char *texte, const char *mot)
+{
+    size_t n = strlen(mot);
+    for (; *texte; texte++) if (!strncasecmp(texte, mot, n)) return 1;
+    return 0;
+}
+
 static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
 {
     if (!*premier) ajoute(t, ",");
@@ -3178,6 +3275,11 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     ajoute_json(t, o->name);
     ajoute(t, ",\"style\":");
     ajoute_json(t, o->style ? o->style : "");
+    /* Son script veut l'appui lui-même : au doigt, la page le lui donne dès
+     * que l'écran est touché (index.html, « LE DOIGT QUI TIENT »). */
+    if (o->type == OBJ_BUTTON && o->script &&
+        (contient_mot(o->script, "mouseDown") || contient_mot(o->script, "mouseStillDown")))
+        ajoute(t, ",\"tenu\":1");
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, o->textfont ? o->textfont : "");
     ajoute_couleur(t, "backColor", o->backcolor, o->backalpha);
@@ -3304,6 +3406,7 @@ const char *hc_web_carte(void)
     Object *c = hc_current_card();
     if (!c) return "{}";
     Object *st = c->owner;
+    if (pile_de_l_onde && st != pile_de_l_onde) { pile_de_l_onde = NULL; web_onde_stop(); }
     Object *bg = c->bg;
     ajoutef(&carte_json, "{\"width\":%d", st && st->w > 0 ? st->w : 512);
     ajoutef(&carte_json, ",\"height\":%d", st && st->h > 0 ? st->h : 342);

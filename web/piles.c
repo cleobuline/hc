@@ -452,6 +452,23 @@ static void icones(Object *st)
         pave(24, 2, 26, 11, 0xd02020);             /* le signet */
         pixel(25, 12, 0xd02020);
     }
+    /* MinSynth (tests/harnais/minsynth.c) : l'onde verte sur l'écran noir,
+     * trois boutons ronds de couleur, et le clavier. */
+    nouvelle_icone(st, 3024, "MinSynth");
+    if (ic) {
+        static const int C[] = { 0xf07828, 0xe62840, 0x28b446 };
+        static const int Y[] = { 7, 5, 3, 2, 2, 3, 5, 7, 9, 11, 12, 12, 11, 9 };
+        pave(0, 0, 31, 31, 0xd8d8d8);
+        pave(1, 0, 30, 14, 0x14281e);
+        for (int x = 2; x < 29; x++) segment(x, Y[(x - 2) % 14], x + 1, Y[(x - 1) % 14], 0x5aff8c);
+        for (int k = 0; k < 3; k++) {
+            disque(6 + k * 10, 18, 2, C[k]);
+            pixel(6 + k * 10, 17, 0xffffff);
+        }
+        pave(1, 22, 30, 31, 0x000000);
+        for (int k = 0; k < 7; k++) pave(2 + k * 4, 22, 4 + k * 4, 30, 0xffffff);
+        for (int k = 0; k < 6; k++) if (k != 2) pave(4 + k * 4, 22, 6 + k * 4, 26, 0x000000);
+    }
     /* MAC•CAM FORTH : un écran de terminal, des lignes de FORTH en vert,
      * le deux-points du début, le point-virgule de la fin, le curseur. */
     nouvelle_icone(st, 3019, "MAC•CAM FORTH");
@@ -496,7 +513,9 @@ static Object *home(void)
         { "Astro-Prout", "Astro-Prout", 3015 },
         { "Mondrian",   "Mondrian",  3021 },
         { "Pousse-Prout", "Pousse-Prout", 3022 },
-        { "Music",      "Music",     3023 },
+        /* À la place de Music, voulu par l'utilisatrice le 25 décembre. La
+         * pile Music se fait toujours : son adresse directe reste bonne. */
+        { "MinSynth",   "MinSynth",  3024 },
     };
     /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
      * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,

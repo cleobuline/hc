@@ -25,7 +25,8 @@ card larger than its window.
 
 **Sliders.** A button of style **slider** has a thumb you drag, lying down or
 standing up, and tells its script the value as it moves. The style
-**rotator** is the same control as a round knob.
+**rotator** is the same control as a round knob. And `play wave` plays a
+sound your script computes: HC has a pocket synthesizer.
 
 **The paint tools grow up.** The polygon tool can draw a smooth curve through
 the points you click, lines can be antialiased, and a colour picture can be
@@ -40,6 +41,7 @@ English.
 | Video | none | `player` buttons, in the Mac app and HC-Web |
 | New Stack | a name | a name and a card size: postcards, greeting cards, flyers, A4, US Letter, or your own |
 | Sliders and knobs | none | `slider` buttons, horizontal or vertical, and `rotator` buttons, in the Mac app and HC-Web |
+| `play` | sounds and melodies | also a wave computed by a script: `play wave` |
 | Stack window | fixed, the size of the card | resizable, with the Scroll palette to move around the card |
 | Polygon tool | straight sides | also smooth curves: Options ▸ Smooth Polygon |
 | Painted lines | hard pixels | hard pixels, or smooth: Options ▸ Antialiasing |
@@ -114,7 +116,7 @@ when a paint tool reaches the edge. A card larger than the screen opens in a
 window that fits the screen. `show scroll window` and `hide scroll window`,
 which HC accepted without showing anything, now work.
 
-### 3. Sliders and rotators
+### 3. Sliders, rotators, and a pocket synthesizer
 
 A button of style **slider**, in the Mac app and in HC-Web. Wider than tall,
 it lies down; taller than wide, it stands up, with the highest value at the
@@ -142,6 +144,28 @@ The style **rotator** is the same control as a round knob: the same Contents,
 the same `thumbPosition`, the same `scrollbarDrag`. Drag up or to the right to
 turn it up, down or to the left to turn it down; hold **Shift** for a finer
 move.
+
+**`play wave`** plays a wave your script computes. Give it a list of numbers
+from -100 to 100, and how many times per second to read it:
+
+    play wave "0,50,0,-50" at 440
+    play stop
+
+The list can hold up to 4096 numbers, in a variable or a field, separated by
+commas, spaces or returns. The wave plays until `play stop`, ⌘-. or another
+stack comes forward. Play another wave while it sounds and it changes without
+a break or a click, so a rotator can shape the sound as you turn it. Two
+optional times, in milliseconds, shape each note: how long it takes to rise,
+and how long it rings after `play stop`, while the next note may already play:
+
+    play wave x at 220 attack 5 decay 3000
+
+`MinSynth.stack`, in the DMG and on [HC-Web](https://hc-web.labynet.fr), is a
+pocket synthesizer made this way: seven rotators, three sliders, five ready
+sounds, and a two-octave keyboard you play with the mouse, a finger or the
+computer's keys. What you see on its screen is what you hear.
+
+`play "wave"` still plays a sound named wave, as in HyperCard.
 
 ### 4. The paint tools
 
@@ -181,6 +205,8 @@ when HC starts.
 - **The Icons panel**, as in the Mac app: **Icon…** in Button Info opens the
   catalogue of the stack and of HyperCard, with fat bits, colour, New,
   Duplicate, Erase, Delete, Rotate and Paste.
+- **On a phone or a tablet**, a button whose script has a `mouseDown` handler
+  answers as soon as the finger touches it, not when it lifts.
 - **Undo**: ⌘Z takes back the last painting, or the last typing in a field.
 - **More of the Mac app**: FatBits with its grid, Grid, New Background, the
   Brushes palette, Draw Multiple, Keep and Revert, `the cursor`, `flash`,
