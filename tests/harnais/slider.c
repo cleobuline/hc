@@ -12,6 +12,7 @@
  *     boutons. */
 #include "hc_core.h"
 #include "hc_file.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -135,6 +136,34 @@ int main(void)
     hc_slider_geste(b, 100, 100, 1);
     for (int y = 99; y >= 60; y--) hc_slider_geste(b, 100, y, 0);
     val("40 petits gestes, step 25");
+    puts("   -- tourner en rond, step 1, le centre en 130,80 --");
+    b->x = 100; b->y = 50; b->w = 60; b->h = 60; b->showname = 0;
+    hc_set_field_text(b, "start 0\nend 270\nstep 1");
+    hc_set_script(b, "");
+    static const struct { const char *nom; int depart, tour, r, v; } T[] = {
+        { "d'en haut, un demi-tour en horloge", 0, 180, 22, 0 },   { "de droite, un quart, en horloge", 90, 90, 22, 0 },
+        { "de droite, un quart, à l'envers", 90, -90, 22, 200 },   { "d'en bas, un tour, en horloge", 180, 360, 30, 0 },
+        { "un petit cercle, au doigt", 45, 200, 12, 20 },          { "un large, hors du bouton", 0, 180, 55, 0 } };
+    for (unsigned i = 0; i < sizeof T / sizeof *T; i++) {
+        hc_slider_pose(b, T[i].v);
+        for (int k = 0; k <= 30; k++) {
+            double a = (T[i].depart + T[i].tour * k / 30.0) * 3.14159265358979 / 180;
+            hc_slider_geste(b, (int)floor(130 + T[i].r * sin(a) + .5), (int)floor(80 - T[i].r * cos(a) + .5), !k);
+        }
+        char v[64]; hc_slider_valeur(b, v, sizeof v);
+        printf("   %-36s %3d + %4d : %s\n", T[i].nom, T[i].v, T[i].tour, v);
+    }
+    puts("   -- et tout droit, rien n'a changé --");
+    static const struct { const char *nom; int x0, y0, x1, y1; } D[] = {
+        { "de droite, vers le haut", 150, 90, 150, 15 },  { "de gauche, vers le haut", 110, 90, 110, 15 },
+        { "devant le centre, vers le haut", 134, 140, 134, 65 }, { "en travers", 100, 110, 150, 85 } };
+    for (unsigned i = 0; i < sizeof D / sizeof *D; i++) {
+        hc_slider_pose(b, 0);
+        for (int k = 0; k <= 15; k++)                       /* une main un peu tremblante */
+            hc_slider_geste(b, D[i].x0 + (D[i].x1 - D[i].x0) * k / 15 + (k % 3 - 1) * (k < 15 && k), D[i].y0 + (D[i].y1 - D[i].y0) * k / 15, !k);
+        char v[64]; hc_slider_valeur(b, v, sizeof v);
+        printf("   %-36s 75 points, 135 : %s\n", D[i].nom, v);
+    }
     { double g[5]; b->w = 3; b->h = 2; hc_rotator_dessin(b, g); printf("   3 x 2 : anneau %.1f bouton %.1f\n", g[2], g[3]); }
     b->w = 212; b->h = 20; b->showname = 0;
     hc_do("set the style of button \"Volume\" to slider");
