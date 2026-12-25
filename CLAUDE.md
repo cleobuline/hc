@@ -213,6 +213,13 @@ deux), les mêmes mots, un autre dessin (hc_rotator_dessin) et un autre geste :
 on tire vers le haut ou la droite, sans saut à l'appui, Majuscule affine cinq
 fois.
 
+À L'ESSAI, le même soir, à sa demande (« ya pas un moyen d'envoyer ça sur le
+son du mac en table d'onde ? ») : « play wave x at 220 », une liste de nombres
+de -100 à 100 relue 220 fois par seconde, jusqu'à « play stop ». DANS HC-WEB
+SEULEMENT (web_onde, web/hote.c ; le noyau la lit, v3_joue_onde, harnais
+onde.c). L'appli Mac répond « Can't play a wave here » dans the result. Son
+adoption, le portage sur Mac et la version restent à décider par elle.
+
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
 la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de

@@ -1,0 +1,46 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== une table, et ses séparateurs ==
+   play wave "0,100,0,-100" at 220
+      hôte : play_wave, 4 points à 220 : 0 1 0 -1
+   put "0 50" & return & "100, -250," & return into x
+   play wave x at 440 / 2
+      hôte : play_wave, 4 points à 220 : 0 0.5 1 -1
+   put 3 into g
+   PLAY WAVE x AT g + .5
+      hôte : play_wave, 4 points à 3.5 : 0 0.5 1 -1
+   play wave item 1 to 2 of "1,2,3" at g
+      hôte : play_wave, 2 points à 3 : 0.01 0.02
+
+== depuis un script, une variable nommée wave ou at ==
+      hôte : play_wave, 3 points à 7 : 0 0.1 0.2
+      hôte : play_sound(boing)
+
+== ce qui se refuse ==
+   play wave "" at 220
+      [ERR]    !! a wave is a list of 2 to 4096 numbers, from -100 to 100 (line 1)
+   play wave "12" at 220
+      [ERR]    !! a wave is a list of 2 to 4096 numbers, from -100 to 100 (line 1)
+   play wave "1,deux,3" at 220
+      [ERR]    !! a wave is a list of 2 to 4096 numbers, from -100 to 100 (line 1)
+   play wave x at 0
+      [ERR]    !! expected a number of times per second, up to 20000 (line 1)
+   play wave x at "vite"
+      [ERR]    !! expected a number of times per second, up to 20000 (line 1)
+      [ERR]    !! a wave is a list of 2 to 4096 numbers, from -100 to 100 (line 5 of card id 3, long)
+
+== les sons d'HyperCard ne changent pas ==
+   play "wave"
+      hôte : play_sound(wave)
+   play wave
+      hôte : play_sound(wave)
+   play wave "c4 e4"
+      hôte : play_notes(wave), 2
+   play wave tempo 200 "c4 e4"
+      hôte : play_notes(wave), 2
+   play "wave" x at 220
+      hôte : play_notes(wave), 4
+   play stop
+      hôte : stop_sound
+
+== un hôte qui ne sait pas ==
+      Can't play a wave here

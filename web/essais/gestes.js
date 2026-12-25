@@ -280,6 +280,18 @@ lance('gestes', [
     v = await val(); dit('Majuscule : cinq fois plus fin', v === 40, v);
     await o.tire([310, 210], [500, 210]); await o.dors(150); v = await val(); dit('vers la droite, au bout', v === 100, v);
   }],
+  // La table d'onde, essayée le 25 décembre : on écoute, au bout de la chaîne.
+  ['play wave sonne juste, et se tait', async (o, dit) => {
+    await o.p.evaluate(() => { const c = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (d, ...r) { if (d instanceof AudioDestinationNode && this !== window.an) { if (!window.an) { window.an = this.context.createAnalyser(); an.fftSize = 16384; an.smoothingTimeConstant = 0; c.call(an, d); } return c.call(this, an); } return c.call(this, d, ...r); };
+      window.pic = () => { const f = new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(f); let m = 2; for (let i = 3; i < f.length; i++) if (f[i] > f[m]) m = i; return f[m] < -90 ? 0 : m * an.context.sampleRate / an.fftSize; }; });
+    const pic = async () => { await o.dors(600); return o.p.evaluate(() => pic()); }, pres = (a, b) => Math.abs(a - b) < 4;
+    await o.fais('play wave "0,50,0,-50" at 440'); let v = await pic(); dit('un la', pres(v, 440), v);
+    await o.fais('play wave "0,50,0,-50,0,50,0,-50" at 330'); v = await pic(); dit('la table change', pres(v, 660), v);
+    await o.fais('play stop'); v = await pic(); dit('play stop', v === 0, v);
+    await o.fais('play wave "0,50,0,-50" at 440'); await o.lache(); await o.touche('Control+.'); v = await pic(); dit('⌘-.', v === 0, v);
+    await o.fais('play wave "0,50,0,-50" at 440'); await o.fais('go home'); v = await pic(); dit('la pile quittée', v === 0, v);
+  }],
   // La liste des formats, idée de l'utilisatrice, le 24 décembre.
   ['New Stack à la taille voulue', async (o, dit) => {
     const q = async (nom, geste) => {

@@ -212,8 +212,65 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
     Module.hcFinNotes = t + n / frequence;
     s.start(t);
 });
+/* LA TABLE D'ONDE : « play wave x at 220 » (hc_core.c, v3_joue_onde). Un
+ * oscillateur du navigateur la relit sans fin. On ne lui donne pas les points
+ * mais leurs HARMONIQUES (une transformée de Fourier de la table) : il écarte
+ * de lui-même celles qui dépassent l'ouïe, au lieu de les replier en sons
+ * parasites, et il change de table sans couper ni claquer. La moyenne des
+ * points, qui ne s'entend pas, s'écarte aussi.
+ *
+ * 100 vaut la moitié du plein volume : une onde continue porte bien plus
+ * qu'un « boing ». « the sound » ne la compte pas — « wait until the sound is
+ * "done" » attendrait toujours. */
+EM_JS(void, web_onde, (const float *p, int n, double hz), {
+    try {
+        var C = window.AudioContext || window.webkitAudioContext;
+        var a = Module.hcAudio = Module.hcAudio || new C();
+        var x = HEAPF32.slice(p >> 2, (p >> 2) + n);
+        var h = Math.min(n >> 1, 1024), re = new Float32Array(h + 1), im = new Float32Array(h + 1);
+        var co = new Float64Array(n), si = new Float64Array(n);
+        for (var i = 0; i < n; i++) { co[i] = Math.cos(2 * Math.PI * i / n); si[i] = Math.sin(2 * Math.PI * i / n); }
+        for (var k = 1; k <= h; k++) {
+            var r = 0, s = 0, j = 0, g = (2 * k === n ? 1 : 2) / n;
+            for (i = 0; i < n; i++) { r += x[i] * co[j]; s += x[i] * si[j]; j += k; if (j >= n) j -= n; }
+            re[k] = r * g; im[k] = s * g;
+        }
+        var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
+        var o = Module.hcOnde, t = a.currentTime;
+        if (!o) {
+            o = Module.hcOnde = { osc: a.createOscillator(), vol: a.createGain() };
+            o.osc.connect(o.vol); o.vol.connect(a.destination);
+            o.osc.setPeriodicWave(onde);
+            o.osc.frequency.setValueAtTime(hz, t);
+            o.vol.gain.setValueAtTime(0, t); o.vol.gain.linearRampToValueAtTime(.5, t + .02);
+            o.osc.start();
+            Module.hcOndeStop = function () {       /* la page l'appelle aussi, à ⌘-. */
+                var o = Module.hcOnde, t = a.currentTime; Module.hcOnde = null;
+                if (!o) return;
+                o.vol.gain.cancelScheduledValues(t); o.vol.gain.setTargetAtTime(0, t, .008);
+                o.osc.stop(t + .08);
+            };
+        } else {
+            o.osc.setPeriodicWave(onde);
+            o.osc.frequency.setTargetAtTime(hz, t, .01);
+        }
+        if (a.state === "suspended") a.resume();
+    } catch (e) {}
+});
+EM_JS(void, web_onde_stop, (void), {
+    if (Module.hcOndeStop) Module.hcOndeStop();
+});
+/* Une onde ne s'arrête jamais d'elle-même : elle se tait quand on quitte sa
+ * pile, et à ⌘-. */
+static Object *pile_de_l_onde;
+static void joue_onde(const float *p, int n, double hz)
+{
+    pile_de_l_onde = hc_current_card() ? hc_current_card()->owner : NULL;
+    web_onde(p, n, hz);
+}
 /* « play stop » : tout ce qui joue se tait. */
 EM_JS(void, web_son_stop, (void), {
+    if (Module.hcOndeStop) Module.hcOndeStop();
     Module.hcFinNotes = 0;              /* la file des mélodies se vide aussi */
     (Module.hcSons || []).splice(0).forEach(function (s) {
         try { if (s.stop) s.stop(); else { s.pause(); s.currentTime = 0; } } catch (e) {}
@@ -1669,7 +1726,7 @@ static void verrou_ecran(int ferme)
 static void souffle(void)
 {
     static double prochaine;
-    if (web_stop_demande()) hc_interrompre();
+    if (web_stop_demande()) { hc_interrompre(); web_onde_stop(); }
     /* Le clic arrivé pendant le script est pris ici, pour que clickLoc le
      * garde même si le script ne demande the mouseClick que plus tard. */
     int xy[2];
@@ -2765,6 +2822,7 @@ int hc_web_ouvre(const char *fichier)
         h.answer = repond;
         h.play_sound = joue;
         h.play_notes = joue_notes;
+        h.play_wave = joue_onde;
         h.player = player;
         h.flash_screen = flash;
         h.visual_effect = visuel;
@@ -3304,6 +3362,7 @@ const char *hc_web_carte(void)
     Object *c = hc_current_card();
     if (!c) return "{}";
     Object *st = c->owner;
+    if (pile_de_l_onde && st != pile_de_l_onde) { pile_de_l_onde = NULL; web_onde_stop(); }
     Object *bg = c->bg;
     ajoutef(&carte_json, "{\"width\":%d", st && st->w > 0 ? st->w : 512);
     ajoutef(&carte_json, ",\"height\":%d", st && st->h > 0 ? st->h : 342);

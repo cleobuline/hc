@@ -5467,7 +5467,7 @@
     window.addEventListener('blur', () => { tenues.clear(); majTenues(); etat.bouton = false; });
     document.addEventListener('keydown', ev => {
       mods(ev);
-      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; ev.preventDefault(); return; }
+      if ((ev.metaKey || ev.ctrlKey) && ev.key === '.') { if (occupe) etat.stop = true; if (m.hcOndeStop) m.hcOndeStop(); ev.preventDefault(); return; }
       // ⌘C, ⌘X, ⌘V (Ctrl ailleurs) : le menu Edit, hors des zones de texte,
       // qui gardent ceux du navigateur. ⌘V attend l'événement « paste »,
       // qui porte une image du système ; sans lui (Firefox hors d'une zone
