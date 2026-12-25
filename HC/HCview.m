@@ -5752,7 +5752,9 @@ static void cocoa_play_notes(const char *name, const HcNote *notes, int n) {
  * Elle se tait à « play stop », à ⌘-., et quand sa pile se ferme ou cède la
  * place à une autre.
  *
- * COMPILÉ PAR LA CI ; NON EXÉCUTÉ ici (Linux). À jouer DANS HC. */
+ * MESURÉ DANS HC (l'application) par l'utilisatrice, le même jour, sur la pile
+ * Pocket Synth : « ça sonne super bien, pas de crachotis du tout ». NON
+ * ESSAYÉ : un casque branché pendant que l'onde joue. */
 #define HCV_ONDE_TRANCHE  1024
 #define HCV_ONDE_FREQ     44100.0
 static HcOnde gOnde;
