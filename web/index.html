@@ -5194,6 +5194,9 @@
     carte.addEventListener('pointerdown', ev => {
       if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !ev.target.closest('.part.tenu')) return;
       ev.preventDefault();       // pas de mousedown de rattrapage au lever
+      // La touche se redessine, allumée, SOUS le doigt : l'élément touché
+      // quitte la page. Le doigt s'accroche donc à la carte, qui reste.
+      try { carte.setPointerCapture(ev.pointerId); } catch (e) {}
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
       if (doigt) sertDoigt('hc_web_relache', doigt.ou);
       [etat.x, etat.y] = ou(ev); mods(ev);
@@ -5203,6 +5206,21 @@
     document.addEventListener('pointermove', ev => { if (doigt && doigt.id === ev.pointerId) doigt.ou = [etat.x, etat.y] = ou(ev); });
     const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev); doigt = null; sertDoigt('hc_web_relache', xy); };
     document.addEventListener('pointerup', leveDoigt); document.addEventListener('pointercancel', leveDoigt);
+    // Et le navigateur ne fait rien d'autre de ce toucher : ni défilement, ni
+    // appui long, qui nous prendraient le doigt en plein geste. « allumée un
+    // très bref instant », rapporté par l'utilisatrice sur son Galaxy ; la
+    // cause exacte n'y est pas mesurée, aucun navigateur d'ici ne le montre.
+    carte.addEventListener('touchstart', ev => {
+      if (reglages.tool === 'browse' && ev.cancelable && ev.target.closest('.part.tenu, .part.slider')) ev.preventDefault();
+    }, { passive: false });
+    // UNE TRACE, pour un appareil qu'on n'a pas sous la main : « …&gestes »
+    // au bout de l'adresse écrit sous la carte ce que le navigateur envoie.
+    if (new URLSearchParams(location.search).has('gestes')) {
+      const j = document.getElementById('journal'), t0 = performance.now(); let dernier = '';
+      j.textContent += navigator.userAgent + '\n';
+      for (const q of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'lostpointercapture', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'contextmenu', 'blur', 'scroll'])
+        window.addEventListener(q, ev => { if (q === dernier) return; dernier = q; j.textContent += `${Math.round(performance.now() - t0)} ${q} ${ev.target.className || ''}\n`; }, true);
+    }
     // Tenir le doigt n'ouvre pas le menu du navigateur.
     carte.addEventListener('contextmenu', ev => { if (reglages.tool === 'browse' && ev.target.closest('.part.tenu, .part.slider')) ev.preventDefault(); });
     // Le caractère sous le point dans un champ, compté comme le noyau compte
