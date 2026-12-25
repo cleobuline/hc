@@ -227,7 +227,8 @@ d'HyperCard ne change : il faut le mot nu « wave » et « at ». Le même soir,
 decay 800 », en millisecondes ; la chute vient APRÈS « play stop », et une
 note lâchée résonne à côté de la suivante (six voix). Entendue par elle DANS
 HC : « ça sonne super bien pas de crachotis du tout ». Sa pile est MINSYNTH,
-son nom, faite par tests/harnais/minsynth.c : sur la Home de HC-Web à la place
+son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
+taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
 de Music, voulu par elle. Elle s'annonce dans les notes de version.
 
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET

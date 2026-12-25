@@ -48,7 +48,7 @@ static Object *bouton(const char *nom, const char *style, int x, int y, int w, i
 static void champ(const char *nom, int y, int h, int taille, int style, const char *texte)
 {
     Object *f = hc_new_field(c, nom);
-    f->x = 0; f->y = y; f->w = 512; f->h = h;
+    f->x = 0; f->y = y; f->w = 640; f->h = h;
     f->textsize = taille; f->textstyle = style; f->text_align = 1;
     f->locktext = 1;
     free(f->style);
@@ -86,8 +86,8 @@ static const char SCRIPT[] =
 "    put sin(t) + k * (sin(3 * t) / 3 + sin(5 * t) / 5) into y\n"
 "    put y * a * (1 - tr * (1 + slow)) into y\n"
 "    if x < 230 then put round(y * 100) / 100 & \",\" after wave\n"
-"    put 26 + x * 2 & \",\" & round(112 - 0.8 * y) & return after top\n"
-"    put 26 + x * 2 & \",\" & round(115 - 0.8 * y) & return before bottom\n"
+"    put round(26 + x * 2.55) & \",\" & round(112 - 0.8 * y) & return after top\n"
+"    put round(26 + x * 2.55) & \",\" & round(115 - 0.8 * y) & return before bottom\n"
 "  end repeat\n"
 "  set the points of button \"Wave\" to top & bottom\n"
 "  sound\nend draw\n\n"
@@ -115,13 +115,13 @@ static const char SCRIPT[] =
 "-- glissando: slide from key to key without letting go\n"
 "on mouseStillDown\n  global clicked\n  if clicked is empty then exit mouseStillDown\n"
 "  put the mouseLoc into p\n"
-"  if p is not within \"21,360,486,414\" then exit mouseStillDown\n"
+"  if p is not within \"20,388,620,500\" then exit mouseStillDown\n"
 "  put empty into nom\n"
-"  if item 2 of p < 392 then\n"
-"    put (item 1 of p - 11) div 31 into i\n"
-"    if (item 1 of p - 11) mod 31 < 20 and i > 0 then put item i of \"C#3,D#3,,F#3,G#3,A#3,,C#4,D#4,,F#4,G#4,A#4\" into nom\n"
+"  if item 2 of p < 454 and item 1 of p >= 47 then\n"
+"    put (item 1 of p - 47) div 40 + 1 into i\n"
+"    if (item 1 of p - 47) mod 40 < 26 then put item i of \"C#3,D#3,,F#3,G#3,A#3,,C#4,D#4,,F#4,G#4,A#4\" into nom\n"
 "  end if\n"
-"  if nom is empty then put item ((item 1 of p - 21) div 31 + 1) of \"C3,D3,E3,F3,G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5\" into nom\n"
+"  if nom is empty then put item ((item 1 of p - 20) div 40 + 1) of \"C3,D3,E3,F3,G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5\" into nom\n"
 "  if nom is not empty and nom is not clicked then strike nom\nend mouseStillDown\n\n"
 "on press hz\n  global note\n  put hz into note\n  sound\nend press\n\n"
 "on release hz\n  global note\n  put empty into note\n"
@@ -157,24 +157,24 @@ static const char SCRIPT[] =
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
-    s->w = 512; s->h = 420;
+    s->w = 640; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
     hc_set_script(c, SCRIPT);
 
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
-    bouton("Sound", "roundRect", 420, 8, 72, 24, 1,
+    bouton("Sound", "roundRect", 540, 6, 80, 28, 1,
            "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
-    bouton("Screen", "roundRect", 20, 38, 472, 152, 0, NULL);
-    bouton("Wave", "polygon", 26, 40, 460, 150, 0, NULL);
+    bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
+    bouton("Wave", "polygon", 26, 40, 588, 150, 0, NULL);
     fais("set the backColor of button \"Screen\" to \"20,40,30\"");
     fais("set the backColor of button \"Wave\" to \"90,255,140\"");
     fais("set the foreColor of button \"Wave\" to \"90,255,140\"");
 
     static const struct { const char *nom; int x, w; const char *bornes, *couleur; int v; } T[] = {
-        { "Speed",  20,  222, "start 5\nend 440\nscale octaves",   "120,120,120", 55 },
-        { "Attack", 258, 110, "start 5\nend 2000\nscale octaves",  "80,140,240",  20 },
-        { "Decay",  382, 110, "start 20\nend 5000\nscale octaves", "240,110,60",  200 },
+        { "Speed",  20,  280, "start 5\nend 440\nscale octaves",   "120,120,120", 55 },
+        { "Attack", 320, 140, "start 5\nend 2000\nscale octaves",  "80,140,240",  20 },
+        { "Decay",  480, 140, "start 20\nend 5000\nscale octaves", "240,110,60",  200 },
     };
     for (int i = 0; i < 3; i++) {
         Object *b = bouton(T[i].nom, "slider", T[i].x, 194, T[i].w, 40, 1,
@@ -193,13 +193,13 @@ static Object *pile(void)
         { "FM",      "start 0\nend 100\nstep 1", "0,170,190",  30 },
     };
     for (int i = 0; i < 7; i++) {
-        Object *b = bouton(R[i].nom, "rotator", 22 + i * 68, 238, 60, 74, 1,
+        Object *b = bouton(R[i].nom, "rotator", 22 + i * 87, 238, 74, 88, 1,
                            "on scrollbarDrag v\n  draw\nend scrollbarDrag\n");
         hc_set_field_text(b, R[i].bornes);
         fais("set the hiliteColor of button \"%s\" to \"%s\"", R[i].nom, R[i].couleur);
         fais("set the thumbPosition of button \"%s\" to %d", R[i].nom, R[i].v);
     }
-    champ("Says", 314, 18, 12, 0, "");
+    champ("Says", 328, 18, 12, 0, "");
 
     /* cycles, tone, lfo, tremolo, fm, attack, decay */
     static const char *const P[][2] = {
@@ -210,7 +210,7 @@ static Object *pile(void)
     for (int i = 0; i < 5; i++) {
         char t[120];
         snprintf(t, sizeof t, "on mouseUp\n  preset %s\nend mouseUp\n", P[i][1]);
-        bouton(P[i][0], "roundRect", 21 + i * 96, 334, 86, 20, 1, t)->autohilite = 1;
+        bouton(P[i][0], "roundRect", 20 + i * 122, 350, 112, 26, 1, t)->autohilite = 1;
     }
 
     /* Deux octaves, de do3 à do5 : les blanches, puis les noires par-dessus. */
@@ -224,8 +224,8 @@ static Object *pile(void)
             snprintf(nom, sizeof nom, "%s%s%d", L[i % 7], noir ? "#" : "", 3 + i / 7);
             snprintf(t, sizeof t, "on mouseDown\n  strike \"%s\"\nend mouseDown\n\n"
                                   "on mouseUp\n  letGo\nend mouseUp\n", nom);
-            bouton(nom, "rectangle", 21 + i * 31 + (noir ? 21 : 0), 360,
-                   noir ? 20 : 32, noir ? 32 : 54, 0, t);
+            bouton(nom, "rectangle", 20 + i * 40 + (noir ? 27 : 0), 388,
+                   noir ? 26 : 41, noir ? 66 : 112, 0, t);
             if (noir) fais("set the backColor of button \"%s\" to black", nom);
             fais("set the hiliteColor of button \"%s\" to \"90,255,140\"", nom);
         }
