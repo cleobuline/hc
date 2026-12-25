@@ -197,6 +197,19 @@ at p with shiftKey » pour un coin. Essayée d'abord dans HC-Web (« genial »,
 hcp_souple (HC/hc_pixels.h) et souple() (web/index.html), le même, comparés sur
 six mille formes. Elle s'annonce dans les notes de version.
 
+LE 25 DÉCEMBRE, une TREIZIÈME PIÈCE, proposée et décidée par elle (« un type
+de bouton slider avec une tirette ») : le bouton de style SLIDER. D'abord
+gardée pour après la 1.1.4, puis « on met le slider dans la 1.1.4 », le même
+jour. LA FORME DÉCIDE DU SENS : plus haut que large, il est debout, le
+maximum en haut. SES RÉGLAGES SONT DANS CONTENTS, voulu par elle : start, end,
+step, une ligne chacun, et « scale octaves » pour les fréquences. Les mots
+sont ceux de LiveCode : « the thumbPosition », et « scrollbarDrag valeur »
+pendant le geste. Le calcul est écrit une fois, dans le noyau
+(hc_slider_geste, hc_core.h), pour HC et HC-Web ; harnais slider.c, essai
+« Le slider se tire ». Elle s'annonce dans les notes de version. Ensuite
+vient le « ROTATOR », le bouton rond, annoncé par elle le même jour : « après
+on fera rotator avec le même contents ».
+
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
 la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de

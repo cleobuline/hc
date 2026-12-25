@@ -1,0 +1,137 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== un bouton devient un slider : Contents se remplit ==
+      [ERR]    !! Can't understand arguments of "put". (line 1)
+      start 0
+end 100
+step 1
+      0
+
+== poser une valeur : bornée, calée, et sans message ==
+   42.4, step 1                       42
+   500                                100
+   -3                                 0
+      [ERR]    !! the thumbPosition of a slider is a number; got "fort"
+
+== Contents, dans tous les sens ==
+ 1.
+      tout au début                  20   (rien n'a bougé)
+      tirée à 2000 2000
+      tout au bout                    2000
+      tirée à 1070 1070
+      au milieu                       1070
+      tirée à 570 570
+      au quart                        570
+      tirée à 580 580
+      un point plus loin              580
+ 2.
+      tirée à 0 0
+      tout au début                  0
+      tirée à 1 1
+      tout au bout                    1
+      tirée à 0.5 0.5
+      au milieu                       0.5
+      tirée à 0.25 0.25
+      au quart                        0.25
+      tirée à 0.26 0.26
+      un point plus loin              0.26
+ 3.
+      tout au début                  5   (rien n'a bougé)
+      tirée à 10 10
+      tout au bout                    10
+      tirée à 7.5 7.5
+      au milieu                       7.5
+      tirée à 6.5 6.5
+      au quart                        6.5
+      un point plus loin              6.5   (rien n'a bougé)
+ 4.
+      tirée à 10 10
+      tout au début                  10
+      tirée à -10 -10
+      tout au bout                    -10
+      tirée à -2 -2
+      au milieu                       -2
+      tirée à 6 6
+      au quart                        6
+      un point plus loin              6   (rien n'a bougé)
+ 5.
+      tout au début                  0   (rien n'a bougé)
+      tout au bout                    0   (rien n'a bougé)
+      au milieu                       0   (rien n'a bougé)
+      au quart                        0   (rien n'a bougé)
+      un point plus loin              0   (rien n'a bougé)
+ 6.
+      tout au début                  0   (rien n'a bougé)
+      tirée à 100 100
+      tout au bout                    100
+      tirée à 53 53
+      au milieu                       53
+      tirée à 28 28
+      au quart                        28
+      un point plus loin              28   (rien n'a bougé)
+ 7.
+      tirée à 0 0
+      tout au début                  0
+      tirée à 100 100
+      tout au bout                    100
+      tirée à 50 50
+      au milieu                       50
+      tirée à 25 25
+      au quart                        25
+      tirée à 26 26
+      un point plus loin              26
+ 8.
+      tirée à 20 20
+      tout au début                  20
+      tirée à 20000 20000
+      tout au bout                    20000
+      tirée à 632 632
+      au milieu                       632
+      tirée à 112 112
+      au quart                        112
+      tirée à 116 116
+      un point plus loin              116
+ 9.
+      tirée à 0 0
+      tout au début                  0
+      tirée à 100 100
+      tout au bout                    100
+      tirée à 50 50
+      au milieu                       50
+      tirée à 25 25
+      au quart                        25
+      tirée à 26 26
+      un point plus loin              26
+
+== la prise : la tirette ne saute pas sous le doigt ==
+   à 100               rainure 6,8 200x4   tirette 100,0 12x20
+   pris sur son bord                  100   (rien n'a bougé)
+      tirée à 110 110
+   tiré de 10 points                 110
+      tirée à 14 14
+   ailleurs : elle y va               14
+
+== debout : le maximum en haut ==
+   avec son nom         rainure 10,6 4x100   tirette 0,93 24x12
+   sans                 rainure 10,6 4x100   tirette 0,93 24x12
+      tirée à 200 200
+   en haut                            200
+      tirée à 0 0
+   en bas                             0
+      tirée à 100 100
+   au milieu                          100
+
+== minuscule, et désactivé ==
+   3 x 2                rainure 1,-1 1x4   tirette 1,0 2x2
+   désactivé                        100   (rien n'a bougé)
+
+== enregistré, relu, copié ==
+   fichier : sliderthumb 0.35
+   relu : 0.35, slider oui
+   copié : 0.35
+
+== un script qui se corrige pendant le geste ==
+      0.5
+   tiré à fond                      0.5
+
+== un script qui supprime son slider ==
+      adieu

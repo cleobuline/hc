@@ -1410,6 +1410,71 @@ BOOL hcv_entier_strict(const char *s, long *out)
     return YES;
 }
 
+/* UN SLIDER — la treizième pièce (hc_core.h, hc_slider_dessin) : le noyau dit
+ * où sont la rainure et la tirette, ici on les peint, comme `habille` dans
+ * web/index.html. Fore fait les traits, Back la tirette, Hilite la part déjà
+ * parcourue. Plus haut que large, il est debout. */
+static void draw_slider(Object *o, NSRect r)
+{
+    int g[4], t[4];
+    hc_slider_dessin(o, g, t);
+    BOOL debout = hc_slider_debout(o), eteint = !o->enabled;
+    NSColor *trait = eteint ? [NSColor colorWithCalibratedWhite:0.6 alpha:1] : btn_trait(o);
+    NSColor *plein = eteint ? [NSColor colorWithCalibratedWhite:0.8 alpha:1]
+        : hcv_couleur_posee(o->hilitecolor, o->hilitealpha,
+                            [NSColor colorWithCalibratedWhite:0.47 alpha:1]);
+    NSRect rr = NSMakeRect(o->x + g[0], o->y + g[1], g[2], g[3]);
+    NSRect tr = NSMakeRect(o->x + t[0], o->y + t[1], t[2], t[3]);
+
+    [[NSColor whiteColor] setFill];
+    NSRectFill(rr);
+    NSRect fait = NSInsetRect(rr, 1, 1);
+    if (debout) {
+        CGFloat bas = NSMaxY(fait), haut = NSMidY(tr);
+        fait.origin.y = haut;
+        fait.size.height = bas > haut ? bas - haut : 0;
+    } else {
+        CGFloat l = NSMidX(tr) - NSMinX(fait);
+        fait.size.width = l > 0 ? l : 0;
+    }
+    [plein setFill];
+    NSRectFillUsingOperation(fait, NSCompositingOperationSourceOver);
+    [trait setStroke];
+    [[NSBezierPath bezierPathWithRoundedRect:NSInsetRect(rr, 0.5, 0.5)
+                                     xRadius:2 yRadius:2] stroke];
+
+    /* La tirette, avec l'ombre d'un point des boutons classiques. */
+    if (!eteint) {
+        [trait setFill];
+        [[NSBezierPath bezierPathWithRoundedRect:NSOffsetRect(tr, 1, 1)
+                                         xRadius:3 yRadius:3] fill];
+    }
+    NSBezierPath *corps = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(tr, 0.5, 0.5)
+                                                          xRadius:3 yRadius:3];
+    [[NSColor whiteColor] setFill];
+    [corps fill];
+    [btn_fond(o, NO) setFill];
+    [corps fill];
+    [corps stroke];
+    [trait setFill];
+    NSRectFillUsingOperation(debout
+        ? NSMakeRect(NSMinX(tr) + 4, NSMinY(tr) + floor(t[3] / 2.0), MAX(1, t[2] - 8), 1)
+        : NSMakeRect(NSMinX(tr) + floor(t[2] / 2.0), NSMinY(tr) + 4, 1, MAX(1, t[3] - 8)),
+        NSCompositingOperationSourceOver);
+
+    if (o->showname && o->name && o->name[0]) {
+        NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+        [ps setAlignment:NSTextAlignmentCenter];
+        [ps setLineBreakMode:NSLineBreakByClipping];
+        NSMutableDictionary *at = [obj_attrs(o, 10, btn_label_color(o, trait)) mutableCopy];
+        at[NSParagraphStyleAttributeName] = ps;
+        /* La bande du nom : 14 points, en bas debout, en haut couché. */
+        [hcv_texte(o->name) drawInRect:NSMakeRect(o->x, debout ? NSMaxY(r) - 14 : o->y, o->w, 14)
+                        withAttributes:at];
+    }
+    draw_edit_outline(r);
+}
+
 static void draw_part(Object *o) {
     if (!o->visible) return;
 
@@ -1420,6 +1485,10 @@ static void draw_part(Object *o) {
     if (hc_est_player(o)) {
         [[NSColor blackColor] setFill];
         NSRectFill(r);
+        return;
+    }
+    if (hc_est_slider(o)) {
+        draw_slider(o, r);
         return;
     }
 
@@ -11789,6 +11858,10 @@ static void hcv_defait_frappe(void)
                 hc_set_hilite(hit, hc_current_card(), 1);
             }
             hc_send(hit, "mouseDown");
+            /* Un slider se prend à l'appui, et se tire dans mouseDragged:.
+             * Le script a pu le supprimer, ou changer de carte. */
+            if (gPressed == hit && hc_object_is_live(hit) && hc_est_slider(hit))
+                hc_slider_geste(hit, (int)p.x, (int)p.y, 1);
             [self startStillDownTimer];
             [self setNeedsDisplay:YES];
         } else {
@@ -11934,6 +12007,14 @@ static CGFloat defile_pas(CGFloat s, CGFloat debut, CGFloat fin, CGFloat max)
             gPopupKeyboardRow = row;
             [self setNeedsDisplay:YES];
         }
+        return;
+    }
+
+    /* LE SLIDER QU'ON TIRE. Pas au milieu d'un script (cocoa_idle fait tourner
+     * les événements) : le point suivant, ou le lâcher, rattrape. */
+    if (gTool == TOOL_BROWSE && gPressed && hc_est_slider(gPressed)) {
+        if (!hc_is_running()) hc_slider_geste(gPressed, (int)p.x, (int)p.y, 0);
+        [self setNeedsDisplay:YES];
         return;
     }
 
@@ -12253,7 +12334,17 @@ static CGFloat defile_pas(CGFloat s, CGFloat debut, CGFloat fin, CGFloat max)
 
             /* Pour la carte elle-même, part_at rend NULL : on compare
              * donc à la carte courante plutôt qu'au résultat du test. */
-            if (hit == presse || (!hit && presse == hc_current_card()))
+            /* Un slider lâché loin de lui a quand même été réglé : son
+             * mouseUp part, après le dernier point. */
+            BOOL tirette = hc_est_slider(presse);
+            if (tirette && !hc_is_running()) {
+                hc_slider_geste(presse, (int)p.x, (int)p.y, 0);
+                if (!hc_object_is_live(presse)) {
+                    [self setNeedsDisplay:YES];
+                    return;
+                }
+            }
+            if (hit == presse || tirette || (!hit && presse == hc_current_card()))
                 hc_send(presse, "mouseUp");
 
             /* LA FIN DU CLIC S'APPLIQUE À LA CARTE DU CLIC.

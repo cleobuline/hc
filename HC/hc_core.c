@@ -3414,8 +3414,13 @@ int hc_pose_sommets(Object *o, const char *texte)
  * Le rectangle se recale donc tout seul, et l'étirement en cours est
  * « cuit » dans les nouveaux sommets : la forme ne saute pas. */
 
+static int slider_par_defaut(Object *o);
+
 int hc_polygone_par_defaut(Object *o)
 {
+    /* Les trois portes d'un style neuf passent ici : le script, et les deux
+     * dialogues. Le slider y naît donc aussi avec ses réglages. */
+    if (slider_par_defaut(o)) return 1;
     if (!hc_est_polygone(o) || o->npoints >= 2) return 0;
     int *v = malloc(sizeof(int) * 6);
     if (!v) return 0;
@@ -3881,6 +3886,167 @@ static const char *find_handler(const char *script, const char *message,
  * compter tous les boutons, players compris : une pile d'HyperCard n'en a
  * pas, et rien n'y change. */
 #define HC_PART_PLAYER (-2)
+
+/* ═══ LE SLIDER ═══ (voir hc_core.h) */
+int hc_est_slider(const Object *o)
+{
+    return o && o->type == OBJ_BUTTON && o->style && ci_equal(o->style, "slider");
+}
+
+int hc_slider_debout(const Object *o) { return o && o->h > o->w; }
+
+typedef struct { double deb, fin, pas; int octaves; } Bornes;
+
+/* Une ligne de Contents : « mot valeur ». Ce qui ne se lit pas s'ignore — on
+ * est peut-être en train de l'écrire. */
+static Bornes slider_bornes(const Object *o)
+{
+    Bornes b = { 0, 100, 0, 0 };
+    for (const char *l = o->contents ? o->contents : ""; *l;) {
+        while (*l == ' ' || *l == '\t') l++;
+        char mot[16];
+        int n = 0;
+        while (isalpha((unsigned char)*l) && n < (int)sizeof mot - 1) mot[n++] = *l++;
+        mot[n] = '\0';
+        while (*l == ' ' || *l == '\t' || *l == ':' || *l == '=') l++;
+        char *apres;
+        double v = strtod(l, &apres);
+        int lu = apres != l && isfinite(v) && fabs(v) < 1e12;
+        if      (lu && ci_equal(mot, "start")) b.deb = v;
+        else if (lu && ci_equal(mot, "end"))   b.fin = v;
+        else if (lu && ci_equal(mot, "step"))  b.pas = fabs(v);
+        else if (ci_equal(mot, "scale"))       b.octaves = !strncasecmp(l, "octave", 6);
+        l += strcspn(l, "\r\n");
+        while (*l == '\r' || *l == '\n') l++;
+    }
+    if (b.deb <= 0 || b.fin <= 0) b.octaves = 0;
+    return b;
+}
+
+static double slider_borne(Bornes b, double v)
+{
+    double min = b.deb < b.fin ? b.deb : b.fin, max = b.deb < b.fin ? b.fin : b.deb;
+    return v < min ? min : v > max ? max : v;
+}
+
+/* Caler une valeur : sur le pas, ou sur un nombre rond d'environ un centième
+ * de l'étendue — 440, et non 441,387. Les bornes restent atteignables. */
+static double slider_cale(Bornes b, double v)
+{
+    v = slider_borne(b, v);
+    double e = fabs(b.fin - b.deb);
+    if (e == 0) return b.deb;
+    if (fabs(v - b.fin) < e * 1e-9) return b.fin;
+    if (b.pas > 0) {
+        double k = floor(fabs(v - b.deb) / b.pas + .5);
+        v = b.deb + (b.fin < b.deb ? -k : k) * b.pas;
+    } else {
+        double q = pow(10, floor(log10((b.octaves ? v : e) / 100) + 1e-9));
+        v = floor(v / q + .5) * q;
+    }
+    return slider_borne(b, v);
+}
+
+static double slider_lu(const Object *o, Bornes b)
+{
+    return o->slider_pose ? slider_borne(b, o->slider_val) : b.deb;
+}
+
+/* De la valeur à la place, de 0 (start) à 1 (end), et retour. */
+static double slider_place(Bornes b, double v)
+{
+    if (b.fin == b.deb) return 0;
+    return b.octaves ? log(v / b.deb) / log(b.fin / b.deb)
+                     : (v - b.deb) / (b.fin - b.deb);
+}
+
+static double slider_de_place(Bornes b, double p)
+{
+    p = p < 0 ? 0 : p > 1 ? 1 : p;
+    return b.octaves ? b.deb * pow(b.fin / b.deb, p)
+                     : b.deb + (b.fin - b.deb) * p;
+}
+
+#define SLIDER_NOM      14        /* la bande du nom */
+#define SLIDER_TIRETTE  12        /* l'épaisseur de la tirette, dans son sens */
+
+/* L'axe : où commence la course du milieu de la tirette, et sa longueur. */
+static void slider_axe(const Object *o, int *debut, int *course, int *ep)
+{
+    int debout = hc_slider_debout(o);
+    int l = debout ? o->h - (o->showname ? SLIDER_NOM : 0) : o->w;
+    *ep = l < 3 * SLIDER_TIRETTE ? (l / 3 > 2 ? l / 3 : 2) : SLIDER_TIRETTE;
+    *course = l - *ep > 1 ? l - *ep : 1;
+    *debut = *ep / 2;
+}
+
+void hc_slider_dessin(const Object *o, int r[4], int t[4])
+{
+    Bornes b = slider_bornes(o);
+    int d, c, ep;
+    slider_axe(o, &d, &c, &ep);
+    double p = slider_place(b, slider_lu(o, b));
+    if (hc_slider_debout(o)) {
+        int large = o->w > 28 ? 28 : o->w;
+        r[0] = o->w / 2 - 2; r[1] = d;     r[2] = 4; r[3] = c;
+        t[0] = (o->w - large) / 2;
+        t[1] = (int)floor((1 - p) * c + .5);
+        t[2] = large; t[3] = ep;
+    } else {
+        int haut = o->showname && o->h >= SLIDER_NOM + 10 ? SLIDER_NOM : 0;
+        int h = o->h - haut, grand = h > 28 ? 28 : h;
+        r[0] = d; r[1] = haut + h / 2 - 2; r[2] = c; r[3] = 4;
+        t[0] = (int)floor(p * c + .5);
+        t[1] = haut + (h - grand) / 2;
+        t[2] = ep; t[3] = grand;
+    }
+}
+
+void hc_slider_valeur(const Object *o, char *out, int outlen)
+{
+    double v = slider_lu(o, slider_bornes(o));
+    if (fabs(v) < 1e-12) v = 0;                  /* pas de « -0 » */
+    snprintf(out, (size_t)outlen, "%.10g", v);
+}
+
+int hc_slider_pose(Object *o, double v)
+{
+    if (!hc_est_slider(o) || !isfinite(v)) return 0;
+    Bornes b = slider_bornes(o);
+    double avant = slider_lu(o, b), neuf = slider_cale(b, v);
+    o->slider_val = neuf;
+    o->slider_pose = 1;
+    return fabs(neuf - avant) > 1e-12 * (fabs(neuf) + 1);
+}
+
+int hc_slider_geste(Object *o, int x, int y, int appui)
+{
+    static int prise;                /* du doigt au milieu de la tirette */
+    if (!hc_est_slider(o) || !o->enabled) return 0;
+    int r[4], t[4], d, c, ep, debout = hc_slider_debout(o);
+    hc_slider_dessin(o, r, t);
+    slider_axe(o, &d, &c, &ep);
+    int s = debout ? y - o->y : x - o->x, bord = debout ? t[1] : t[0];
+    if (appui) {
+        prise = s >= bord && s < bord + ep ? s - bord - ep / 2 : 0;
+        if (s >= bord && s < bord + ep) return 0;     /* prise, sans bouger */
+    }
+    double p = (double)(s - prise - d) / c;
+    if (debout) p = 1 - p;
+    if (!hc_slider_pose(o, slider_de_place(slider_bornes(o), p))) return 0;
+    notify_field(o);
+    char v[64];
+    hc_slider_valeur(o, v, sizeof v);
+    hc_send_arg(o, "scrollbarDrag", v);
+    return 1;
+}
+
+/* Un slider sans réglage en reçoit, pour que Contents dise quoi y écrire. */
+static int slider_par_defaut(Object *o)
+{
+    if (!hc_est_slider(o) || (o->contents && o->contents[0])) return 0;
+    return hc_set_field_text(o, "start 0\nend 100\nstep 1");
+}
 
 int hc_est_player(const Object *o)
 {
@@ -7199,6 +7365,7 @@ static int is_prop_name(const char *w, int len)
         "textsize", "textheight", "script", "text", "contents", "style",
         "partnumber",
         "filename", "showcontroller", "looping", "currenttime", "duration",
+        "thumbposition",
         NULL
     };
     for (int i = 0; tab[i]; i++)
@@ -7454,6 +7621,10 @@ static int obj_prop_read(Object *o, const char *prop, int forme,
     /* LE PLAYER (la neuvième pièce, avec les mots de LiveCode). Ses
      * propriétés n'existent que sur un player : sur un autre bouton, elles
      * restent inconnues, comme avant. */
+    if (hc_est_slider(o) && ci_equal(prop, "thumbposition")) {
+        hc_slider_valeur(o, out, outlen);
+        return 1;
+    }
     if (hc_est_player(o)) {
         if (ci_equal(prop, "filename")) { snprintf(out, outlen, "%s", o->contents ? o->contents : ""); return 1; }
         if (ci_equal(prop, "showcontroller")) { snprintf(out, outlen, "%s", o->player_sans_barre ? "false" : "true"); return 1; }
@@ -9319,6 +9490,7 @@ static int v3_prop_exige_un_objet(const char *prop)
         "autotab", "dontsearch", "cantdelete", "showpict", "sharedtext", "sharedhilite",
         "autoselect", "multiplelines", "dontwrap",
         "filename", "showcontroller", "looping", "currenttime", "duration",
+        "thumbposition",
         "script", NULL
     };
     for (int i = 0; OBJET_SEUL[i]; i++)
@@ -14219,6 +14391,19 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         notify_field(o);
     } else if (ci_equal(prop, "titlewidth")) {
         o->titlewidth = hc_entier(val, 0, HC_TEXTE_MAX, o->titlewidth);
+        notify_field(o);
+    } else if (hc_est_slider(o) && ci_equal(prop, "thumbposition")) {
+        const char *ecrit = skip_spaces(val);
+        char *fin;
+        double v = strtod(ecrit, &fin);
+        if (fin == ecrit || *skip_spaces(fin) || !isfinite(v)) {
+            emit(HC_ERR, "   !! the thumbPosition of a slider is a number; got \"%s\"", val);
+            set_result("expected a number");
+            g_atop = sauve; return 1;
+        }
+        /* Posée par un script, la tirette bouge sans rien annoncer : sinon un
+         * scrollbarDrag qui la corrige s'appellerait lui-même. */
+        hc_slider_pose(o, v);
         notify_field(o);
     } else if (hc_est_player(o) && ci_equal(prop, "filename")) {
         char *neuf = dupstr(val);

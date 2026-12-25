@@ -1,0 +1,121 @@
+/* LE SLIDER : la tirette dans la carte, la treizième pièce de HC, demandée
+ * par l'utilisatrice le 25 décembre (docs/projets/supercollider.md).
+ *
+ * Un slider est un bouton de style « slider ». Ce harnais tient :
+ *   · ses réglages dans Contents, « start », « end », « step », « scale » —
+ *     décidé par elle —, et ce qu'on y écrit de travers, qui s'ignore ;
+ *   · « the thumbPosition », bornée, calée sur le pas, en octaves aussi ;
+ *   · le geste : la prise, le saut, le glisser hors du bouton, couché et
+ *     DEBOUT (la forme décide : « ça dépend de la géométrie ») ;
+ *   · « scrollbarDrag », avec la valeur, seulement quand elle change ;
+ *   · l'enregistrement, la copie, et que rien ne change pour les autres
+ *     boutons. */
+#include "hc_core.h"
+#include "hc_file.h"
+#include <stdio.h>
+#include <string.h>
+
+static void ligne(HcLineKind k, int d, const char *t)
+{ (void)d;
+  if      (k == HC_MSG) printf("      %s\n", t ? t : "");
+  else if (k == HC_ERR) printf("      [ERR] %s\n", t ? t : ""); }
+
+static Object *carte, *b;
+
+static void val(const char *quoi)
+{ char v[64]; hc_slider_valeur(b, v, sizeof v); printf("   %-34s %s\n", quoi, v); }
+
+static void geste(const char *quoi, int x, int y, int appui)
+{ int r = hc_slider_geste(b, x, y, appui); char v[64]; hc_slider_valeur(b, v, sizeof v);
+  printf("   %-34s %s%s\n", quoi, v, r ? "" : "   (rien n'a bougé)"); }
+
+static void dessin(const char *quoi)
+{ int r[4], t[4]; hc_slider_dessin(b, r, t);
+  printf("   %-20s rainure %d,%d %dx%d   tirette %d,%d %dx%d\n", quoi, r[0], r[1], r[2], r[3], t[0], t[1], t[2], t[3]); }
+
+int main(void)
+{
+    static HcHost h;
+    h.line = ligne;
+    hc_set_host(&h);
+    Object *s = hc_new_stack("S"), *f = hc_new_background(s, "");
+    carte = hc_new_card(s, f, "");
+    b = hc_new_button(carte, "Volume");
+    hc_set_current_card(carte);
+    b->x = 100; b->y = 50; b->w = 212; b->h = 20; b->showname = 0;
+
+    puts("== un bouton devient un slider : Contents se remplit ==");
+    hc_do("put the thumbPosition of button \"Volume\"");
+    hc_do("set the style of button \"Volume\" to \"slider\"");
+    hc_do("put the contents of button \"Volume\"");
+    hc_do("put the thumbPosition of button \"Volume\"");
+
+    puts("\n== poser une valeur : bornée, calée, et sans message ==");
+    hc_set_script(b, "on scrollbarDrag v\n  put \"tirée à\" && v && the thumbPosition of me\nend scrollbarDrag\n");
+    hc_do("set the thumbPosition of button 1 to 42.4"); val("42.4, step 1");
+    hc_do("set the thumbPosition of button 1 to 500");  val("500");
+    hc_do("set the thumbPosition of button 1 to -3");   val("-3");
+    hc_do("set the thumbPosition of button 1 to \"fort\"");
+    hc_do("add 7 to x");
+    hc_do("put 3 into line 1 of button 1");
+
+    puts("\n== Contents, dans tous les sens ==");
+    static const char *const C[] = {
+        "start 20\nend 2000\nstep 10", "end 1\nstart 0", "START: 5\r\nEnd = 10\r\nstep .5",
+        "start 10\nend -10\nstep 4", "start 0\nend 0", "bla\nstart\nend x\nstep 0", "",
+        "start 20\nend 20000\nscale octaves", "start 0\nend 100\nscale octaves" };
+    for (unsigned i = 0; i < sizeof C / sizeof *C; i++) {
+        hc_set_field_text(b, C[i]);
+        printf(" %u.\n", i + 1);
+        geste("   tout au début", 100, 60, 1);  geste("   tout au bout", 400, 60, 0);
+        geste("   au milieu", 206, 60, 0);      geste("   au quart", 156, 60, 0);
+        geste("   un point plus loin", 157, 60, 0);
+    }
+
+    puts("\n== la prise : la tirette ne saute pas sous le doigt ==");
+    hc_set_field_text(b, "start 0\nend 200\nstep 1");
+    hc_slider_pose(b, 100); dessin("à 100");
+    geste("pris sur son bord", 201, 60, 1);
+    geste("tiré de 10 points", 211, 60, 0);
+    geste("ailleurs : elle y va", 120, 60, 1);
+
+    puts("\n== debout : le maximum en haut ==");
+    b->w = 24; b->h = 126; b->showname = 1; dessin("avec son nom");
+    b->showname = 0; b->h = 112; dessin("sans");
+    geste("en haut", 110, 40, 1);
+    geste("en bas", 110, 400, 0);
+    geste("au milieu", 110, 106, 0);
+
+    puts("\n== minuscule, et désactivé ==");
+    b->w = 3; b->h = 2; dessin("3 x 2");
+    b->w = 212; b->h = 20; b->enabled = 0;
+    geste("désactivé", 300, 60, 1);
+    b->enabled = 1;
+
+    puts("\n== enregistré, relu, copié ==");
+    hc_set_field_text(b, "start 0\nend 1\nstep .05"); hc_slider_pose(b, .35);
+    Object *autre = hc_new_button(carte, "Ordinaire");
+    (void)autre;
+    const char *F = "/tmp/hc_slider.stack";
+    hc_save(s, F);
+    FILE *fi = fopen(F, "r"); char l[256];
+    while (fi && fgets(l, sizeof l, fi)) if (!strncmp(l, "slider", 6)) printf("   fichier : %s", l);
+    if (fi) fclose(fi);
+    Object *r = hc_load(F), *rb = NULL;
+    for (int i = 0; r && i < r->nparts; i++) if (r->parts[i]->type == OBJ_CARD) rb = r->parts[i]->parts[0];
+    char v[64] = "?"; if (rb) hc_slider_valeur(rb, v, sizeof v);
+    printf("   relu : %s, slider %s\n", v, rb && hc_est_slider(rb) ? "oui" : "NON");
+    hc_free(r); remove(F);
+    hc_copy_part(b);
+    Object *c = hc_paste_part(carte); hc_slider_valeur(c, v, sizeof v); printf("   copié : %s\n", v);
+
+    puts("\n== un script qui se corrige pendant le geste ==");
+    hc_set_script(b, "on scrollbarDrag v\n  if v > .5 then set the thumbPosition of me to .5\n  put the thumbPosition of me\nend scrollbarDrag\n");
+    geste("tiré à fond", 400, 60, 1);
+
+    puts("\n== un script qui supprime son slider ==");
+    hc_set_script(b, "on scrollbarDrag v\n  put \"adieu\"\n  delete me\nend scrollbarDrag\n");
+    hc_slider_geste(b, 100, 60, 1);
+    hc_free(s);
+    return 0;
+}
