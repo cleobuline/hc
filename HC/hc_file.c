@@ -474,6 +474,8 @@ static void put_part(FILE *f, Object *o)
      * valent le défaut, donc rien de changé pour toutes les piles d'avant. */
     if (o->player_sans_barre) fprintf(f, "playernobar\n");
     if (o->player_boucle)     fprintf(f, "playerloop\n");
+    /* Le slider : où est sa tirette. Ses bornes sont dans son contenu. */
+    if (o->slider_pose) fprintf(f, "sliderthumb %.10g\n", o->slider_val);
     /* L'extension : couleurs et sommets, sous la même règle — rien d'écrit
      * pour un bouton qui n'en porte pas, donc rien de changé pour toutes les
      * piles d'avant. La couleur s'écrit sans son bit « posée » : c'est la
@@ -1761,6 +1763,15 @@ Object *hc_load(const char *path)
         }
         if (strcmp(s, "playernobar") == 0 && part) { part->player_sans_barre = 1; continue; }
         if (strcmp(s, "playerloop") == 0 && part)  { part->player_boucle = 1;     continue; }
+        if (strncmp(s, "sliderthumb ", 12) == 0 && part) {
+            char *fin;
+            double v = strtod(s + 12, &fin);
+            if (part->type == OBJ_BUTTON && fin != s + 12 && v == v && v > -1e13 && v < 1e13) {
+                part->slider_val = v;
+                part->slider_pose = 1;
+            }
+            continue;
+        }
         if (strncmp(s, "titlewidth ", 11) == 0 && part) {
             part->titlewidth = hc_entier(s + 11, 0, HC_TEXTE_MAX, part->titlewidth);
             continue;

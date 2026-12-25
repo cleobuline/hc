@@ -85,6 +85,20 @@ Trois pièces :
   gens téléchargent et fassent tourner le logiciel ». Le projet est pour
   l'appli seule. (Un navigateur n'envoie d'ailleurs pas d'UDP.)
 
+- **UN DMG SPÉCIAL**, idée d'elle le 24 décembre : « une dmg spéciale avec
+  SuperCollider dedans et notre jeu de stacks, ça va faciliter les choses ».
+  Un seul téléchargement, à côté du DMG ordinaire ; pas pour l'App Store. À
+  vérifier avant, rien n'est fait :
+  - la licence : SuperCollider est sous GPL, HC sous MIT. Livrés côte à côte,
+    en deux applications qui se parlent, SuperCollider intact, avec sa licence
+    et l'adresse de ses sources : c'est l'usage, à relire dans la GPL ;
+  - prendre leur application telle qu'ils la publient et la signent, sans la
+    modifier ; la notarisation du DMG avec elle dedans n'est pas essayée ;
+  - la version pour Intel et pour Apple Silicon, le macOS minimum, le poids ;
+  - prévenir l'équipe de SuperCollider, par politesse ;
+  - le premier lancement : qui démarre le serveur de son, et comment HC sait
+    qu'il tourne.
+
 ## Ce que dit la référence du serveur
 
 Lu dans `HelpSource/Reference/Server-Command-Reference.schelp` du dépôt de
@@ -166,6 +180,34 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   aliens d'Alien Musk — sans logo ni marque. Il pourrait battre la mesure
   sur le morceau. Et elle a proposé le mode vocal de l'interface de Claude,
   pour parler au public pendant la démo.
+
+- **Un slider**, le 24 décembre : « on fera un xcmd slider ça manque à HC ».
+  DÉCIDÉ PAR ELLE le même soir, pour la rentrée : le deuxième des trois
+  chemins ci-dessous, « un type de bouton slider avec une tirette pour
+  faciliter les réglages ». Dans l'appli et dans HC-Web, comme le player.
+  1. l'XCMD : aujourd'hui, un module de HC dessine dans SA fenêtre, qui flotte
+     à côté de la carte, pas dans la carte ;
+  2. un bouton de style nouveau, comme le « player » : posé dans la carte, il
+     s'enregistre avec elle et parle à son script pendant qu'on le tire.
+     LiveCode a cet objet, sous le nom de scrollbar, et ses mots ;
+  3. sans rien ajouter à HC : deux boutons et « on mouseStillDown ». Assez pour
+     le premier jour, et pour savoir ce qu'il faut vraiment.
+  À quoi il servira, dit par elle : « modifier la fréquence, le mixage, changer
+  un filtre sur la bande passante, élargir ou rétrécir un filtre ». D'où deux
+  échelles à prévoir : droite pour le mixage, et par octaves (exponentielle)
+  pour les fréquences, où l'oreille compte en rapports et non en hertz.
+  Puis, le même soir : « et pourquoi pas un type de bouton potentiomètre ».
+  Proposé : le même objet sous deux allures, la tirette et le bouton rond,
+  avec les mêmes réglages (minimum, maximum, valeur, échelle) et les mêmes
+  messages. Un script passerait de l'un à l'autre sans changer. À décider.
+  LE SLIDER EST FAIT le 25 décembre, et il entre dans la 1.1.4, décidé par
+  elle. Bornes et pas dans Contents (« start », « end », « step »), « scale
+  octaves » pour les fréquences, et la forme du bouton décide du sens. Puis,
+  le même jour : « après on fera rotator avec le même contents » — FAIT aussi :
+  le bouton rond, un style « rotator », les mêmes réglages, thumbPosition et
+  scrollbarDrag.
+  « On va commencer comme HC, un simple bouton, et ça va finir avec des tas
+  d'oscillateurs, de LFO, de filtres », dit par elle le même soir.
 
 ## Les premières mesures, DANS SUPERCOLLIDER, sur son Mac
 

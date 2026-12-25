@@ -23,6 +23,10 @@ HyperCard card to postcards, greeting cards and flyers. The window can now be
 resized without touching the card, and the **Scroll** palette moves around a
 card larger than its window.
 
+**Sliders.** A button of style **slider** has a thumb you drag, lying down or
+standing up, and tells its script the value as it moves. The style
+**rotator** is the same control as a round knob.
+
 **The paint tools grow up.** The polygon tool can draw a smooth curve through
 the points you click, lines can be antialiased, and a colour picture can be
 flattened into a few plain colours. HC-Web also learns to open a stack dropped
@@ -35,6 +39,7 @@ English.
 | -- | -- | -- |
 | Video | none | `player` buttons, in the Mac app and HC-Web |
 | New Stack | a name | a name and a card size: postcards, greeting cards, flyers, A4, US Letter, or your own |
+| Sliders and knobs | none | `slider` buttons, horizontal or vertical, and `rotator` buttons, in the Mac app and HC-Web |
 | Stack window | fixed, the size of the card | resizable, with the Scroll palette to move around the card |
 | Polygon tool | straight sides | also smooth curves: Options ▸ Smooth Polygon |
 | Painted lines | hard pixels | hard pixels, or smooth: Options ▸ Antialiasing |
@@ -109,7 +114,36 @@ when a paint tool reaches the edge. A card larger than the screen opens in a
 window that fits the screen. `show scroll window` and `hide scroll window`,
 which HC accepted without showing anything, now work.
 
-### 3. The paint tools
+### 3. Sliders and rotators
+
+A button of style **slider**, in the Mac app and in HC-Web. Wider than tall,
+it lies down; taller than wide, it stands up, with the highest value at the
+top. Its settings are lines in **Contents…**, in Button Info:
+
+    start 20
+    end 2000
+    step 10
+
+A fourth line, `scale octaves`, spaces the values the way the ear hears
+frequencies. By script, with the vocabulary of LiveCode:
+
+    on scrollbarDrag v
+      put v into card field "Hz"
+    end scrollbarDrag
+
+    set the thumbPosition of button "Pitch" to 440
+
+`scrollbarDrag` arrives each time the value changes under the mouse, and
+`mouseUp` when you let go, wherever the mouse is. The Fore, Back and Hilite
+colours paint the lines, the thumb, and the part of the track already
+travelled.
+
+The style **rotator** is the same control as a round knob: the same Contents,
+the same `thumbPosition`, the same `scrollbarDrag`. Drag up or to the right to
+turn it up, down or to the left to turn it down; hold **Shift** for a finer
+move.
+
+### 4. The paint tools
 
 All of this works in the Mac app and in HC-Web. The three commands are new
 extensions; both check marks are off when HC starts, so painting stays as
@@ -140,7 +174,7 @@ as you choose, and stray dots are cleaned away.
 By script it always draws one pixel, as in HyperCard. The line size is now 1
 when HC starts.
 
-### 4. HC-Web
+### 5. HC-Web
 
 - **Drop a stack on the page** to open it: HC's own stacks, HyperCard's, and
   MacBinary files, with or without an extension.
@@ -163,7 +197,7 @@ when HC starts.
 - `the rect of card window` gives where the card really is on the page, and
   `type numtochar(8)` clears a paint selection, as on the Mac.
 
-### 5. Fixes in the Mac app and the kernel
+### 6. Fixes in the Mac app and the kernel
 
 - **A stack takes its file's name** when it opens, as in HyperCard: renamed
   in the Finder, it no longer comes back under its old name.

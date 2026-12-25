@@ -115,11 +115,16 @@
   #palette .motifs canvas.choisi { outline:2px solid #e00; outline-offset:-2px; }
   #palette .couleurs { padding:4px; font-size:11px; display:grid; gap:3px; }
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
+  /* LE SLIDER : le doigt le tire, au lieu de faire défiler la page. */
+  .part.slider { touch-action:none; user-select:none; -webkit-user-select:none; }
+  .part.slider svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+  .part.slider div { position:absolute; box-sizing:border-box; pointer-events:none; }
+  .part.slider .nom { left:0; right:0; height:14px; line-height:14px; font-size:10px; text-align:center; overflow:hidden; white-space:nowrap; }
   /* L'ÉDITION : aux outils Bouton et Champ, chaque objet de ce genre
      s'entoure de pointillés gris (draw_edit_outline, HCview.m) ; l'objet
      choisi porte quatre poignées. */
   #carte.edite-button .part.bouton, #carte.edite-button .part.popup,
-  #carte.edite-button .part.player,
+  #carte.edite-button .part.player, #carte.edite-button .part.slider,
   #carte.edite-field .part.champ { outline:1px dashed #999; outline-offset:-1px; }
   /* LE FILM D'UN PLAYER ne prend les clics qu'à l'outil Browse : à tout
      autre outil, ils passent au bouton, qu'on choisit, déplace et édite.
@@ -512,6 +517,35 @@
       v.controls = !!p.controls;
       v.loop = !!p.loop;
       d.appendChild(v);
+      return;
+    } else if (s === 'slider' || s === 'rotator') {
+      // LE SLIDER, la tirette (hc_core.h) : la rainure et la tirette viennent
+      // du noyau, dans le repère du bouton. L'encre fait les traits, Back la
+      // tirette, Hilite la part de la rainure déjà parcourue. Plus haut que
+      // large, il est debout : la barrette se couche, et monte.
+      d.className = 'part slider';
+      const encre = p.eteint ? '#999' : p.foreColor || '#000', [rx, ry, rw, rh] = p.rainure, [tx, ty, tw, th] = p.tirette;
+      const pose = (cls, x, y, w, h, css) => { const e = document.createElement('div'); if (cls) e.className = cls; else Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); Object.assign(e.style, css); d.appendChild(e); return e; };
+      if (p.rond) {
+        // LE ROTATOR : le même, en rond (hc_rotator_dessin). L'anneau fait 270
+        // degrés ; l'angle se compte depuis le haut, comme sur une montre.
+        const [cx, cy, R, r, a] = p.rond, pt = (q, d) => `${(cx + q * Math.sin(d * Math.PI / 180)).toFixed(2)} ${(cy - q * Math.cos(d * Math.PI / 180)).toFixed(2)}`;
+        const arc = (de, vers, w, c) => vers - de < .5 ? '' : `<path d="M${pt(R, de)}A${R} ${R} 0 ${vers - de > 180 ? 1 : 0} 1 ${pt(R, vers)}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+        d.innerHTML = `<svg width="${p.w}" height="${p.h}">${arc(-136, 136, 4, encre)}${arc(-134, 134, 2, '#fff')}${arc(-134, Math.min(a, 134), 2, p.eteint ? '#ccc' : p.hiliteColor || '#777')}`
+          + (p.eteint ? '' : `<circle cx="${cx + 1}" cy="${cy + 1}" r="${r}" fill="${encre}"/>`)
+          + `<circle cx="${cx}" cy="${cy}" r="${r - .5}" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="${r - .5}" fill="${p.backColor || '#fff'}" stroke="${encre}"/>`
+          + `<path d="M${pt(r * .35, a)}L${pt(r - 2, a)}" stroke="${encre}" stroke-width="2"/></svg>`;
+        if (p.showName && p.h >= 30) { const n = pose('nom', 0, 0, 0, 0, { color: encre, bottom: 0 }); n.textContent = p.name; }
+        return;
+      }
+      pose('', rx, ry, rw, rh, { border: '1px solid ' + encre, background: '#fff', borderRadius: '2px' });
+      const plein = { background: p.eteint ? '#ccc' : p.hiliteColor || '#777' };
+      if (p.debout) pose('', rx + 1, ty + th / 2, rw - 2, Math.max(0, ry + rh - 1 - ty - th / 2), plein);
+      else pose('', rx + 1, ry + 1, Math.max(0, tx + tw / 2 - rx - 1), rh - 2, plein);
+      pose('', tx, ty, tw, th, { border: '1px solid ' + encre, background: p.backColor || '#fff', borderRadius: '3px', boxShadow: p.eteint ? '' : '1px 1px 0 ' + encre });
+      if (p.debout) pose('', tx + 4, ty + Math.floor(th / 2), Math.max(1, tw - 8), 1, { background: encre });
+      else pose('', tx + Math.floor(tw / 2), ty + 4, 1, Math.max(1, th - 8), { background: encre });
+      if (p.showName) { const n = pose('nom', 0, 0, 0, 0, { color: encre }); n.textContent = p.name; if (p.debout) n.style.bottom = 0; else n.style.top = 0; }
       return;
     } else {
       d.className = 'part bouton';
@@ -3454,7 +3488,7 @@
     const scriptDe = m.cwrap('hc_web_script', 'string', ['number']);
     const fiche = document.getElementById('fiche'), ficheCorps = document.getElementById('fiche-corps');
     const STYLES_BOUTON = ['transparent', 'opaque', 'rectangle', 'shadow', 'roundRect', 'checkBox',
-                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon', 'player'];
+                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon', 'player', 'slider', 'rotator'];
     const STYLES_CHAMP = ['transparent', 'opaque', 'rectangle', 'shadow', 'scrolling'];
     const CASES_BOUTON = [['showName', 'Show Name'], ['autoHilite', 'Auto Hilite'], ['enabled', 'Enabled'],
                           ['sharedHilite', 'Shared Hilite']];
@@ -3534,8 +3568,19 @@
             pl.style.display = oui ? '' : 'none';    // .cases est une grille : hidden n'y suffit pas
             bc.hidden = oui; if (oui) contenu.hidden = true;
           };
-          sel.addEventListener('change', montrePlayer);
-          montrePlayer();
+          // LE SLIDER : ses réglages s'écrivent dans Contents, comme les
+          // articles d'un popup — décidé par l'utilisatrice. La fiche les
+          // montre d'office, et un slider neuf en trouve d'écrits.
+          const aide = document.createElement('div'); aide.className = 'ident';
+          aide.textContent = 'start, end, step: one per line. “scale octaves” for frequencies.';
+          contenu.before(aide);
+          const montreSlider = () => {
+            const oui = /^(slider|rotator)$/i.test(sel.value);
+            aide.hidden = !oui; if (!oui) return;
+            contenu.hidden = false; if (!contenu.value.trim()) contenu.value = 'start 0\nend 100\nstep 1';
+          };
+          sel.addEventListener('change', () => { montrePlayer(); montreSlider(); });
+          montrePlayer(); montreSlider();
         }
         // LES COULEURS, comme les puits de l'appli Mac (HCdialogs.m) : une
         // case par couleur (décochée, rien de posé : l'objet se dessine comme
@@ -5096,6 +5141,43 @@
       const relache = () => occupe ? setTimeout(relache, 20) : lance('hc_web_relache', ['number', 'number'], [x, y]);
       relache();
     });
+    // LE SLIDER QU'ON TIRE. Par les événements « pointer », pour le doigt
+    // comme pour la souris : au doigt, mousedown n'arriverait qu'au lever.
+    // Le dernier point seulement part au noyau, quand il est libre : un
+    // script lent ne prend pas de retard sur la main.
+    let tireSlider = null;
+    const suitSlider = async () => {
+      if (!tireSlider || tireSlider.enRoute) return;
+      const t = tireSlider; t.enRoute = true;
+      while (t.point || !t.pris) {
+        if (occupe) { await new Promise(r => setTimeout(r, 8)); continue; }
+        const [x, y] = t.point || t.debut, pris = t.pris; t.point = null; t.pris = true;
+        await lance(pris ? 'hc_web_tire' : 'hc_web_appui', ['number', 'number'], [x, y]);
+        await new Promise(r => requestAnimationFrame(r));
+      }
+      t.enRoute = false;
+      if (t.lache) { tireSlider = null; const f = async () => { while (occupe) await new Promise(r => setTimeout(r, 8)); lance('hc_web_relache', ['number', 'number'], t.lache); }; f(); }
+    };
+    carte.addEventListener('pointerdown', ev => {
+      if (reglages.tool !== 'browse' || ev.button > 0 || occupe || tireSlider || !ev.target.closest('.part.slider')) return;
+      ev.preventDefault(); ev.stopPropagation();
+      carte.setPointerCapture(ev.pointerId);
+      if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+      [etat.x, etat.y] = ou(ev); mods(ev);
+      tireSlider = { id: ev.pointerId, debut: [etat.x, etat.y], point: null, pris: false };
+      suitSlider();
+    }, true);
+    carte.addEventListener('pointermove', ev => {
+      if (!tireSlider || tireSlider.id !== ev.pointerId || tireSlider.lache) return;
+      tireSlider.point = [etat.x, etat.y] = ou(ev); mods(ev); suitSlider();
+    });
+    const lacheSlider = ev => {
+      if (!tireSlider || tireSlider.id !== ev.pointerId || tireSlider.lache) return;
+      tireSlider.lache = ou(ev); if (ev.type === 'pointerup') tireSlider.point = tireSlider.lache; suitSlider();
+    };
+    carte.addEventListener('pointerup', lacheSlider); carte.addEventListener('pointercancel', lacheSlider);
+    // La souris envoie aussi son mousedown : le slider l'a déjà pris.
+    carte.addEventListener('mousedown', ev => { if (tireSlider || (reglages.tool === 'browse' && !occupe && ev.target.closest('.part.slider'))) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
     // Le caractère sous le point dans un champ, compté comme le noyau compte
     // (un caractère par point de code, les sauts de ligne compris) : -1 si
     // le point ne tombe pas sur du texte de ce champ.

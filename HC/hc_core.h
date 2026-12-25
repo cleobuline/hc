@@ -371,6 +371,12 @@ struct Object {
      * showController » de LiveCode, vrai par défaut), lecture UNE fois. */
     int      player_sans_barre;   /* 1 : showController à false */
     int      player_boucle;       /* 1 : looping à true          */
+    /* UN SLIDER — un bouton de style « slider », la tirette (treizième
+     * pièce, docs/projets/supercollider.md). Ses bornes sont dans `contents`,
+     * une par ligne ; ici, sa position seulement. Rien tant qu'on n'y a pas
+     * touché : il se tient alors à « start ». */
+    double   slider_val;
+    int      slider_pose;         /* 1 : slider_val a été posé   */
 
     /* L'EXTENSION DE HC : LES COULEURS ET LE POLYGONE D'UN BOUTON — et,
      * depuis le 12 octobre, le fond et le cadre d'un CHAMP (backcolor,
@@ -628,6 +634,46 @@ Object *hc_new_button(Object *owner, const char *name);
 /* 1 si l'objet est un PLAYER : un bouton de style « player » (le lecteur
  * vidéo, la neuvième pièce ; hct_arbre.h, HCT_OBJ_PLAYER). */
 int     hc_est_player(const Object *o);
+
+/* LE SLIDER : une tirette dans la carte, demandée par l'utilisatrice le 25
+ * décembre. Ses réglages s'écrivent dans Contents, comme les articles d'un
+ * popup — décidé par elle —, une ligne chacun, dans n'importe quel ordre :
+ *
+ *     start 20        à gauche, ou en bas (0 à défaut)
+ *     end 2000        à droite, ou en haut (100 à défaut)
+ *     step 10         facultatif : sans lui, un pas fin et rond
+ *     scale octaves   facultatif : pour les fréquences, où l'oreille compte
+ *                     en rapports ; il faut deux bornes au-dessus de zéro
+ *
+ * LA FORME DÉCIDE DU SENS, dit par elle : plus haut que large, il est debout.
+ *
+ * « the thumbPosition » le lit et le pose, et « scrollbarDrag valeur » lui
+ * arrive pendant le geste : les mots de LiveCode. Le même calcul sert à
+ * l'appli Mac et à HC-Web, pour que la tirette soit où le noyau la croit. */
+int     hc_est_slider(const Object *o);     /* « slider » OU « rotator » */
+/* LE ROTATOR : le bouton rond, « avec le même contents », demandé par elle le
+ * même jour. C'est un slider dessiné en rond, de style « rotator » : mêmes
+ * réglages, même thumbPosition, même scrollbarDrag — hc_est_slider répond oui
+ * pour lui aussi. Il tourne sur 270 degrés, start en bas à gauche, end en bas
+ * à droite. On ne le fait pas tourner en rond : on tire vers le HAUT ou la
+ * DROITE pour monter, comme dans les logiciels de musique, sans saut à
+ * l'appui, et Majuscule rend le geste cinq fois plus fin. */
+int     hc_est_rotator(const Object *o);
+/* Centre x, y ; rayon de l'anneau (son milieu) ; rayon du bouton ; angle du
+ * repère, en degrés depuis le haut, dans le sens des aiguilles : -135 à 135. */
+void    hc_rotator_dessin(const Object *o, double g[5]);
+int     hc_slider_debout(const Object *o);
+/* La rainure et la tirette, dans le repère du bouton : x, y, largeur,
+ * hauteur. Le nom, s'il se montre, garde sa bande : en haut d'un slider
+ * couché, en bas d'un slider debout. */
+void    hc_slider_dessin(const Object *o, int rainure[4], int tirette[4]);
+void    hc_slider_valeur(const Object *o, char *out, int outlen);
+/* Poser une valeur : bornée, et calée sur le pas. Rend 1 si elle change. */
+int     hc_slider_pose(Object *o, double v);
+/* Le geste : l'appui (prise sur la tirette, ou saut sous la souris), puis
+ * chaque déplacement. En points de carte. Envoie scrollbarDrag quand la
+ * valeur change, et rend 1. */
+int     hc_slider_geste(Object *o, int x, int y, int appui);
 Object *hc_new_field(Object *owner, const char *name);
 void    hc_set_script(Object *o, const char *script);
 

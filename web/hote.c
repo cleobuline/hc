@@ -3208,6 +3208,24 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     }
     /* LE PLAYER (la neuvième pièce) : son fichier, sa barre, sa boucle. La
      * page en fait une balise <video>, gardée d'un redessin à l'autre. */
+    /* LE SLIDER : sa rainure et sa tirette, calculées par le noyau. */
+    if (hc_est_slider(o)) {
+        int r[4], ti[4];
+        hc_slider_dessin(o, r, ti);
+        if (hc_est_rotator(o)) {
+            double g[5];
+            char rond[120];
+            hc_rotator_dessin(o, g);
+            snprintf(rond, sizeof rond, ",\"rond\":[%.2f,%.2f,%.2f,%.2f,%.2f]", g[0], g[1], g[2], g[3], g[4]);
+            ajoute(t, rond);
+        }
+        ajoutef(t, ",\"debout\":%d", hc_slider_debout(o));
+        ajoutef(t, ",\"eteint\":%d", !o->enabled);
+        char b[160];
+        snprintf(b, sizeof b, ",\"rainure\":[%d,%d,%d,%d],\"tirette\":[%d,%d,%d,%d]",
+                 r[0], r[1], r[2], r[3], ti[0], ti[1], ti[2], ti[3]);
+        ajoute(t, b);
+    }
     if (hc_est_player(o)) {
         ajoute(t, ",\"filename\":");
         ajoute_json(t, o->contents ? o->contents : "");
@@ -3466,6 +3484,22 @@ void hc_web_appui(int x, int y)
         && !est_style(cible, "checkBox", NULL) && !est_style(cible, "radioButton", NULL))
         hc_set_hilite(cible, c, 1);
     hc_send(cible, "mouseDown");
+    /* Un slider se prend à l'appui, et se tire ensuite (hc_web_tire). */
+    if (presse == cible && hc_object_is_live(cible) && hc_est_slider(cible) &&
+        hc_slider_geste(cible, x, y, 1)) a_montrer = 1;
+}
+
+/* LE SLIDER QU'ON TIRE (hc_core.h, hc_slider_geste) : la page n'appelle que
+ * pendant que le bouton de la souris est tenu, le dernier point seulement.
+ * Rend 1 si l'objet pressé est un slider : elle continue alors. */
+EMSCRIPTEN_KEEPALIVE
+int hc_web_tire(int x, int y)
+{
+    if (!presse || !hc_object_is_live(presse) || !hc_est_slider(presse)) return 0;
+    clic_x = x;
+    clic_y = y;
+    if (hc_slider_geste(presse, x, y, 0)) a_montrer = 1;
+    return 1;
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -3476,7 +3510,9 @@ void hc_web_relache(int x, int y)
     if (!p || !hc_object_is_live(p)) return;
     Object *c = hc_current_card();
     Object *sous = c ? objet_sous(c, x, y) : NULL;
-    if (sous == p || (!sous && p == c)) hc_send(p, "mouseUp");
+    /* Un slider lâché loin de lui a quand même été réglé : son mouseUp part. */
+    if (sous == p || (!sous && p == c) || hc_est_slider(p)) hc_send(p, "mouseUp");
+    if (!hc_object_is_live(p)) return;
     hc_fin_de_clic(p, carte);
 }
 

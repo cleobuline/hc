@@ -252,6 +252,34 @@ lance('gestes', [
     dit('et pas au milieu', await o.point(256, 171) === 0);
     dit('l’original est resté', await o.point(40, 60) > 0);
   }],
+  // La treizième pièce, le 25 décembre : la forme décide du sens.
+  ['Le slider se tire', async (o, dit) => {
+    const val = () => o.fais('put the thumbPosition of card button "S"'), S = 'card button "S"';
+    await o.fais('doMenu "New Button"'); await o.fais('set the name of last card button to "S"'); await o.fais(`set the style of ${S} to slider`);
+    await o.fais('doMenu "New Field"'); await o.fais('set the name of last card field to "F"'); await o.fais('choose browse tool'); await o.fais('set the rect of card field "F" to 300,280,500,320');
+    await o.fais(`set the script of ${S} to "on scrollbarDrag v" & return & "put v into last card field" & return & "end scrollbarDrag" & return & "on mouseUp" & return & "put space after last card field" & return & "end mouseUp"`);
+    await o.fais(`set the rect of ${S} to 50,50,300,90`);
+    await o.tire([175, 78], [400, 300]); await o.dors(150);
+    dit('couché, au bout à droite, lâché dehors', +await val() === 100, await val());
+    let f = await o.fais('put card field "F"'); dit('scrollbarDrag puis mouseUp', f === '100 ', f);
+    await o.tire([285, 78], [55, 78]); await o.dors(150); dit('et à gauche', +await val() === 0, await val());
+    await o.fais(`put "start 100" & return & "end 200" & return & "step 25" into ${S}`);
+    await o.fais(`set the rect of ${S} to 50,50,90,300`);
+    await o.tire([70, 170], [70, 52]); await o.dors(150); dit('debout, le haut est la fin', +await val() === 200, await val());
+    await o.tire([70, 60], [70, 170]); await o.dors(150); dit('calé sur le pas', +await val() % 25 === 0 && +await val() > 100 && +await val() < 200, await val());
+    await o.fais(`set the thumbPosition of ${S} to 100`); await o.fais(`set the enabled of ${S} to false`);
+    await o.tire([70, 170], [70, 52]); await o.dors(150); dit('éteint, il ne bouge pas', +await val() === 100, await val());
+  }],
+  ['Le rotator se tire vers le haut', async (o, dit) => {
+    const R = 'card button "R"', val = async () => +await o.fais(`put the thumbPosition of ${R}`);
+    await o.fais('doMenu "New Button"'); await o.fais('set the name of last card button to "R"'); await o.fais('choose browse tool');
+    await o.fais(`set the style of ${R} to rotator`); await o.fais(`set the rect of ${R} to 300,200,370,284`);
+    let v; await o.tire([310, 210], [310, 135]); await o.dors(150); v = await val(); dit('75 points, la moitié', v === 50, v);
+    await o.tire([310, 210], [310, 210]); v = await val(); dit('un clic ne change rien', v === 50, v);
+    await o.p.keyboard.down('Shift'); await o.tire([310, 210], [310, 285]); await o.p.keyboard.up('Shift'); await o.dors(150);
+    v = await val(); dit('Majuscule : cinq fois plus fin', v === 40, v);
+    await o.tire([310, 210], [500, 210]); await o.dors(150); v = await val(); dit('vers la droite, au bout', v === 100, v);
+  }],
   // La liste des formats, idée de l'utilisatrice, le 24 décembre.
   ['New Stack à la taille voulue', async (o, dit) => {
     const q = async (nom, geste) => {
