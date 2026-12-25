@@ -33,7 +33,8 @@
 #define HCO_FONDU     256         /* échantillons, d'une table à l'autre */
 #define HCO_VOLUME    0.4         /* 100 = les deux cinquièmes du plein, comme HC-Web */
 #define HCO_VOIX      6
-#define HCO_VITE      0.02        /* secondes : rien ne monte ni ne coupe plus sec */
+#define HCO_VITE      0.02        /* secondes : rien ne coupe plus sec */
+#define HCO_SEC       0.002       /* ni ne monte plus sec : un coup de baguette */
 
 typedef struct {
     float  vieille[HCO_CYCLE + 1], table[HCO_CYCLE + 1];
@@ -97,7 +98,7 @@ static inline int hco_muette(const HcOnde *o) { return o->gain == 0 && !o->tenue
 /* AJOUTE `n` échantillons à `sortie`. */
 static inline void hco_rend(HcOnde *o, float *sortie, int n, double freq)
 {
-    double pas = HCO_VOLUME / (freq * fmax(o->attaque, HCO_VITE));
+    double pas = HCO_VOLUME / (freq * fmax(o->attaque, HCO_SEC));
     double baisse = exp(log(1e-3) / (freq * fmax(o->chute, HCO_VITE)));
     double glisse = 1 - exp(-1 / (freq * 0.01));
     if (hco_muette(o)) return;

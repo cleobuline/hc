@@ -15,7 +15,7 @@
 == l'enveloppe : l'attaque monte, la chute s'éteint, et deux notes se mêlent ==
    ⌘-. : silence 1
    attaque d'une demi-seconde, crêtes par quart : 0.20 0.40 0.40 0.40
-   une seconde de chute pendant la suivante : 200 Hz 0.015, 300 Hz 0.400, saut 0.027
+   une seconde de chute pendant la suivante : 200 Hz 0.015, 300 Hz 0.400, saut 0.028
    la seconde d'après : 200 Hz 0.000, 300 Hz 0.400
    neuf notes d'affilée, six voix : crête bornée
    ⌘-. : silence 1

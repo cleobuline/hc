@@ -237,7 +237,7 @@ EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double 
         }
         var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
         var o = Module.hcOnde, t = a.currentTime, V = .4;
-        attaque = Math.max(attaque, .02); chute = Math.max(chute, .02);
+        attaque = Math.max(attaque, .002); chute = Math.max(chute, .02);
         /* Le volume d'une voix, calculé et non demandé : au milieu d'une
          * montée, chaque navigateur répond à sa façon, et ça claquerait. */
         var vol = function (o, t) {
