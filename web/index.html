@@ -117,6 +117,7 @@
   #palette .couleurs label { display:flex; align-items:center; justify-content:space-between; gap:4px; }
   /* LE SLIDER : le doigt le tire, au lieu de faire défiler la page. */
   .part.slider { touch-action:none; user-select:none; -webkit-user-select:none; }
+  .part.slider svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
   .part.slider div { position:absolute; box-sizing:border-box; pointer-events:none; }
   .part.slider .nom { left:0; right:0; height:14px; line-height:14px; font-size:10px; text-align:center; overflow:hidden; white-space:nowrap; }
   /* L'ÉDITION : aux outils Bouton et Champ, chaque objet de ce genre
@@ -517,7 +518,7 @@
       v.loop = !!p.loop;
       d.appendChild(v);
       return;
-    } else if (s === 'slider') {
+    } else if (s === 'slider' || s === 'rotator') {
       // LE SLIDER, la tirette (hc_core.h) : la rainure et la tirette viennent
       // du noyau, dans le repère du bouton. L'encre fait les traits, Back la
       // tirette, Hilite la part de la rainure déjà parcourue. Plus haut que
@@ -525,6 +526,18 @@
       d.className = 'part slider';
       const encre = p.eteint ? '#999' : p.foreColor || '#000', [rx, ry, rw, rh] = p.rainure, [tx, ty, tw, th] = p.tirette;
       const pose = (cls, x, y, w, h, css) => { const e = document.createElement('div'); if (cls) e.className = cls; else Object.assign(e.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); Object.assign(e.style, css); d.appendChild(e); return e; };
+      if (p.rond) {
+        // LE ROTATOR : le même, en rond (hc_rotator_dessin). L'anneau fait 270
+        // degrés ; l'angle se compte depuis le haut, comme sur une montre.
+        const [cx, cy, R, r, a] = p.rond, pt = (q, d) => `${(cx + q * Math.sin(d * Math.PI / 180)).toFixed(2)} ${(cy - q * Math.cos(d * Math.PI / 180)).toFixed(2)}`;
+        const arc = (de, vers, w, c) => vers - de < .5 ? '' : `<path d="M${pt(R, de)}A${R} ${R} 0 ${vers - de > 180 ? 1 : 0} 1 ${pt(R, vers)}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+        d.innerHTML = `<svg width="${p.w}" height="${p.h}">${arc(-136, 136, 4, encre)}${arc(-134, 134, 2, '#fff')}${arc(-134, Math.min(a, 134), 2, p.eteint ? '#ccc' : p.hiliteColor || '#777')}`
+          + (p.eteint ? '' : `<circle cx="${cx + 1}" cy="${cy + 1}" r="${r}" fill="${encre}"/>`)
+          + `<circle cx="${cx}" cy="${cy}" r="${r - .5}" fill="#fff"/><circle cx="${cx}" cy="${cy}" r="${r - .5}" fill="${p.backColor || '#fff'}" stroke="${encre}"/>`
+          + `<path d="M${pt(r * .35, a)}L${pt(r - 2, a)}" stroke="${encre}" stroke-width="2"/></svg>`;
+        if (p.showName && p.h >= 30) { const n = pose('nom', 0, 0, 0, 0, { color: encre, bottom: 0 }); n.textContent = p.name; }
+        return;
+      }
       pose('', rx, ry, rw, rh, { border: '1px solid ' + encre, background: '#fff', borderRadius: '2px' });
       const plein = { background: p.eteint ? '#ccc' : p.hiliteColor || '#777' };
       if (p.debout) pose('', rx + 1, ty + th / 2, rw - 2, Math.max(0, ry + rh - 1 - ty - th / 2), plein);
@@ -3475,7 +3488,7 @@
     const scriptDe = m.cwrap('hc_web_script', 'string', ['number']);
     const fiche = document.getElementById('fiche'), ficheCorps = document.getElementById('fiche-corps');
     const STYLES_BOUTON = ['transparent', 'opaque', 'rectangle', 'shadow', 'roundRect', 'checkBox',
-                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon', 'player', 'slider'];
+                           'radioButton', 'standard', 'default', 'oval', 'popup', 'polygon', 'player', 'slider', 'rotator'];
     const STYLES_CHAMP = ['transparent', 'opaque', 'rectangle', 'shadow', 'scrolling'];
     const CASES_BOUTON = [['showName', 'Show Name'], ['autoHilite', 'Auto Hilite'], ['enabled', 'Enabled'],
                           ['sharedHilite', 'Shared Hilite']];
@@ -3562,7 +3575,7 @@
           aide.textContent = 'start, end, step: one per line. “scale octaves” for frequencies.';
           contenu.before(aide);
           const montreSlider = () => {
-            const oui = sel.value.toLowerCase() === 'slider';
+            const oui = /^(slider|rotator)$/i.test(sel.value);
             aide.hidden = !oui; if (!oui) return;
             contenu.hidden = false; if (!contenu.value.trim()) contenu.value = 'start 0\nend 100\nstep 1';
           };
@@ -5150,13 +5163,13 @@
       ev.preventDefault(); ev.stopPropagation();
       carte.setPointerCapture(ev.pointerId);
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-      [etat.x, etat.y] = ou(ev);
+      [etat.x, etat.y] = ou(ev); mods(ev);
       tireSlider = { id: ev.pointerId, debut: [etat.x, etat.y], point: null, pris: false };
       suitSlider();
     }, true);
     carte.addEventListener('pointermove', ev => {
       if (!tireSlider || tireSlider.id !== ev.pointerId || tireSlider.lache) return;
-      tireSlider.point = [etat.x, etat.y] = ou(ev); suitSlider();
+      tireSlider.point = [etat.x, etat.y] = ou(ev); mods(ev); suitSlider();
     });
     const lacheSlider = ev => {
       if (!tireSlider || tireSlider.id !== ev.pointerId || tireSlider.lache) return;

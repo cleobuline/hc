@@ -203,8 +203,8 @@ Quinze jours de remue-méninges devant nous, dit par elle le 21 décembre.
   LE SLIDER EST FAIT le 25 décembre, et il entre dans la 1.1.4, décidé par
   elle. Bornes et pas dans Contents (« start », « end », « step »), « scale
   octaves » pour les fréquences, et la forme du bouton décide du sens. Puis,
-  le même jour : « après on fera rotator avec le même contents » — le bouton
-  rond, un style « rotator », les mêmes réglages, thumbPosition et
+  le même jour : « après on fera rotator avec le même contents » — FAIT aussi :
+  le bouton rond, un style « rotator », les mêmes réglages, thumbPosition et
   scrollbarDrag.
   « On va commencer comme HC, un simple bouton, et ça va finir avec des tas
   d'oscillateurs, de LFO, de filtres », dit par elle le même soir.

@@ -3890,7 +3890,13 @@ static const char *find_handler(const char *script, const char *message,
 /* ═══ LE SLIDER ═══ (voir hc_core.h) */
 int hc_est_slider(const Object *o)
 {
-    return o && o->type == OBJ_BUTTON && o->style && ci_equal(o->style, "slider");
+    return o && o->type == OBJ_BUTTON && o->style &&
+           (ci_equal(o->style, "slider") || ci_equal(o->style, "rotator"));
+}
+
+int hc_est_rotator(const Object *o)
+{
+    return hc_est_slider(o) && ci_equal(o->style, "rotator");
 }
 
 int hc_slider_debout(const Object *o) { return o && o->h > o->w; }
@@ -4002,6 +4008,19 @@ void hc_slider_dessin(const Object *o, int r[4], int t[4])
     }
 }
 
+void hc_rotator_dessin(const Object *o, double g[5])
+{
+    Bornes b = slider_bornes(o);
+    /* Trop bas pour son nom et pour lui : le nom cède la place. */
+    int h = o->h - (o->showname && o->h >= SLIDER_NOM + 16 ? SLIDER_NOM : 0);
+    double m = (o->w < h ? o->w : h) / 2.0;
+    g[0] = o->w / 2.0;
+    g[1] = h / 2.0;
+    g[2] = m > 6 ? m - 3 : m / 2;
+    g[3] = m > 16 ? m - 9 : m * 7 / 16;
+    g[4] = -135 + 270 * slider_place(b, slider_lu(o, b));
+}
+
 void hc_slider_valeur(const Object *o, char *out, int outlen)
 {
     double v = slider_lu(o, slider_bornes(o));
@@ -4019,10 +4038,44 @@ int hc_slider_pose(Object *o, double v)
     return fabs(neuf - avant) > 1e-12 * (fabs(neuf) + 1);
 }
 
+/* La place voulue par la main devient une valeur, et un message si elle change. */
+static int slider_vers(Object *o, double place)
+{
+    if (!hc_slider_pose(o, slider_de_place(slider_bornes(o), place))) return 0;
+    notify_field(o);
+    char v[64];
+    hc_slider_valeur(o, v, sizeof v);
+    hc_send_arg(o, "scrollbarDrag", v);
+    return 1;
+}
+
+#define ROTATOR_COURSE  150.0     /* points à tirer, de start à end */
+
+/* La place se garde sans être calée sur le pas : à petits gestes, le calage
+ * mangerait tout, et un pas large ne se franchirait jamais. */
+static int rotator_geste(Object *o, int x, int y, int appui)
+{
+    static int x0, y0;
+    static double place;
+    int pas = (x - x0) - (y - y0);
+    x0 = x; y0 = y;
+    if (appui) {
+        Bornes b = slider_bornes(o);
+        place = slider_place(b, slider_lu(o, b));
+        return 0;
+    }
+    if (!pas) return 0;
+    const char *maj = g_host->global_get ? g_host->global_get("shiftKey") : NULL;
+    place += pas / ROTATOR_COURSE / (maj && ci_equal(maj, "down") ? 5 : 1);
+    place = place < 0 ? 0 : place > 1 ? 1 : place;
+    return slider_vers(o, place);
+}
+
 int hc_slider_geste(Object *o, int x, int y, int appui)
 {
     static int prise;                /* du doigt au milieu de la tirette */
     if (!hc_est_slider(o) || !o->enabled) return 0;
+    if (hc_est_rotator(o)) return rotator_geste(o, x, y, appui);
     int r[4], t[4], d, c, ep, debout = hc_slider_debout(o);
     hc_slider_dessin(o, r, t);
     slider_axe(o, &d, &c, &ep);
@@ -4032,13 +4085,7 @@ int hc_slider_geste(Object *o, int x, int y, int appui)
         if (s >= bord && s < bord + ep) return 0;     /* prise, sans bouger */
     }
     double p = (double)(s - prise - d) / c;
-    if (debout) p = 1 - p;
-    if (!hc_slider_pose(o, slider_de_place(slider_bornes(o), p))) return 0;
-    notify_field(o);
-    char v[64];
-    hc_slider_valeur(o, v, sizeof v);
-    hc_send_arg(o, "scrollbarDrag", v);
-    return 1;
+    return slider_vers(o, debout ? 1 - p : p);
 }
 
 /* Un slider sans réglage en reçoit, pour que Contents dise quoi y écrire. */
@@ -14397,7 +14444,7 @@ static int v3_cmd_set(HctContexte *ctx, const HctNoeud *n)
         char *fin;
         double v = strtod(ecrit, &fin);
         if (fin == ecrit || *skip_spaces(fin) || !isfinite(v)) {
-            emit(HC_ERR, "   !! the thumbPosition of a slider is a number; got \"%s\"", val);
+            emit(HC_ERR, "   !! the thumbPosition is a number; got \"%s\"", val);
             set_result("expected a number");
             g_atop = sauve; return 1;
         }

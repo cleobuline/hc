@@ -24,7 +24,8 @@ resized without touching the card, and the **Scroll** palette moves around a
 card larger than its window.
 
 **Sliders.** A button of style **slider** has a thumb you drag, lying down or
-standing up, and tells its script the value as it moves.
+standing up, and tells its script the value as it moves. The style
+**rotator** is the same control as a round knob.
 
 **The paint tools grow up.** The polygon tool can draw a smooth curve through
 the points you click, lines can be antialiased, and a colour picture can be
@@ -38,7 +39,7 @@ English.
 | -- | -- | -- |
 | Video | none | `player` buttons, in the Mac app and HC-Web |
 | New Stack | a name | a name and a card size: postcards, greeting cards, flyers, A4, US Letter, or your own |
-| Sliders | none | `slider` buttons, horizontal or vertical, in the Mac app and HC-Web |
+| Sliders and knobs | none | `slider` buttons, horizontal or vertical, and `rotator` buttons, in the Mac app and HC-Web |
 | Stack window | fixed, the size of the card | resizable, with the Scroll palette to move around the card |
 | Polygon tool | straight sides | also smooth curves: Options ▸ Smooth Polygon |
 | Painted lines | hard pixels | hard pixels, or smooth: Options ▸ Antialiasing |
@@ -113,7 +114,7 @@ when a paint tool reaches the edge. A card larger than the screen opens in a
 window that fits the screen. `show scroll window` and `hide scroll window`,
 which HC accepted without showing anything, now work.
 
-### 3. Sliders
+### 3. Sliders and rotators
 
 A button of style **slider**, in the Mac app and in HC-Web. Wider than tall,
 it lies down; taller than wide, it stands up, with the highest value at the
@@ -136,6 +137,11 @@ frequencies. By script, with the vocabulary of LiveCode:
 `mouseUp` when you let go, wherever the mouse is. The Fore, Back and Hilite
 colours paint the lines, the thumb, and the part of the track already
 travelled.
+
+The style **rotator** is the same control as a round knob: the same Contents,
+the same `thumbPosition`, the same `scrollbarDrag`. Drag up or to the right to
+turn it up, down or to the left to turn it down; hold **Shift** for a finer
+move.
 
 ### 4. The paint tools
 

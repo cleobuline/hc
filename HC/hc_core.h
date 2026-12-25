@@ -650,7 +650,18 @@ int     hc_est_player(const Object *o);
  * « the thumbPosition » le lit et le pose, et « scrollbarDrag valeur » lui
  * arrive pendant le geste : les mots de LiveCode. Le même calcul sert à
  * l'appli Mac et à HC-Web, pour que la tirette soit où le noyau la croit. */
-int     hc_est_slider(const Object *o);
+int     hc_est_slider(const Object *o);     /* « slider » OU « rotator » */
+/* LE ROTATOR : le bouton rond, « avec le même contents », demandé par elle le
+ * même jour. C'est un slider dessiné en rond, de style « rotator » : mêmes
+ * réglages, même thumbPosition, même scrollbarDrag — hc_est_slider répond oui
+ * pour lui aussi. Il tourne sur 270 degrés, start en bas à gauche, end en bas
+ * à droite. On ne le fait pas tourner en rond : on tire vers le HAUT ou la
+ * DROITE pour monter, comme dans les logiciels de musique, sans saut à
+ * l'appui, et Majuscule rend le geste cinq fois plus fin. */
+int     hc_est_rotator(const Object *o);
+/* Centre x, y ; rayon de l'anneau (son milieu) ; rayon du bouton ; angle du
+ * repère, en degrés depuis le haut, dans le sens des aiguilles : -135 à 135. */
+void    hc_rotator_dessin(const Object *o, double g[5]);
 int     hc_slider_debout(const Object *o);
 /* La rainure et la tirette, dans le repère du bouton : x, y, largeur,
  * hauteur. Le nom, s'il se montre, garde sa bande : en haut d'un slider

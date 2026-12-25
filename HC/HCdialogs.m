@@ -999,7 +999,7 @@ static void info_couleurs_ferme(void)
     [gInfoStyle addItemsWithTitles:@[@"transparent", @"opaque", @"rectangle",
                                          @"shadow", @"roundRect", @"checkBox",
                                          @"radioButton", @"standard", @"default",
-                                         @"oval", @"popup", @"polygon", @"player", @"slider"]];
+                                         @"oval", @"popup", @"polygon", @"player", @"slider", @"rotator"]];
     /* « polygon » : l'extension de HC. Il FAUT qu'il soit dans la liste —
      * select_style retombe sur le premier article, « transparent », pour un
      * style qu'elle ignore, et la validation l'écrirait : ouvrir l'Info d'un
@@ -1499,7 +1499,8 @@ static void info_couleurs_ferme(void)
     /* Un slider se règle ici : start, end, step, une ligne chacun, comme les
      * articles d'un popup (hc_core.h). Neuf, il les trouve écrits, même si le
      * style vient d'être choisi et n'est pas encore validé. */
-    if (gInfoStyle && [[gInfoStyle titleOfSelectedItem] isEqualToString:@"slider"]) {
+    NSString *style = [gInfoStyle titleOfSelectedItem];
+    if ([style isEqualToString:@"slider"] || [style isEqualToString:@"rotator"]) {
         [gContentsPanel setTitle:@"Contents: start, end, step"];
         if (!o->contents || !o->contents[0]) [tv setString:@"start 0\nend 100\nstep 1"];
     }

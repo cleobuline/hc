@@ -1410,19 +1410,100 @@ BOOL hcv_entier_strict(const char *s, long *out)
     return YES;
 }
 
+static NSColor *slider_trait(Object *o)
+{
+    return o->enabled ? btn_trait(o) : [NSColor colorWithCalibratedWhite:0.6 alpha:1];
+}
+
+static NSColor *slider_plein(Object *o)
+{
+    return !o->enabled ? [NSColor colorWithCalibratedWhite:0.8 alpha:1]
+        : hcv_couleur_posee(o->hilitecolor, o->hilitealpha,
+                            [NSColor colorWithCalibratedWhite:0.47 alpha:1]);
+}
+
+static void slider_nom(Object *o, CGFloat y)
+{
+    if (!o->showname || !o->name || !o->name[0]) return;
+    NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
+    [ps setAlignment:NSTextAlignmentCenter];
+    [ps setLineBreakMode:NSLineBreakByClipping];
+    NSMutableDictionary *at = [obj_attrs(o, 10, btn_label_color(o, slider_trait(o))) mutableCopy];
+    at[NSParagraphStyleAttributeName] = ps;
+    [hcv_texte(o->name) drawInRect:NSMakeRect(o->x, y, o->w, 14) withAttributes:at];
+}
+
+/* LE ROTATOR : le même réglage, en rond (hc_core.h, hc_rotator_dessin). Les
+ * points se calculent ici, plutôt que par bezierPathWithArc : la vue est
+ * retournée, et le sens des angles s'y lit à l'envers. */
+static NSPoint rond_point(NSPoint c, double rayon, double degres)
+{
+    double a = degres * M_PI / 180;
+    return NSMakePoint(c.x + rayon * sin(a), c.y - rayon * cos(a));
+}
+
+static void rond_arc(NSPoint c, double rayon, double de, double vers, CGFloat w, NSColor *coul)
+{
+    if (vers - de < 0.5) return;
+    NSBezierPath *p = [NSBezierPath bezierPath];
+    int n = (int)ceil((vers - de) / 3);
+    [p moveToPoint:rond_point(c, rayon, de)];
+    for (int i = 1; i <= n; i++)
+        [p lineToPoint:rond_point(c, rayon, de + (vers - de) * i / n)];
+    [p setLineWidth:w];
+    [p setLineJoinStyle:NSLineJoinStyleRound];
+    [coul setStroke];
+    [p stroke];
+}
+
+static NSBezierPath *rond_disque(NSPoint c, double rayon)
+{
+    return [NSBezierPath bezierPathWithOvalInRect:
+            NSMakeRect(c.x - rayon, c.y - rayon, 2 * rayon, 2 * rayon)];
+}
+
+static void draw_rotator(Object *o, NSRect r)
+{
+    double g[5];
+    hc_rotator_dessin(o, g);
+    NSPoint c = NSMakePoint(o->x + g[0], o->y + g[1]);
+    NSColor *trait = slider_trait(o);
+
+    rond_arc(c, g[2], -136, 136, 4, trait);
+    rond_arc(c, g[2], -134, 134, 2, [NSColor whiteColor]);
+    rond_arc(c, g[2], -134, MIN(g[4], 134), 2, slider_plein(o));
+    if (o->enabled) {
+        [trait setFill];
+        [rond_disque(NSMakePoint(c.x + 1, c.y + 1), g[3]) fill];
+    }
+    NSBezierPath *corps = rond_disque(c, g[3] - 0.5);
+    [[NSColor whiteColor] setFill];
+    [corps fill];
+    [btn_fond(o, NO) setFill];
+    [corps fill];
+    [trait setStroke];
+    [corps stroke];
+    NSBezierPath *repere = [NSBezierPath bezierPath];
+    [repere moveToPoint:rond_point(c, g[3] * 0.35, g[4])];
+    [repere lineToPoint:rond_point(c, g[3] - 2, g[4])];
+    [repere setLineWidth:2];
+    [repere stroke];
+
+    if (o->h >= 30) slider_nom(o, NSMaxY(r) - 14);
+    draw_edit_outline(r);
+}
+
 /* UN SLIDER — la treizième pièce (hc_core.h, hc_slider_dessin) : le noyau dit
  * où sont la rainure et la tirette, ici on les peint, comme `habille` dans
  * web/index.html. Fore fait les traits, Back la tirette, Hilite la part déjà
  * parcourue. Plus haut que large, il est debout. */
 static void draw_slider(Object *o, NSRect r)
 {
+    if (hc_est_rotator(o)) { draw_rotator(o, r); return; }
     int g[4], t[4];
     hc_slider_dessin(o, g, t);
     BOOL debout = hc_slider_debout(o), eteint = !o->enabled;
-    NSColor *trait = eteint ? [NSColor colorWithCalibratedWhite:0.6 alpha:1] : btn_trait(o);
-    NSColor *plein = eteint ? [NSColor colorWithCalibratedWhite:0.8 alpha:1]
-        : hcv_couleur_posee(o->hilitecolor, o->hilitealpha,
-                            [NSColor colorWithCalibratedWhite:0.47 alpha:1]);
+    NSColor *trait = slider_trait(o), *plein = slider_plein(o);
     NSRect rr = NSMakeRect(o->x + g[0], o->y + g[1], g[2], g[3]);
     NSRect tr = NSMakeRect(o->x + t[0], o->y + t[1], t[2], t[3]);
 
@@ -1462,16 +1543,8 @@ static void draw_slider(Object *o, NSRect r)
         : NSMakeRect(NSMinX(tr) + floor(t[2] / 2.0), NSMinY(tr) + 4, 1, MAX(1, t[3] - 8)),
         NSCompositingOperationSourceOver);
 
-    if (o->showname && o->name && o->name[0]) {
-        NSMutableParagraphStyle *ps = [[NSMutableParagraphStyle alloc] init];
-        [ps setAlignment:NSTextAlignmentCenter];
-        [ps setLineBreakMode:NSLineBreakByClipping];
-        NSMutableDictionary *at = [obj_attrs(o, 10, btn_label_color(o, trait)) mutableCopy];
-        at[NSParagraphStyleAttributeName] = ps;
-        /* La bande du nom : 14 points, en bas debout, en haut couché. */
-        [hcv_texte(o->name) drawInRect:NSMakeRect(o->x, debout ? NSMaxY(r) - 14 : o->y, o->w, 14)
-                        withAttributes:at];
-    }
+    /* La bande du nom : 14 points, en bas debout, en haut couché. */
+    slider_nom(o, debout ? NSMaxY(r) - 14 : o->y);
     draw_edit_outline(r);
 }
 

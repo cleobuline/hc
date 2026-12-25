@@ -21,6 +21,9 @@ static void ligne(HcLineKind k, int d, const char *t)
   else if (k == HC_ERR) printf("      [ERR] %s\n", t ? t : ""); }
 
 static Object *carte, *b;
+static int maj;                          /* Majuscule tenue */
+static const char *touche(const char *n)
+{ return !strcmp(n, "shiftKey") ? (maj ? "down" : "up") : NULL; }
 
 static void val(const char *quoi)
 { char v[64]; hc_slider_valeur(b, v, sizeof v); printf("   %-34s %s\n", quoi, v); }
@@ -37,6 +40,7 @@ int main(void)
 {
     static HcHost h;
     h.line = ligne;
+    h.global_get = touche;
     hc_set_host(&h);
     Object *s = hc_new_stack("S"), *f = hc_new_background(s, "");
     carte = hc_new_card(s, f, "");
@@ -108,6 +112,33 @@ int main(void)
     hc_free(r); remove(F);
     hc_copy_part(b);
     Object *c = hc_paste_part(carte); hc_slider_valeur(c, v, sizeof v); printf("   copié : %s\n", v);
+
+    puts("\n== le rotator : le même Contents, en rond ==");
+    hc_do("set the style of button \"Volume\" to rotator");
+    hc_do("put the style of button \"Volume\" && the thumbPosition of button \"Volume\"");
+    b->x = 100; b->y = 50; b->w = 60; b->h = 74;
+    hc_set_field_text(b, "start 0\nend 100\nstep 1");
+    for (int n = 0; n < 2; n++) for (int t = 0; t <= 100; t += 50) {
+        double g[5];
+        b->showname = n; hc_slider_pose(b, t); hc_rotator_dessin(b, g);
+        printf("   nom %d, à %3d : centre %.1f,%.1f anneau %.1f bouton %.1f angle %.0f\n", n, t, g[0], g[1], g[2], g[3], g[4]);
+    }
+    hc_slider_pose(b, 50);
+    geste("l'appui ne saute pas", 105, 55, 1);
+    geste("30 points plus haut", 105, 25, 0);
+    geste("30 points à droite", 135, 25, 0);
+    maj = 1; geste("Majuscule : 30 de moins, fin", 105, 25, 0);
+    geste("et retour", 135, 25, 0); maj = 0;
+    geste("bien trop bas", 135, 900, 0);
+    geste("et il remonte aussitôt", 135, 885, 0);
+    hc_set_field_text(b, "start 0\nend 100\nstep 25"); hc_slider_pose(b, 0);
+    hc_slider_geste(b, 100, 100, 1);
+    for (int y = 99; y >= 60; y--) hc_slider_geste(b, 100, y, 0);
+    val("40 petits gestes, step 25");
+    { double g[5]; b->w = 3; b->h = 2; hc_rotator_dessin(b, g); printf("   3 x 2 : anneau %.1f bouton %.1f\n", g[2], g[3]); }
+    b->w = 212; b->h = 20; b->showname = 0;
+    hc_do("set the style of button \"Volume\" to slider");
+    hc_set_field_text(b, "start 0\nend 1\nstep .05"); hc_slider_pose(b, .35);
 
     puts("\n== un script qui se corrige pendant le geste ==");
     hc_set_script(b, "on scrollbarDrag v\n  if v > .5 then set the thumbPosition of me to .5\n  put the thumbPosition of me\nend scrollbarDrag\n");

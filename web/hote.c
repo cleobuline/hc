@@ -3212,6 +3212,13 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     if (hc_est_slider(o)) {
         int r[4], ti[4];
         hc_slider_dessin(o, r, ti);
+        if (hc_est_rotator(o)) {
+            double g[5];
+            char rond[120];
+            hc_rotator_dessin(o, g);
+            snprintf(rond, sizeof rond, ",\"rond\":[%.2f,%.2f,%.2f,%.2f,%.2f]", g[0], g[1], g[2], g[3], g[4]);
+            ajoute(t, rond);
+        }
         ajoutef(t, ",\"debout\":%d", hc_slider_debout(o));
         ajoutef(t, ",\"eteint\":%d", !o->enabled);
         char b[160];
