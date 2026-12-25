@@ -15933,8 +15933,8 @@ static int v3_ajoute_mot(char **buf, size_t *len, const char *mot)
  * encore « harpsichord ». C'est donc le MOT NU qui compte, et non la valeur :
  * on le reconnaît à son jeton, avant de chercher une variable. NON MESURÉ :
  * une variable nommée « stop » — HC prend le mot, comme le fait un mot-clé. */
-/* LA TABLE D'ONDE — « play wave onde at 220 », essayée le 25 décembre à la
- * demande de l'utilisatrice, dans HC-Web d'abord. `onde` est une liste de
+/* LA TABLE D'ONDE — « play wave onde at 220 », la quatorzième pièce, demandée
+ * par l'utilisatrice le 25 décembre (CLAUDE.md). `onde` est une liste de
  * nombres de -100 à 100, séparés par des virgules, des espaces ou des
  * retours ; l'hôte la relit 220 fois par seconde, jusqu'à « play stop ».
  *

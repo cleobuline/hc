@@ -1,5 +1,5 @@
-/* LA TABLE D'ONDE : « play wave x at 220 », essayée le 25 décembre à la
- * demande de l'utilisatrice, dans HC-Web d'abord (hc_core.c, v3_joue_onde).
+/* LA TABLE D'ONDE : « play wave x at 220 », demandée par
+ * l'utilisatrice le 25 décembre (hc_core.c, v3_joue_onde).
  *
  * Ce harnais tient ce que le noyau lit et donne à l'hôte : la table, le
  * nombre de tours par seconde, ce qui se refuse. Et que rien ne change pour
