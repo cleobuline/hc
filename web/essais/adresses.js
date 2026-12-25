@@ -2,6 +2,7 @@
 // introuvable plantait la page en silence, jusqu'au 24 décembre.
 const { serveur } = require('./banc'), { chromium } = require('playwright');
 const CAS = [['', 'Home'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=tetris.stack', 'Tetris'], ['?fbclid=abc', 'Home'],
+  ['?stack=minsynth.stack', 'MinSynth'], ['?stack=ALIENMUSK.stack', 'Alien ?Musk'], ['?stack=alienmusk', 'Alien ?Musk'],
   ['?stack=nexistepas.stack', 'Home', 'Stack not found: nexistepas.stack']];
 (async () => {
   const s = await serveur(), b = await chromium.launch(); let mal = 0;

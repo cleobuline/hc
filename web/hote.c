@@ -1091,8 +1091,11 @@ static void disparu(Object *o)
  * #linux, le 18 décembre). Faute de pouvoir lire le dossier du serveur, on
  * essaie le nom tel quel, puis en minuscules, en MAJUSCULES, et avec une
  * capitale à chaque mot (« gobe-prout » → Gobe-Prout, « graph maker » →
- * Graph Maker). Une autre casse encore (« AlienMusk ») ne se devine pas :
- * le remède entier est côté serveur (mod_speling d'Apache, CheckCaseOnly).
+ * Graph Maker). « AlienMusk » et « MinSynth », avec leur capitale au milieu,
+ * ne se devinent pas : on les cherche dans la HOME, qui nomme ses piles
+ * (« go to stack "MinSynth" »). Rapporté par l'utilisatrice le 25 décembre,
+ * « ?stack=minsynth.stack ça marche pas ». Une pile absente de la Home, avec
+ * une casse pareille, reste introuvable en minuscules.
  * Le fichier est rangé sous le nom DEMANDÉ, et la pile prend le nom du
  * fichier TROUVÉ (« Tetris », pas « tetris »), comme HyperCard. Rend ce nom
  * (à libérer), ou 0.
@@ -1116,6 +1119,17 @@ EM_ASYNC_JS(char *, web_va_chercher, (const char *fichier), {
     document.documentElement.classList.add("charge");
     try {
         for (var i = 0; i < essais.length; i++) {
+            if (i === 1) {
+                var h = await fetch("Home.stack");
+                var noms = h.ok ? (await h.text()).split('go to stack "').slice(1) : [];
+                for (var j = 0; j < noms.length; j++) {
+                    var nom = noms[j].split('"')[0];
+                    if (nom.toLowerCase().endsWith(".stack")) nom = nom.slice(0, -6);
+                    if (nom.toLowerCase() !== p.toLowerCase()) continue;
+                    if (essais.indexOf(nom + ".stack") < 0) essais.splice(1, 0, nom + ".stack");
+                    break;
+                }
+            }
             var r = await fetch(encodeURIComponent(essais[i]));
             if (!r.ok) continue;
             var b = new Uint8Array(await r.arrayBuffer());
