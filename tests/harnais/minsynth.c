@@ -101,9 +101,28 @@ static const char SCRIPT[] =
 "  if the hilite of button \"Sound\" or note is not empty then\n"
 "    play wave wave at turns attack rise decay fall\n"
 "  else\n    play stop -- the note rings for as long as Decay says\n  end if\nend sound\n\n"
-"-- a key: it sounds as long as you hold it\n"
-"on key hz\n  set the hilite of the target to true\n  press hz\nend key\n\n"
-"on unkey hz\n  set the hilite of the target to false\n  release hz\nend unkey\n\n"
+"-- a key of the piano: it sounds as long as you hold it\n"
+"function names\n  return \"C3,C#3,D3,D#3,E3,F3,F#3,G3,G#3,A3,A#3,B3,C4,C#4,D4,D#4,E4,F4,F#4,G4,G#4,A4,A#4,B4,C5\"\n"
+"end names\n\n"
+"on strike nom\n  global clicked\n"
+"  if clicked is not empty then set the hilite of button clicked to false\n"
+"  put nom into clicked\n  set the hilite of button nom to true\n"
+"  repeat with i = 1 to 25\n    if item i of names() is nom then exit repeat\n  end repeat\n"
+"  press 130.8128 * 2 ^ ((i - 1) / 12)\nend strike\n\n"
+"on letGo\n  global clicked, note\n  if clicked is empty then exit letGo\n"
+"  put note into hz\n  put clicked into nom\n  put empty into clicked\n"
+"  set the hilite of button nom to false\n  release hz\nend letGo\n\n"
+"-- glissando: slide from key to key without letting go\n"
+"on mouseStillDown\n  global clicked\n  if clicked is empty then exit mouseStillDown\n"
+"  put the mouseLoc into p\n"
+"  if p is not within \"21,360,486,414\" then exit mouseStillDown\n"
+"  put empty into nom\n"
+"  if item 2 of p < 392 then\n"
+"    put (item 1 of p - 11) div 31 into i\n"
+"    if (item 1 of p - 11) mod 31 < 20 and i > 0 then put item i of \"C#3,D#3,,F#3,G#3,A#3,,C#4,D#4,,F#4,G#4,A#4\" into nom\n"
+"  end if\n"
+"  if nom is empty then put item ((item 1 of p - 21) div 31 + 1) of \"C3,D3,E3,F3,G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5\" into nom\n"
+"  if nom is not empty and nom is not clicked then strike nom\nend mouseStillDown\n\n"
 "on press hz\n  global note\n  put hz into note\n  sound\nend press\n\n"
 "on release hz\n  global note\n  put empty into note\n"
 "  set the thumbPosition of button \"Speed\" to hz / the thumbPosition of button \"Cycles\"\n  sound\nend release\n\n"
@@ -119,7 +138,9 @@ static const char SCRIPT[] =
 "  put charToNum(k) & \",\" & nom into held\n"
 "  set the hilite of button nom to true\n"
 "  press 130.8128 * 2 ^ ((n - 1) / 12)\nend keyDown\n\n"
-"on idle\n  global held, note\n  if held is empty then exit idle\n"
+"on idle\n  global held, note, clicked\n"
+"  if clicked is not empty and the mouse is up then letGo -- let go outside the piano\n"
+"  if held is empty then exit idle\n"
 "  put item 1 of held into c\n  put \",\" & the keysDown & \",\" into d\n"
 "  if (\",\" & c & \",\") is in d then exit idle\n"
 "  if c = 113 and \",97,\" is in d then exit idle\n  if c = 122 and \",119,\" is in d then exit idle\n"
@@ -131,7 +152,7 @@ static const char SCRIPT[] =
 "  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
 "  set the thumbPosition of button \"FM\" to fm\n"
 "  set the thumbPosition of button \"Attack\" to rise\n  set the thumbPosition of button \"Decay\" to fall\n  draw\nend preset\n\n"
-"on closeCard\n  global note, held\n  put empty into note\n  put empty into held\n  play stop\nend closeCard\n";
+"on closeCard\n  global note, held, clicked\n  put empty into note\n  put empty into clicked\n  put empty into held\n  play stop\nend closeCard\n";
 
 static Object *pile(void)
 {
@@ -199,14 +220,10 @@ static Object *pile(void)
         for (int i = 0; i < 15; i++) {
             int d = noir ? M[i % 7] : B[i % 7];
             if (d < 0 || (noir && i == 14)) continue;
-            double hz = 130.8128 * pow(2, (i / 7 * 12 + d) / 12.0);
             char nom[16], t[200];
             snprintf(nom, sizeof nom, "%s%s%d", L[i % 7], noir ? "#" : "", 3 + i / 7);
-            snprintf(t, sizeof t,
-                     "on mouseDown\n  key %.2f\nend mouseDown\n\n"
-                     "on mouseUp\n  unkey %.2f\nend mouseUp\n\n"
-                     "on mouseLeave\n  if the hilite of me then unkey %.2f\nend mouseLeave\n",
-                     hz, hz, hz);
+            snprintf(t, sizeof t, "on mouseDown\n  strike \"%s\"\nend mouseDown\n\n"
+                                  "on mouseUp\n  letGo\nend mouseUp\n", nom);
             bouton(nom, "rectangle", 21 + i * 31 + (noir ? 21 : 0), 360,
                    noir ? 20 : 32, noir ? 32 : 54, 0, t);
             if (noir) fais("set the backColor of button \"%s\" to black", nom);

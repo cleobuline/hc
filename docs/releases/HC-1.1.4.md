@@ -205,6 +205,8 @@ when HC starts.
 - **The Icons panel**, as in the Mac app: **Icon…** in Button Info opens the
   catalogue of the stack and of HyperCard, with fat bits, colour, New,
   Duplicate, Erase, Delete, Rotate and Paste.
+- **On a phone or a tablet**, a button whose script has a `mouseDown` handler
+  answers as soon as the finger touches it, not when it lifts.
 - **Undo**: ⌘Z takes back the last painting, or the last typing in a field.
 - **More of the Mac app**: FatBits with its grid, Grid, New Background, the
   Brushes palette, Draw Multiple, Keep and Revert, `the cursor`, `flash`,

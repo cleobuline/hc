@@ -5753,7 +5753,8 @@ static void cocoa_play_notes(const char *name, const HcNote *notes, int n) {
  * place à une autre.
  *
  * MESURÉ DANS HC (l'application) par l'utilisatrice, le même jour, sur la pile
- * Pocket Synth : « ça sonne super bien, pas de crachotis du tout ». NON
+ * Pocket Synth : « ça sonne super bien, pas de crachotis du tout », puis « le
+ * attack decay fonctionne bien ». NON
  * ESSAYÉ : un casque branché pendant que l'onde joue. */
 #define HCV_ONDE_TRANCHE  1024
 #define HCV_ONDE_FREQ     44100.0

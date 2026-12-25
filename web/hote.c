@@ -3231,6 +3231,13 @@ int hc_web_icone_colle(int id, const unsigned char *rvba)
     return n;
 }
 
+static int contient_mot(const char *texte, const char *mot)
+{
+    size_t n = strlen(mot);
+    for (; *texte; texte++) if (!strncasecmp(texte, mot, n)) return 1;
+    return 0;
+}
+
 static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
 {
     if (!*premier) ajoute(t, ",");
@@ -3254,6 +3261,11 @@ static void ajoute_part(Tampon *t, Object *o, int du_fond, int *premier)
     ajoute_json(t, o->name);
     ajoute(t, ",\"style\":");
     ajoute_json(t, o->style ? o->style : "");
+    /* Son script veut l'appui lui-même : au doigt, la page le lui donne dès
+     * que l'écran est touché (index.html, « LE DOIGT QUI TIENT »). */
+    if (o->type == OBJ_BUTTON && o->script &&
+        (contient_mot(o->script, "mouseDown") || contient_mot(o->script, "mouseStillDown")))
+        ajoute(t, ",\"tenu\":1");
     ajoute(t, ",\"textFont\":");
     ajoute_json(t, o->textfont ? o->textfont : "");
     ajoute_couleur(t, "backColor", o->backcolor, o->backalpha);

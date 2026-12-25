@@ -293,6 +293,23 @@ lance('gestes', [
     await o.fais('play wave "0,50,0,-50" at 440'); await o.lache(); await o.touche('Control+.'); v = await pic(); dit('⌘-.', v === 0, v);
     await o.fais('play wave "0,50,0,-50" at 440'); await o.fais('go home'); v = await pic(); dit('la pile quittée', v === 0, v);
   }],
+  // Rapporté par l'utilisatrice le 25 décembre, sur son Galaxy : les touches
+  // de MinSynth restaient muettes tant qu'on les tenait.
+  ['Au doigt, mouseDown part dès le toucher', async (o, dit) => {
+    const F = 'card field "F"', lu = () => o.fais(`put ${F}`);
+    await o.fais('doMenu "New Field"'); await o.fais('set the name of last card field to "F"'); await o.fais('set the rect of card field "F" to 300,280,500,320');
+    for (const [n, x] of [['A', 40], ['B', 140]]) {
+      await o.fais('doMenu "New Button"'); await o.fais(`set the name of last card button to "${n}"`); await o.fais(`set the rect of card button "${n}" to ${x},50,${x + 80},90`);
+      await o.fais(`set the script of card button "${n}" to "on mouseDown" & return & "put ${n.toLowerCase()} after last card field" & return & "end mouseDown" & return & "on mouseUp" & return & "put ${n === 'A' ? 1 : 2} after last card field" & return & "end mouseUp"`);
+    }
+    await o.fais('choose browse tool');
+    const doigt = (type, id, x) => o.p.evaluate(([type, id, x]) => { const c = document.getElementById('carte'), r = c.getBoundingClientRect(), X = r.left + x, Y = r.top + 70;
+      const e = new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: X, clientY: Y, bubbles: true, cancelable: true }); document.elementFromPoint(X, Y).dispatchEvent(e); return e.defaultPrevented; }, [type, id, x]).then(async v => { await o.dors(120); return v; });
+    dit('pas de clic de rattrapage', await doigt('pointerdown', 5, 80)); let v = await lu(); dit('tenu : mouseDown seul', v === 'a', v);
+    await doigt('pointerup', 5, 80); v = await lu(); dit('levé : mouseUp', v === 'a1', v);
+    await doigt('pointerdown', 6, 80); await doigt('pointerdown', 7, 180); await doigt('pointerup', 6, 80); v = await lu(); dit('deux doigts : l’un lâche, l’autre prend', v === 'a1a1b', v);
+    dit('the mouse reste down', await o.fais('put the mouse') === 'down'); await doigt('pointerup', 7, 180); v = await lu(); dit('puis le second', v === 'a1a1b2', v);
+  }],
   // La liste des formats, idée de l'utilisatrice, le 24 décembre.
   ['New Stack à la taille voulue', async (o, dit) => {
     const q = async (nom, geste) => {
