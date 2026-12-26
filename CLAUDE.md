@@ -239,7 +239,8 @@ dix pads, seize pas, rien de neuf dans HC, tout en « play wave ». Faite par
 tests/harnais/minidrum.c et donnees/minidrum_pile.txt. Pendant qu'un rythme
 tourne, une seule boucle lit les clics, les touches et les rotators ; dans
 HC-Web, un toucher y devient « the mouseClick ». Le MIDI, évoqué par elle,
-attend la 1.1.5.
+attend la 1.1.5. Sur la Home de HC-Web depuis le 26, à sa demande, qui passe à
+sept colonnes.
 
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
