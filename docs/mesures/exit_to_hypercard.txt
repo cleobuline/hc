@@ -24,5 +24,6 @@ tracés, « if the mouseClick then … exit to hyperCard ». Or cocoa_click_at
 levait « the mouseClick » pour un « click at » de SCRIPT : la pile se croyait
 interrompue par son propre clic. Avant le 24, l'appelant continuait, et la
 faute ne se voyait pas. Un clic de script ne se compte plus (HCview.m) ;
-HC-Web ne le comptait pas, et la pile s'y dessine. NON MESURÉ dans HyperCard :
+HC-Web ne le comptait pas, et la pile s'y dessine. Guéri DANS HC, vu par
+l'utilisatrice le même soir. NON MESURÉ dans HyperCard :
 « the mouseClick » juste après un « click at ».
