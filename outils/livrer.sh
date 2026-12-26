@@ -245,7 +245,8 @@ else
     # le 26 décembre, en ouvrant celui de la 1.1.4. On les efface sur la COPIE
     # seulement, et eux seuls : le contenu, l'icône et le dossier du Bureau ne
     # bougent pas. HC.app est déjà nettoyée (étape 1).
-    # PAS ENCORE MESURÉ SUR UN MAC : écrit dans le conteneur.
+    # MESURÉ SUR LE MAC DE L'UTILISATRICE le soir même : le DMG refait, relu
+    # dans le conteneur, n'en porte plus une seule.
     for a in com.apple.metadata:kMDItemWhereFroms com.apple.quarantine; do
         find "$PREP" -path "$PREP/HC.app" -prune -o -exec xattr -d "$a" {} \; 2>/dev/null || true
     done
