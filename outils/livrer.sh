@@ -239,6 +239,20 @@ else
     mkdir -p "$PREP/.background"
     cp "$FOND" "$PREP/.background/fond.png"
     rm -f "$PREP/.DS_Store"
+    # LES PILES N'EMPORTENT PAS LEUR PROVENANCE. macOS colle à un fichier
+    # téléchargé l'adresse d'où il vient (« Provenance », dans Lire les
+    # informations) et sa quarantaine ; copiés, ils partaient dans le DMG. Vu
+    # le 26 décembre, en ouvrant celui de la 1.1.4. On les efface sur la COPIE
+    # seulement, et eux seuls : le contenu, l'icône et le dossier du Bureau ne
+    # bougent pas. HC.app est déjà nettoyée (étape 1).
+    # PAS ENCORE MESURÉ SUR UN MAC : écrit dans le conteneur.
+    for a in com.apple.metadata:kMDItemWhereFroms com.apple.quarantine; do
+        find "$PREP" -path "$PREP/HC.app" -prune -o -exec xattr -d "$a" {} \; 2>/dev/null || true
+    done
+    RESTE="$(find "$PREP" -path "$PREP/HC.app" -prune -o -exec xattr -l {} \; 2>/dev/null |
+        grep -c 'kMDItemWhereFroms' || true)"
+    [ "$RESTE" = 0 ] || stop "des piles portent encore leur adresse de téléchargement"
+    ok "provenance effacée des piles"
     # Vingt méga de marge : le Finder doit pouvoir écrire son .DS_Store.
     TAILLE=$(( $(du -sm "$PREP" | cut -f1) + 20 ))
     hdiutil create -volname "HC $VERSION" -fs HFS+ -size "${TAILLE}m" \
