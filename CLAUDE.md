@@ -211,7 +211,9 @@ même jour, le style ROTATOR, le bouton rond (« après on fera rotator avec le
 même contents ») : le même objet pour le noyau (hc_est_slider dit oui aux
 deux), les mêmes mots, un autre dessin (hc_rotator_dessin) et un autre geste :
 on tire vers le haut ou la droite, sans saut à l'appui, Majuscule affine cinq
-fois.
+fois. TOURNER EN ROND autour du centre a été essayé le soir même, et REFUSÉ par
+elle : « c'est pas précis, c'est saccadé, ça gâche la fluidité d'avant ». Ne pas
+y revenir.
 
 LE MÊME JOUR, une QUATORZIÈME PIÈCE, née de sa question devant la pile des
 rotators (« ya pas un moyen d'envoyer ça sur le son du mac en table
@@ -230,6 +232,16 @@ HC : « ça sonne super bien pas de crachotis du tout ». Sa pile est MINSYNTH,
 son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
 de Music, voulu par elle. Elle s'annonce dans les notes de version.
+
+LE SOIR DU 25, MINIDRUM, décidée par elle (« on fait miniDrum ? ») pour
+« oliveeee », un batteur de son IRC (« t'as pas une version avec des pad ? ») :
+dix pads, seize pas, rien de neuf dans HC, tout en « play wave ». Faite par
+tests/harnais/minidrum.c et donnees/minidrum_pile.txt. Pendant qu'un rythme
+tourne, une seule boucle lit les clics, les touches et les rotators ; dans
+HC-Web, un toucher y devient « the mouseClick ». Le MIDI, évoqué par elle,
+attend la 1.1.5. Sur la Home de HC-Web depuis le 26, à sa demande, qui passe à
+sept colonnes ; le Calendrier révolutionnaire, sur son serveur, l'y a rejointe
+le même jour.
 
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
@@ -358,6 +370,12 @@ veux dans le dépôt »).
   sur les deux ». Chrome n'a plus de mise à jour sur High Sierra depuis sa
   version 116 (2023, de mémoire) : ne pas employer de JavaScript ni de CSS
   plus récents sans y penser.
+- **Le référencement, le 26 décembre**, à sa demande (« soigne notre SEO ») :
+  vignettes de partage, icône d'onglet, robots.txt, sitemap.xml, et trois
+  vraies pages, minsynth.html, minidrum.html, alienmusk.html — la même page
+  que index.html, ouverte sur sa pile, avec son titre, son texte et son
+  image (web/partage/pages.js). Seulement des piles à nous. Les vignettes se
+  refont par `node web/partage/vignettes.js` quand la Home change.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».

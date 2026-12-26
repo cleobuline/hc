@@ -6,9 +6,10 @@ This release is signed and notarised, like 1.1.3. Open the DMG, drag `HC.app`
 into Applications, and open it. The latest DMG is always at
 <https://github.com/cleobuline/hc/releases/latest/download/HC.dmg>.
 
-*Updated on 24 December: the DMG is now build 7. If you downloaded 1.1.4
-before that day, or earlier that day, download it again to get the card sizes,
-the Scroll palette, the smooth curves, the paint tools and the fixes below.*
+*Updated on 25 December. The DMG is still build 7: if you downloaded 1.1.4
+before that day, download it again to get the pocket synthesizer, the sliders,
+the card sizes, the Scroll palette, the smooth curves, the paint tools and the
+fixes below. `MinSynth.stack` in the DMG tells you that you have the right one.*
 
 ---
 
@@ -259,10 +260,12 @@ when HC starts.
 
 ### Test status
 
-- C kernel: **352 checks, all green**, including under AddressSanitizer,
+- C kernel: **357 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
   words, its hooks, saving and reading it back), `nomfichier` (a stack's
-  name from its file) and `geometrie` (edges, corners and sizes).
+  name from its file) `geometrie` (edges, corners
+  and sizes), `slider` (sliders and rotators), `onde` and `ondeson` (the words
+  of `play wave`, and the sound itself: pitch, clicks, envelope).
 - HC-Web now has its own tests, real clicks and keys in a browser, run before
   every update of the site.
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
@@ -272,10 +275,14 @@ when HC starts.
   format, 20,000 in Apple's), after the canary check caught its three
   planted faults.
 - The player was tried by the author in the Mac app and in HC-Web, in
-  Firefox, Safari, Chrome and Opera; Smooth Polygon, in both as well.
+  Firefox, Safari, Chrome and Opera; Smooth Polygon, in both as well. The pocket
+  synthesizer was played in the Mac app, in HC-Web and on an Android phone.
+- No memory leak: thousands of notes, knobs and redraws leave the memory of the
+  kernel, of HC-Web and of the Mac app where it was.
 
 ### Not measured yet
 
+- Plugging in headphones while a wave plays.
 - What HyperCard's own Scroll palette looked like, and which card sizes its
   New Stack offered.
 - Opening real HyperCard stacks in HC-Web was tried on a few stacks only.
@@ -317,3 +324,5 @@ when HC starts.
 - [#364](https://github.com/cleobuline/hc/pull/364): Smooth Polygon
 - [#365](https://github.com/cleobuline/hc/pull/365): HC-Web's voice
 - [#366](https://github.com/cleobuline/hc/pull/366): card sizes in New Stack, the Scroll palette, the resizable window
+- [#371](https://github.com/cleobuline/hc/pull/371): sliders and rotators
+- [#372](https://github.com/cleobuline/hc/pull/372), [#373](https://github.com/cleobuline/hc/pull/373): `play wave`, and MinSynth

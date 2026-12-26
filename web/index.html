@@ -11,6 +11,30 @@
      « hypercard in a browser » sans rien en dire. -->
 <title>HC-Web: HyperCard in your browser</title>
 <meta name="description" content="Open, run and write HyperCard stacks in any modern browser. Nothing to install. HC is a free HyperCard clone, also for the Mac.">
+<!-- La carte de visite sous un lien partagé (Reddit, Facebook…) et l'icône de
+     l'onglet, le 26 décembre. web/partage/pages.js refait ce bloc pour les
+     pages minsynth.html, minidrum.html et alienmusk.html. -->
+<link rel="canonical" href="https://hc-web.labynet.fr/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HC-Web">
+<meta property="og:url" content="https://hc-web.labynet.fr/">
+<meta property="og:title" content="HC-Web: HyperCard in your browser">
+<meta property="og:description" content="Open, run and write HyperCard stacks in any modern browser. Nothing to install. HC is a free HyperCard clone, also for the Mac.">
+<meta property="og:image" content="https://hc-web.labynet.fr/partage/hc-web.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebApplication", "name": "HC-Web",
+  "url": "https://hc-web.labynet.fr/", "image": "https://hc-web.labynet.fr/partage/hc-web.png",
+  "description": "Open, run and write HyperCard stacks in any modern browser.",
+  "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "sameAs": ["https://hc.labynet.fr/", "https://github.com/cleobuline/hc"] }
+</script>
 <style>
   /* La montre pendant qu'une pile arrive du serveur (web_va_chercher). */
   html.charge, html.charge * { cursor: progress !important; }
@@ -450,6 +474,9 @@
   <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
   to WebAssembly. Click the buttons. Made with <a href="https://hc.labynet.fr">HC</a>,
   free for your Mac.</p>
+  <p class="note">Try <a href="minsynth.html">MinSynth</a>, a pocket synth,
+  <a href="minidrum.html">MiniDrum</a>, a drum machine, or
+  <a href="alienmusk.html">Alien Musk</a>, an arcade shooter: all three are stacks.</p>
   <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
   ⌘-. stops a script.</p>
   <!-- Firefox recommandé : le plus rapide pour la peinture de HC-Web, mesuré
@@ -463,7 +490,9 @@
   // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
   // fichier du site, sans chemin. (« ?demo » tout court, essayé le 24
   // décembre : « c'est pas la peine », dit l'utilisatrice.)
-  const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
+  // minsynth.html et ses sœurs (web/partage/pages.js) disent la leur dans
+  // <html data-pile>.
+  const pile = (new URLSearchParams(location.search).get('stack') || document.documentElement.dataset.pile || 'Home.stack').split('/').pop();
 
   // Les styles de bouton d'HyperCard, approchés en CSS.
   // Les balises <video> des players, par clé d'objet (voir habille).
@@ -5196,21 +5225,27 @@
     // fait toujours défiler en partant d'eux.
     let doigt = null, fileDoigts = Promise.resolve();
     const libre = async () => { while (occupe) await new Promise(r => setTimeout(r, 8)); };
-    const sertDoigt = (quoi, xy) => { fileDoigts = fileDoigts.then(async () => { await libre(); await lance(quoi, ['number', 'number'], xy); }).catch(() => {}); };
+    // PENDANT UN SCRIPT QUI LIT « the mouseClick » — la boucle d'un séquenceur
+    // —, le toucher est un clic, qu'il prend lui-même ; servi, il ne se
+    // rejoue pas ensuite. Un script bref, qui ne le lit pas, le laisse à la file.
+    const cliqueEnScript = () => { if (!occupe) return 0; etat.clic = [etat.x, etat.y]; return etat.clicNo = (etat.clicNo || 0) + 1; };
+    const pasServi = no => !no || no > (etat.clicServi || 0);
+    const sertDoigt = (quoi, xy, no) => { fileDoigts = fileDoigts.then(async () => { await libre(); if (!pasServi(no)) return; await lance(quoi, ['number', 'number'], xy); }).catch(() => {}); };
     carte.addEventListener('pointerdown', ev => {
-      if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !ev.target.closest('.part.tenu')) return;
+      if (ev.pointerType === 'mouse' || reglages.tool !== 'browse' || tireSlider || !(ev.target.closest('.part.tenu') || (occupe && ev.target.closest('.part.slider')))) return;
+      const tirette = !ev.target.closest('.part.tenu');
       ev.preventDefault();       // pas de mousedown de rattrapage au lever
       // La touche se redessine, allumée, SOUS le doigt : l'élément touché
       // quitte la page. Le doigt s'accroche donc à la carte, qui reste.
       try { carte.setPointerCapture(ev.pointerId); } catch (e) {}
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-      if (doigt) sertDoigt('hc_web_relache', doigt.ou);
+      if (doigt && !doigt.tirette) sertDoigt('hc_web_relache', doigt.ou, doigt.no);
       [etat.x, etat.y] = ou(ev); mods(ev);
-      doigt = { id: ev.pointerId, ou: [etat.x, etat.y] };
-      sertDoigt('hc_web_appui', doigt.ou);
+      doigt = { id: ev.pointerId, ou: [etat.x, etat.y], no: cliqueEnScript(), tirette };
+      if (!tirette) sertDoigt('hc_web_appui', doigt.ou, doigt.no);
     });
     document.addEventListener('pointermove', ev => { if (doigt && doigt.id === ev.pointerId) doigt.ou = [etat.x, etat.y] = ou(ev); });
-    const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev); doigt = null; sertDoigt('hc_web_relache', xy); };
+    const leveDoigt = ev => { if (!doigt || doigt.id !== ev.pointerId) return; const xy = ou(ev), d = doigt; doigt = null; if (!d.tirette) sertDoigt('hc_web_relache', xy, d.no); };
     document.addEventListener('pointerup', leveDoigt); document.addEventListener('pointercancel', leveDoigt);
     // Et le navigateur ne fait rien d'autre de ce toucher : ni défilement, ni
     // appui long, qui nous prendraient le doigt en plein geste. « allumée un

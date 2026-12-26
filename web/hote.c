@@ -1342,10 +1342,15 @@ EM_JS(char *, web_etat, (const char *nom), {
     return stringToNewUTF8(r);
 });
 /* Le clic arrivé pendant le script : 1 s'il y en a un, et où. Lu une fois. */
+/* « the mouseClick » a rendu ce clic au script : la page ne le resservira pas
+ * après (index.html, « LE DOIGT QUI TIENT »). */
+EM_JS(void, web_clic_servi, (void), {
+    var e = Module.hcEtat; if (e) e.clicServi = e.clicPris || 0;
+});
 EM_JS(int, web_prend_clic, (int *xy), {
     var e = Module.hcEtat; if (!e || !e.clic) return 0;
     HEAP32[xy >> 2] = e.clic[0]; HEAP32[(xy >> 2) + 1] = e.clic[1];
-    e.clic = null;
+    e.clicPris = e.clicNo || 0; e.clic = null;
     return 1;
 });
 EM_JS(int, web_stop_demande, (void), {
@@ -1555,6 +1560,7 @@ static const char *monde(const char *nom)
         if (web_prend_clic(xy)) { clic_x = xy[0]; clic_y = xy[1]; clic_eu = 1; }
         int eu = clic_eu;
         clic_eu = 0;
+        if (eu) web_clic_servi();
         return eu ? "true" : "false";
     }
     if (!strcasecmp(nom, "sound")) {

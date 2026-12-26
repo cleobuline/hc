@@ -469,6 +469,34 @@ static void icones(Object *st)
         for (int k = 0; k < 7; k++) pave(2 + k * 4, 22, 4 + k * 4, 30, 0xffffff);
         for (int k = 0; k < 6; k++) if (k != 2) pave(4 + k * 4, 22, 6 + k * 4, 26, 0x000000);
     }
+    /* MiniDrum (tests/harnais/minidrum.c) : le capot noir, six pads de
+     * couleur, et la rangée de pas en dessous. */
+    nouvelle_icone(st, 3025, "MiniDrum");
+    if (ic) {
+        static const int C[] = { 0x3c8caf, 0x7d5ac3, 0xc84b78, 0xc83c32, 0xe17828, 0x46a06e };
+        static const int P[] = { 0xe1372d, 0x582624, 0xf08223, 0xf5cd32, 0x5c5024, 0xf0f0eb };
+        pave(0, 0, 31, 31, 0x26282e);
+        for (int k = 0; k < 6; k++)
+            pave(2 + k % 3 * 10, 2 + k / 3 * 11, 9 + k % 3 * 10, 11 + k / 3 * 11, C[k]);
+        for (int k = 0; k < 6; k++) pave(2 + k * 5, 25, 4 + k * 5, 29, P[k]);
+    }
+    /* Le calendrier révolutionnaire (Calendrier.stack, faite le 25 décembre,
+     * sur le serveur de l'utilisatrice, ajoutée à la Home le 26) : un bonnet
+     * phrygien et sa cocarde, sur une page tricolore. */
+    nouvelle_icone(st, 3026, "Calendrier");
+    if (ic) {
+        pave(2, 3, 29, 30, 0x202020);
+        pave(3, 4, 28, 29, 0xfffdf2);
+        pave(3, 4, 11, 8, 0x2a4b9b); pave(12, 4, 19, 8, 0xffffff); pave(20, 4, 28, 8, 0xd8283c);
+        segment(3, 9, 28, 9, 0x202020);
+        for (int k = 0; k < 2; k++) pave(9 + k * 12, 1, 10 + k * 12, 5, 0x707070);
+        disque(17, 19, 6, 0xd8283c);                /* le bonnet */
+        disque(12, 15, 4, 0xd8283c);
+        disque(9, 18, 2, 0xd8283c);                 /* sa pointe, qui retombe */
+        pave(10, 22, 24, 25, 0xb01c30);             /* le revers */
+        disque(20, 20, 3, 0xd8283c); disque(20, 20, 3, 0x2a4b9b);
+        disque(20, 20, 2, 0xffffff); pixel(20, 20, 0xd8283c);
+    }
     /* MAC•CAM FORTH : un écran de terminal, des lignes de FORTH en vert,
      * le deux-points du début, le point-virgule de la fin, le curseur. */
     nouvelle_icone(st, 3019, "MAC•CAM FORTH");
@@ -516,6 +544,8 @@ static Object *home(void)
         /* À la place de Music, voulu par l'utilisatrice le 25 décembre. La
          * pile Music se fait toujours : son adresse directe reste bonne. */
         { "MinSynth",   "MinSynth",  3024 },
+        { "MiniDrum",   "MiniDrum",  3025 },
+        { "Calendrier", "Calendrier", 3026 },
     };
     /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
      * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,
@@ -533,15 +563,15 @@ static Object *home(void)
         snprintf(script, sizeof script, "on mouseUp\n  go to stack \"%s\"\nend mouseUp\n",
                  P[i].pile);
         int total = (int)(sizeof P / sizeof *P);
-        /* SIX COLONNES, voulues par l'utilisatrice le 19 décembre, pour
-         * faire de la place : Mondrian et Pousse-Prout s'y ajoutent le même
-         * jour. Au pas de 80 ; la dernière rangée, incomplète, se centre. */
-        int rang = i / 6, k = i % 6, n = total - rang * 6 < 6 ? total - rang * 6 : 6;
-        int x0 = (512 - n * 80) / 2;
+        /* SEPT COLONNES, au pas de 72, depuis MiniDrum, le 26 décembre ; six
+         * depuis le 19, voulues par l'utilisatrice pour faire de la place. La
+         * dernière rangée, incomplète, se centre. */
+        int rang = i / 7, k = i % 7, n = total - rang * 7 < 7 ? total - rang * 7 : 7;
+        int x0 = (512 - n * 72) / 2;
         /* 86 de large au pas de 72, centrés sur leur place : « Graph
          * Maker », puis « Boulder-Prout », passaient sur deux lignes. Les
          * voisins se chevauchent de quelques points, sur les bords vides. */
-        Object *b = bouton(c, P[i].nom, "transparent", x0 - 3 + k * 80, 76 + rang * 68, 86, 60, script);
+        Object *b = bouton(c, P[i].nom, "transparent", x0 - 7 + k * 72, 76 + rang * 68, 86, 60, script);
         b->textsize = 10;          /* les noms en 10 : « Boulder-Prout » touchait « Astro-Prout » */
         b->icon = P[i].icone;
     }

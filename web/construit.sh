@@ -98,5 +98,12 @@ node "$TRAVAIL/alienmusk.js" "$DONNEES/alienmusk_pile.txt" "$DONNEES/alienmusk_i
 emcc $CFLAGS -o "$TRAVAIL/minsynth.js" "$ICI/../tests/harnais/minsynth.c" "$ICI/modules.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
 node "$TRAVAIL/minsynth.js" "$TRAVAIL/site/MinSynth.stack" > "$TRAVAIL/minsynth.log"
+# MINIDRUM, la boîte à rythmes, voulue par elle le même soir.
+emcc $CFLAGS -o "$TRAVAIL/minidrum.js" "$ICI/../tests/harnais/minidrum.c" "$ICI/modules.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
+     -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
+node "$TRAVAIL/minidrum.js" "$DONNEES/minidrum_pile.txt" "$TRAVAIL/site/MiniDrum.stack" > "$TRAVAIL/minidrum.log"
 mkdir -p "$TRAVAIL/site/sounds" && cp "$HC"/sounds/*.wav "$TRAVAIL/site/sounds/"
+# Les pages de partage : vignettes, icônes, minsynth.html et ses sœurs,
+# robots.txt, sitemap.xml.
+node "$ICI/partage/pages.js" "$TRAVAIL/site"
 echo "construit : $TRAVAIL/site/ ($(wc -c < "$TRAVAIL/site/hc.wasm") octets de wasm)" >&2
