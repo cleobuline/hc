@@ -1,0 +1,24 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== chaque carte : on écoute ==
+   Title : A sound is a curve
+      hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
+      hôte : play stop
+   Title : Low and high
+      hôte : 8 points à 440, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
+      hôte : play stop
+== le point jaune : on le tire, le script suit ==
+      hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 0 70 0 -70 -100 -70
+      hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 -80 70 0 -70 -100 -70
+      hôte : play stop
+   Script : put "0,70,-80,70,0,-70,-100,-70" into curve
+play wave curve at 220
+   Script : put "0,70,100,70,0,-70,-100,-70" into curve
+play wave curve at 220
+== le curseur, et l'autre langue ==
+      hôte : play stop
+      hôte : 8 points à 880, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
+   Script : put "0,70,100,70,0,-70,-100,-70" into curve
+play wave curve at 880
+   Says : 880 times a second: the note A 5
+   Title : Grave et aigu
+   Says : 440 tours par seconde : un la 3

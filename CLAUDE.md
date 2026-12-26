@@ -248,6 +248,13 @@ attend la 1.1.5. Sur la Home de HC-Web depuis le 26, à sa demande, qui passe à
 sept colonnes ; le Calendrier révolutionnaire, sur son serveur, l'y a rejointe
 le même jour.
 
+LE MANUEL DU SYNTHÉ, voulu par elle le 26 décembre (« soit une pile avec des
+samples soit un manuel détaillé ») : SoundLessons.stack, une carte par idée, en
+FR et EN, avec un petit script qu'on change et qu'on écoute. Pour des enfants.
+Les leçons sont dans tests/donnees/lecons_pile.txt, montées par
+tests/harnais/lecons.c. Dix cartes prévues ; les deux premières attendent son
+avis sur le ton. Pas encore sur la Home.
+
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant
 la soumission de la 1.1.4 (« rien ne presse ; laissons-nous le temps de
