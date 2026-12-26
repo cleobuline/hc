@@ -56,6 +56,10 @@ sur d'autres personnes au-delà de ce qu'elle en raconte elle-même.
   c'est Francis Rousseaux qui l'a initiée à la récursivité, « pour explorer
   la partition qui était un arbre ». Le 19 décembre, elle lui a écrit pour
   lui annoncer HC : « ça lui rappellera des souvenirs ».
+  Le 26 décembre, en parlant du MIDI pour la 1.1.5, elle a précisé la part
+  d'Olivier Koechlin : « pour le Musicologue, Olivier Koechlin avait fait une
+  interruption à la milliseconde sur le Mac de l'époque et un buffer
+  circulaire ».
 - **Un agenda de prise de rendez-vous en THINK C**, écrit à la main à même
   la Toolbox, sans bibliothèque de classes, dans une start-up.
 - **Une base de données maison, en XCMD écrits en C**, racontée le 6

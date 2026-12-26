@@ -253,3 +253,13 @@ Rien n'est essayé ni mesuré. À vérifier le jour venu :
 - dans HC-Web, Web MIDI : quels navigateurs, et avec quelle permission ;
 - les mots HyperTalk : regarder d'abord ce que faisaient les XCMD de
   l'époque (HyperMIDI) avant d'inventer. Le vocabulaire se décide avec elle.
+
+Le dessin d'une ENTRÉE MIDI sur Mac, exposé le 26 décembre à sa question
+(« comment tu comptes t'y prendre pour le pooling des octets midi ? »), et non
+décidé : CoreMIDI appelle, sur son fil, avec l'heure de chaque note ; l'appel
+ne fait que ranger dans un tampon circulaire, sans verrou ; HyperTalk le vide,
+par un message au repos, ou à la demande dans une boucle, comme « the
+mouseClick » et « the keysDown ». C'est la mécanique d'Olivier Koechlin pour
+le Musicologue : une interruption à la milliseconde et un tampon circulaire.
+À surveiller : le retard entre le doigt et le son, notre moteur versant
+environ 70 ms d'avance.
