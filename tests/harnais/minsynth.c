@@ -25,8 +25,14 @@ static void ligne(HcLineKind k, int d, const char *t)
 
 static const char *lit(const char *n) { return !strcmp(n, "keysDown") ? g_tenues : NULL; }
 static void coupe(void) { puts("      hôte : play stop"); }
+static int g_montre;   /* huit points de l'onde, pour en voir la forme */
 static void onde(const float *t, int n, double hz, double attaque, double chute)
 {
+    if (g_montre) {
+        printf("      forme :");
+        for (int i = 0; i < 8; i++) printf(" %+.2f", (double)t[i * n / 8 + 3]);
+        puts("");
+    }
     double m = 0;
     for (int i = 0; i < n; i++) m = fmax(m, fabs((double)t[i]));
     printf("      hôte : %d points à %.2f, crête %.2f, %g s / %g s\n", n, hz, m, attaque, chute);
@@ -78,12 +84,20 @@ static const char SCRIPT[] =
 "  put the thumbPosition of button \"LFO\" into lfo\n"
 "  put the thumbPosition of button \"Tremolo\" / 200 into tr\n"
 "  put the thumbPosition of button \"FM\" / 10 into fm\n"
+"  put the hilite of button \"Triangle\" into triangle\n"
+"  put the hilite of button \"Square\" into square\n"
 "  put empty into wave\n  put empty into top\n  put empty into bottom\n"
 "  repeat with x = 0 to 230\n"
 "    put x / 230 into u\n"
 "    put sin(2 * pi * lfo * u) into slow\n"
 "    put 2 * pi * (f * u + ph) + fm * slow into t\n"
-"    put sin(t) + k * (sin(3 * t) / 3 + sin(5 * t) / 5) into y\n"
+"    if triangle or square then\n"
+"      put (t / (2 * pi) + 100) mod 1 into p -- where we are in the cycle, 0 to 1\n"
+"      if triangle then put 4 * abs((p + 0.75) mod 1 - 0.5) - 1 into y\n"
+"      else if p < 0.5 then put 0.7 into y -- a square is louder than a sine\n"
+"      else put -0.7 into y\n"
+"    else put sin(t) into y\n"
+"    add k * (sin(3 * t) / 3 + sin(5 * t) / 5) to y\n"
 "    put y * a * (1 - tr * (1 + slow)) into y\n"
 "    if x < 230 then put round(y * 100) / 100 & \",\" after wave\n"
 "    put round(26 + x * 2.55) & \",\" & round(112 - 0.8 * y) & return after top\n"
@@ -91,6 +105,12 @@ static const char SCRIPT[] =
 "  end repeat\n"
 "  set the points of button \"Wave\" to top & bottom\n"
 "  sound\nend draw\n\n"
+"-- Sine, Triangle or Square: the knobs work on the one that is lit\n"
+"on shape which\n"
+"  repeat with i = 1 to 3\n"
+"    put item i of \"Sine,Triangle,Square\" into nom\n"
+"    set the hilite of button nom to (nom is which)\n"
+"  end repeat\nend shape\n\n"
 "on sound\n  global wave, note\n"
 "  put the thumbPosition of button \"Cycles\" into f\n"
 "  if note is empty then put the thumbPosition of button \"Speed\" into turns\n"
@@ -147,7 +167,7 @@ static const char SCRIPT[] =
 "  if c = 109 and \",59,\" is in d then exit idle\n"
 "  put note into hz\n  put item 2 of held into nom\n  put empty into held\n"
 "  set the hilite of button nom to false\n  release hz\nend idle\n\n"
-"on preset f, k, lfo, tr, fm, rise, fall\n"
+"on preset f, k, lfo, tr, fm, rise, fall\n  shape \"Sine\"\n"
 "  set the thumbPosition of button \"Cycles\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
 "  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
 "  set the thumbPosition of button \"FM\" to fm\n"
@@ -165,6 +185,12 @@ static Object *pile(void)
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
     bouton("Sound", "roundRect", 540, 6, 80, 28, 1,
            "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
+    /* La forme de l'onde, voulue par elle le 26 décembre. */
+    static const struct { const char *nom; int x, w; } F[] = {
+        { "Sine", 20, 60 }, { "Triangle", 86, 76 }, { "Square", 168, 70 } };
+    for (int i = 0; i < 3; i++)
+        bouton(F[i].nom, "roundRect", F[i].x, 6, F[i].w, 28, 1,
+               "on mouseUp\n  shape the short name of me\n  draw\nend mouseUp\n")->hilite = i == 0;
     bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
     bouton("Wave", "polygon", 26, 40, 588, 150, 0, NULL);
     fais("set the backColor of button \"Screen\" to \"20,40,30\"");
@@ -261,6 +287,25 @@ int main(int argc, char **argv)
         fais("send mouseDown to button \"C4\"");
         fais("send mouseUp to button \"C4\"");
     }
+
+    puts("== sinus, triangle, carré : un cycle, sans effet ==");
+    static const char *const F[] = { "Sine", "Triangle", "Square" };
+    fais("preset 1, 0, 1, 0, 0, 5, 200");
+    g_montre = 1;
+    for (int i = 0; i < 3; i++) {
+        fais("send mouseUp to button \"%s\"", F[i]);
+        fais("send mouseDown to button \"C4\"");
+        fais("send mouseUp to button \"C4\"");
+    }
+    puts("== le carré, tous les boutons à fond : il ne dépasse pas ==");
+    fais("set the thumbPosition of button \"Volume\" to 100");
+    fais("set the thumbPosition of button \"Tone\" to 100");
+    fais("send \"scrollbarDrag 100\" to button \"Tone\"");
+    fais("send mouseDown to button \"C4\"");
+    fais("send mouseUp to button \"C4\"");
+    g_montre = 0;
+    fais("set the thumbPosition of button \"Volume\" to 85");
+    fais("send mouseUp to button \"Siren\"");
 
     puts("== Sound : la note tient, et suit la vitesse ==");
     fais("send mouseUp to button \"Sound\"");

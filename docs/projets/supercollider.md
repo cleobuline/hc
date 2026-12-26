@@ -236,3 +236,20 @@ ready », puis jouer.
   Et la grille ~dseq est une carte rêvée : 16 colonnes × 5 lignes de
   boutons. Les sons d'otophilia ne s'emploient qu'avec sa licence ou son
   accord.
+
+## Le MIDI, dans le même chantier (décidé le 26 décembre)
+
+Décidé par elle (« oui on fera ça après la soumission de la v 1.1.4 »). Elle
+n'a pas de clavier MIDI : l'idée retenue est d'abord de faire SORTIR des
+notes de HC, pour jouer d'un autre logiciel (GarageBand, une batterie), et
+non d'en recevoir. MiniDrum, la souris xylophoniste et MAC•CAM en seraient
+les premiers musiciens.
+
+Rien n'est essayé ni mesuré. À vérifier le jour venu :
+
+- sur Mac, le gestionnaire IAC (« Configuration audio et MIDI ») comme câble
+  virtuel, pour essayer sans matériel ;
+- un téléphone Android branché en USB comme clavier d'entrée ;
+- dans HC-Web, Web MIDI : quels navigateurs, et avec quelle permission ;
+- les mots HyperTalk : regarder d'abord ce que faisaient les XCMD de
+  l'époque (HyperMIDI) avant d'inventer. Le vocabulaire se décide avec elle.

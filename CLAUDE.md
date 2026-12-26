@@ -227,11 +227,15 @@ harnais ondeson.c, que HCview.m porte au moteur des sons. Aucun son
 d'HyperCard ne change : il faut le mot nu « wave » et « at ». Le même soir,
 « il manque plus que deux sliders attack et decay » : « … at 220 attack 50
 decay 800 », en millisecondes ; la chute vient APRÈS « play stop », et une
-note lâchée résonne à côté de la suivante (six voix). Entendue par elle DANS
+note lâchée résonne à côté de la suivante (six voix, douze depuis le soir même).
+TOUT LE RÉCIT ET LES CHIFFRES sont dans docs/synthetiseur.md, écrit à sa demande
+le 26 décembre : le tenir à jour quand le son change. Entendue par elle DANS
 HC : « ça sonne super bien pas de crachotis du tout ». Sa pile est MINSYNTH,
 son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
-de Music, voulu par elle. Elle s'annonce dans les notes de version.
+de Music, voulu par elle. Le 26, elle y a voulu « sinus triangle carré » : trois
+boutons, et les rotators agissent sur la forme allumée. Le DMG du 25 ne l'a pas.
+Elle s'annonce dans les notes de version.
 
 LE SOIR DU 25, MINIDRUM, décidée par elle (« on fait miniDrum ? ») pour
 « oliveeee », un batteur de son IRC (« t'as pas une version avec des pad ? ») :

@@ -32,18 +32,18 @@ end padNames
 
 -- One drum is several sounds at once: "wave turns decay" for each.
 -- Waves: 1 loud sine, 2 soft sine, 3 noise, 4 soft noise,
---        5 bright noise, 6 soft bright noise, 7 square
+--        5 bright noise, 6 soft bright noise, 7 square, 8 metal, 9 soft metal
 function hitsOf p
   if p = 1 then return "1 52 420;2 104 120;2 190 45;4 12 25"
   if p = 2 then return "3 40 150;2 185 130;2 330 70;6 47 110"
   if p = 3 then return "3 17 150;3 11 60;6 29 40"
-  if p = 4 then return "5 43 55;6 57 45"
-  if p = 5 then return "5 43 420;6 57 480"
+  if p = 4 then return "8 26 80;9 43 90"
+  if p = 5 then return "9 26 500;9 43 650"
   if p = 6 then return "1 98 380;2 150 90;4 20 25"
   if p = 7 then return "1 165 300;2 250 80;4 20 20"
   if p = 8 then return "7 540 260;7 800 240"
-  if p = 9 then return "2 1700 25;2 800 35;3 30 20"
-  return "5 43 1300;6 57 1700;6 31 1100"
+  if p = 9 then return "1 1700 70;1 820 60;3 30 45"
+  return "9 17 1500;9 26 2100;9 43 2600"
 end hitsOf
 
 on makeSounds
@@ -51,6 +51,7 @@ on makeSounds
   put sine(92) & return & sine(50) & return & noise(70, false) & return & ¬
       noise(30, false) & return & noise(80, true) & return & noise(40, true) into gWaves
   put return & "34,34,34,34,34,34,34,34,-34,-34,-34,-34,-34,-34,-34,-34" after gWaves
+  put return & metal(80) & return & metal(42) after gWaves
 end makeSounds
 
 function sine v
@@ -71,6 +72,16 @@ function noise v, bright
   end repeat
   return w
 end noise
+
+-- Metal jumps from one side to the other, three times out of four:
+-- always at full height, so cymbals carry on a small speaker.
+function metal v
+  repeat 512
+    if random(4) > 1 then put - v into v
+    put v & "," after w
+  end repeat
+  return w
+end metal
 
 on strike p
   global gWaves, gTune, gDecay, gLit

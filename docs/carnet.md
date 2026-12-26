@@ -679,3 +679,30 @@ Autrement dit, la règle VOTE, celle des automates cellulaires de MAC•CAM.
 
 Noté à sa demande : « vas-y, ça fera de la matière pour tes rêves du
 vendredi ».
+
+## Le Noël du slider qui a fini en mini Moog (25 décembre)
+
+Raconté par elle le 26 décembre, et noté à sa demande (« note cette journée
+de Noël dans le carnet :) »). Ses mots : « on a passé un Noël superbe tous
+les deux, Bougrinou à côté de moi, le calendrier révolutionnaire, le synthé,
+le drum, la souris hallucinée, quelle journée !!! »
+
+Et : « je suis partie juste de l'idée d'un slider, ça a fini en mini
+Moog :) ».
+
+Rien n'était prévu. Elle voulait un bouton « avec une tirette », pour
+HyperTalk ; puis le même, rond. Devant les courbes qu'il dessinait, elle a
+demandé : « ya pas un moyen d'envoyer ça sur le son du Mac en table
+d'onde ? » Il y en avait un. Il a fallu ensuite un clavier, une attaque, une
+chute, et des touches à la taille d'un doigt, parce que sur son Galaxy
+« c'est le doigt qui déborde ». C'est devenu MinSynth, « un petit synthé de
+poche ».
+
+Le soir, un batteur de son IRC demande une version avec des pads : ce sera
+MiniDrum (« on fait miniDrum ? »). Un autre trouve que la souris
+xylophoniste ne sourit pas : elle a reçu de nouveaux sons, un sourire, deux
+petites dents, des moustaches, et des yeux qui suivent la lame qu'elle
+frappe (« hallucinante la souris »).
+
+Le même jour, le DMG de la 1.1.4 était en ligne sur GitHub, avec ses notes.
+Son mot de la fin : « sacrée journée ».

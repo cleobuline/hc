@@ -78,5 +78,29 @@ int main(void)
     printf("   deux coups au même instant : crête %.1f, 440 Hz %s, 660 Hz %s\n", m,
            force(440) > 0.001 ? "oui" : "NON", force(660) > 0.001 ? "oui" : "NON");
     hco_tais(&o, 1); REND(s, F / 10); printf("   ⌘-. : silence %d\n", hco_silence(&o));
+
+    /* Le Kick de MiniDrum, que l'utilisatrice entendait « boudoum » sur Mac :
+     * HCview.m versait 70 ms de son entre la première onde et les autres. Le
+     * moteur, lui, ne fait qu'un coup, pourvu qu'on l'attende — ce que fait
+     * HCV_ONDE_REVEIL. Ici, les deux façons, en crêtes par 10 ms. */
+    puts("== un tambour de trois ondes : un coup, ou deux si l'on verse trop tôt ==");
+    for (int tot = 0; tot < 2; tot++) {
+        static const double hz[] = { 52, 104, 190 }, ms[] = { .42, .12, .045 };
+        int fait = 0, pas = F / 100, avance = tot ? 7 * pas : 0;
+        memset(&o, 0, sizeof o);
+        for (int k = 0; k < 3; k++) {
+            hco_joue(&o, la, 4, hz[k], F, .002, ms[k]);
+            if (!k) { hco_melange(&o, s, avance, F); fait = avance; }
+            hco_tais(&o, 0);
+        }
+        hco_melange(&o, s + fait, F - fait, F);
+        int fort = 0; double haut = 0;
+        for (int k = 0; k < 20; k++) {
+            double h = 0;
+            for (int i = k * pas; i < (k + 1) * pas; i++) h = fmax(h, fabs((double)s[i]));
+            if (h > haut + 1e-3) { haut = h; fort = k; }
+        }
+        printf("   %s : le plus fort à %d ms\n", tot ? "versé trop tôt " : "toutes ensemble", 10 * fort);
+    }
     return 0;
 }
