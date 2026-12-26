@@ -6,10 +6,11 @@ This release is signed and notarised, like 1.1.3. Open the DMG, drag `HC.app`
 into Applications, and open it. The latest DMG is always at
 <https://github.com/cleobuline/hc/releases/latest/download/HC.dmg>.
 
-*Updated on 25 December. The DMG is still build 7: if you downloaded 1.1.4
-before that day, download it again to get the pocket synthesizer, the sliders,
-the card sizes, the Scroll palette, the smooth curves, the paint tools and the
-fixes below. `MinSynth.stack` in the DMG tells you that you have the right one.*
+*Updated on 27 December. The DMG is still build 7: if you downloaded 1.1.4
+before that day, download it again to get the pocket synthesizer and its
+lessons, the drum machine, the sliders, the card sizes, the Scroll palette, the
+smooth curves, the paint tools and the fixes below. `SoundLessons.stack` in the
+DMG tells you that you have the right one.*
 
 ---
 
@@ -27,7 +28,8 @@ card larger than its window.
 **Sliders.** A button of style **slider** has a thumb you drag, lying down or
 standing up, and tells its script the value as it moves. The style
 **rotator** is the same control as a round knob. And `play wave` plays a
-sound your script computes: HC has a pocket synthesizer.
+sound your script computes: HC has a pocket synthesizer, a drum machine, and
+ten lessons to learn how they work.
 
 **The paint tools grow up.** The polygon tool can draw a smooth curve through
 the points you click, lines can be antialiased, and a colour picture can be
@@ -161,10 +163,22 @@ and how long it rings after `play stop`, while the next note may already play:
 
     play wave x at 220 attack 5 decay 3000
 
-`MinSynth.stack`, in the DMG and on [HC-Web](https://hc-web.labynet.fr), is a
-pocket synthesizer made this way: seven rotators, three sliders, five ready
-sounds, and a two-octave keyboard you play with the mouse, a finger or the
-computer's keys. What you see on its screen is what you hear.
+Three stacks are made this way, with no sound file at all:
+
+- **`MinSynth.stack`**, a pocket synthesizer: seven rotators, three sliders,
+  four waveforms, six ready sounds, a harpsichord among them, and a two-octave
+  keyboard you play with the mouse, a finger or the computer's keys. Two arrows
+  move it up and down by octaves. What you see on its screen is what you hear.
+  The **Bach** button plays the Prelude in C, and you can turn every knob while
+  it plays.
+- **`MiniDrum.stack`**, a drum machine: ten pads, sixteen steps, tempo, swing,
+  and a few rhythms to start from.
+- **`SoundLessons.stack`**, ten cards in English and in French, for beginners
+  and children: what a wave is, what makes a sound high, soft, bright or
+  metallic. Each card has a short script to change and to listen to.
+
+All three are in the DMG. MinSynth and MiniDrum also play on
+[HC-Web](https://hc-web.labynet.fr).
 
 `play "wave"` still plays a sound named wave, as in HyperCard.
 
@@ -221,6 +235,7 @@ when HC starts.
 - **Touch screens**: `the mouse is down` sees a finger, anywhere on the page,
   and the tap that starts a script no longer stops it at once. The on-screen
   keyboard gains an **⌥** key.
+- **`edit script of`** opens the page's script editor.
 - `the rect of card window` gives where the card really is on the page, and
   `type numtochar(8)` clears a paint selection, as on the Mac.
 
@@ -242,6 +257,11 @@ when HC starts.
   played them on top of each other.
 - **⌘Z brings back text deleted in a field**, and **Select All** switches to
   the Select tool, so Cut, Copy and Clear work at once.
+- **`exit to HyperCard` stops the whole script**, the handlers that called it
+  included, as measured in HyperCard. HC used to stop only the current handler.
+- **`the mouseClick` no longer counts a `click at` made by a script**, so
+  stacks that let you click to cancel a drawing, like Graph Maker, no longer
+  cancel themselves.
 - **Outline text is white inside**, so it can be read on black.
 - **The parser accepts more of HyperTalk**: dotted notes without quotes
   (`play harpsichord cw. eq`), `unlock screen with zoom in`, `scroll window`, and `set the style of
@@ -276,7 +296,8 @@ when HC starts.
   planted faults.
 - The player was tried by the author in the Mac app and in HC-Web, in
   Firefox, Safari, Chrome and Opera; Smooth Polygon, in both as well. The pocket
-  synthesizer was played in the Mac app, in HC-Web and on an Android phone.
+  synthesizer was played in the Mac app, in HC-Web and on an Android phone, and
+  Graph Maker draws in the Mac app.
 - No memory leak: thousands of notes, knobs and redraws leave the memory of the
   kernel, of HC-Web and of the Mac app where it was.
 
@@ -326,3 +347,5 @@ when HC starts.
 - [#366](https://github.com/cleobuline/hc/pull/366): card sizes in New Stack, the Scroll palette, the resizable window
 - [#371](https://github.com/cleobuline/hc/pull/371): sliders and rotators
 - [#372](https://github.com/cleobuline/hc/pull/372), [#373](https://github.com/cleobuline/hc/pull/373): `play wave`, and MinSynth
+- [#374](https://github.com/cleobuline/hc/pull/374) to [#376](https://github.com/cleobuline/hc/pull/376): MiniDrum, more sounds in MinSynth, `edit script of` in HC-Web
+- [#377](https://github.com/cleobuline/hc/pull/377): `the mouseClick`, Bach in MinSynth, and Sound Lessons
