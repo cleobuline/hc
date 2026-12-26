@@ -359,7 +359,8 @@ tempéré* (BWV 846) en entier : 35 mesures, 549 notes, deux minutes environ.
 Les touches s'allument toutes seules, comme sur un piano mécanique ; celles qui
 sortent des deux octaves s'allument à l'octave la plus proche.
 
-Il joue avec le son du moment, et tout reste vivant pendant ce temps : les
+Il commence toujours au clavecin, voulu par elle (« au clavecin c'est une
+tuerie !!! »), et tout reste vivant pendant ce temps : les
 boutons ronds, Attack, Decay, les formes, les préréglages, et les flèches, qui
 transposent Bach. Un clic ailleurs, ou sur Bach, l'arrête. Une seule boucle
 HyperTalk tient le temps et lit les clics, comme dans MiniDrum. Dans Chromium,

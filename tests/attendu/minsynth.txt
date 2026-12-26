@@ -69,10 +69,11 @@
       hôte : play stop
 == le prélude de Bach, en entier ==
    60 64 67 72 76 67 72 76 60 64 67 72 76 67 72 76 60 62 69 74 77 69 74 77 60 62 69 74 77 69 74 77
-   549 notes, somme 33743, 7190 ticks
+   549 notes, somme 33743
 == une flèche pendant qu'il joue le transpose, un clic ailleurs l'arrête ==
-   60 64 67 72 72 88 79 84 88 72 76
-   arrêté après 11 notes
+   60 64 67 72 76 76 79 84 88
+   arrêté après 9 notes
+      hôte : play stop
 == Sound : la note tient, et suit la vitesse ==
       hôte : 230 points à 262.00, crête 0.66, 0.8 s / 1.2 s
       hôte : 230 points à 110.00, crête 0.66, 0.8 s / 1.2 s

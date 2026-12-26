@@ -289,6 +289,7 @@ static const char BACH[] =
 "  if the ticks < quiet then exit bach -- the click that stopped it\n"
 "  put true into playing\n  put empty into grab\n  put empty into lit\n"
 "  set the hilite of button \"Bach\" to true\n"
+"  send mouseUp to button \"Harpsichord\" -- change the sound while it plays, if you like\n"
 "  put score() into s\n  put the ticks into t\n"
 "  repeat with bar = 1 to 34\n"
 "    put line bar of s into b\n"
@@ -542,6 +543,7 @@ int main(int argc, char **argv)
     fais("send mouseUp to button \"Bach\"");
     printf("\n   arrêté après %d notes\n", g_notes);
     g_horloge = 0;
+    fais("send mouseUp to button \"Siren\"");
 
     puts("== Sound : la note tient, et suit la vitesse ==");
     fais("send mouseUp to button \"Sound\"");
