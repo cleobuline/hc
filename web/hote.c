@@ -212,6 +212,11 @@ EM_JS(void, web_joue_pcm, (const char *nom, const float *pcm, int n, int frequen
     Module.hcFinNotes = t + n / frequence;
     s.start(t);
 });
+/* « edit script of this card » : l'éditeur de la page, celui de Script… dans
+ * les fiches Info. Le crochet manquait, et le noyau répondait « the host has no
+ * script editor » (26 décembre). */
+EM_JS(void, web_edite, (int cle), { if (Module.hcEdite) Module.hcEdite(cle); });
+static void edite(Object *o) { web_edite((int)(intptr_t)o); }
 /* LA TABLE D'ONDE : « play wave x at 220 » (hc_core.c, v3_joue_onde). Un
  * oscillateur du navigateur la relit sans fin. On ne lui donne pas les points
  * mais leurs HARMONIQUES (une transformée de Fourier de la table) : il écarte
@@ -2876,6 +2881,7 @@ int hc_web_ouvre(const char *fichier)
         h.play_sound = joue;
         h.play_notes = joue_notes;
         h.play_wave = joue_onde;
+        h.edite_script = edite;
         h.player = player;
         h.flash_screen = flash;
         h.visual_effect = visuel;
