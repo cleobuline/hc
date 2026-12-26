@@ -443,6 +443,34 @@ demi-seconde de blocage, elle repart sans rattraper.
 
 ---
 
+## 8 bis. Sound Lessons, le manuel
+
+Voulu par elle le 26 décembre, en relisant le script de MinSynth : « soit une
+pile avec des samples, soit un manuel détaillé ». C'est les deux : une pile de
+dix cartes, en français et en anglais, avec des mots pour un enfant de dix ans.
+Sur chaque carte, trois phrases, la courbe, et un petit script qu'on change et
+qu'on écoute ; **Remettre** répare tout.
+
+| | |
+|---|---|
+| 1 | Un son, c'est une courbe : huit points jaunes à tirer du doigt |
+| 2 | Grave et aigu : un curseur, et le nom de la note |
+| 3 | Fort et doux |
+| 4 | Quatre formes, quatre voix |
+| 5 | La couleur d'un son : le carré naît de cinq ondes rondes |
+| 6 | Naître et s'éteindre : attack et decay |
+| 7 | Ça bouge : trémolo, vibrato, robot |
+| 8 | Fabrique un clavecin : le sien, en quatre étapes |
+| 9 | Une batterie sans tambour |
+| 10 | Joue un air, puis va dans MinSynth |
+
+Les textes et les scripts sont dans `tests/donnees/lecons_pile.txt`, montés et
+essayés par `tests/harnais/lecons.c`. Quatre mots servent aux scripts, écrits
+dans la pile : `ripple(tours, hauteur)`, `mix(a, b)`, `noise(hauteur)` et
+`hertz(touche)`.
+
+---
+
 ## 9. Les autres piles qui en sont nées
 
 Elles vivent hors du dépôt.

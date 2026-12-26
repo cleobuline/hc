@@ -1,10 +1,190 @@
 [v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
 == chaque carte : on écoute ==
    Title : A sound is a curve
+   [Listen]
       hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
       hôte : play stop
    Title : Low and high
+   [Listen]
       hôte : 8 points à 440, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
+      hôte : play stop
+   Title : Loud and soft
+   [Listen]
+      hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 100 70 0 -70 -100 -70
+      hôte : play stop
+   Title : Four shapes, four voices
+   [Sine]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 71 100 71 0 -71 -100 -71
+      hôte : play stop
+   [Triangle]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 50 100 50 0 -50 -100 -50
+      hôte : play stop
+   [Square]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 70 70 70 70 -70 -70 -70 -70
+      hôte : play stop
+   [Saw]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 20 40 60 -80 -60 -40 -20
+      hôte : play stop
+   Title : The color of a sound
+   [1 wave]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 64 90 64 0 -64 -90 -64
+      hôte : play stop
+   [2 waves]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 85 60 85 0 -85 -60 -85
+      hôte : play stop
+   [3 waves]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 72 78 72 0 -72 -78 -72
+      hôte : play stop
+   [5 waves]
+      hôte : 64 points à 220, 0.02 s / 0.02 s : 0 70 75 70 0 -70 -75 -70
+      hôte : play stop
+   Title : To be born, and to fade
+   [Flute]
+      hôte : 64 points à 523, 0.25 s / 0.25 s : 0 67 80 47 0 -47 -80 -67
+      hôte : play stop
+   [Organ]
+      hôte : 64 points à 262, 0.015 s / 0.08 s : 0 62 45 2 0 -2 -45 -62
+      hôte : play stop
+   [Bell]
+      hôte : 64 points à 220, 0.002 s / 4 s : 0 38 10 -52 0 52 -10 -38
+      hôte : play stop
+   [Music box]
+      hôte : 64 points à 1047, 0.002 s / 0.9 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+   Title : It moves
+   [Tremolo]
+      hôte : 1408 points à 5, 0.02 s / 0.02 s : 0 0 0 0 0 0 0 0
+      hôte : play stop
+   [Vibrato]
+      hôte : 1408 points à 5, 0.02 s / 0.02 s : 0 68 11 68 0 -68 -11 -68
+      hôte : play stop
+   [Robot]
+      hôte : 230 points à 40, 0.02 s / 0.02 s : 0 18 -88 29 0 -5 0 -6
+      hôte : play stop
+   Title : Build a harpsichord
+   [1. A saw]
+      hôte : 230 points à 262, 0.01 s / 1.85 s : 0 14 28 42 -56 -42 -28 -14
+      hôte : play stop
+   [2. Shaken]
+      hôte : 230 points à 32.75, 0.01 s / 1.85 s : 47 30 55 -52 47 30 55 -52
+      hôte : play stop
+   [3. Brighter]
+      hôte : 230 points à 32.75, 0.01 s / 1.85 s : 72 22 61 -75 72 22 61 -75
+      hôte : play stop
+   [4. Harpsichord]
+      hôte : 230 points à 32.75, 0.01 s / 1.85 s : 41 22 33 -11 41 22 33 -11
+      hôte : play stop
+   Title : Drums without a drum
+   [Kick]
+      hôte : 64 points à 104, 0.002 s / 0.12 s : 0 35 50 35 0 -35 -50 -35
+      hôte : play stop
+      hôte : 64 points à 52, 0.002 s / 0.42 s : 0 67 95 67 0 -67 -95 -67
+      hôte : play stop
+      hôte : play stop
+   [Snare]
+      hôte : 64 points à 185, 0.002 s / 0.13 s : 0 35 50 35 0 -35 -50 -35
+      hôte : play stop
+      hôte : 512 points à 40, 0.002 s / 0.17 s : -23 0 40 -30 75 39 -21 -67
+      hôte : play stop
+      hôte : play stop
+   [Cymbal]
+      hôte : 512 points à 43, 0.002 s / 1.5 s : 5 52 -28 -35 -51 -43 -13 -44
+      hôte : play stop
+      hôte : play stop
+   [Cowbell]
+      hôte : 4 points à 540, 0.002 s / 0.26 s : 50 50 50 50 -50 -50 -50 -50
+      hôte : play stop
+      hôte : 4 points à 800, 0.002 s / 0.24 s : 50 50 50 50 -50 -50 -50 -50
+      hôte : play stop
+      hôte : play stop
+   Title : Play a tune
+   [Au clair de la lune]
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 72 60 12 0 -12 -60 -72
+      hôte : play stop
+      hôte : play stop
+   [Frère Jacques]
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 349.228, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 391.995, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 349.228, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : 64 points à 391.995, 0.005 s / 0.7 s : 0 42 60 42 0 -42 -60 -42
+      hôte : play stop
+      hôte : play stop
+   [Bach]
+      hôte : 64 points à 261.626, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 329.628, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 391.995, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 523.251, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 659.255, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 391.995, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 523.251, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 659.255, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 261.626, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 293.665, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 440, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 587.33, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 698.456, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 440, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 587.33, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
+      hôte : 64 points à 698.456, 0.005 s / 1.5 s : 0 60 35 60 0 -60 -35 -60
+      hôte : play stop
       hôte : play stop
 == le point jaune : on le tire, le script suit ==
       hôte : 8 points à 220, 0.02 s / 0.02 s : 0 70 0 70 0 -70 -100 -70
