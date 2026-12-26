@@ -3021,7 +3021,13 @@ static void cocoa_click_at(int x, int y, const char *mods) {
     Object *hit = part_at(hc_current_card(), p);
     gClickPoint = p;
     gClickField = (hit && hit->type == OBJ_FIELD) ? hit : NULL;
-    gMouseClicked = YES;
+    /* « the mouseClick » NE COMPTE PAS UN CLIC DE SCRIPT. Il le comptait :
+     * « Graph Maker » pose ses textes par « click at », puis demande « if the
+     * mouseClick then exit to hyperCard », pour qui clique pendant le tracé.
+     * Depuis que « exit to HyperCard » quitte tout le script (24 décembre),
+     * plus rien ne se dessinait. Rapporté DANS HC (l'application) le 26.
+     * HC-Web ne l'a jamais compté. HyperCard : NON MESURÉ à part, mais cette
+     * pile ne s'y dessinerait pas autrement. */
 
     if (gTool == TOOL_TEXT) {
         [gView commitText];
