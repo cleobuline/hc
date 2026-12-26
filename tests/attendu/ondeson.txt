@@ -20,3 +20,6 @@
    neuf notes d'affilée : crête sous le plein
    deux coups au même instant : crête 1.0, 440 Hz oui, 660 Hz oui
    ⌘-. : silence 1
+== un tambour de trois ondes : un coup, ou deux si l'on verse trop tôt ==
+   toutes ensemble : le plus fort à 0 ms
+   versé trop tôt  : le plus fort à 80 ms

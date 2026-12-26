@@ -228,6 +228,13 @@ jusqu'à 10.13. Quand on tire un bouton, les réglages arrivent plus vite que
 la file ne les sert : seul le dernier compte, sauf si un `play stop` est passé
 entre les deux, car c'était alors une vraie note.
 
+**Au réveil, il attend les autres.** Rapporté par elle dans HC, le 26
+décembre : « pourquoi le son Kick fait boudoum en 2 coups ». Quand rien ne
+sonnait, les 70 millisecondes d'avance se remplissaient dès la première onde,
+et les trois autres du tambour arrivaient après. Il laisse maintenant 15
+millisecondes aux ondes lancées ensemble pour arriver, puis il démarre. Le
+DMG du 25 décembre porte encore le défaut ; HC-Web ne l'a jamais eu.
+
 ---
 
 ## 6. Le moteur, dans HC-Web
@@ -480,6 +487,9 @@ et de l'appli Mac où elle était.
   atteindre 70 ms, ce qu'un batteur sentirait.
 - **Le triangle et le carré** : mesurés en chiffres, pas encore jugés à
   l'oreille.
+- **Pendant qu'un son résonne, sur Mac**, deux ondes d'une même frappe peuvent
+  encore tomber dans deux tranches voisines, à 23 ms d'écart. Vu dans le code,
+  pas rapporté à l'oreille.
 - **Un casque branché** pendant qu'une onde joue.
 - **La cause exacte** de la touche verte « un bref instant » sur le Galaxy.
 - **Une seule note tenue à la fois** : `play wave` pendant une note la

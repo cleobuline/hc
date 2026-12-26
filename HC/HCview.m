@@ -5758,6 +5758,12 @@ static void cocoa_play_notes(const char *name, const HcNote *notes, int n) {
  * ESSAYÉ : un casque branché pendant que l'onde joue. */
 #define HCV_ONDE_TRANCHE  1024
 #define HCV_ONDE_FREQ     44100.0
+/* AU RÉVEIL, ON ATTEND LES AUTRES. Un tambour est fait de plusieurs ondes
+ * lancées ensemble. Les trois tranches d'avance se versaient dès la première,
+ * et le reste arrivait 70 millisecondes plus tard : « pourquoi le son Kick
+ * fait boudoum en 2 coups », rapporté par l'utilisatrice DANS HC le 26
+ * décembre. On verse donc un peu après, quand toutes sont là. */
+#define HCV_ONDE_REVEIL   0.015
 static HcOndes gOnde;
 static AVAudioPlayerNode *gOndeVoix = nil;
 static AVAudioFormat *gOndeFormat = nil;
@@ -5783,6 +5789,16 @@ static void hcv_onde_verse(unsigned long chaine)
     if (fin > gSilenceDes) gSilenceDes = fin;
 }
 
+/* Le moteur a pu s'arrêter pendant l'attente (un casque branché) : une voix ne
+ * se lance que sur un moteur qui tourne. */
+static void hcv_onde_reveille(unsigned long chaine)
+{
+    if (chaine != gOndeChaine) return;
+    if (!hcv_moteur_pret()) { gOndeTourne = NO; gOndeChaine++; return; }
+    for (int i = 0; i < 3; i++) hcv_onde_verse(chaine);
+    if (chaine == gOndeChaine) [gOndeVoix play];
+}
+
 static void hcv_onde_joue(NSData *pts, double hz, double attaque, double chute)
 {
     BOOL tournait = [gMoteur isRunning];
@@ -5801,8 +5817,8 @@ static void hcv_onde_joue(NSData *pts, double hz, double attaque, double chute)
     unsigned long chaine = ++gOndeChaine;    /* les rappels de l'ancienne se taisent */
     gOndeTourne = YES;
     [gOndeVoix stop];
-    for (int i = 0; i < 3; i++) hcv_onde_verse(chaine);
-    [gOndeVoix play];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(HCV_ONDE_REVEIL * NSEC_PER_SEC)),
+                   gFileSons, ^{ @autoreleasepool { hcv_onde_reveille(chaine); } });
     hcv_veille_dans(HCV_SILENCE);
 }
 
