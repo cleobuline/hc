@@ -50,6 +50,7 @@ universel : une heure de plus à Paris.
 | 26 déc., 8 h 08 | « on ajoute sinus triangle carré ? » | trois **formes d'onde** dans MinSynth |
 | 13 h 35 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
 | 13 h 41 | « j'ai trouvé un clavecin !!! » | le préréglage **Harpsichord**, le sien |
+| 13 h 50 | « deux flèches à droite et à gauche pour transposer d'une octave » | les **flèches d'octave** |
 
 Son résumé : « je suis partie juste de l'idée d'un slider, ça a fini en mini
 Moog :) ».
@@ -341,6 +342,11 @@ notes lâchées qui résonnent.
 - **Au clavier de l'ordinateur**, de do3 à mi4 : `Q S D F G H J K L M` pour les
   blanches, `Z E`, `T Y U`, `O P` pour les noires. Sur un QWERTY, `A`, `W` et
   `;` prennent la place de `Q`, `Z` et `M`.
+- **Les deux flèches**, à gauche et à droite du piano, déplacent tout le clavier
+  d'une octave, de −2 à +2 : de do1 à do7. Les flèches du clavier de
+  l'ordinateur font de même. L'octave se lit sous les boutons ronds, et une
+  flèche pâlit quand elle est au bout. Voulues par elle le 26 décembre ; la
+  carte est passée de 640 à 680 points pour leur faire place.
 - `the keysDown` dit quand une touche est vraiment lâchée, ce qu'HyperCard ne
   savait pas dire.
 - Une touche lâchée hors du piano se tait aussi.

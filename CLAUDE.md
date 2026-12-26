@@ -235,7 +235,7 @@ son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
 de Music, voulu par elle. Le 26, elle y a voulu « sinus triangle carré », puis la
 dent de scie : quatre boutons ; le même jour, elle a trouvé à l'oreille le
-préréglage Harpsichord. Les rotators agissent sur la forme allumée. Le DMG du 25 ne l'a pas.
+préréglage Harpsichord, et voulu les deux flèches d'octave (carte de 680 × 510). Les rotators agissent sur la forme allumée. Le DMG du 25 ne l'a pas.
 Elle s'annonce dans les notes de version.
 
 LE SOIR DU 25, MINIDRUM, décidée par elle (« on fait miniDrum ? ») pour
