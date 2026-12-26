@@ -235,7 +235,7 @@ son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
 de Music, voulu par elle. Le 26, elle y a voulu « sinus triangle carré », puis la
 dent de scie : quatre boutons ; le même jour, elle a trouvé à l'oreille le
-préréglage Harpsichord, et voulu les deux flèches d'octave (carte de 680 × 510). Les rotators agissent sur la forme allumée. Le DMG du 25 ne l'a pas.
+préréglage Harpsichord, et voulu les deux flèches d'octave (carte de 680 × 510), puis le bouton Bach, le prélude en do. Les rotators agissent sur la forme allumée. Le DMG du 25 ne l'a pas.
 Elle s'annonce dans les notes de version.
 
 LE SOIR DU 25, MINIDRUM, décidée par elle (« on fait miniDrum ? ») pour
@@ -247,6 +247,13 @@ HC-Web, un toucher y devient « the mouseClick ». Le MIDI, évoqué par elle,
 attend la 1.1.5. Sur la Home de HC-Web depuis le 26, à sa demande, qui passe à
 sept colonnes ; le Calendrier révolutionnaire, sur son serveur, l'y a rejointe
 le même jour.
+
+LE MANUEL DU SYNTHÉ, voulu par elle le 26 décembre (« soit une pile avec des
+samples soit un manuel détaillé ») : SoundLessons.stack, une carte par idée, en
+FR et EN, avec un petit script qu'on change et qu'on écoute. Pour des enfants.
+Les leçons sont dans tests/donnees/lecons_pile.txt, montées par
+tests/harnais/lecons.c. Dix cartes, son accord
+donné sur le ton des deux premières. Pas encore sur la Home.
 
 LE PROJET DE LA 1.1.5, décidé par elle le 21 décembre : HC ET
 SUPERCOLLIDER, « un jeu d'XCMD et des cartes d'interface en HC ». Pas avant

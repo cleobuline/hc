@@ -1,0 +1,498 @@
+#script
+-- SOUND LESSONS: one card, one idea. Read, listen, change a number.
+-- The script on each card fills curve, a list of numbers, and plays it.
+-- Listen runs it with do; then the green screen shows curve.
+
+on openStack
+  global lang
+  if lang is empty then put "en" into lang
+end openStack
+
+on openCard
+  global shown
+  put empty into shown
+  words
+  look
+end openCard
+
+on closeCard
+  play stop
+end closeCard
+
+-- English or French: every text is there twice, in hidden fields
+on words
+  global lang
+  lock screen
+  if lang is empty then put "en" into lang
+  put card field ("title." & lang) into card field "Title"
+  put card field ("text." & lang) into card field "Text"
+  if lang is "fr" then
+    set the name of card button id (word 1 of card field "ids") to "Écouter"
+    set the name of card button id (word 2 of card field "ids") to "Remettre"
+    set the name of card button id (word 3 of card field "ids") to "English"
+  else
+    set the name of card button id (word 1 of card field "ids") to "Listen"
+    set the name of card button id (word 2 of card field "ids") to "Put back"
+    set the name of card button id (word 3 of card field "ids") to "Français"
+  end if
+  repeat with i = 1 to the number of lines of card field ("choices." & lang)
+    set the name of card button id (word 3 + i of card field "ids") to line i of card field ("choices." & lang)
+  end repeat
+  if there is a card button "Slider" then says the thumbPosition of card button "Slider"
+  unlock screen
+end words
+
+on otherLanguage
+  global lang
+  if lang is "fr" then put "en" into lang
+  else put "fr" into lang
+  words
+end otherLanguage
+
+-- the script of the card, without its play and wait lines: to see it only
+on look
+  global curve
+  put "global curve" & return into code
+  repeat with i = 1 to the number of lines of card field "Script"
+    get line i of card field "Script"
+    if word 1 of it is not in "play wait" then put it & return after code
+  end repeat
+  do code
+  drawCurve
+end look
+
+on listen
+  global curve
+  do "global curve" & return & card field "Script"
+  drawCurve
+end listen
+
+on putBack
+  put card field "original" into card field "Script"
+  if there is a card button "Slider" then
+    set the thumbPosition of card button "Slider" to item 3 of card field "slider"
+    says item 3 of card field "slider"
+  end if
+  look
+end putBack
+
+on drawCurve
+  global curve
+  put the number of items of curve into n
+  if last char of curve is "," then subtract 1 from n
+  if n < 2 then exit drawCurve
+  put max(1, n / 232) into leap
+  if n > 1000 then put n / 440 into leap
+  put empty into top
+  put empty into bottom
+  put 0 into i
+  repeat while i <= n
+    put item (trunc(i) mod n + 1) of curve into v
+    put 30 + round(i * 580 / n) into x
+    put 196 - round(v / 2) into y
+    put x & "," & y - 2 & return after top
+    put x & "," & y + 1 & return before bottom
+    add leap to i
+  end repeat
+  lock screen
+  set the points of card button "Wave" to top & bottom
+  if there is a card button "dot1" then
+    repeat with i = 1 to 8
+      put item i of curve into v
+      if n is 8 then set the loc of card button ("dot" & i) to 30 + round((i - 1) * 72.5), 196 - round(v / 2)
+      set the visible of card button ("dot" & i) to n is 8
+    end repeat
+  end if
+  unlock screen
+end drawCurve
+
+-- THE YELLOW DOTS: hold one, pull it up or down, and hear it change
+on grabDot
+  global curve, held, shown
+  put 0 into held
+  if there is no card button "dot1" or the number of items of curve is not 8 then exit grabDot
+  put (round((item 1 of the clickLoc - 30) / 72.5)) mod 8 + 1 into held
+  pullDot
+end grabDot
+
+on pullDot
+  global curve, held
+  if held is 0 then exit pullDot
+  put max(-100, min(100, round((196 - the mouseV) / 2.5) * 5)) into v
+  if v is not item held of curve then
+    put v into item held of curve
+    put "put" && quote & curve & quote && "into curve" into line 1 of card field "Script"
+    drawCurve
+  end if
+  play wave curve at 220
+end pullDot
+
+-- THE SLIDER writes its number in the script: which line, which word, and
+-- the number to start from are in the hidden field "slider"
+on slide v
+  get card field "slider"
+  put v into word (item 2 of it) of line (item 1 of it) of card field "Script"
+  says v
+  listen
+end slide
+
+-- A NAME: its script takes the place of the one we see
+on pick i
+  put card field ("choice" & i) into card field "Script"
+  listen
+end pick
+
+on says v
+  global lang
+  if item 4 of card field "slider" is not "note" then
+    if lang is "fr" then put v && "sur 100" into card field "Says"
+    else put v && "out of 100" into card field "Says"
+    exit says
+  end if
+  put 69 + 12 * ln(v / 440) / ln(2) into exact
+  put round(exact) into m
+  if abs(exact - m) < 0.05 then put empty into about
+  else if lang is "fr" then put "à peu près " into about
+  else put "about " into about
+  if lang is "fr" then
+    put item m mod 12 + 1 of "do,do dièse,ré,ré dièse,mi,fa,fa dièse,sol,sol dièse,la,la dièse,si" && m div 12 - 2 into n
+    put v && "tours par seconde :" && about & "un" && n into card field "Says"
+  else
+    put item m mod 12 + 1 of "C,C sharp,D,D sharp,E,F,F sharp,G,G sharp,A,A sharp,B" && m div 12 - 1 into n
+    put v && "times a second:" && about & "the note" && n into card field "Says"
+  end if
+end says
+
+-- FOUR WORDS FOR THE SCRIPTS OF THE LESSONS
+
+-- a round wave that turns k times, v high
+function ripple k, v
+  put empty into l
+  repeat with i = 0 to 63
+    put round(v * sin(2 * pi * k * i / 64)) & "," after l
+  end repeat
+  return l
+end ripple
+
+-- two curves at the same time: add their numbers
+function mix a, b
+  put empty into l
+  repeat with i = 1 to 64
+    put item i of a + item i of b & "," after l
+  end repeat
+  return l
+end mix
+
+-- numbers drawn at random: no note, only a rustle
+function noise v
+  put empty into l
+  repeat 512
+    put random(2 * v + 1) - v - 1 & "," after l
+  end repeat
+  return l
+end noise
+
+-- how many times a second for a key of the piano: 60 is middle C, 69 is A
+function hertz key
+  return 440 * 2 ^ ((key - 69) / 12)
+end hertz
+#card
+#extra dots
+#title.en
+A sound is a curve
+#title.fr
+Un son, c'est une courbe
+#text.en
+Air pushes your ear, then pulls it back, very fast. A sound is nothing more. These eight numbers say how hard: 100 pushes, -100 pulls, 0 does nothing.
+Hold Listen. Then pull a yellow dot, up or down, and hear it change.
+#text.fr
+L'air pousse ton oreille, puis la tire, très vite. Un son, ce n'est rien d'autre. Ces huit nombres disent de combien : 100 pousse, -100 tire, 0 ne fait rien.
+Garde le doigt sur Écouter. Puis tire un point jaune, vers le haut ou vers le bas, et écoute-le changer.
+#code
+put "0,70,100,70,0,-70,-100,-70" into curve
+play wave curve at 220
+#card
+#extra slider 55,1760,octaves,2,5,440,note
+#title.en
+Low and high
+#title.fr
+Grave et aigu
+#text.en
+The computer reads the curve, and when it comes to the end, it starts again. Read it 440 times a second, and you hear the note A, the one an orchestra tunes to.
+Pull the slider. Twice as fast is the same note, higher: one octave.
+#text.fr
+L'ordinateur lit la courbe et, arrivé au bout, il recommence. S'il la lit 440 fois par seconde, tu entends un la : la note qui sert à accorder l'orchestre.
+Tire le curseur. Deux fois plus vite, c'est la même note, plus haut : une octave.
+#code
+put "0,70,100,70,0,-70,-100,-70" into curve
+play wave curve at 440
+#card
+#extra slider 0,100,,1,2,100
+#title.en
+Loud and soft
+#title.fr
+Fort et doux
+#text.en
+A tall curve moves the air a lot: the sound is loud. A small curve moves it a little: the sound is soft. The shape stays the same, and so does the note.
+Pull the slider, and look at the curve.
+#text.fr
+Une grande courbe remue beaucoup l'air : le son est fort. Une petite le remue à peine : le son est doux. La forme reste la même, et la note aussi.
+Tire le curseur, et regarde la courbe.
+#code
+put 100 into loud
+put "0,70,100,70,0,-70,-100,-70" into curve
+repeat with i = 1 to 8
+  multiply item i of curve by loud / 100
+end repeat
+play wave curve at 220
+#card
+#title.en
+Four shapes, four voices
+#title.fr
+Quatre formes, quatre voix
+#text.en
+Same note, same speed, and yet four voices. The round curve is soft, like a whistle. Corners and cliffs make it buzz: the air is pushed all of a sudden.
+Tap the four names. Only one line of the script changes: which one?
+#text.fr
+La même note, la même vitesse, et pourtant quatre voix. La courbe ronde est douce, comme un sifflet. Les coins et les falaises la font grincer : l'air est poussé d'un coup.
+Touche les quatre noms. Une seule ligne du script change : laquelle ?
+#choice Sine|Sinus
+put empty into curve
+repeat with i = 0 to 63
+  put round(100 * sin(2 * pi * i / 64)) & "," after curve
+end repeat
+play wave curve at 220
+#choice Triangle|Triangle
+put empty into curve
+repeat with i = 0 to 63
+  put round(200 * abs(((i + 48) mod 64) / 32 - 1) - 100) & "," after curve
+end repeat
+play wave curve at 220
+#choice Square|Carré
+put empty into curve
+repeat with i = 0 to 63
+  put 70 - 140 * (i div 32) & "," after curve
+end repeat
+play wave curve at 220
+#choice Saw|Dent de scie
+put empty into curve
+repeat with i = 0 to 63
+  put round(80 * (((i + 32) mod 64) / 32 - 1)) & "," after curve
+end repeat
+play wave curve at 220
+#card
+#title.en
+The color of a sound
+#title.fr
+La couleur d'un son
+#text.en
+Every sound is a mix of round waves. The first gives the note; the others turn 3, 5, 7 times faster, and give the sound its color.
+Tap from left to right: the curve grows corners. Do you know this shape?
+#text.fr
+Tout son est un mélange d'ondes rondes. La première donne la note ; les autres tournent 3, 5, 7 fois plus vite, et lui donnent sa couleur.
+Touche de gauche à droite : la courbe prend des coins. Tu reconnais cette forme ?
+#choice 1 wave|1 onde
+put ripple(1, 90) into curve
+play wave curve at 220
+#choice 2 waves|2 ondes
+put ripple(1, 90) into curve
+put mix(curve, ripple(3, 30)) into curve
+play wave curve at 220
+#choice 3 waves|3 ondes
+put ripple(1, 90) into curve
+put mix(curve, ripple(3, 30)) into curve
+put mix(curve, ripple(5, 18)) into curve
+play wave curve at 220
+#choice 5 waves|5 ondes
+put ripple(1, 90) into curve
+put mix(curve, ripple(3, 30)) into curve
+put mix(curve, ripple(5, 18)) into curve
+put mix(curve, ripple(7, 13)) into curve
+put mix(curve, ripple(9, 10)) into curve
+play wave curve at 220
+#card
+#title.en
+To be born, and to fade
+#title.fr
+Naître et s'éteindre
+#text.en
+A flute is born slowly. A bell is born at once, and fades for a long time. Attack is the time a sound takes to rise, decay the time it takes to fade once you let go.
+Both are in thousandths of a second. Tap the names quickly, then hold them.
+#text.fr
+Une flûte naît doucement. Une cloche naît d'un coup, et met longtemps à s'éteindre. Attack, c'est le temps que le son met à monter ; decay, le temps qu'il met à s'éteindre quand on le lâche.
+On les compte en millièmes de seconde. Touche les noms vite, puis garde le doigt.
+#choice Flute|Flûte
+put ripple(1, 80) into curve
+put mix(curve, ripple(2, 10)) into curve
+play wave curve at 523 attack 250 decay 250
+#choice Organ|Orgue
+put ripple(1, 45) into curve
+put mix(curve, ripple(2, 30)) into curve
+put mix(curve, ripple(4, 20)) into curve
+play wave curve at 262 attack 15 decay 80
+#choice Bell|Cloche
+put ripple(2, 45) into curve
+put mix(curve, ripple(5, 30)) into curve
+put mix(curve, ripple(11, 20)) into curve
+play wave curve at 220 attack 2 decay 4000
+#choice Music box|Boîte à musique
+put ripple(1, 60) into curve
+put mix(curve, ripple(4, 30)) into curve
+play wave curve at 1047 attack 2 decay 900
+#card
+#title.en
+It moves
+#title.fr
+Ça bouge
+#text.en
+A long curve can hold many small waves, here 80, and one big slow one that shakes them. If it shakes how high they are, it is a tremolo. If it shakes how fast they go, it is a vibrato, like a singer.
+Shake much faster, and you no longer hear it shake: you get a robot.
+#text.fr
+Une longue courbe peut contenir beaucoup de petites ondes, ici 80, et une grande, lente, qui les secoue. Si elle secoue leur hauteur, c'est un trémolo. Si elle secoue leur vitesse, c'est un vibrato, comme un chanteur.
+Secoue bien plus vite, et tu n'entends plus secouer : tu obtiens un robot.
+#choice Tremolo|Trémolo
+put empty into curve
+repeat with i = 0 to 1407
+  put 2 * pi * i / 1408 into u -- once around
+  put 90 * sin(80 * u) * (1 + sin(u)) / 2 into y
+  put round(y) & "," after curve
+end repeat
+play wave curve at 5
+#choice Vibrato|Vibrato
+put empty into curve
+repeat with i = 0 to 1407
+  put 2 * pi * i / 1408 into u -- once around
+  put 80 * sin(80 * u + 3 * sin(u)) into y
+  put round(y) & "," after curve
+end repeat
+play wave curve at 5
+#choice Robot|Robot
+put empty into curve
+repeat with i = 0 to 229
+  put 2 * pi * i / 230 into u -- once around
+  put 90 * sin(4 * u + 5 * sin(u)) * (1 + sin(u)) / 2 into y
+  put round(y) & "," after curve
+end repeat
+play wave curve at 40
+#card
+#title.en
+Build a harpsichord
+#title.fr
+Fabrique un clavecin
+#text.en
+A harpsichord plucks its strings: the sound is born at once, full of bright little waves, and fades slowly. Patricia found this one by ear, in MinSynth.
+Tap the four steps: each one adds an idea of the lessons before.
+#text.fr
+Un clavecin pince ses cordes : le son naît d'un coup, plein de petites ondes brillantes, et s'éteint lentement. Patricia a trouvé celui-ci à l'oreille, dans MinSynth.
+Touche les quatre étapes : chacune ajoute une idée des leçons d'avant.
+#choice 1. A saw|1. Une scie
+put empty into curve
+repeat with i = 0 to 229
+  put i / 230 into turn
+  put 0.8 * (2 * ((turn + 0.5) mod 1) - 1) into y
+  put round(70 * y) & "," after curve
+end repeat
+play wave curve at 262 attack 10 decay 1850
+#choice 2. Shaken|2. Secouée
+put empty into curve
+repeat with i = 0 to 229
+  put sin(2 * pi * 6 * i / 230) into slow
+  put 8 * i / 230 + 0.417 + 1.13 * slow into turn
+  put 0.8 * (2 * ((turn + 100.5) mod 1) - 1) into y
+  put round(70 * y) & "," after curve
+end repeat
+play wave curve at 262 / 8 attack 10 decay 1850
+#choice 3. Brighter|3. Plus claire
+put empty into curve
+repeat with i = 0 to 229
+  put sin(2 * pi * 6 * i / 230) into slow
+  put 8 * i / 230 + 0.417 + 1.13 * slow into turn
+  put 0.8 * (2 * ((turn + 100.5) mod 1) - 1) into y
+  add 0.82 * (sin(6 * pi * turn) / 3 + sin(10 * pi * turn) / 5) to y
+  put round(70 * y) & "," after curve
+end repeat
+play wave curve at 262 / 8 attack 10 decay 1850
+#choice 4. Harpsichord|4. Clavecin
+put empty into curve
+repeat with i = 0 to 229
+  put sin(2 * pi * 6 * i / 230) into slow
+  put 8 * i / 230 + 0.417 + 1.13 * slow into turn
+  put 0.8 * (2 * ((turn + 100.5) mod 1) - 1) into y
+  add 0.82 * (sin(6 * pi * turn) / 3 + sin(10 * pi * turn) / 5) to y
+  put round(70 * y * (1 - 0.425 * (1 + slow))) & "," after curve
+end repeat
+play wave curve at 262 / 8 attack 10 decay 1850
+#card
+#title.en
+Drums without a drum
+#title.fr
+Une batterie sans tambour
+#text.en
+A drum is a short, low sound. A snare adds noise: numbers drawn at random. With play stop right after it, a sound is a stroke, not a held note.
+Change the last number of a line: longer, or drier.
+#text.fr
+Un tambour, c'est un son grave et court. La caisse claire y ajoute du bruit : des nombres tirés au hasard. Avec play stop juste après, c'est un coup, pas une note tenue.
+Change le dernier nombre d'une ligne : plus long, ou plus sec.
+#choice Kick|Grosse caisse
+put ripple(1, 50) into curve
+play wave curve at 104 attack 2 decay 120
+play stop
+put ripple(1, 95) into curve
+play wave curve at 52 attack 2 decay 420
+play stop
+#choice Snare|Caisse claire
+put ripple(1, 50) into curve
+play wave curve at 185 attack 2 decay 130
+play stop
+put noise(80) into curve
+play wave curve at 40 attack 2 decay 170
+play stop
+#choice Cymbal|Cymbale
+put noise(90) into curve
+play wave curve at 43 attack 2 decay 1500
+play stop
+#choice Cowbell|Cloche de vache
+put "50,50,-50,-50" into curve
+play wave curve at 540 attack 2 decay 260
+play stop
+play wave curve at 800 attack 2 decay 240
+play stop
+#card
+#extra link MinSynth
+#title.en
+Play a tune
+#title.fr
+Joue un air
+#text.en
+Every key of the piano has a number: 60 is the C in the middle, 61 the black key next to it. A tune is a list of keys, and a list of how long they last.
+Tap a tune, and wait for the end. Then write yours. And in MinSynth, nothing is a mystery any more.
+#text.fr
+Chaque touche du piano a un numéro : 60, c'est le do du milieu, 61, la touche noire d'à côté. Un air, c'est une liste de touches, et une liste de durées.
+Touche un air, et attends la fin. Puis écris le tien. Et dans MinSynth, il n'y a plus de mystère.
+#choice Au clair de la lune|Au clair de la lune
+put mix(ripple(1, 60), ripple(2, 30)) into curve
+put "60,60,60,62,64,62,60,64,62,62,60" into tune
+put "1,1,1,1,2,2,1,1,1,1,4" into beats
+repeat with i = 1 to the number of items of tune
+  play wave curve at hertz(item i of tune) attack 5 decay 700
+  play stop
+  wait 22 * item i of beats ticks
+end repeat
+#choice Frère Jacques|Frère Jacques
+put mix(ripple(1, 60), ripple(4, 25)) into curve
+put "60,62,64,60,60,62,64,60,64,65,67,64,65,67" into tune
+put "1,1,1,1,1,1,1,1,1,1,2,1,1,2" into beats
+repeat with i = 1 to the number of items of tune
+  play wave curve at hertz(item i of tune) attack 5 decay 700
+  play stop
+  wait 24 * item i of beats ticks
+end repeat
+#choice Bach|Bach
+put mix(ripple(1, 60), ripple(3, 25)) into curve
+put "60,64,67,72,76,67,72,76,60,62,69,74,77,69,74,77" into tune
+put "1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1" into beats
+repeat with i = 1 to the number of items of tune
+  play wave curve at hertz(item i of tune) attack 5 decay 1500
+  play stop
+  wait 13 * item i of beats ticks
+end repeat

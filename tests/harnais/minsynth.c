@@ -16,6 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 static Object *c;
 static const char *g_tenues = "";
@@ -23,11 +24,43 @@ static const char *g_tenues = "";
 static void ligne(HcLineKind k, int d, const char *t)
 { (void)d; if (k == HC_ERR) printf("   [ERR] %s\n", t ? t : ""); }
 
-static const char *lit(const char *n) { return !strcmp(n, "keysDown") ? g_tenues : NULL; }
-static void coupe(void) { puts("      hôte : play stop"); }
+/* Une horloge à nous, quand Bach joue : chaque lecture avance de sept ticks,
+ * pour qu'une note (13) passe sans attendre. Les clics tombent après tant de
+ * notes, à tour de rôle. */
+static int g_horloge, g_ticks, g_notes, g_ligne;
+static double g_somme;
+static const struct { int note; const char *ou; } *g_clics;
+static const char *g_ou = "0,0";
+static const char *lit(const char *n)
+{
+    static char r[32];
+    if (!strcmp(n, "keysDown")) return g_tenues;
+    if (!g_horloge) return NULL;
+    if (!strcasecmp(n, "ticks")) { snprintf(r, sizeof r, "%d", g_ticks += 7); return r; }
+    if (!strcasecmp(n, "mouse")) return "up";
+    if (!strcasecmp(n, "clickLoc") || !strcasecmp(n, "mouseLoc")) return g_ou;
+    if (!strcasecmp(n, "mouseClick")) {
+        if (!g_clics || !g_clics->ou || g_notes < g_clics->note) return "false";
+        g_ou = (g_clics++)->ou;
+        return "true";
+    }
+    return NULL;
+}
+static void coupe(void) { if (!g_horloge) puts("      hôte : play stop"); }
 static int g_montre;   /* huit points de l'onde, pour en voir la forme */
 static void onde(const float *t, int n, double hz, double attaque, double chute)
 {
+    if (g_horloge) {              /* la note, en numéro : 60 pour do4 */
+        const char *f = NULL;
+        for (int i = 0; i < c->nparts; i++)
+            if (!strcmp(c->parts[i]->name, "Says")) f = hc_field_text(c->parts[i]);
+        double note = f && strstr(f, "= ") ? atof(strstr(f, "= ") + 2) : 0;
+        int m = (int)floor(69 + 12 * log2(note / 440) + .5);
+        g_notes++;
+        g_somme += m;
+        if (g_ligne-- > 0) printf(" %d", m);
+        return;
+    }
     if (g_montre) {
         printf("      forme :");
         for (int i = 0; i < 8; i++) printf(" %+.2f", (double)t[i * n / 8 + 3]);
@@ -181,7 +214,8 @@ static const char SCRIPT[] =
 "  put charToNum(k) & \",\" & nom into held\n"
 "  set the hilite of button nom to true\n"
 "  press 130.8128 * 2 ^ ((n - 1) / 12 + octave)\nend keyDown\n\n"
-"on idle\n  global held, note, clicked\n"
+"on idle\n  global held, note, clicked, playing\n"
+"  if playing is true then bachOff -- the loop was interrupted\n"
 "  if clicked is not empty and the mouse is up then letGo -- let go outside the piano\n"
 "  if held is empty then exit idle\n"
 "  put item 1 of held into c\n  put \",\" & the keysDown & \",\" into d\n"
@@ -201,16 +235,143 @@ static const char SCRIPT[] =
 "  set the thumbPosition of button \"Attack\" to rise\n  set the thumbPosition of button \"Decay\" to fall\n  draw\nend preset\n\n"
 "on closeCard\n  global note, held, clicked\n  put empty into note\n  put empty into clicked\n  put empty into held\n  play stop\nend closeCard\n";
 
+/* LE PRÉLUDE EN DO de Bach (BWV 846), demandé par l'utilisatrice le 26
+ * décembre : « t'as plus qu'à nous faire un bouton séquence de prélude de
+ * Bach dans minSynth, t'avais qu'à pas en parler !!! ». Une ligne par mesure,
+ * en numéros de notes (60 : do4). Cinq notes suffisent : la mesure les joue
+ * a b c d e c d e, deux fois. Les trois dernières sont écrites en entier.
+ *
+ * Pendant qu'il joue, une seule boucle tient le temps et lit les clics, comme
+ * dans MiniDrum : les boutons ronds, Attack, Decay, les formes, les
+ * préréglages et les flèches restent vivants. */
+static const char BACH[] =
+"\n-- THE PRELUDE IN C, by Johann Sebastian Bach: one line for each bar.\n"
+"-- 60 is middle C. Five notes a b c d e are played a b c d e c d e, twice.\n"
+"function score\n"
+"  put empty into s\n"
+"  put \"60,64,67,72,76\" & return after s\n"
+"  put \"60,62,69,74,77\" & return after s\n"
+"  put \"59,62,67,74,77\" & return after s\n"
+"  put \"60,64,67,72,76\" & return after s\n"
+"  put \"60,64,69,76,81\" & return after s\n"
+"  put \"60,62,66,69,74\" & return after s\n"
+"  put \"59,62,67,74,79\" & return after s\n"
+"  put \"59,60,64,67,72\" & return after s\n"
+"  put \"57,60,64,67,72\" & return after s\n"
+"  put \"50,57,62,66,72\" & return after s\n"
+"  put \"55,59,62,67,71\" & return after s\n"
+"  put \"55,58,64,67,73\" & return after s\n"
+"  put \"53,57,62,69,74\" & return after s\n"
+"  put \"53,56,62,65,71\" & return after s\n"
+"  put \"52,55,60,67,72\" & return after s\n"
+"  put \"52,53,57,60,65\" & return after s\n"
+"  put \"50,53,57,60,65\" & return after s\n"
+"  put \"43,50,55,59,65\" & return after s\n"
+"  put \"48,52,55,60,64\" & return after s\n"
+"  put \"48,55,58,60,64\" & return after s\n"
+"  put \"41,53,57,60,64\" & return after s\n"
+"  put \"42,48,57,60,63\" & return after s\n"
+"  put \"44,53,59,60,62\" & return after s\n"
+"  put \"43,53,55,59,62\" & return after s\n"
+"  put \"43,52,55,60,64\" & return after s\n"
+"  put \"43,50,55,60,65\" & return after s\n"
+"  put \"43,50,55,59,65\" & return after s\n"
+"  put \"43,51,57,60,66\" & return after s\n"
+"  put \"43,52,55,60,67\" & return after s\n"
+"  put \"43,50,55,60,65\" & return after s\n"
+"  put \"43,50,55,59,65\" & return after s\n"
+"  put \"36,48,55,58,64\" & return after s\n"
+"  put \"36,48,53,57,60,65,60,57,60,57,53,57,53,50,53,50\" & return after s\n"
+"  put \"36,47,67,71,74,77,74,71,74,71,67,71,62,65,64,62\" & return after s\n"
+"  put \"36,48,64,67,72\" & return after s\n"
+"  return s\nend score\n\n"
+"on bach\n  global playing, note, quiet, grab, lit\n"
+"  if the ticks < quiet then exit bach -- the click that stopped it\n"
+"  put true into playing\n  put empty into grab\n  put empty into lit\n"
+"  set the hilite of button \"Bach\" to true\n"
+"  send mouseUp to button \"Harpsichord\" -- change the sound while it plays, if you like\n"
+"  put score() into s\n  put the ticks into t\n"
+"  repeat with bar = 1 to 34\n"
+"    put line bar of s into b\n"
+"    repeat with i = 1 to 16\n"
+"      if the number of items of b > 5 then put item i of b into m\n"
+"      else put item (char (i - 1) mod 8 + 1 of \"12345345\") of b into m\n"
+"      play stop\n      sing m\n"
+"      add 13 to t\n"
+"      if bar = 34 and i > 10 then add 2 * (i - 10) to t -- slowing down\n"
+"      waitUntil t\n      if not playing then exit repeat\n"
+"    end repeat\n    if not playing then exit repeat\n"
+"  end repeat\n"
+"  repeat with i = 1 to 5 -- the last chord, rolled\n"
+"    if not playing then exit repeat\n"
+"    play stop\n    sing item i of line 35 of s\n    add 5 to t\n    waitUntil t\n"
+"  end repeat\n"
+"  if playing then waitUntil t + 60\n"
+"  bachOff\nend bach\n\n"
+"on bachOff\n  global playing, note, quiet, grab, lit\n"
+"  put false into playing\n  put empty into note\n  put empty into grab\n"
+"  if lit is not empty then set the hilite of button lit to false\n"
+"  put empty into lit\n  play stop\n"
+"  set the hilite of button \"Bach\" to false\n"
+"  put the ticks + 20 into quiet\nend bachOff\n\n"
+"-- one note: its key lights up, on the two octaves we have\n"
+"on sing m\n  global octave, lit\n"
+"  if lit is not empty then set the hilite of button lit to false\n"
+"  put m into k\n"
+"  repeat while k < 48\n    add 12 to k\n  end repeat\n"
+"  repeat while k > 72\n    subtract 12 from k\n  end repeat\n"
+"  put item k mod 12 + 1 of \"C,C#,D,D#,E,F,F#,G,G#,A,A#,B\" & k div 12 - 1 into lit\n"
+"  set the hilite of button lit to true\n"
+"  press 440 * 2 ^ ((m - 69) / 12 + octave)\nend sing\n\n"
+"on waitUntil t\n  global playing\n"
+"  repeat until the ticks >= t or not playing\n"
+"    watch\n    if t - the ticks > 1 then wait 1 tick\n"
+"  end repeat\nend waitUntil\n\n"
+"-- while Bach plays: a click on a control works it, anywhere else stops\n"
+"on watch\n  global grab\n"
+"  if the mouseClick then touched the clickLoc\n"
+"  if grab is empty then exit watch\n"
+"  if the mouse is up then\n    put empty into grab\n    exit watch\n  end if\n"
+"  put the mouseLoc into p\n"
+"  if p is item 5 to 6 of grab then exit watch\n"
+"  put p into item 5 to 6 of grab\n"
+"  put item 1 of grab into nom\n"
+"  if nom is \"Attack\" or nom is \"Decay\" then\n"
+"    put 400 into r\n    if nom is \"Decay\" then put 250 into r\n"
+"    set the thumbPosition of button nom to item 4 of grab * r ^ ((item 1 of p - item 2 of grab) / 128)\n"
+"    sound\n"
+"  else\n"
+"    put item offset(char 1 to 2 of nom, \"CyVoPhToLFTrFM\") div 2 + 1 of \"39,100,360,100,7,100,100\" into r\n"
+"    put (item 1 of p - item 2 of grab - item 2 of p + item 3 of grab) / 150 into v\n"
+"    set the thumbPosition of button nom to item 4 of grab + v * r\n"
+"    draw\n  end if\nend watch\n\n"
+"on touched p\n  global grab, playing\n"
+"  repeat with i = 1 to 9\n"
+"    put item i of \"Cycles,Volume,Phase,Tone,LFO,Tremolo,FM,Attack,Decay\" into nom\n"
+"    if p is within the rect of button nom then\n"
+"      put nom & \",\" & p & \",\" & the thumbPosition of button nom & \",\" & p into grab\n"
+"      exit touched\n    end if\n  end repeat\n"
+"  repeat with i = 1 to 12\n"
+"    put item i of \"Sine,Triangle,Square,Saw,Whistle,Reed,Bell,Robot,Siren,Harpsichord,Lower,Higher\" into nom\n"
+"    if p is within the rect of button nom then\n"
+"      send mouseUp to button nom\n      exit touched\n    end if\n  end repeat\n"
+"  put false into playing\nend touched\n";
+
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
     s->w = 640 + 2 * MARGE; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
-    hc_set_script(c, SCRIPT);
+    char *tout = malloc(sizeof SCRIPT + sizeof BACH);
+    if (!tout) abort();
+    strcpy(tout, SCRIPT);
+    strcat(tout, BACH);
+    hc_set_script(c, tout);
+    free(tout);
 
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
-    c->parts[c->nparts - 1]->x = MARGE + 100;      /* la place des quatre formes */
+    c->parts[c->nparts - 1]->x = MARGE + 45;       /* la place des quatre formes */
     bouton("Sound", "roundRect", 540, 6, 80, 28, 1,
            "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
     /* La forme de l'onde, voulue par elle le 26 décembre. */
@@ -219,6 +380,7 @@ static Object *pile(void)
     for (int i = 0; i < 4; i++)
         bouton(F[i].nom, "roundRect", F[i].x, 6, F[i].w, 28, 1,
                "on mouseUp\n  shape the short name of me\n  draw\nend mouseUp\n")->hilite = i == 0;
+    bouton("Bach", "roundRect", 452, 6, 76, 28, 1, "on mouseUp\n  bach\nend mouseUp\n");
     bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
     bouton("Wave", "polygon", 26, 40, 588, 150, 0, NULL);
     fais("set the backColor of button \"Screen\" to \"20,40,30\"");
@@ -365,6 +527,22 @@ int main(int argc, char **argv)
     for (int i = 0; i < 2; i++) fais("send \"arrowKey right\" to this card");
     fais("send mouseDown to button \"C4\"");
     fais("send mouseUp to button \"C4\"");
+    fais("send mouseUp to button \"Siren\"");
+
+    puts("== le prélude de Bach, en entier ==");
+    g_horloge = 1; g_ligne = 32;
+    printf("  ");
+    fais("send mouseUp to button \"Bach\"");
+    printf("\n   %d notes, somme %.0f\n", g_notes, g_somme);
+    fais("put the hilite of button \"Bach\" && the hilite of button \"C5\" into card field \"Title\"");
+    puts("== une flèche pendant qu'il joue le transpose, un clic ailleurs l'arrête ==");
+    g_notes = 0; g_somme = 0; g_ligne = 12; g_ticks += 100;
+    static const struct { int note; const char *ou; } K[] = { { 4, "660,400" }, { 8, "10,10" }, { 0, NULL } };
+    g_clics = (const void *)K;
+    printf("  ");
+    fais("send mouseUp to button \"Bach\"");
+    printf("\n   arrêté après %d notes\n", g_notes);
+    g_horloge = 0;
     fais("send mouseUp to button \"Siren\"");
 
     puts("== Sound : la note tient, et suit la vitesse ==");

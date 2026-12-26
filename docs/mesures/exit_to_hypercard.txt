@@ -17,3 +17,13 @@ hc_core.c), tenu par tests/harnais/exithypercard.c.
 
 NON MESURÉ : la même chose depuis une fonction, un « do » ou un « send » ; et
 ce que devient une impression ouverte (HC la garde).
+
+LA SUITE, LE 26 DÉCEMBRE. « Graph Maker » ne dessinait plus rien DANS HC
+(l'application), rapporté par l'utilisatrice. La pile demande, entre deux
+tracés, « if the mouseClick then … exit to hyperCard ». Or cocoa_click_at
+levait « the mouseClick » pour un « click at » de SCRIPT : la pile se croyait
+interrompue par son propre clic. Avant le 24, l'appelant continuait, et la
+faute ne se voyait pas. Un clic de script ne se compte plus (HCview.m) ;
+HC-Web ne le comptait pas, et la pile s'y dessine. Guéri DANS HC, vu par
+l'utilisatrice le même soir. NON MESURÉ dans HyperCard :
+« the mouseClick » juste après un « click at ».
