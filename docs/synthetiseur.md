@@ -48,7 +48,7 @@ universel : une heure de plus à Paris.
 | 23 h 22 | « on fait miniDrum ? », pour un batteur de son IRC | la pile **MiniDrum** |
 | 23 h 37 | « les petits pads couleurs se mettent pas à jour » | chaque pad montre ses seize pas |
 | 26 déc., 8 h 08 | « on ajoute sinus triangle carré ? » | trois **formes d'onde** dans MinSynth |
-| 13 h 45 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
+| 13 h 35 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
 
 Son résumé : « je suis partie juste de l'idée d'un slider, ça a fini en mini
 Moog :) ».
