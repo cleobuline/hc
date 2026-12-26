@@ -18,6 +18,9 @@
       hôte : 230 points à 65.41, crête 0.60, 0.005 s / 0.06 s
       hôte : play stop
       hôte : play stop
+      hôte : 230 points à 32.70, crête 0.73, 0.00963 s / 1.85 s
+      hôte : play stop
+      hôte : play stop
       hôte : 230 points à 13.08, crête 0.66, 0.8 s / 1.2 s
       hôte : play stop
 == sinus, triangle, carré, dent de scie : un cycle, sans effet ==

@@ -49,6 +49,7 @@ universel : une heure de plus à Paris.
 | 23 h 37 | « les petits pads couleurs se mettent pas à jour » | chaque pad montre ses seize pas |
 | 26 déc., 8 h 08 | « on ajoute sinus triangle carré ? » | trois **formes d'onde** dans MinSynth |
 | 13 h 35 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
+| 13 h 41 | « j'ai trouvé un clavecin !!! » | le préréglage **Harpsichord**, le sien |
 
 Son résumé : « je suis partie juste de l'idée d'un slider, ça a fini en mini
 Moog :) ».
@@ -321,8 +322,14 @@ elle-même un son, et l'on obtient des cloches et des robots.
 | **Bell** | 7 | 0 | 2 | 40 | 22 | 5 | 3000 |
 | **Robot** | 4 | 80 | 1 | 100 | 60 | 5 | 60 |
 | **Siren** | 20 | 20 | 3 | 0 | 100 | 800 | 1200 |
+| **Harpsichord** | 8 | 82 | 6 | 85 | 71 | 9,63 | 1850 |
 
-Ils reviennent au sinus, dont ils sont faits. On peut cliquer sur une autre
+**Harpsichord est d'elle**, trouvé à l'oreille le 26 décembre en tournant les
+boutons (« j'ai trouvé un clavecin !!! »). Il part de la dent de scie, avec la
+Phase à 150. Une attaque brève, une foule d'harmoniques et une longue chute :
+c'est une corde pincée.
+
+Les cinq autres reviennent au sinus, dont ils sont faits, et à la Phase 0. On peut cliquer sur une autre
 forme juste après.
 
 ### Le clavier

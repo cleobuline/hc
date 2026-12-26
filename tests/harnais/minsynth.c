@@ -169,7 +169,11 @@ static const char SCRIPT[] =
 "  if c = 109 and \",59,\" is in d then exit idle\n"
 "  put note into hz\n  put item 2 of held into nom\n  put empty into held\n"
 "  set the hilite of button nom to false\n  release hz\nend idle\n\n"
-"on preset f, k, lfo, tr, fm, rise, fall\n  shape \"Sine\"\n"
+"-- the last two are for the harpsichord: phase, and shape\n"
+"on preset f, k, lfo, tr, fm, rise, fall, ph, which\n"
+"  if which is empty then put \"Sine\" into which\n"
+"  if ph is empty then put 0 into ph\n"
+"  shape which\n  set the thumbPosition of button \"Phase\" to ph\n"
 "  set the thumbPosition of button \"Cycles\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
 "  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
 "  set the thumbPosition of button \"FM\" to fm\n"
@@ -235,11 +239,14 @@ static Object *pile(void)
         { "Whistle", "1, 0, 1, 0, 0, 60, 150" },  { "Reed",  "1, 100, 1, 0, 0, 30, 100" },
         { "Bell",    "7, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
         { "Siren",   "20, 20, 3, 0, 100, 800, 1200" },
+        /* Trouvé à l'oreille par l'utilisatrice, le 26 décembre : « j'ai trouvé
+         * un clavecin !!! ». Ses réglages, à l'unité près. */
+        { "Harpsichord", "8, 82, 6, 85, 71, 9.63, 1850, 150, \"Saw\"" },
     };
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         char t[120];
         snprintf(t, sizeof t, "on mouseUp\n  preset %s\nend mouseUp\n", P[i][1]);
-        bouton(P[i][0], "roundRect", 20 + i * 122, 350, 112, 26, 1, t)->autohilite = 1;
+        bouton(P[i][0], "roundRect", 20 + i * 101, 350, 95, 26, 1, t)->autohilite = 1;
     }
 
     /* Deux octaves, de do3 à do5 : les blanches, puis les noires par-dessus. */
@@ -284,8 +291,8 @@ int main(int argc, char **argv)
     hc_send(c, "idle");
 
     puts("== les préréglages ==");
-    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Siren" };
-    for (int i = 0; i < 5; i++) {
+    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Harpsichord", "Siren" };
+    for (int i = 0; i < 6; i++) {
         fais("send mouseUp to button \"%s\"", P[i]);
         fais("send mouseDown to button \"C4\"");
         fais("send mouseUp to button \"C4\"");
