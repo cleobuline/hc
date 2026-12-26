@@ -370,6 +370,12 @@ veux dans le dépôt »).
   sur les deux ». Chrome n'a plus de mise à jour sur High Sierra depuis sa
   version 116 (2023, de mémoire) : ne pas employer de JavaScript ni de CSS
   plus récents sans y penser.
+- **Le référencement, le 26 décembre**, à sa demande (« soigne notre SEO ») :
+  vignettes de partage, icône d'onglet, robots.txt, sitemap.xml, et trois
+  vraies pages, minsynth.html, minidrum.html, alienmusk.html — la même page
+  que index.html, ouverte sur sa pile, avec son titre, son texte et son
+  image (web/partage/pages.js). Seulement des piles à nous. Les vignettes se
+  refont par `node web/partage/vignettes.js` quand la Home change.
 - **Ses visites** : l'alias `hcvisites` sur son serveur compte les
   visiteurs différents par jour, depuis `hc-web-access.log`. Des nombres
   seulement : elle ne veut pas « espionner les gens ».

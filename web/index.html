@@ -11,6 +11,30 @@
      « hypercard in a browser » sans rien en dire. -->
 <title>HC-Web: HyperCard in your browser</title>
 <meta name="description" content="Open, run and write HyperCard stacks in any modern browser. Nothing to install. HC is a free HyperCard clone, also for the Mac.">
+<!-- La carte de visite sous un lien partagé (Reddit, Facebook…) et l'icône de
+     l'onglet, le 26 décembre. web/partage/pages.js refait ce bloc pour les
+     pages minsynth.html, minidrum.html et alienmusk.html. -->
+<link rel="canonical" href="https://hc-web.labynet.fr/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HC-Web">
+<meta property="og:url" content="https://hc-web.labynet.fr/">
+<meta property="og:title" content="HC-Web: HyperCard in your browser">
+<meta property="og:description" content="Open, run and write HyperCard stacks in any modern browser. Nothing to install. HC is a free HyperCard clone, also for the Mac.">
+<meta property="og:image" content="https://hc-web.labynet.fr/partage/hc-web.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "WebApplication", "name": "HC-Web",
+  "url": "https://hc-web.labynet.fr/", "image": "https://hc-web.labynet.fr/partage/hc-web.png",
+  "description": "Open, run and write HyperCard stacks in any modern browser.",
+  "applicationCategory": "DeveloperApplication", "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript and WebAssembly", "isAccessibleForFree": true,
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "sameAs": ["https://hc.labynet.fr/", "https://github.com/cleobuline/hc"] }
+</script>
 <style>
   /* La montre pendant qu'une pile arrive du serveur (web_va_chercher). */
   html.charge, html.charge * { cursor: progress !important; }
@@ -450,6 +474,9 @@
   <p class="note">A HyperCard stack running in your browser: HC's real kernel, compiled
   to WebAssembly. Click the buttons. Made with <a href="https://hc.labynet.fr">HC</a>,
   free for your Mac.</p>
+  <p class="note">Try <a href="minsynth.html">MinSynth</a>, a pocket synth,
+  <a href="minidrum.html">MiniDrum</a>, a drum machine, or
+  <a href="alienmusk.html">Alien Musk</a>, an arcade shooter: all three are stacks.</p>
   <p class="note"><a href="#" id="maison">Home</a> · Games read the keys you hold;
   ⌘-. stops a script.</p>
   <!-- Firefox recommandé : le plus rapide pour la peinture de HC-Web, mesuré
@@ -463,7 +490,9 @@
   // La pile de départ : ?stack=Tetris.stack, sinon la Home. Un nom de
   // fichier du site, sans chemin. (« ?demo » tout court, essayé le 24
   // décembre : « c'est pas la peine », dit l'utilisatrice.)
-  const pile = (new URLSearchParams(location.search).get('stack') || 'Home.stack').split('/').pop();
+  // minsynth.html et ses sœurs (web/partage/pages.js) disent la leur dans
+  // <html data-pile>.
+  const pile = (new URLSearchParams(location.search).get('stack') || document.documentElement.dataset.pile || 'Home.stack').split('/').pop();
 
   // Les styles de bouton d'HyperCard, approchés en CSS.
   // Les balises <video> des players, par clé d'objet (voir habille).

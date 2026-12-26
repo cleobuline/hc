@@ -3,6 +3,8 @@
 const { serveur } = require('./banc'), { chromium } = require('playwright');
 const CAS = [['', 'Home'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=tetris.stack', 'Tetris'], ['?fbclid=abc', 'Home'],
   ['?stack=minsynth.stack', 'MinSynth'], ['?stack=minidrum.stack', 'MiniDrum'], ['?stack=ALIENMUSK.stack', 'Alien ?Musk'], ['?stack=alienmusk', 'Alien ?Musk'],
+  // Les pages de partage s'ouvrent sur leur pile, et « ?stack= » y gagne.
+  ['minsynth.html', 'MinSynth'], ['minidrum.html', 'MiniDrum'], ['alienmusk.html', 'Alien ?Musk'], ['minsynth.html?stack=Tetris.stack', 'Tetris'],
   ['?stack=nexistepas.stack', 'Home', 'Stack not found: nexistepas.stack']];
 (async () => {
   const s = await serveur(), b = await chromium.launch(); let mal = 0;
@@ -15,6 +17,16 @@ const CAS = [['', 'Home'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=tetris.st
     const ok = new RegExp('^(' + attendu + ')').test(nom) && (!mot || dit.includes(mot));
     if (!ok) { mal++; console.log('MAL ', q, ':', nom, '|', dit); }
   }));
+  // Chaque page de partage a SON titre et SA vignette, qui existe.
+  { const lu = u => fetch(`http://127.0.0.1:${s.address().port}/${u}`).then(r => r.ok ? r.text() : ''), vus = new Set();
+    const PAGES = ['', 'minsynth.html', 'minidrum.html', 'alienmusk.html'], plan = await lu('sitemap.xml');
+    for (const u of PAGES) {
+      const h = await lu(u), un = m => (h.match(m) || [])[1], adresse = 'https://hc-web.labynet.fr/' + u;
+      const titre = un(/<title>([^<]*)/), img = un(/og:image" content="https:\/\/hc-web.labynet.fr\/([^"]*)/);
+      vus.add(titre).add(img);
+      if (un(/canonical" href="([^"]*)/) !== adresse || un(/og:url" content="([^"]*)/) !== adresse || un(/og:title" content="([^"]*)/) !== titre
+          || !plan.includes(`<loc>${adresse}</loc>`) || !await lu(img)) { mal++; console.log('MAL  partage :', u, titre, img); } }
+    if (vus.size !== 2 * PAGES.length) { mal++; console.log('MAL  partage : titres ou vignettes en double', [...vus]); } }
   // Une pile qui joue en s'ouvrant demande un clic, et son openStack attend.
   { const p = await b.newPage(), fs = require('fs'), path = require('path');
     const src = fs.readFileSync(path.join(process.env.HC_SITE || path.join(__dirname, '../.travail/site'), 'Tetris.stack'), 'utf8');
@@ -25,5 +37,5 @@ const CAS = [['', 'Home'], ['?stack=Tetris.stack', 'Tetris'], ['?stack=tetris.st
     await p.waitForTimeout(700);
     const apres = await p.inputValue('#boite') === 'OUVERTE' && !await p.locator('#invite').isVisible();
     if (!avant || !apres) { mal++; console.log('MAL  la pile qui joue :', avant, apres, await p.inputValue('#boite')); } }
-  await b.close(); s.close(); console.log(`adresses : ${CAS.length + 1 - mal} justes, ${mal} faux`); process.exitCode = mal ? 1 : 0;
+  await b.close(); s.close(); console.log(`adresses : ${CAS.length + 6 - mal} justes, ${mal} faux`); process.exitCode = mal ? 1 : 0;
 })();
