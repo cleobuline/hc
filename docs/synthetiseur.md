@@ -488,8 +488,9 @@ et de l'appli Mac où elle était.
 - **Le triangle et le carré** : mesurés en chiffres, pas encore jugés à
   l'oreille.
 - **Pendant qu'un son résonne, sur Mac**, deux ondes d'une même frappe peuvent
-  encore tomber dans deux tranches voisines, à 23 ms d'écart. Vu dans le code,
-  pas rapporté à l'oreille.
+  encore tomber dans deux tranches voisines, à 23 ms d'écart. Le script lance
+  ses ondes en 0,4 ms au plus (mesuré dans le conteneur) : une frappe sur
+  cinquante, à peu près. Vu dans le code, pas rapporté à l'oreille.
 - **Un casque branché** pendant qu'une onde joue.
 - **La cause exacte** de la touche verte « un bref instant » sur le Galaxy.
 - **Une seule note tenue à la fois** : `play wave` pendant une note la
