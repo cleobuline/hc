@@ -227,7 +227,9 @@ harnais ondeson.c, que HCview.m porte au moteur des sons. Aucun son
 d'HyperCard ne change : il faut le mot nu « wave » et « at ». Le même soir,
 « il manque plus que deux sliders attack et decay » : « … at 220 attack 50
 decay 800 », en millisecondes ; la chute vient APRÈS « play stop », et une
-note lâchée résonne à côté de la suivante (six voix). Entendue par elle DANS
+note lâchée résonne à côté de la suivante (six voix, douze depuis le soir même).
+TOUT LE RÉCIT ET LES CHIFFRES sont dans docs/synthetiseur.md, écrit à sa demande
+le 26 décembre : le tenir à jour quand le son change. Entendue par elle DANS
 HC : « ça sonne super bien pas de crachotis du tout ». Sa pile est MINSYNTH,
 son nom, faite par tests/harnais/minsynth.c (640 × 510, pour des touches à la
 taille d'un doigt : « c'est le doigt qui déborde », sur son Galaxy) : sur la Home de HC-Web à la place
