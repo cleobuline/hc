@@ -51,6 +51,7 @@ universel : une heure de plus à Paris.
 | 13 h 35 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
 | 13 h 41 | « j'ai trouvé un clavecin !!! » | le préréglage **Harpsichord**, le sien |
 | 13 h 50 | « deux flèches à droite et à gauche pour transposer d'une octave » | les **flèches d'octave** |
+| 14 h 10 | « t'as plus qu'à nous faire un bouton séquence de prélude de Bach, t'avais qu'à pas en parler !!! » | le bouton **Bach** |
 
 Son résumé : « je suis partie juste de l'idée d'un slider, ça a fini en mini
 Moog :) ».
@@ -350,6 +351,24 @@ notes lâchées qui résonnent.
 - `the keysDown` dit quand une touche est vraiment lâchée, ce qu'HyperCard ne
   savait pas dire.
 - Une touche lâchée hors du piano se tait aussi.
+
+### Bach
+
+Le bouton **Bach** joue le *Prélude en do* du premier livre du *Clavier bien
+tempéré* (BWV 846) en entier : 35 mesures, 549 notes, deux minutes environ.
+Les touches s'allument toutes seules, comme sur un piano mécanique ; celles qui
+sortent des deux octaves s'allument à l'octave la plus proche.
+
+Il joue avec le son du moment, et tout reste vivant pendant ce temps : les
+boutons ronds, Attack, Decay, les formes, les préréglages, et les flèches, qui
+transposent Bach. Un clic ailleurs, ou sur Bach, l'arrête. Une seule boucle
+HyperTalk tient le temps et lit les clics, comme dans MiniDrum. Dans Chromium,
+une note tombe toutes les 217 ms, à 12 ms près au pire.
+
+La partition est au bout du script de la carte, une ligne par mesure, en
+numéros de notes : on peut y écrire autre chose.
+
+### La taille des touches
 
 Les touches blanches font 41 points sur 112, à la taille d'un doigt.
 
