@@ -18,9 +18,12 @@
       hôte : 230 points à 65.41, crête 0.60, 0.005 s / 0.06 s
       hôte : play stop
       hôte : play stop
+      hôte : 230 points à 32.70, crête 0.73, 0.00963 s / 1.85 s
+      hôte : play stop
+      hôte : play stop
       hôte : 230 points à 13.08, crête 0.66, 0.8 s / 1.2 s
       hôte : play stop
-== sinus, triangle, carré : un cycle, sans effet ==
+== sinus, triangle, carré, dent de scie : un cycle, sans effet ==
       hôte : play stop
       hôte : play stop
       forme : +0.06 +0.51 +0.68 +0.44 -0.06 -0.51 -0.68 -0.44
@@ -31,13 +34,37 @@
       hôte : 230 points à 261.63, crête 0.67, 0.005 s / 0.2 s
       hôte : play stop
       hôte : play stop
+      forme : +0.01 +0.15 +0.28 +0.42 -0.53 -0.40 -0.26 -0.12
+      hôte : 230 points à 261.63, crête 0.54, 0.005 s / 0.2 s
+      hôte : play stop
+      hôte : play stop
       forme : +0.48 +0.48 +0.48 +0.48 -0.48 -0.48 -0.48 -0.48
       hôte : 230 points à 261.63, crête 0.48, 0.005 s / 0.2 s
       hôte : play stop
-== le carré, tous les boutons à fond : il ne dépasse pas ==
+== le carré, puis la dent de scie, tous les boutons à fond : sans dépasser ==
       hôte : play stop
       forme : +0.69 +0.57 +0.45 +0.72 -0.69 -0.57 -0.45 -0.72
       hôte : 230 points à 261.63, crête 0.95, 0.005 s / 0.2 s
+      hôte : play stop
+      hôte : play stop
+      forme : +0.15 +0.18 +0.22 +0.66 -0.75 -0.48 -0.20 -0.31
+      hôte : 230 points à 261.63, crête 0.96, 0.005 s / 0.2 s
+      hôte : play stop
+      hôte : play stop
+== les flèches : une octave plus haut, puis deux plus bas, et pas trois ==
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 523.25, crête 0.68, 0.06 s / 0.15 s
+      hôte : play stop
+      hôte : play stop
+      hôte : play stop
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 65.41, crête 0.68, 0.06 s / 0.15 s
+      hôte : play stop
+      hôte : play stop
+      hôte : play stop
+      hôte : 230 points à 261.63, crête 0.68, 0.06 s / 0.15 s
       hôte : play stop
       hôte : play stop
 == Sound : la note tient, et suit la vitesse ==

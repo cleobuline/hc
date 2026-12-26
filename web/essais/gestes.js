@@ -280,6 +280,23 @@ lance('gestes', [
     v = await val(); dit('Majuscule : cinq fois plus fin', v === 40, v);
     await o.tire([310, 210], [500, 210]); await o.dors(150); v = await val(); dit('vers la droite, au bout', v === 100, v);
   }],
+  // Le 26 décembre : la phrase à donner aux gens (« edit script of this
+  // card ») répondait qu'il n'y avait pas d'éditeur.
+  ['edit script of ouvre l’éditeur', async (o, dit) => {
+    const texte = () => o.p.inputValue('#editeur-texte'), titre = () => o.p.textContent('#editeur-titre');
+    await o.fais('doMenu "New Button"'); await o.fais('set the name of last card button to "E"'); await o.fais('choose browse tool');
+    await o.fais('set the script of card button "E" to "on mouseUp" & return & "  put 1 into x" & return & "  edit script of this card" & return & "end mouseUp"');
+    await o.fais('edit script of card button "E"'); await o.dors(150);
+    dit('par la boîte', await o.p.locator('#editeur').isVisible() && (await texte()).startsWith('on mouseUp') && (await titre()).includes('"E"'), await titre());
+    await o.p.click('#editeur-annule');
+    await o.fais('set the script of this card to "-- la carte"');
+    await o.fais('send mouseUp to card button "E"'); await o.dors(200);
+    dit('par un script', await o.p.locator('#editeur').isVisible() && await texte() === '-- la carte', await texte());
+    await o.p.fill('#editeur-texte', '-- changé'); await o.p.click('#editeur-ok');
+    dit('OK le pose', await o.fais('put the script of this card') === '-- changé');
+    await o.fais('edit script of card button "Absent"'); await o.dors(150);
+    dit('un absent n’ouvre rien', await o.p.locator('#editeur').isHidden());
+  }],
   // La table d'onde, essayée le 25 décembre : on écoute, au bout de la chaîne.
   ['play wave sonne juste, et se tait', async (o, dit) => {
     await o.p.evaluate(() => { const c = AudioNode.prototype.connect;

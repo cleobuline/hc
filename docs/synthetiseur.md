@@ -47,7 +47,10 @@ universel : une heure de plus à Paris.
 | 20 h 51 à 21 h 07 | le geste en rond : « c'est saccadé » | essayé, puis retiré |
 | 23 h 22 | « on fait miniDrum ? », pour un batteur de son IRC | la pile **MiniDrum** |
 | 23 h 37 | « les petits pads couleurs se mettent pas à jour » | chaque pad montre ses seize pas |
-| 26 déc., 8 h 08 | « on ajoute sinus triangle carré ? » | les trois **formes d'onde** de MinSynth |
+| 26 déc., 8 h 08 | « on ajoute sinus triangle carré ? » | trois **formes d'onde** dans MinSynth |
+| 13 h 35 | « ok on ajoute la dent de scie » | la quatrième, **Saw** |
+| 13 h 41 | « j'ai trouvé un clavecin !!! » | le préréglage **Harpsichord**, le sien |
+| 13 h 50 | « deux flèches à droite et à gauche pour transposer d'une octave » | les **flèches d'octave** |
 
 Son résumé : « je suis partie juste de l'idée d'un slider, ça a fini en mini
 Moog :) ».
@@ -269,7 +272,7 @@ liste donnée à `play wave` et les points du polygone vert.
 
 | Commande | Étendue | Au départ | Ce qu'elle fait |
 |---|---|---|---|
-| **Sine, Triangle, Square** | l'un des trois | Sine | la forme de base |
+| **Sine, Triangle, Square, Saw** | l'un des quatre | Sine | la forme de base |
 | **Sound** | allumé ou éteint | éteint | la note tient sans qu'on touche au clavier |
 | **Speed** | 5 à 440, en octaves | 55 | tours par seconde, hors clavier |
 | **Attack** | 5 à 2000 ms, en octaves | 20 | la montée |
@@ -299,7 +302,10 @@ La **forme** se calcule sur la place `p` dans la période, de 0 à 1 :
 - **Sine** : `sin(t)` ;
 - **Triangle** : `4 · |((p + 0,75) mod 1) − 0,5| − 1` ;
 - **Square** : `0,7` puis `−0,7`. À hauteur égale, un carré est bien plus fort
-  qu'un sinus : il est joué un peu moins haut.
+  qu'un sinus : il est joué un peu moins haut ;
+- **Saw**, la dent de scie : `0,8 · (2 · ((p + 0,5) mod 1) − 1)`, qui monte en
+  pente et retombe d'un coup. Elle porte toutes les harmoniques, paires
+  comprises : le son des cuivres et des basses de synthétiseur.
 
 **L'astuce de Cycles.** La table contient plusieurs périodes, et tout l'écran
 est relu en boucle. La note entendue vaut donc `Cycles × tours par seconde`,
@@ -317,9 +323,15 @@ elle-même un son, et l'on obtient des cloches et des robots.
 | **Bell** | 7 | 0 | 2 | 40 | 22 | 5 | 3000 |
 | **Robot** | 4 | 80 | 1 | 100 | 60 | 5 | 60 |
 | **Siren** | 20 | 20 | 3 | 0 | 100 | 800 | 1200 |
+| **Harpsichord** | 8 | 82 | 6 | 85 | 71 | 9,63 | 1850 |
 
-Ils reviennent au sinus, dont ils sont faits. On peut cliquer sur Triangle ou
-Square juste après.
+**Harpsichord est d'elle**, trouvé à l'oreille le 26 décembre en tournant les
+boutons (« j'ai trouvé un clavecin !!! »). Il part de la dent de scie, avec la
+Phase à 150. Une attaque brève, une foule d'harmoniques et une longue chute :
+c'est une corde pincée.
+
+Les cinq autres reviennent au sinus, dont ils sont faits, et à la Phase 0. On peut cliquer sur une autre
+forme juste après.
 
 ### Le clavier
 
@@ -330,6 +342,11 @@ notes lâchées qui résonnent.
 - **Au clavier de l'ordinateur**, de do3 à mi4 : `Q S D F G H J K L M` pour les
   blanches, `Z E`, `T Y U`, `O P` pour les noires. Sur un QWERTY, `A`, `W` et
   `;` prennent la place de `Q`, `Z` et `M`.
+- **Les deux flèches**, à gauche et à droite du piano, déplacent tout le clavier
+  d'une octave, de −2 à +2 : de do1 à do7. Les flèches du clavier de
+  l'ordinateur font de même. L'octave se lit sous les boutons ronds, et une
+  flèche pâlit quand elle est au bout. Voulues par elle le 26 décembre ; la
+  carte est passée de 640 à 680 points pour leur faire place.
 - `the keysDown` dit quand une touche est vraiment lâchée, ce qu'HyperCard ne
   savait pas dire.
 - Une touche lâchée hors du piano se tait aussi.
@@ -456,7 +473,7 @@ fluidité d'avant ». Défait en entier. Ne pas y revenir.
 | `slider.c` | les bornes, le pas, les octaves, les deux gestes, le dessin, les messages |
 | `onde.c` | les mots de `play wave`, ce qui se refuse, et les sons d'HyperCard qui ne changent pas |
 | `ondeson.c` | le son lui-même, échantillon par échantillon |
-| `minsynth.c` | la pile : clavier, préréglages, les trois formes, Sound |
+| `minsynth.c` | la pile : clavier, préréglages, les quatre formes, Sound |
 | `minidrum.c` | les dix sons, les rythmes, deux mesures à 120 |
 
 Quelques relevés de `ondeson.c` et de `minsynth.c` :
@@ -464,7 +481,8 @@ Quelques relevés de `ondeson.c` et de `minsynth.c` :
 - un sinus de quatre points à 440 tours : 440 Hz à 0,600, rien à 880 ni à 1320 ;
 - un carré à 5000 Hz : rien ne se replie à 19 100 Hz ;
 - une table retournée en pleine note : aucun saut de plus de 0,02 ;
-- le carré de MinSynth avec Volume et Tone à fond : crête à 0,95, sous 1.
+- MinSynth avec Volume et Tone à fond : crête à 0,95 pour le carré, 0,96 pour
+  la dent de scie, sous 1.
 
 ### Dans le navigateur
 
@@ -493,7 +511,7 @@ et de l'appli Mac où elle était.
 
 - **MiniDrum dans l'application Mac** : pas encore essayée. Le retard y peut
   atteindre 70 ms, ce qu'un batteur sentirait.
-- **Le triangle et le carré** : mesurés en chiffres, pas encore jugés à
+- **Le triangle, le carré et la dent de scie** : mesurés en chiffres, pas encore jugés à
   l'oreille.
 - **Pendant qu'un son résonne, sur Mac**, deux ondes d'une même frappe peuvent
   encore tomber dans deux tranches voisines, à 23 ms d'écart. Le script lance
@@ -526,8 +544,8 @@ Les fusions dans main : [#371](https://github.com/cleobuline/hc/pull/371)
 (slider et rotator), [#372](https://github.com/cleobuline/hc/pull/372)
 (`play wave` et MinSynth), [#373](https://github.com/cleobuline/hc/pull/373)
 (la frappe, les douze voix), [#374](https://github.com/cleobuline/hc/pull/374)
-(MiniDrum et les pages du site). Les trois formes d'onde de MinSynth sont, au
-26 décembre, sur la branche de travail.
+(MiniDrum et les pages du site), [#375](https://github.com/cleobuline/hc/pull/375)
+(le réveil du moteur sur Mac, les cymbales, sinus, triangle et carré).
 
 ---
 
@@ -588,8 +606,6 @@ end mouseUp
 
 ## 16. La suite
 
-- **La dent de scie**, pour compléter les formes de MinSynth : proposée, pas
-  décidée.
 - **MAC•CAM mis en musique**, le nombre de cellules allumées donnant la
   hauteur : une idée qui lui a plu.
 - **Pour la 1.1.5**, après la soumission de la 1.1.4 : le **MIDI**, d'abord en

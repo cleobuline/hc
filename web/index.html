@@ -3971,6 +3971,13 @@
       editeur.hidden = false;
       edTexte.focus(); edTexte.setSelectionRange(0, 0); edTexte.scrollTop = 0;
     }
+    // « edit script of … » : à la fin du script qui le demande, car la page ne
+    // touche pas au noyau pendant qu'il tourne. Un éditeur déjà ouvert reste :
+    // on y écrit peut-être.
+    m.hcEdite = cle => {
+      if (occupe) setTimeout(m.hcEdite, 30, cle);
+      else if (editeur.hidden) ouvreEditeur(cle, null);
+    };
     // L'INDENTATION DU HYPERTALK, deux espaces par niveau : on, function,
     // repeat, un « if … then » qui finit sa ligne et un « else » seul ouvrent
     // un bloc ; end le ferme, et else recule d'un cran. Un « if … then

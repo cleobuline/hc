@@ -38,11 +38,15 @@ static void onde(const float *t, int n, double hz, double attaque, double chute)
     printf("      hôte : %d points à %.2f, crête %.2f, %g s / %g s\n", n, hz, m, attaque, chute);
 }
 
+/* Tout se place sur 640 points de large, et la marge fait place aux deux
+ * flèches d'octave, de part et d'autre du piano. */
+#define MARGE 20
+
 static Object *bouton(const char *nom, const char *style, int x, int y, int w, int h,
                       int montre, const char *script)
 {
     Object *b = hc_new_button(c, nom);
-    b->x = x; b->y = y; b->w = w; b->h = h;
+    b->x = x + MARGE; b->y = y; b->w = w; b->h = h;
     b->showname = montre;
     b->autohilite = 0;
     free(b->style);
@@ -54,7 +58,7 @@ static Object *bouton(const char *nom, const char *style, int x, int y, int w, i
 static void champ(const char *nom, int y, int h, int taille, int style, const char *texte)
 {
     Object *f = hc_new_field(c, nom);
-    f->x = 0; f->y = y; f->w = 640; f->h = h;
+    f->x = MARGE; f->y = y; f->w = 640; f->h = h;
     f->textsize = taille; f->textstyle = style; f->text_align = 1;
     f->locktext = 1;
     free(f->style);
@@ -75,7 +79,7 @@ static void fais(const char *f, ...)
 static const char SCRIPT[] =
 "-- MINSYNTH: the green wave is what you hear.\n"
 "-- draw computes it from the knobs; play wave reads it again and again.\n\n"
-"on openCard\n  draw\nend openCard\n\n"
+"on openCard\n  global octave\n  put 0 into octave\n  octaveBy 0\n  draw\nend openCard\n\n"
 "on draw\n  global wave\n"
 "  put the thumbPosition of button \"Cycles\" into f\n"
 "  put 0.8 * the thumbPosition of button \"Volume\" into a\n"
@@ -86,69 +90,88 @@ static const char SCRIPT[] =
 "  put the thumbPosition of button \"FM\" / 10 into fm\n"
 "  put the hilite of button \"Triangle\" into triangle\n"
 "  put the hilite of button \"Square\" into square\n"
+"  put the hilite of button \"Saw\" into saw\n"
 "  put empty into wave\n  put empty into top\n  put empty into bottom\n"
 "  repeat with x = 0 to 230\n"
 "    put x / 230 into u\n"
 "    put sin(2 * pi * lfo * u) into slow\n"
 "    put 2 * pi * (f * u + ph) + fm * slow into t\n"
-"    if triangle or square then\n"
+"    if triangle or square or saw then\n"
 "      put (t / (2 * pi) + 100) mod 1 into p -- where we are in the cycle, 0 to 1\n"
 "      if triangle then put 4 * abs((p + 0.75) mod 1 - 0.5) - 1 into y\n"
+"      else if saw then put 0.8 * (2 * ((p + 0.5) mod 1) - 1) into y\n"
 "      else if p < 0.5 then put 0.7 into y -- a square is louder than a sine\n"
 "      else put -0.7 into y\n"
 "    else put sin(t) into y\n"
 "    add k * (sin(3 * t) / 3 + sin(5 * t) / 5) to y\n"
 "    put y * a * (1 - tr * (1 + slow)) into y\n"
 "    if x < 230 then put round(y * 100) / 100 & \",\" after wave\n"
-"    put round(26 + x * 2.55) & \",\" & round(112 - 0.8 * y) & return after top\n"
-"    put round(26 + x * 2.55) & \",\" & round(115 - 0.8 * y) & return before bottom\n"
+"    put round(46 + x * 2.55) & \",\" & round(112 - 0.8 * y) & return after top\n"
+"    put round(46 + x * 2.55) & \",\" & round(115 - 0.8 * y) & return before bottom\n"
 "  end repeat\n"
 "  set the points of button \"Wave\" to top & bottom\n"
 "  sound\nend draw\n\n"
-"-- Sine, Triangle or Square: the knobs work on the one that is lit\n"
+"-- Sine, Triangle, Square or Saw: the knobs work on the one that is lit\n"
 "on shape which\n"
-"  repeat with i = 1 to 3\n"
-"    put item i of \"Sine,Triangle,Square\" into nom\n"
+"  repeat with i = 1 to 4\n"
+"    put item i of \"Sine,Triangle,Square,Saw\" into nom\n"
 "    set the hilite of button nom to (nom is which)\n"
 "  end repeat\nend shape\n\n"
-"on sound\n  global wave, note\n"
+"on sound\n  global wave, note, octave\n"
 "  put the thumbPosition of button \"Cycles\" into f\n"
 "  if note is empty then put the thumbPosition of button \"Speed\" into turns\n"
 "  else put note / f into turns\n"
 "  put the thumbPosition of button \"Attack\" into rise\n"
 "  put the thumbPosition of button \"Decay\" into fall\n"
-"  put f && \"cycles x\" && round(turns) && \"per second =\" && round(f * turns) && \"Hz\" into card field \"Says\"\n"
+"  put f && \"cycles x\" && round(turns) && \"per second =\" && round(f * turns) && \"Hz\" into t\n"
+"  if octave > 0 then put \", octave +\" & octave after t\n"
+"  if octave < 0 then put \", octave\" && octave after t\n"
+"  put t into card field \"Says\"\n"
 "  if the hilite of button \"Sound\" or note is not empty then\n"
 "    play wave wave at turns attack rise decay fall\n"
 "  else\n    play stop -- the note rings for as long as Decay says\n  end if\nend sound\n\n"
 "-- a key of the piano: it sounds as long as you hold it\n"
 "function names\n  return \"C3,C#3,D3,D#3,E3,F3,F#3,G3,G#3,A3,A#3,B3,C4,C#4,D4,D#4,E4,F4,F#4,G4,G#4,A4,A#4,B4,C5\"\n"
 "end names\n\n"
-"on strike nom\n  global clicked\n"
+"on strike nom\n  global clicked, octave\n"
 "  if clicked is not empty then set the hilite of button clicked to false\n"
 "  put nom into clicked\n  set the hilite of button nom to true\n"
 "  repeat with i = 1 to 25\n    if item i of names() is nom then exit repeat\n  end repeat\n"
-"  press 130.8128 * 2 ^ ((i - 1) / 12)\nend strike\n\n"
+"  press 130.8128 * 2 ^ ((i - 1) / 12 + octave)\nend strike\n\n"
 "on letGo\n  global clicked, note\n  if clicked is empty then exit letGo\n"
 "  put note into hz\n  put clicked into nom\n  put empty into clicked\n"
 "  set the hilite of button nom to false\n  release hz\nend letGo\n\n"
+"-- the two arrows, and the arrow keys: the whole keyboard moves by an octave\n"
+"on octaveBy d\n  global octave\n"
+"  put max(-2, min(2, octave + d)) into octave\n"
+"  set the enabled of button \"Lower\" to octave > -2\n"
+"  set the enabled of button \"Higher\" to octave < 2\n"
+"  if octave > -2 then set the backColor of button \"left\" to black\n"
+"  else set the backColor of button \"left\" to \"200,200,200\"\n"
+"  if octave < 2 then set the backColor of button \"right\" to black\n"
+"  else set the backColor of button \"right\" to \"200,200,200\"\n"
+"  if d is not 0 then sound\nend octaveBy\n\n"
+"on arrowKey which\n"
+"  if which is \"left\" then octaveBy -1\n"
+"  else if which is \"right\" then octaveBy 1\n"
+"  else pass arrowKey\nend arrowKey\n\n"
 "-- glissando: slide from key to key without letting go\n"
 "on mouseStillDown\n  global clicked\n  if clicked is empty then exit mouseStillDown\n"
 "  put the mouseLoc into p\n"
-"  if p is not within \"20,388,620,500\" then exit mouseStillDown\n"
+"  if p is not within \"40,388,640,500\" then exit mouseStillDown\n"
 "  put empty into nom\n"
-"  if item 2 of p < 454 and item 1 of p >= 47 then\n"
-"    put (item 1 of p - 47) div 40 + 1 into i\n"
-"    if (item 1 of p - 47) mod 40 < 26 then put item i of \"C#3,D#3,,F#3,G#3,A#3,,C#4,D#4,,F#4,G#4,A#4\" into nom\n"
+"  if item 2 of p < 454 and item 1 of p >= 67 then\n"
+"    put (item 1 of p - 67) div 40 + 1 into i\n"
+"    if (item 1 of p - 67) mod 40 < 26 then put item i of \"C#3,D#3,,F#3,G#3,A#3,,C#4,D#4,,F#4,G#4,A#4\" into nom\n"
 "  end if\n"
-"  if nom is empty then put item ((item 1 of p - 20) div 40 + 1) of \"C3,D3,E3,F3,G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5\" into nom\n"
+"  if nom is empty then put item ((item 1 of p - 40) div 40 + 1) of \"C3,D3,E3,F3,G3,A3,B3,C4,D4,E4,F4,G4,A4,B4,C5\" into nom\n"
 "  if nom is not empty and nom is not clicked then strike nom\nend mouseStillDown\n\n"
 "on press hz\n  global note\n  put hz into note\n  sound\nend press\n\n"
 "on release hz\n  global note\n  put empty into note\n"
 "  set the thumbPosition of button \"Speed\" to hz / the thumbPosition of button \"Cycles\"\n  sound\nend release\n\n"
 "-- THE COMPUTER KEYBOARD: Q S D F G H J K L M are the white keys,\n"
 "-- Z E  T Y U  O P the black ones (A S D F... and W on a QWERTY keyboard)\n"
-"on keyDown k\n  global held\n"
+"on keyDown k\n  global held, octave\n"
 "  if k = \"a\" then put \"q\" into k\n  if k = \"w\" then put \"z\" into k\n  if k = \";\" then put \"m\" into k\n"
 "  put offset(k, \"qzsedftgyhujkolpm\") into n\n"
 "  if n = 0 or the length of k is not 1 then pass keyDown\n"
@@ -157,7 +180,7 @@ static const char SCRIPT[] =
 "  if held is not empty then set the hilite of button (item 2 of held) to false\n"
 "  put charToNum(k) & \",\" & nom into held\n"
 "  set the hilite of button nom to true\n"
-"  press 130.8128 * 2 ^ ((n - 1) / 12)\nend keyDown\n\n"
+"  press 130.8128 * 2 ^ ((n - 1) / 12 + octave)\nend keyDown\n\n"
 "on idle\n  global held, note, clicked\n"
 "  if clicked is not empty and the mouse is up then letGo -- let go outside the piano\n"
 "  if held is empty then exit idle\n"
@@ -167,7 +190,11 @@ static const char SCRIPT[] =
 "  if c = 109 and \",59,\" is in d then exit idle\n"
 "  put note into hz\n  put item 2 of held into nom\n  put empty into held\n"
 "  set the hilite of button nom to false\n  release hz\nend idle\n\n"
-"on preset f, k, lfo, tr, fm, rise, fall\n  shape \"Sine\"\n"
+"-- the last two are for the harpsichord: phase, and shape\n"
+"on preset f, k, lfo, tr, fm, rise, fall, ph, which\n"
+"  if which is empty then put \"Sine\" into which\n"
+"  if ph is empty then put 0 into ph\n"
+"  shape which\n  set the thumbPosition of button \"Phase\" to ph\n"
 "  set the thumbPosition of button \"Cycles\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
 "  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
 "  set the thumbPosition of button \"FM\" to fm\n"
@@ -177,18 +204,19 @@ static const char SCRIPT[] =
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
-    s->w = 640; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
+    s->w = 640 + 2 * MARGE; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
     hc_set_script(c, SCRIPT);
 
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
+    c->parts[c->nparts - 1]->x = MARGE + 100;      /* la place des quatre formes */
     bouton("Sound", "roundRect", 540, 6, 80, 28, 1,
            "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
     /* La forme de l'onde, voulue par elle le 26 décembre. */
     static const struct { const char *nom; int x, w; } F[] = {
-        { "Sine", 20, 60 }, { "Triangle", 86, 76 }, { "Square", 168, 70 } };
-    for (int i = 0; i < 3; i++)
+        { "Sine", 20, 60 }, { "Triangle", 86, 76 }, { "Square", 168, 70 }, { "Saw", 244, 56 } };
+    for (int i = 0; i < 4; i++)
         bouton(F[i].nom, "roundRect", F[i].x, 6, F[i].w, 28, 1,
                "on mouseUp\n  shape the short name of me\n  draw\nend mouseUp\n")->hilite = i == 0;
     bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
@@ -232,11 +260,26 @@ static Object *pile(void)
         { "Whistle", "1, 0, 1, 0, 0, 60, 150" },  { "Reed",  "1, 100, 1, 0, 0, 30, 100" },
         { "Bell",    "7, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
         { "Siren",   "20, 20, 3, 0, 100, 800, 1200" },
+        /* Trouvé à l'oreille par l'utilisatrice, le 26 décembre : « j'ai trouvé
+         * un clavecin !!! ». Ses réglages, à l'unité près. */
+        { "Harpsichord", "8, 82, 6, 85, 71, 9.63, 1850, 150, \"Saw\"" },
     };
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 6; i++) {
         char t[120];
         snprintf(t, sizeof t, "on mouseUp\n  preset %s\nend mouseUp\n", P[i][1]);
-        bouton(P[i][0], "roundRect", 20 + i * 122, 350, 112, 26, 1, t)->autohilite = 1;
+        bouton(P[i][0], "roundRect", 20 + i * 101, 350, 95, 26, 1, t)->autohilite = 1;
+    }
+
+    /* Les flèches d'octave, voulues par elle le 26 décembre, « à droite et à
+     * gauche du clavier bien sûr » : un bouton, et son triangle par-dessus. */
+    for (int i = 0; i < 2; i++) {
+        const char *t = i ? "on mouseUp\n  octaveBy 1\nend mouseUp\n" : "on mouseUp\n  octaveBy -1\nend mouseUp\n";
+        int x = i ? 625 : -16;
+        bouton(i ? "Higher" : "Lower", "roundRect", x, 388, 32, 112, 0, t)->autohilite = 1;
+        bouton(i ? "right" : "left", "polygon", x + 8, 434, 16, 20, 0, t);
+        x += MARGE;
+        fais("set the points of button \"%s\" to \"%d,434\" & return & \"%d,444\" & return & \"%d,454\"",
+             i ? "right" : "left", i ? x + 10 : x + 21, i ? x + 21 : x + 10, i ? x + 10 : x + 21);
     }
 
     /* Deux octaves, de do3 à do5 : les blanches, puis les noires par-dessus. */
@@ -281,30 +324,47 @@ int main(int argc, char **argv)
     hc_send(c, "idle");
 
     puts("== les préréglages ==");
-    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Siren" };
-    for (int i = 0; i < 5; i++) {
+    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Harpsichord", "Siren" };
+    for (int i = 0; i < 6; i++) {
         fais("send mouseUp to button \"%s\"", P[i]);
         fais("send mouseDown to button \"C4\"");
         fais("send mouseUp to button \"C4\"");
     }
 
-    puts("== sinus, triangle, carré : un cycle, sans effet ==");
-    static const char *const F[] = { "Sine", "Triangle", "Square" };
+    puts("== sinus, triangle, carré, dent de scie : un cycle, sans effet ==");
+    static const char *const F[] = { "Sine", "Triangle", "Saw", "Square" };
     fais("preset 1, 0, 1, 0, 0, 5, 200");
     g_montre = 1;
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 4; i++) {
         fais("send mouseUp to button \"%s\"", F[i]);
         fais("send mouseDown to button \"C4\"");
         fais("send mouseUp to button \"C4\"");
     }
-    puts("== le carré, tous les boutons à fond : il ne dépasse pas ==");
+    puts("== le carré, puis la dent de scie, tous les boutons à fond : sans dépasser ==");
     fais("set the thumbPosition of button \"Volume\" to 100");
     fais("set the thumbPosition of button \"Tone\" to 100");
     fais("send \"scrollbarDrag 100\" to button \"Tone\"");
     fais("send mouseDown to button \"C4\"");
     fais("send mouseUp to button \"C4\"");
+    fais("send mouseUp to button \"Saw\"");
+    fais("send mouseDown to button \"C4\"");
+    fais("send mouseUp to button \"C4\"");
     g_montre = 0;
     fais("set the thumbPosition of button \"Volume\" to 85");
+    fais("send mouseUp to button \"Siren\"");
+
+    puts("== les flèches : une octave plus haut, puis deux plus bas, et pas trois ==");
+    fais("send mouseUp to button \"Whistle\"");
+    fais("send mouseUp to button \"Higher\"");
+    fais("send mouseDown to button \"C4\"");
+    fais("send mouseUp to button \"C4\"");
+    for (int i = 0; i < 4; i++) fais("send mouseUp to button \"left\"");
+    fais("send mouseDown to button \"C4\"");
+    fais("send mouseUp to button \"C4\"");
+    fais("if the enabled of button \"Lower\" then put 1 / 0");
+    for (int i = 0; i < 2; i++) fais("send \"arrowKey right\" to this card");
+    fais("send mouseDown to button \"C4\"");
+    fais("send mouseUp to button \"C4\"");
     fais("send mouseUp to button \"Siren\"");
 
     puts("== Sound : la note tient, et suit la vitesse ==");
