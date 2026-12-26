@@ -480,6 +480,23 @@ static void icones(Object *st)
             pave(2 + k % 3 * 10, 2 + k / 3 * 11, 9 + k % 3 * 10, 11 + k / 3 * 11, C[k]);
         for (int k = 0; k < 6; k++) pave(2 + k * 5, 25, 4 + k * 5, 29, P[k]);
     }
+    /* Le calendrier révolutionnaire (Calendrier.stack, faite le 25 décembre,
+     * sur le serveur de l'utilisatrice, ajoutée à la Home le 26) : un bonnet
+     * phrygien et sa cocarde, sur une page tricolore. */
+    nouvelle_icone(st, 3026, "Calendrier");
+    if (ic) {
+        pave(2, 3, 29, 30, 0x202020);
+        pave(3, 4, 28, 29, 0xfffdf2);
+        pave(3, 4, 11, 8, 0x2a4b9b); pave(12, 4, 19, 8, 0xffffff); pave(20, 4, 28, 8, 0xd8283c);
+        segment(3, 9, 28, 9, 0x202020);
+        for (int k = 0; k < 2; k++) pave(9 + k * 12, 1, 10 + k * 12, 5, 0x707070);
+        disque(17, 19, 6, 0xd8283c);                /* le bonnet */
+        disque(12, 15, 4, 0xd8283c);
+        disque(9, 18, 2, 0xd8283c);                 /* sa pointe, qui retombe */
+        pave(10, 22, 24, 25, 0xb01c30);             /* le revers */
+        disque(20, 20, 3, 0xd8283c); disque(20, 20, 3, 0x2a4b9b);
+        disque(20, 20, 2, 0xffffff); pixel(20, 20, 0xd8283c);
+    }
     /* MAC•CAM FORTH : un écran de terminal, des lignes de FORTH en vert,
      * le deux-points du début, le point-virgule de la fin, le curseur. */
     nouvelle_icone(st, 3019, "MAC•CAM FORTH");
@@ -528,6 +545,7 @@ static Object *home(void)
          * pile Music se fait toujours : son adresse directe reste bonne. */
         { "MinSynth",   "MinSynth",  3024 },
         { "MiniDrum",   "MiniDrum",  3025 },
+        { "Calendrier", "Calendrier", 3026 },
     };
     /* Quinze icônes sur trois rangées de cinq, centrées : 72 de pas. Graph
      * Maker, Space Invaders et Gobe-Prout s'y sont ajoutées le 17 décembre,
