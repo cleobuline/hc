@@ -3,13 +3,13 @@
    Kick        32@52/420ms 32@104/120ms 32@190/45ms 512@12/25ms
    Snare       512@40/150ms 32@185/130ms 32@330/70ms 512@47/110ms
    Clap        512@17/150ms 512@11/60ms 512@29/40ms
-   Closed Hat  512@43/55ms 512@57/45ms
-   Open Hat    512@43/420ms 512@57/480ms
+   Closed Hat  512@26/80ms 512@43/90ms
+   Open Hat    512@26/500ms 512@43/650ms
    Low Tom     32@98/380ms 32@150/90ms 512@20/25ms
    High Tom    32@165/300ms 32@250/80ms 512@20/20ms
    Cowbell     16@540/260ms 16@800/240ms
-   Rim         32@1700/25ms 32@800/35ms 512@30/20ms
-   Crash       512@43/1300ms 512@57/1700ms 512@31/1100ms
+   Rim         32@1700/70ms 32@820/60ms 512@30/45ms
+   Crash       512@17/1500ms 512@26/2100ms 512@43/2600ms
 == les rythmes, et une case qu'on touche ==
    19 3
    ..x...x...x...x.

@@ -353,7 +353,9 @@ neuf dans HC pour elle, tout est en `play wave`. En ligne sur
 Chaque frappe empile deux à quatre ondes, qui partent ensemble. Les
 ingrédients : un sinus de 32 points (fort ou doux), un bruit de 512 nombres au
 hasard (fort ou doux), un bruit **brillant**, qui est la différence entre un
-nombre et le suivant, et un petit carré de 16 points.
+nombre et le suivant, un petit carré de 16 points, et le **métal** (fort ou
+doux), qui saute d'un bord à l'autre trois fois sur quatre : toujours à pleine
+hauteur, il porte mieux qu'un bruit ordinaire.
 
 Dans le tableau, le premier nombre est `at`, le second `decay` en
 millisecondes. Pour un bruit de 512 points relu 40 fois par seconde, il n'y a
@@ -364,13 +366,19 @@ pas de hauteur : `at` règle sa couleur, du sourd au clair.
 | **Kick** | sinus 52/420, sinus doux 104/120 et 190/45, bruit doux 12/25 |
 | **Snare** | bruit 40/150, sinus doux 185/130 et 330/70, bruit brillant doux 47/110 |
 | **Clap** | bruit 17/150 et 11/60, bruit brillant doux 29/40 |
-| **Closed Hat** | bruit brillant 43/55, brillant doux 57/45 |
-| **Open Hat** | bruit brillant 43/420, brillant doux 57/480 |
+| **Closed Hat** | métal 26/80, métal doux 43/90 |
+| **Open Hat** | métal doux 26/500 et 43/650 |
 | **Low Tom** | sinus 98/380, sinus doux 150/90, bruit doux 20/25 |
 | **High Tom** | sinus 165/300, sinus doux 250/80, bruit doux 20/20 |
 | **Cowbell** | carré 540/260 et 800/240 |
-| **Rim** | sinus doux 1700/25 et 800/35, bruit 30/20 |
-| **Crash** | bruit brillant 43/1300, brillants doux 57/1700 et 31/1100 |
+| **Rim** | sinus 1700/70 et 820/60, bruit 30/45 |
+| **Crash** | métal doux 17/1500, 26/2100 et 43/2600 |
+
+Les charleys, le Rim et le Crash ont été refaits le 26 décembre. Le défaut du
+réveil, sur Mac, tenait chaque son 70 ms de trop ; une fois corrigé, elle les a
+trouvés « très très discrets ». Mesuré avec la pondération de l'oreille (A, sur
+50 ms) : Closed Hat avait perdu 10 dB, Rim 8, Open Hat 2, Crash presque rien,
+mais ces cymbales étaient surtout au-dessus de 6 kHz.
 
 Le bruit est tiré au hasard à l'ouverture de la pile : une caisse claire n'est
 jamais tout à fait la même d'un jour à l'autre.
