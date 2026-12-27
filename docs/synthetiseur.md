@@ -400,6 +400,16 @@ remarques sont dans la pile, choisies avec elle :
 
 Le reste, dont un vrai LFO, est dans docs/projets/supercollider.md.
 
+### Les bulles d'aide
+
+Le même soir, elle demande à quoi sert Harmonic, puis trouve la réponse
+elle-même : « on a les ballons ! ». La pile emporte l'XCMD **Ballons** de
+MAC•CAM (`xcmd/exemples/ballons.c`), refait en WebAssembly en octobre : **Help ▸
+Show Balloons**, et chaque bouton dit en une phrase ce qu'il fait. Un seul
+gestionnaire `mouseEnter`, dans la carte, et une liste de vingt-sept phrases,
+« nom:texte », qu'on peut récrire. Pendant un air, un script tourne : pas de
+bulle.
+
 ### La taille des touches
 
 Les touches blanches font 41 points sur 112, à la taille d'un doigt.

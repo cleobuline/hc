@@ -11,6 +11,7 @@
  *     minsynth MinSynth.stack   la pile du site et du DMG */
 #include "hc_core.h"
 #include "hc_file.h"
+#include "hc_wasm.h"
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -438,17 +439,65 @@ static const char CLAUDE[] =
 "  play stop\n  if playing then waitUntil t + 150\n"
 "  bachOff\nend claude\n";
 
+/* LES BULLES D'AIDE, voulues par l'utilisatrice le 27 décembre (« on a les
+ * ballons ! »), après avoir demandé à quoi sert Harmonic. C'est l'XCMD Ballons
+ * de MAC•CAM (xcmd/exemples/ballons.c), que la pile emporte avec elle ; Help ▸
+ * Show Balloons les allume. Pendant un air, le script tourne : pas de bulle. */
+static const char BULLES[] =
+"\n-- BALLOONS: choose Show Balloons in the Help menu, and point at a knob.\n"
+"on mouseEnter\n"
+"  put the short name of the target into nom\n"
+"  if nom is \"Wave\" then put \"Screen\" into nom\n"
+"  if nom is \"left\" then put \"Lower\" into nom\n"
+"  if nom is \"right\" then put \"Higher\" into nom\n"
+"  put tips() into s\n"
+"  repeat with i = 1 to the number of lines of s\n"
+"    put line i of s into l\n"
+"    if char 1 to (the length of nom + 1) of l is nom & \":\" then\n"
+"      ballons the rect of button nom, char (the length of nom + 2) to 999 of l\n"
+"      exit mouseEnter\n    end if\n  end repeat\nend mouseEnter\n\n"
+"function tips\n  put empty into s\n"
+"  put \"Harmonic:Which multiple of the base frequency you hear. With Sound on, it climbs the notes of a bugle. On the piano the note stays, and only its colour changes.\" & return after s\n"
+"  put \"Volume:How loud the sound is: the height of the green wave.\" & return after s\n"
+"  put \"Phase:Where the wave begins. Alone, you hear no difference; with LFO, Tremolo or FM, the colour changes.\" & return after s\n"
+"  put \"Tone:Adds two harmonics, the third and the fifth: from a plain whistle to a reed.\" & return after s\n"
+"  put \"LFO:How many slow waves fit on the screen. Tremolo and FM follow them: turn those up first.\" & return after s\n"
+"  put \"Tremolo:The slow wave opens and closes the volume, inside the sound: rougher, like a bell.\" & return after s\n"
+"  put \"FM:The slow wave squeezes and stretches the green one: bells, metal and robots.\" & return after s\n"
+"  put \"Speed:The base frequency: how many times per second the wave is read. Harmonic times Speed is the note you hear with Sound.\" & return after s\n"
+"  put \"Attack:How long the sound takes to rise. Short: a hammer, or a plucked string. Long: a bow.\" & return after s\n"
+"  put \"Release:How long the sound rings after you let the key go.\" & return after s\n"
+"  put \"Sine:The plainest wave: one frequency, and nothing else.\" & return after s\n"
+"  put \"Triangle:A few soft harmonics: a flute, more or less.\" & return after s\n"
+"  put \"Square:Only the odd harmonics, 1, 3, 5, 7: a hollow sound, like a clarinet.\" & return after s\n"
+"  put \"Saw:All the harmonics: a bright sound, like a bow or a brass.\" & return after s\n"
+"  put \"Whistle:A ready sound: it sets all the knobs. Then turn them, and make it yours.\" & return after s\n"
+"  put \"Reed:A ready sound: a sine, with Tone at the top.\" & return after s\n"
+"  put \"Organ:A small organ, found by ear by Patricia: Reed, with a little FM.\" & return after s\n"
+"  put \"Bell:A ready sound: a short Attack, and a very long Release.\" & return after s\n"
+"  put \"Robot:A ready sound: Tremolo at the top, and a lot of Tone.\" & return after s\n"
+"  put \"Siren:A ready sound that takes its time to rise. Hold the key.\" & return after s\n"
+"  put \"Harpsichord:A harpsichord, found by ear by Patricia.\" & return after s\n"
+"  put \"Bach:The Prelude in C. Every knob works while it plays.\" & return after s\n"
+"  put \"Claude:H, C: a small piece by Claude. In German, H is the note B, and C is C: two notes for HC.\" & return after s\n"
+"  put \"Sound:A note that does not stop, to hear what the knobs do.\" & return after s\n"
+"  put \"Lower:The whole piano goes one octave down. The left arrow key does it too.\" & return after s\n"
+"  put \"Higher:The whole piano goes one octave up. The right arrow key does it too.\" & return after s\n"
+"  put \"Screen:This is the sound itself: the script draws this wave, and play wave reads it.\" & return after s\n"
+"  return s\nend tips\n";
+
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
-    s->w = 640 + 2 * MARGE; s->h = 530;    /* des touches à la taille d'un doigt, voulu par elle */
+    s->w = 640 + 2 * MARGE; s->h = 545;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
-    char *tout = malloc(sizeof SCRIPT + sizeof BACH + sizeof CLAUDE);
+    char *tout = malloc(sizeof SCRIPT + sizeof BACH + sizeof CLAUDE + sizeof BULLES);
     if (!tout) abort();
     strcpy(tout, SCRIPT);
     strcat(tout, BACH);
     strcat(tout, CLAUDE);
+    strcat(tout, BULLES);
     hc_set_script(c, tout);
     free(tout);
 
@@ -499,7 +548,7 @@ static Object *pile(void)
         fais("set the thumbPosition of button \"%s\" to %d", R[i].nom, R[i].v);
     }
     champ("Says", 328, 18, 12, 0, "");
-    champ("Keys", 506, 18, 11, 0, "Computer keys play too: the A row (Q on AZERTY) is white, the row above is black. Left and right arrows: octave.");
+    champ("Keys", 505, 34, 11, 0, "Computer keys play too: the A row (Q on AZERTY) is white, the row above is black. Left and right arrows: octave.\nWhat does a knob do? Choose Show Balloons in the Help menu, and point at it.");
 
     /* cycles, tone, lfo, tremolo, fm, attack, decay */
     static const char *const P[][2] = {
@@ -552,18 +601,37 @@ static Object *pile(void)
     return s;
 }
 
+/* La pile emporte le module des bulles : donnees/modules/ballons.wasm. */
+static Object *avec_bulles(Object *s, const char *chemin)
+{
+    static unsigned char o[8192];
+    FILE *f = chemin ? fopen(chemin, "rb") : NULL;
+    size_t n = f ? fread(o, 1, sizeof o, f) : 0;
+    if (f) fclose(f);
+    if (!n || n == sizeof o || hc_module_pose(s, "ballons", o, n)) {
+        fprintf(stderr, "ballons.wasm introuvable : %s\n", chemin ? chemin : "");
+        exit(2);
+    }
+    return s;
+}
+static int bulles(void) { return 1; }
+static int bulle(const char *texte, const int r[4])
+{ printf("      bulle %d,%d,%d,%d : %.60s\n", r[0], r[1], r[2], r[3], texte); return 1; }
+
 int main(int argc, char **argv)
 {
     static HcHost h;
     h.line = ligne;
     hc_set_host(&h);
-    if (argc > 1) return hc_save(pile(), argv[1]) != 0;
+    if (argc > 2) return hc_save(avec_bulles(pile(), argv[1]), argv[2]) != 0;
+    h.bulles = bulles;
+    h.bulle = bulle;
 
     h.play_wave = onde;
     h.stop_sound = coupe;
     h.global_get = lit;
     puts("== à l'ouverture : l'onde se dessine, et se tait ==");
-    Object *s = pile();
+    Object *s = avec_bulles(pile(), argc > 1 ? argv[1] : NULL);
 
     puts("== la touche H du clavier, son la3, puis lâchée ==");
     g_tenues = "104";
@@ -668,6 +736,16 @@ int main(int argc, char **argv)
     fais("set the thumbPosition of button \"Speed\" to 110");
     fais("send \"scrollbarDrag 110\" to button \"Speed\"");
     fais("send mouseUp to button \"Sound\"");
+    puts("== les bulles : chaque bouton nommé a la sienne ==");
+    for (int i = 0; i < c->nparts; i++) {
+        const char *nom = c->parts[i]->name;
+        if (c->parts[i]->type != OBJ_BUTTON || strpbrk(nom, "345")) continue;
+        printf("   %s\n", nom);
+        hc_send(c->parts[i], "mouseEnter");
+    }
+    puts("   une touche du piano, et un champ : rien");
+    fais("send mouseEnter to button \"C4\"");
+    fais("send mouseEnter to card field \"Says\"");
     hc_free(s);
     return 0;
 }

@@ -26,6 +26,7 @@ arguments() {
     briques)            echo "donnees/briques_pile.txt" ;;
     arkaprout)          echo "donnees/arkaprout_pile.txt" ;;
     alienmusk)          echo "donnees/alienmusk_pile.txt donnees/alienmusk_icones.txt" ;;
+    minsynth)           echo "donnees/modules/ballons.wasm" ;;
     minidrum)           echo "donnees/minidrum_pile.txt" ;;
     lecons)             echo "donnees/lecons_pile.txt" ;;
     boulder)            echo "donnees/boulder_pile.txt donnees/boulder_icones.txt donnees/boulder_niveaux.txt" ;;

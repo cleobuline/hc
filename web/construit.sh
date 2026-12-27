@@ -97,7 +97,7 @@ node "$TRAVAIL/alienmusk.js" "$DONNEES/alienmusk_pile.txt" "$DONNEES/alienmusk_i
 # MINSYNTH, le synthétiseur de poche, voulu par l'utilisatrice le 25 décembre.
 emcc $CFLAGS -o "$TRAVAIL/minsynth.js" "$ICI/../tests/harnais/minsynth.c" "$ICI/modules.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
-node "$TRAVAIL/minsynth.js" "$TRAVAIL/site/MinSynth.stack" > "$TRAVAIL/minsynth.log"
+node "$TRAVAIL/minsynth.js" "$DONNEES/modules/ballons.wasm" "$TRAVAIL/site/MinSynth.stack" > "$TRAVAIL/minsynth.log"
 # MINIDRUM, la boîte à rythmes, voulue par elle le même soir.
 emcc $CFLAGS -o "$TRAVAIL/minidrum.js" "$ICI/../tests/harnais/minidrum.c" "$ICI/modules.c" "$TRAVAIL"/obj/*.o "$TRAVAIL"/zlib/*.o \
      -sASYNCIFY=1 -sNODERAWFS=1 -sALLOW_MEMORY_GROWTH=1 -sERROR_ON_UNDEFINED_SYMBOLS=0 -sWARN_ON_UNDEFINED_SYMBOLS=0
