@@ -293,15 +293,15 @@ Son oreille, avec Chrome : « ya pas de retard audible ».
 
 MINSYNTH, LES REMARQUES D'UN MUSICIEN à qui elle l'a montré, le 27 décembre.
 Rien n'est décidé ; à trier avec elle après la soumission de la 1.1.4.
-- Les noms : Cycles -> Harmonic, Speed -> Frequency, Decay -> Release. (Decay
+- (FAIT, sauf Speed) Les noms : Cycles -> Harmonic, Speed -> Frequency, Decay -> Release. (Decay
   agit après « play stop » : c'est bien un release. Speed n'est pas la hauteur
   entendue : elle vaut Cycles x Speed.)
 - Tone, LFO, Tremolo et FM se comprennent mal. « LFO » n'en est pas un : c'est
   un sinus dessiné DANS la table, donc accordé à la note. Un vrai LFO, dans le
   temps, ferait le tremolo (volume) et le vibrato (hauteur).
 - Un ADSR complet.
-- Bach n'allume plus une autre octave quand la note sort du clavier.
-- Bach et Sound s'excluent : un cadre « Autoplay », Off, Drone, Bach.
+- (FAIT) Bach n'allume plus une autre octave quand la note sort du clavier.
+- (FAIT, sans le cadre) Bach et Sound s'excluent : un cadre « Autoplay », Off, Drone, Bach.
 - Les boutons de forme ne restent pas noirs quand un réglage change l'onde.
 - Le clavier de l'ordinateur et les flèches existent déjà : il ne les a pas
   trouvés, rien ne les annonce.

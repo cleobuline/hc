@@ -83,7 +83,12 @@
    72 76 79 84 88 88 79 84 88
    arrêté après 9 notes
       hôte : play stop
+== Bach, puis Sound, puis Claude : un seul à la fois ==
+   72 76 79 84 88 96
+   6 notes
+   57 64 69 83 84
+   5 notes
 == Sound : la note tient, et suit la vitesse ==
-      hôte : 230 points à 262.00, crête 0.66, 0.8 s / 1.2 s
-      hôte : 230 points à 110.00, crête 0.66, 0.8 s / 1.2 s
+      hôte : 230 points à 262.00, crête 0.68, 0.005 s / 3 s
+      hôte : 230 points à 110.00, crête 0.68, 0.005 s / 3 s
       hôte : play stop

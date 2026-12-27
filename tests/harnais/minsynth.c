@@ -35,8 +35,8 @@ static const char *lit(const char *n)
 {
     static char r[32];
     if (!strcmp(n, "keysDown")) return g_tenues;
+    if (!strcasecmp(n, "ticks")) { snprintf(r, sizeof r, "%d", g_ticks += g_horloge ? 7 : 0); return r; }
     if (!g_horloge) return NULL;
-    if (!strcasecmp(n, "ticks")) { snprintf(r, sizeof r, "%d", g_ticks += 7); return r; }
     if (!strcasecmp(n, "mouse")) return "up";
     if (!strcasecmp(n, "clickLoc") || !strcasecmp(n, "mouseLoc")) return g_ou;
     if (!strcasecmp(n, "mouseClick")) {
@@ -114,7 +114,7 @@ static const char SCRIPT[] =
 "-- draw computes it from the knobs; play wave reads it again and again.\n\n"
 "on openCard\n  global octave\n  put 0 into octave\n  octaveBy 0\n  draw\nend openCard\n\n"
 "on draw\n  global wave\n"
-"  put the thumbPosition of button \"Cycles\" into f\n"
+"  put the thumbPosition of button \"Harmonic\" into f\n"
 "  put 0.8 * the thumbPosition of button \"Volume\" into a\n"
 "  put the thumbPosition of button \"Phase\" / 360 into ph\n"
 "  put the thumbPosition of button \"Tone\" / 100 into k\n"
@@ -151,18 +151,18 @@ static const char SCRIPT[] =
 "    set the hilite of button nom to (nom is which)\n"
 "  end repeat\nend shape\n\n"
 "on sound\n  global wave, note, octave\n"
-"  put the thumbPosition of button \"Cycles\" into f\n"
+"  put the thumbPosition of button \"Harmonic\" into f\n"
 "  if note is empty then put the thumbPosition of button \"Speed\" into turns\n"
 "  else put note / f into turns\n"
 "  put the thumbPosition of button \"Attack\" into rise\n"
-"  put the thumbPosition of button \"Decay\" into fall\n"
-"  put f && \"cycles x\" && round(turns) && \"per second =\" && round(f * turns) && \"Hz\" into t\n"
+"  put the thumbPosition of button \"Release\" into fall\n"
+"  put \"harmonic\" && f && \"x\" && round(turns) && \"Hz =\" && round(f * turns) && \"Hz\" into t\n"
 "  if octave > 0 then put \", octave +\" & octave after t\n"
 "  if octave < 0 then put \", octave\" && octave after t\n"
 "  put t into card field \"Says\"\n"
 "  if the hilite of button \"Sound\" or note is not empty then\n"
 "    play wave wave at turns attack rise decay fall\n"
-"  else\n    play stop -- the note rings for as long as Decay says\n  end if\nend sound\n\n"
+"  else\n    play stop -- the note rings for as long as Release says\n  end if\nend sound\n\n"
 "-- a key of the piano: it sounds as long as you hold it\n"
 "function names\n  return \"C3,C#3,D3,D#3,E3,F3,F#3,G3,G#3,A3,A#3,B3,C4,C#4,D4,D#4,E4,F4,F#4,G4,G#4,A4,A#4,B4,C5\"\n"
 "end names\n\n"
@@ -201,7 +201,7 @@ static const char SCRIPT[] =
 "  if nom is not empty and nom is not clicked then strike nom\nend mouseStillDown\n\n"
 "on press hz\n  global note\n  put hz into note\n  sound\nend press\n\n"
 "on release hz\n  global note\n  put empty into note\n"
-"  set the thumbPosition of button \"Speed\" to hz / the thumbPosition of button \"Cycles\"\n  sound\nend release\n\n"
+"  set the thumbPosition of button \"Speed\" to hz / the thumbPosition of button \"Harmonic\"\n  sound\nend release\n\n"
 "-- THE COMPUTER KEYBOARD: Q S D F G H J K L M are the white keys,\n"
 "-- Z E  T Y U  O P the black ones (A S D F... and W on a QWERTY keyboard)\n"
 "on keyDown k\n  global held, octave\n"
@@ -229,10 +229,10 @@ static const char SCRIPT[] =
 "  if which is empty then put \"Sine\" into which\n"
 "  if ph is empty then put 0 into ph\n"
 "  shape which\n  set the thumbPosition of button \"Phase\" to ph\n"
-"  set the thumbPosition of button \"Cycles\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
+"  set the thumbPosition of button \"Harmonic\" to f\n  set the thumbPosition of button \"Tone\" to k\n"
 "  set the thumbPosition of button \"LFO\" to lfo\n  set the thumbPosition of button \"Tremolo\" to tr\n"
 "  set the thumbPosition of button \"FM\" to fm\n"
-"  set the thumbPosition of button \"Attack\" to rise\n  set the thumbPosition of button \"Decay\" to fall\n  draw\nend preset\n\n"
+"  set the thumbPosition of button \"Attack\" to rise\n  set the thumbPosition of button \"Release\" to fall\n  draw\nend preset\n\n"
 "on closeCard\n  global note, held, clicked\n  put empty into note\n  put empty into clicked\n  put empty into held\n  play stop\nend closeCard\n";
 
 /* LE PRÉLUDE EN DO de Bach (BWV 846), demandé par l'utilisatrice le 26
@@ -286,7 +286,6 @@ static const char BACH[] =
 "  put \"36,48,64,67,72\" & return after s\n"
 "  return s\nend score\n\n"
 "on bach\n  global playing, note, quiet, grab, lit\n"
-"  if the ticks < quiet then exit bach -- the click that stopped it\n"
 "  put true into playing\n  put empty into grab\n  put empty into lit\n"
 "  set the hilite of button \"Bach\" to true\n"
 "  send mouseUp to button \"Harpsichord\" -- change the sound while it plays, if you like\n"
@@ -308,6 +307,19 @@ static const char BACH[] =
 "  end repeat\n"
 "  if playing then waitUntil t + 60\n"
 "  bachOff\nend bach\n\n"
+"-- Bach, Claude or Sound: only one of them plays. A click on another,\n"
+"-- while one plays, starts it.\n"
+"on autoplay which\n  global quiet, wanted\n"
+"  if the ticks < quiet then exit autoplay -- the click that stopped it\n"
+"  repeat while which is not empty\n"
+"    put empty into wanted\n"
+"    if which is \"Sound\" then\n"
+"      set the hilite of button \"Sound\" to not the hilite of button \"Sound\"\n"
+"      sound\n"
+"    else\n"
+"      set the hilite of button \"Sound\" to false\n"
+"      if which is \"Bach\" then bach\n      else claude\n    end if\n"
+"    put wanted into which\n  end repeat\nend autoplay\n\n"
 "on bachOff\n  global playing, note, quiet, grab, lit\n"
 "  put false into playing\n  put empty into note\n  put empty into grab\n"
 "  if lit is not empty then set the hilite of button lit to false\n"
@@ -315,14 +327,13 @@ static const char BACH[] =
 "  set the hilite of button \"Bach\" to false\n"
 "  set the hilite of button \"Claude\" to false\n"
 "  put the ticks + 20 into quiet\nend bachOff\n\n"
-"-- one note: its key lights up, on the two octaves we have\n"
+"-- one note: its key lights up, when the piano has it\n"
 "on sing m\n  global octave, lit\n"
 "  if lit is not empty then set the hilite of button lit to false\n"
-"  put m into k\n"
-"  repeat while k < 48\n    add 12 to k\n  end repeat\n"
-"  repeat while k > 72\n    subtract 12 from k\n  end repeat\n"
-"  put item k mod 12 + 1 of \"C,C#,D,D#,E,F,F#,G,G#,A,A#,B\" & k div 12 - 1 into lit\n"
-"  set the hilite of button lit to true\n"
+"  put empty into lit\n"
+"  if m >= 48 and m <= 72 then\n"
+"    put item m mod 12 + 1 of \"C,C#,D,D#,E,F,F#,G,G#,A,A#,B\" & m div 12 - 1 into lit\n"
+"    set the hilite of button lit to true\n  end if\n"
 "  press 440 * 2 ^ ((m - 69) / 12 + octave)\nend sing\n\n"
 "on waitUntil t\n  global playing\n"
 "  repeat until the ticks >= t or not playing\n"
@@ -337,18 +348,18 @@ static const char BACH[] =
 "  if p is item 5 to 6 of grab then exit watch\n"
 "  put p into item 5 to 6 of grab\n"
 "  put item 1 of grab into nom\n"
-"  if nom is \"Attack\" or nom is \"Decay\" then\n"
-"    put 400 into r\n    if nom is \"Decay\" then put 250 into r\n"
+"  if nom is \"Attack\" or nom is \"Release\" then\n"
+"    put 400 into r\n    if nom is \"Release\" then put 250 into r\n"
 "    set the thumbPosition of button nom to item 4 of grab * r ^ ((item 1 of p - item 2 of grab) / 128)\n"
 "    sound\n"
 "  else\n"
-"    put item offset(char 1 to 2 of nom, \"CyVoPhToLFTrFM\") div 2 + 1 of \"39,100,360,100,7,100,100\" into r\n"
+"    put item offset(char 1 to 2 of nom, \"HaVoPhToLFTrFM\") div 2 + 1 of \"39,100,360,100,7,100,100\" into r\n"
 "    put (item 1 of p - item 2 of grab - item 2 of p + item 3 of grab) / 150 into v\n"
 "    set the thumbPosition of button nom to item 4 of grab + v * r\n"
 "    draw\n  end if\nend watch\n\n"
-"on touched p\n  global grab, playing\n"
+"on touched p\n  global grab, playing, wanted\n"
 "  repeat with i = 1 to 9\n"
-"    put item i of \"Cycles,Volume,Phase,Tone,LFO,Tremolo,FM,Attack,Decay\" into nom\n"
+"    put item i of \"Harmonic,Volume,Phase,Tone,LFO,Tremolo,FM,Attack,Release\" into nom\n"
 "    if p is within the rect of button nom then\n"
 "      put nom & \",\" & p & \",\" & the thumbPosition of button nom & \",\" & p into grab\n"
 "      exit touched\n    end if\n  end repeat\n"
@@ -356,6 +367,10 @@ static const char BACH[] =
 "    put item i of \"Sine,Triangle,Square,Saw,Whistle,Reed,Organ,Bell,Robot,Siren,Harpsichord,Lower,Higher\" into nom\n"
 "    if p is within the rect of button nom then\n"
 "      send mouseUp to button nom\n      exit touched\n    end if\n  end repeat\n"
+"  repeat with i = 1 to 3\n"
+"    put item i of \"Bach,Claude,Sound\" into nom\n"
+"    if p is within the rect of button nom and not the hilite of button nom then put nom into wanted\n"
+"  end repeat\n"
 "  put false into playing\nend touched\n";
 
 /* « H, C », la pièce de Claude, demandée par l'utilisatrice le 27 décembre :
@@ -401,7 +416,6 @@ static const char CLAUDE[] =
 "  put \"43,53,60,74,71,67\" & return after s\n"
 "  return s\nend song\n\n"
 "on claude\n  global playing, note, quiet, grab, lit\n"
-"  if the ticks < quiet then exit claude\n"
 "  put true into playing\n  put empty into grab\n  put empty into lit\n"
 "  set the hilite of button \"Claude\" to true\n"
 "  send mouseUp to button \"Bell\"\n"
@@ -427,7 +441,7 @@ static const char CLAUDE[] =
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
-    s->w = 640 + 2 * MARGE; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
+    s->w = 640 + 2 * MARGE; s->h = 530;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
     char *tout = malloc(sizeof SCRIPT + sizeof BACH + sizeof CLAUDE);
@@ -441,15 +455,15 @@ static Object *pile(void)
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
     c->parts[c->nparts - 1]->x = MARGE + 44;       /* entre les quatre formes et les airs */
     bouton("Sound", "roundRect", 562, 6, 58, 28, 1,
-           "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
+           "on mouseUp\n  autoplay \"Sound\"\nend mouseUp\n");
     /* La forme de l'onde, voulue par elle le 26 décembre. */
     static const struct { const char *nom; int x, w; } F[] = {
         { "Sine", 20, 60 }, { "Triangle", 86, 76 }, { "Square", 168, 70 }, { "Saw", 244, 56 } };
     for (int i = 0; i < 4; i++)
         bouton(F[i].nom, "roundRect", F[i].x, 6, F[i].w, 28, 1,
                "on mouseUp\n  shape the short name of me\n  draw\nend mouseUp\n")->hilite = i == 0;
-    bouton("Bach", "roundRect", 428, 6, 56, 28, 1, "on mouseUp\n  bach\nend mouseUp\n");
-    bouton("Claude", "roundRect", 490, 6, 66, 28, 1, "on mouseUp\n  claude\nend mouseUp\n");
+    bouton("Bach", "roundRect", 428, 6, 56, 28, 1, "on mouseUp\n  autoplay \"Bach\"\nend mouseUp\n");
+    bouton("Claude", "roundRect", 490, 6, 66, 28, 1, "on mouseUp\n  autoplay \"Claude\"\nend mouseUp\n");
     bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
     bouton("Wave", "polygon", 26, 40, 588, 150, 0, NULL);
     fais("set the backColor of button \"Screen\" to \"20,40,30\"");
@@ -459,7 +473,7 @@ static Object *pile(void)
     static const struct { const char *nom; int x, w; const char *bornes, *couleur; int v; } T[] = {
         { "Speed",  20,  280, "start 5\nend 440\nscale octaves",   "120,120,120", 55 },
         { "Attack", 320, 140, "start 5\nend 2000\nscale octaves",  "80,140,240",  20 },
-        { "Decay",  480, 140, "start 20\nend 5000\nscale octaves", "240,110,60",  200 },
+        { "Release",  480, 140, "start 20\nend 5000\nscale octaves", "240,110,60",  200 },
     };
     for (int i = 0; i < 3; i++) {
         Object *b = bouton(T[i].nom, "slider", T[i].x, 194, T[i].w, 40, 1,
@@ -469,7 +483,7 @@ static Object *pile(void)
         fais("set the thumbPosition of button \"%s\" to %d", T[i].nom, T[i].v);
     }
     static const struct { const char *nom, *bornes, *couleur; int v; } R[] = {
-        { "Cycles",  "start 1\nend 40\nstep 1",  "255,120,40", 8 },
+        { "Harmonic",  "start 1\nend 40\nstep 1",  "255,120,40", 8 },
         { "Volume",  "start 0\nend 100\nstep 1", "230,40,60",  85 },
         { "Phase",   "start 0\nend 360\nstep 5", "40,90,230",  0 },
         { "Tone",    "start 0\nend 100\nstep 1", "40,180,70",  0 },
@@ -485,6 +499,7 @@ static Object *pile(void)
         fais("set the thumbPosition of button \"%s\" to %d", R[i].nom, R[i].v);
     }
     champ("Says", 328, 18, 12, 0, "");
+    champ("Keys", 506, 18, 11, 0, "Computer keys play too: the A row (Q on AZERTY) is white, the row above is black. Left and right arrows: octave.");
 
     /* cycles, tone, lfo, tremolo, fm, attack, decay */
     static const char *const P[][2] = {
@@ -630,6 +645,23 @@ int main(int argc, char **argv)
     printf("\n   arrêté après %d notes\n", g_notes);
     g_horloge = 0;
     fais("send mouseUp to button \"Siren\"");
+
+    puts("== Bach, puis Sound, puis Claude : un seul à la fois ==");
+    g_horloge = 1; g_notes = 0; g_somme = 0; g_ligne = 12; g_ticks += 100;
+    static const struct { int note; const char *ou; } E[] = { { 4, "600,20" }, { 0, NULL } };
+    g_clics = (const void *)E;
+    printf("  ");
+    fais("send mouseUp to button \"Bach\"");
+    printf("\n   %d notes\n", g_notes);
+    fais("if the hilite of button \"Bach\" or not the hilite of button \"Sound\" then put 1 / 0");
+    g_ticks += 100; g_notes = 0;
+    static const struct { int note; const char *ou; } G[] = { { 4, "10,10" }, { 0, NULL } };
+    g_clics = (const void *)G;
+    printf("  ");
+    fais("send mouseUp to button \"Claude\"");
+    printf("\n   %d notes\n", g_notes);
+    fais("if the hilite of button \"Claude\" or the hilite of button \"Sound\" then put 1 / 0");
+    g_horloge = 0; g_ticks += 100;
 
     puts("== Sound : la note tient, et suit la vitesse ==");
     fais("send mouseUp to button \"Sound\"");

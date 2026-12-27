@@ -277,8 +277,8 @@ liste donnée à `play wave` et les points du polygone vert.
 | **Sound** | allumé ou éteint | éteint | la note tient sans qu'on touche au clavier |
 | **Speed** | 5 à 440, en octaves | 55 | tours par seconde, hors clavier |
 | **Attack** | 5 à 2000 ms, en octaves | 20 | la montée |
-| **Decay** | 20 à 5000 ms, en octaves | 200 | la résonance après le lâcher |
-| **Cycles** | 1 à 40 | 8 | combien de périodes tiennent dans l'écran |
+| **Release** | 20 à 5000 ms, en octaves | 200 | la résonance après le lâcher |
+| **Harmonic** | 1 à 40 | 8 | combien de périodes tiennent dans l'écran |
 | **Volume** | 0 à 100 | 85 | l'amplitude |
 | **Phase** | 0 à 360 | 0 | le décalage de départ |
 | **Tone** | 0 à 100 | 0 | ajoute les harmoniques 3 et 5 |
@@ -293,7 +293,7 @@ point se dessine sans se jouer, puisqu'il répète le premier.
 
 ```
 lent = sin(2π · LFO · u)
-t    = 2π · (Cycles · u + Phase/360) + (FM/10) · lent
+t    = 2π · (Harmonic · u + Phase/360) + (FM/10) · lent
 y    = forme(t) + (Tone/100) · (sin(3t)/3 + sin(5t)/5)
 y    = y · 0,8 · Volume · (1 − Tremolo/200 · (1 + lent))
 ```
@@ -308,16 +308,16 @@ La **forme** se calcule sur la place `p` dans la période, de 0 à 1 :
   pente et retombe d'un coup. Elle porte toutes les harmoniques, paires
   comprises : le son des cuivres et des basses de synthétiseur.
 
-**L'astuce de Cycles.** La table contient plusieurs périodes, et tout l'écran
-est relu en boucle. La note entendue vaut donc `Cycles × tours par seconde`,
+**L'astuce de Harmonic.** La table contient plusieurs périodes, et tout l'écran
+est relu en boucle. La note entendue vaut donc `Harmonic × tours par seconde`,
 et l'ondulation lente `LFO × tours par seconde`. Quand on joue au clavier,
-la pile divise la note par Cycles pour rester juste. Avec beaucoup de cycles,
+la pile divise la note par Harmonic pour rester juste. Avec beaucoup de cycles,
 l'ondulation est lente et s'entend comme un vibrato ; avec peu, elle devient
 elle-même un son, et l'on obtient des cloches et des robots.
 
 ### Les préréglages
 
-| | Cycles | Tone | LFO | Tremolo | FM | Attack | Decay |
+| | Harmonic | Tone | LFO | Tremolo | FM | Attack | Release |
 |---|---|---|---|---|---|---|---|
 | **Whistle** | 1 | 0 | 1 | 0 | 0 | 60 | 150 |
 | **Reed** | 1 | 100 | 1 | 0 | 0 | 30 | 100 |
@@ -361,11 +361,11 @@ notes lâchées qui résonnent.
 Le bouton **Bach** joue le *Prélude en do* du premier livre du *Clavier bien
 tempéré* (BWV 846) en entier : 35 mesures, 549 notes, deux minutes environ.
 Les touches s'allument toutes seules, comme sur un piano mécanique ; celles qui
-sortent des deux octaves s'allument à l'octave la plus proche.
+sortent des deux octaves n'en allument aucune.
 
 Il commence toujours au clavecin, voulu par elle (« au clavecin c'est une
 tuerie !!! »), et tout reste vivant pendant ce temps : les
-boutons ronds, Attack, Decay, les formes, les préréglages, et les flèches, qui
+boutons ronds, Attack, Release, les formes, les préréglages, et les flèches, qui
 transposent Bach. Un clic ailleurs, ou sur Bach, l'arrête. Une seule boucle
 HyperTalk tient le temps et lit les clics, comme dans MiniDrum. Dans Chromium,
 une note tombe toutes les 217 ms, à 12 ms près au pire.
@@ -383,6 +383,22 @@ contre la basse et se résout sur le do. Six notes par mesure, trente mesures
 en la mineur et do majeur, 186 notes, 55 secondes, sur les cloches (Bell) au
 départ. Les deux dernières notes, seules, signent. Tout ce qui est vivant
 pendant Bach l'est aussi pendant Claude.
+
+### Ce qu'un musicien a fait changer
+
+Elle l'a montré à un musicien, qui a répondu le 27 décembre. Quatre de ses
+remarques sont dans la pile, choisies avec elle :
+
+- **les noms** : Cycles est devenu Harmonic, et Decay, Release. Il agit quand
+  on lâche la note : le mot « decay » de « play wave » n'a pas changé ;
+- pendant un air, une note **hors du piano** n'allume plus la même note dans
+  une autre octave ;
+- **Bach, Claude et Sound s'excluent** : un clic sur l'un arrête l'autre et
+  joue ;
+- une ligne sous le piano dit que **le clavier de l'ordinateur** joue, et que
+  les flèches changent l'octave. Il ne les avait pas trouvés.
+
+Le reste, dont un vrai LFO, est dans docs/projets/supercollider.md.
 
 ### La taille des touches
 
