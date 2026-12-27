@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Essai MIDI 3</title>
+<style>
+ body{margin:0;background:#c0c0c0;font:14px Geneva,Verdana,sans-serif;color:#000}
+ main{max-width:680px;margin:24px auto;background:#fff;border:1px solid #000;box-shadow:3px 3px 0 #000;padding:16px}
+ h1{font-size:18px;text-align:center;margin:0 0 12px}
+ button{font:bold 14px Geneva,Verdana,sans-serif;background:#fff;border:1px solid #000;border-radius:9px;box-shadow:2px 2px 0 #000;padding:7px 14px;margin:0 6px 8px 0}
+ button.on{background:#000;color:#fff}
+ #etat{margin:8px 0;font-weight:bold}
+ #clavier{position:relative;height:110px;border:1px solid #000;margin:12px 0;overflow:hidden}
+ .b,.n{position:absolute;top:0;box-sizing:border-box;border:1px solid #000}
+ .b{height:110px;background:#fff}.n{height:66px;background:#000;z-index:2}
+ .on.b,.on.n{background:#5cff8d}
+ #suite{font:12px Monaco,Menlo,monospace;height:220px;overflow:auto;border:1px solid #000;padding:6px;white-space:pre}
+</style></head><body><main>
+<h1>Essai MIDI 3</h1>
+<div><button id="go">Écouter le MIDI</button><button data-s="orgue" class="on">Organ</button><button data-s="clavecin">Harpsichord</button></div>
+<div id="etat">Clique d'abord sur « Écouter le MIDI ».</div>
+<div id="clavier"></div>
+<div id="suite"></div>
+<div id="diag" style="font:11px Monaco,Menlo,monospace;margin-top:8px"></div>
+</main><script>
+'use strict';
+const $=q=>document.querySelector(q), NOMS=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nom=n=>NOMS[n%12]+(Math.floor(n/12)-1);
+let audio=null, son='orgue', ondes={}, voix=new Map();
+// Les deux sons trouvés à l'oreille par Patricia dans MinSynth, avec sa formule.
+const SONS={ orgue:{f:1,k:1,lfo:1,tr:0,fm:1.3,ph:0,scie:false,monte:.03,chute:.1},
+  clavecin:{f:8,k:.82,lfo:6,tr:.425,fm:7.1,ph:150/360,scie:true,monte:.00963,chute:1.85} };
+function onde(r){ const N=2048,p=new Float64Array(N);
+  for(let i=0;i<N;i++){ const u=i/N, slow=Math.sin(2*Math.PI*r.lfo*u), t=2*Math.PI*(r.f*u+r.ph)+r.fm*slow;
+    const q=((t/(2*Math.PI)+100)%1+.5)%1; let y=r.scie? .8*(2*q-1) : Math.sin(t);
+    y+=r.k*(Math.sin(3*t)/3+Math.sin(5*t)/5); p[i]=.6*y*(1-r.tr*(1+slow)); }
+  const H=256,re=new Float32Array(H),im=new Float32Array(H);
+  for(let h=1;h<H;h++){ let a=0,b=0; for(let i=0;i<N;i++){ const w=2*Math.PI*h*i/N; a+=p[i]*Math.cos(w); b+=p[i]*Math.sin(w); } re[h]=2*a/N; im[h]=2*b/N; }
+  return audio.createPeriodicWave(re,im,{disableNormalization:true}); }
+function debut(n,v){ fin(n); const r=SONS[son], o=audio.createOscillator(), g=audio.createGain(), t=audio.currentTime;
+  o.setPeriodicWave(ondes[son]); o.frequency.value=440*2**((n-69)/12)/r.f;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.1+.35*v/127,t+r.monte);
+  o.connect(g).connect(sortie); o.start(); voix.set(n,{o,g,r}); }
+function fin(n){ const x=voix.get(n); if(!x)return; voix.delete(n); const t=audio.currentTime;
+  if(x.g.gain.cancelAndHoldAtTime) x.g.gain.cancelAndHoldAtTime(t); else { const v=x.g.gain.value; x.g.gain.cancelScheduledValues(t); x.g.gain.setValueAtTime(v,t); }
+  x.g.gain.setTargetAtTime(0,t+.005,x.r.chute/6.9); x.o.stop(t+x.r.chute*1.5+.1); }
+let sortie=null;
+function touche(n,on){ const e=$('#k'+n); if(e) e.classList.toggle('on',on); }
+function ecris(t){ const s=$('#suite'); s.textContent=(t+'\n'+s.textContent).slice(0,6000); }
+// Un paquet peut porter plusieurs messages (« 90 37 40 80 35 40 ») : on les sépare,
+// octet de tête répété ou non.
+let tete=0, reste=[];
+let paquets=0;
+function recu(e){ paquets++; for(const x of e.data){ if(x>=0xF8) continue;
+    if(x>=0x80){ tete=x; reste=[]; continue; }
+    if(!tete||tete>=0xF0) continue;
+    reste.push(x); const c=tete&0xF0; if(reste.length<(c===0xC0||c===0xD0?1:2)) continue;
+    message(tete,reste[0],reste[1]||0); reste=[]; } }
+function message(o,a,b){ const c=o&0xF0, on=c===0x90&&b>0, off=c===0x80||(c===0x90&&!b); let q='autre message';
+  if(on) q='note '+nom(a)+' ('+a+'), force '+b; else if(off) q='relâchée '+nom(a);
+  else if(c===0xB0) q='bouton n° '+a+' : '+b; else if(c===0xE0) q='pitch bend '+(a+128*b-8192);
+  ecris([o,a,b].map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase().padEnd(10)+' '+q);
+  if(on||off) touche(a,on);
+  try{ if(on) debut(a,b); else if(off) fin(a); }catch(x){ ecris('SON : '+x.message); } }
+function branche(m){ const l=[...m.inputs.values()].filter(i=>i.state!=='disconnected'); l.forEach(i=>{ i.onmidimessage=recu; if(i.open&&i.connection!=='open') i.open().catch(x=>ecris('PORT : '+x.message+' (un autre programme le tient ?)')); });
+  $('#etat').textContent=l.length?'Le Mac entend : '+l.map(i=>i.name||'sans nom').join(', ')+'. Joue une note !':'Aucun clavier MIDI vu. Le téléphone est-il branché, en mode MIDI ?'; }
+$('#go').onclick=async()=>{
+  if(!navigator.requestMIDIAccess){ $('#etat').textContent='Ce navigateur ne connaît pas le MIDI : ouvre cette page dans Chrome.'; return; }
+  if(!audio){ audio=new AudioContext({latencyHint:'interactive'}); sortie=audio.createDynamicsCompressor(); sortie.connect(audio.destination); for(const s in SONS) ondes[s]=onde(SONS[s]); }
+  audio.resume(); $('#etat').textContent='Le navigateur va peut-être demander la permission : dis oui.';
+  try{ const m=window.ACCES=await navigator.requestMIDIAccess(); $('#go').classList.add('on'); m.onstatechange=()=>branche(m); branche(m); }
+  catch(x){ $('#etat').textContent='Le navigateur a refusé : '+x.message; } };
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{ son=b.dataset.s; document.querySelectorAll('[data-s]').forEach(x=>x.classList.toggle('on',x===b)); });
+setInterval(()=>{ const a=window.ACCES; const nav=(navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Version)\/[\d.]+/g)||['?']).join(' ');
+  $('#diag').textContent=nav+' | paquets reçus : '+paquets+' | '+(a?[...a.inputs.values()].map(i=>(i.name||'?')+' '+i.state+' '+i.connection).join(', ')||'aucune entrée':'pas encore écouté')+' | son '+(audio?audio.state:'-'); },500);
+(function(){ const k=$('#clavier'), a=36, z=96, blancs=[]; for(let n=a;n<=z;n++) if(!NOMS[n%12].includes('#')) blancs.push(n);
+  const L=100/blancs.length; for(let n=a;n<=z;n++){ const noir=NOMS[n%12].includes('#'), e=document.createElement('div'); e.id='k'+n; e.className=noir?'n':'b';
+   const i=blancs.filter(x=>x<n).length; e.style.left=(noir?i*L-L*.3:i*L)+'%'; e.style.width=(noir?L*.6:L)+'%'; k.appendChild(e);} })();
+</script></body></html>

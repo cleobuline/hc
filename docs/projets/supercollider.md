@@ -263,3 +263,47 @@ mouseClick » et « the keysDown ». C'est la mécanique d'Olivier Koechlin pour
 le Musicologue : une interruption à la milliseconde et un tampon circulaire.
 À surveiller : le retard entre le doigt et le son, notre moteur versant
 environ 70 ms d'avance.
+
+LE PREMIER ESSAI, le 27 décembre, par elle : un Galaxy en clavier MIDI, par
+USB, sur son Mac (Monterey), avec l'appli « MIDI Keyboard » de Mobileer.
+- Le téléphone doit être en mode USB « MIDI » (Product ID 0x686c, et non
+  0x6860), écran déverrouillé ; débranché, il repart en transfert.
+- Lu par un petit programme CoreMIDI en C (MIDIPortConnectSource), et par une
+  page Web MIDI dans Chrome, qui joue l'orgue et le clavecin de MinSynth.
+  Firefox et Chrome, seuls, voyaient le port et ne recevaient rien ; les deux
+  jouent quand le programme C écoute en même temps. Cause NON TROUVÉE : le
+  programme réveille une liaison que les navigateurs laissent dormir. À
+  essayer avec un vrai clavier USB, qui n'a peut-être pas ce caprice.
+- Un paquet peut porter PLUSIEURS messages (« 90 37 40 80 35 40 »).
+- La force de frappe est toujours 64 : l'écran ne la sent pas.
+
+L'ORDRE, convenu avec elle le 27 décembre (« soyons sage alors, attendons le
+5 janvier ») :
+1. soumettre la 1.1.4 à Apple ;
+2. MinSynth en MIDI, d'abord dans HC-Web, puis dans HC ;
+3. SuperCollider ensuite.
+
+Pour MinSynth en MIDI, il faut : un mot HyperTalk pour lire les notes (À
+DÉCIDER AVEC ELLE : un message à la carte, une fonction qu'une boucle
+interroge, ou les deux) ; plusieurs notes tenues à la fois dans « play wave » ;
+la force de frappe ; et, dans la pile, une touche qui appelle ce qu'appelle le
+piano. Les outils de l'essai sont dans docs/projets/midi/ : midi.c, qui écoute
+dans le Terminal, et essai-midi.html, qui joue Organ et Harpsichord en accords.
+Son oreille, avec Chrome : « ya pas de retard audible ».
+
+MINSYNTH, LES REMARQUES D'UN MUSICIEN à qui elle l'a montré, le 27 décembre.
+Rien n'est décidé ; à trier avec elle après la soumission de la 1.1.4.
+- (FAIT, sauf Speed) Les noms : Cycles -> Harmonic, Speed -> Frequency, Decay -> Release. (Decay
+  agit après « play stop » : c'est bien un release. Speed n'est pas la hauteur
+  entendue : elle vaut Cycles x Speed.)
+- Tone, LFO, Tremolo et FM se comprennent mal. « LFO » n'en est pas un : c'est
+  un sinus dessiné DANS la table, donc accordé à la note. Un vrai LFO, dans le
+  temps, ferait le tremolo (volume) et le vibrato (hauteur).
+- Un ADSR complet.
+- (FAIT) Bach n'allume plus une autre octave quand la note sort du clavier.
+- (FAIT, sans le cadre) Bach et Sound s'excluent : un cadre « Autoplay », Off, Drone, Bach.
+- Les boutons de forme ne restent pas noirs quand un réglage change l'onde.
+- Le clavier de l'ordinateur et les flèches existent déjà : il ne les a pas
+  trouvés, rien ne les annonce.
+- Le dessin : une carte plus large, un fond, un cadre « Presets », un logo, un
+  clavier avec du relief et plus de touches.
