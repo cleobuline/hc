@@ -325,14 +325,18 @@ elle-même un son, et l'on obtient des cloches et des robots.
 | **Robot** | 4 | 80 | 1 | 100 | 60 | 5 | 60 |
 | **Siren** | 20 | 20 | 3 | 0 | 100 | 800 | 1200 |
 | **Harpsichord** | 8 | 82 | 6 | 85 | 71 | 9,63 | 1850 |
+| **Organ** | 1 | 100 | 1 | 0 | 13 | 30 | 100 |
 
 **Harpsichord est d'elle**, trouvé à l'oreille le 26 décembre en tournant les
 boutons (« j'ai trouvé un clavecin !!! »). Il part de la dent de scie, avec la
 Phase à 150. Une attaque brève, une foule d'harmoniques et une longue chute :
 c'est une corde pincée.
 
-Les cinq autres reviennent au sinus, dont ils sont faits, et à la Phase 0. On peut cliquer sur une autre
-forme juste après.
+**Organ est d'elle aussi**, trouvé le lendemain (« je l'ai, l'orgue ») : c'est
+Reed, la FM poussée à 13. Il ne tremble pas et tient tant qu'on tient la touche.
+
+Les cinq autres reviennent au sinus, dont ils sont faits, et à la Phase 0,
+comme Organ. On peut cliquer sur une autre forme juste après.
 
 ### Le clavier
 

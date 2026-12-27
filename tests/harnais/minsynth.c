@@ -351,8 +351,8 @@ static const char BACH[] =
 "    if p is within the rect of button nom then\n"
 "      put nom & \",\" & p & \",\" & the thumbPosition of button nom & \",\" & p into grab\n"
 "      exit touched\n    end if\n  end repeat\n"
-"  repeat with i = 1 to 12\n"
-"    put item i of \"Sine,Triangle,Square,Saw,Whistle,Reed,Bell,Robot,Siren,Harpsichord,Lower,Higher\" into nom\n"
+"  repeat with i = 1 to 13\n"
+"    put item i of \"Sine,Triangle,Square,Saw,Whistle,Reed,Organ,Bell,Robot,Siren,Harpsichord,Lower,Higher\" into nom\n"
 "    if p is within the rect of button nom then\n"
 "      send mouseUp to button nom\n      exit touched\n    end if\n  end repeat\n"
 "  put false into playing\nend touched\n";
@@ -420,16 +420,20 @@ static Object *pile(void)
     /* cycles, tone, lfo, tremolo, fm, attack, decay */
     static const char *const P[][2] = {
         { "Whistle", "1, 0, 1, 0, 0, 60, 150" },  { "Reed",  "1, 100, 1, 0, 0, 30, 100" },
+        /* L'orgue, trouvé par elle le lendemain : Reed, et FM à 13. */
+        { "Organ",   "1, 100, 1, 0, 13, 30, 100, 0, \"Sine\"" },
         { "Bell",    "7, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
         { "Siren",   "20, 20, 3, 0, 100, 800, 1200" },
         /* Trouvé à l'oreille par l'utilisatrice, le 26 décembre : « j'ai trouvé
          * un clavecin !!! ». Ses réglages, à l'unité près. */
         { "Harpsichord", "8, 82, 6, 85, 71, 9.63, 1850, 150, \"Saw\"" },
     };
-    for (int i = 0; i < 6; i++) {
+    /* Rangés comme elle l'a fait en y glissant Organ. */
+    static const int X[] = { -11, 67, 142, 232, 323, 424, 526 }, LARG[] = { 71, 65, 79, 85, 95, 95, 95 };
+    for (int i = 0; i < 7; i++) {
         char t[120];
         snprintf(t, sizeof t, "on mouseUp\n  preset %s\nend mouseUp\n", P[i][1]);
-        bouton(P[i][0], "roundRect", 20 + i * 101, 350, 95, 26, 1, t)->autohilite = 1;
+        bouton(P[i][0], "roundRect", X[i], 350, LARG[i], 26, 1, t)->autohilite = 1;
     }
 
     /* Les flèches d'octave, voulues par elle le 26 décembre, « à droite et à
@@ -486,8 +490,8 @@ int main(int argc, char **argv)
     hc_send(c, "idle");
 
     puts("== les préréglages ==");
-    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Harpsichord", "Siren" };
-    for (int i = 0; i < 6; i++) {
+    static const char *const P[] = { "Whistle", "Reed", "Bell", "Robot", "Harpsichord", "Organ", "Siren" };
+    for (int i = 0; i < 7; i++) {
         fais("send mouseUp to button \"%s\"", P[i]);
         fais("send mouseDown to button \"C4\"");
         fais("send mouseUp to button \"C4\"");
@@ -539,6 +543,13 @@ int main(int argc, char **argv)
     g_notes = 0; g_somme = 0; g_ligne = 12; g_ticks += 100;
     static const struct { int note; const char *ou; } K[] = { { 4, "660,400" }, { 8, "10,10" }, { 0, NULL } };
     g_clics = (const void *)K;
+    printf("  ");
+    fais("send mouseUp to button \"Bach\"");
+    printf("\n   arrêté après %d notes\n", g_notes);
+    puts("== Organ pendant qu'il joue change le son, sans l'arrêter ==");
+    g_notes = 0; g_somme = 0; g_ligne = 12; g_ticks += 100;
+    static const struct { int note; const char *ou; } O[] = { { 4, "200,363" }, { 8, "10,10" }, { 0, NULL } };
+    g_clics = (const void *)O;
     printf("  ");
     fais("send mouseUp to button \"Bach\"");
     printf("\n   arrêté après %d notes\n", g_notes);

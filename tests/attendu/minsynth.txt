@@ -21,6 +21,9 @@
       hôte : 230 points à 32.70, crête 0.73, 0.00963 s / 1.85 s
       hôte : play stop
       hôte : play stop
+      hôte : 230 points à 261.63, crête 0.63, 0.03 s / 0.1 s
+      hôte : play stop
+      hôte : play stop
       hôte : 230 points à 13.08, crête 0.66, 0.8 s / 1.2 s
       hôte : play stop
 == sinus, triangle, carré, dent de scie : un cycle, sans effet ==
@@ -72,6 +75,9 @@
    549 notes, somme 33743
 == une flèche pendant qu'il joue le transpose, un clic ailleurs l'arrête ==
    60 64 67 72 76 76 79 84 88
+   arrêté après 9 notes
+== Organ pendant qu'il joue change le son, sans l'arrêter ==
+   72 76 79 84 88 88 79 84 88
    arrêté après 9 notes
       hôte : play stop
 == Sound : la note tient, et suit la vitesse ==
