@@ -307,3 +307,22 @@ Rien n'est décidé ; à trier avec elle après la soumission de la 1.1.4.
   trouvés, rien ne les annonce.
 - Le dessin : une carte plus large, un fond, un cadre « Presets », un logo, un
   clavier avec du relief et plus de touches.
+
+LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
+avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
+1. La 1.1.4 chez Apple. Rien dans HC avant cela.
+2. LE MIDI : lire les notes (le mot HyperTalk se décide avec elle), en tenir
+   plusieurs à la fois, sentir la force de frappe. midi.c est le point de
+   départ.
+3. LE SON, dans le même coin du moteur, donc dans le même élan :
+   - un ADSR. « play wave » n'a que l'attaque et le relâcher : tenue, une note
+     reste à fond, et le clavecin sonne comme un orgue. Il manque Decay et
+     Sustain. ATTENTION : le mot « decay » de « play wave » est aujourd'hui le
+     relâcher ; choisir les mots avec elle, sans casser les piles qui
+     l'emploient (MinSynth, MiniDrum, Sound Lessons, la souris) ;
+   - un vrai LFO, dans le temps : tremolo sur le volume, vibrato sur la
+     hauteur, et la molette de modulation d'un clavier.
+4. MINSYNTH EN GRAND : la carte plus large, un cadre pour les préréglages, un
+   clavier avec du relief et plus de touches.
+5. SUPERCOLLIDER, sur le MacBook sous High Sierra (3.13.0 « legacy »), par le
+   réseau de la maison.
