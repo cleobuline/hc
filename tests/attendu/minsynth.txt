@@ -73,6 +73,9 @@
 == le prélude de Bach, en entier ==
    60 64 67 72 76 67 72 76 60 64 67 72 76 67 72 76 60 62 69 74 77 69 74 77 60 62 69 74 77 69 74 77
    549 notes, somme 33743
+== H, C, la pièce de Claude, en entier ==
+   45 52 57 71 72 64 41 48 57 71 72 69 40 48 55 71 72 67 43 50 59 74 72 71 38 50 57 76 74 69 48 52
+   186 notes, somme 11431
 == une flèche pendant qu'il joue le transpose, un clic ailleurs l'arrête ==
    60 64 67 72 76 76 79 84 88
    arrêté après 9 notes

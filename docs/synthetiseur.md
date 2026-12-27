@@ -373,6 +373,17 @@ une note tombe toutes les 217 ms, à 12 ms près au pire.
 La partition est au bout du script de la carte, une ligne par mesure, en
 numéros de notes : on peut y écrire autre chose.
 
+### Claude : « H, C »
+
+Demandé par elle le 27 décembre : « et si tu nous faisais une composition à
+toi, qu'on ajouterait à côté du bouton Bach ? ». Bach signait ses œuvres B, A,
+C, H ; en notation allemande H est le si, et C le do. HC a donc sa signature :
+**si, do**. Le motif est à la voix du haut presque partout ; le si frotte
+contre la basse et se résout sur le do. Six notes par mesure, trente mesures
+en la mineur et do majeur, 186 notes, 55 secondes, sur les cloches (Bell) au
+départ. Les deux dernières notes, seules, signent. Tout ce qui est vivant
+pendant Bach l'est aussi pendant Claude.
+
 ### La taille des touches
 
 Les touches blanches font 41 points sur 112, à la taille d'un doigt.

@@ -313,6 +313,7 @@ static const char BACH[] =
 "  if lit is not empty then set the hilite of button lit to false\n"
 "  put empty into lit\n  play stop\n"
 "  set the hilite of button \"Bach\" to false\n"
+"  set the hilite of button \"Claude\" to false\n"
 "  put the ticks + 20 into quiet\nend bachOff\n\n"
 "-- one note: its key lights up, on the two octaves we have\n"
 "on sing m\n  global octave, lit\n"
@@ -357,22 +358,89 @@ static const char BACH[] =
 "      send mouseUp to button nom\n      exit touched\n    end if\n  end repeat\n"
 "  put false into playing\nend touched\n";
 
+/* « H, C », la pièce de Claude, demandée par l'utilisatrice le 27 décembre :
+ * « et si tu nous faisais une composition à toi, qu'on ajouterait à côté du
+ * bouton Bach ? ». Bach signait B, A, C, H ; en notation allemande H est le si
+ * et C le do, si bien que HC a sa signature à lui : si, do. Le motif est à la
+ * voix du haut presque partout, et le si, frotté contre la basse, se résout
+ * sur le do. Six notes par mesure, trente mesures, et les deux dernières
+ * notes, seules, signent. */
+static const char CLAUDE[] =
+"\n-- H, C -- by Claude, for Patricia. In German, H is B natural, and C is C:\n"
+"-- two notes for HC. They are in the top voice, and they sign at the end.\n"
+"function song\n  put empty into s\n"
+"  put \"45,52,57,71,72,64\" & return after s\n"
+"  put \"41,48,57,71,72,69\" & return after s\n"
+"  put \"40,48,55,71,72,67\" & return after s\n"
+"  put \"43,50,59,74,72,71\" & return after s\n"
+"  put \"38,50,57,76,74,69\" & return after s\n"
+"  put \"48,52,57,74,72,69\" & return after s\n"
+"  put \"47,53,62,69,68,65\" & return after s\n"
+"  put \"40,47,56,71,68,64\" & return after s\n"
+"  put \"45,52,60,71,72,76\" & return after s\n"
+"  put \"41,48,57,72,77,76\" & return after s\n"
+"  put \"40,48,55,71,72,79\" & return after s\n"
+"  put \"43,50,59,79,77,74\" & return after s\n"
+"  put \"38,50,57,77,76,74\" & return after s\n"
+"  put \"43,53,59,74,71,67\" & return after s\n"
+"  put \"36,48,55,71,72,76\" & return after s\n"
+"  put \"40,50,56,71,74,68\" & return after s\n"
+"  put \"41,53,60,81,79,77\" & return after s\n"
+"  put \"41,50,59,79,77,74\" & return after s\n"
+"  put \"40,52,59,79,76,71\" & return after s\n"
+"  put \"45,52,60,76,72,71\" & return after s\n"
+"  put \"38,50,60,77,76,74\" & return after s\n"
+"  put \"43,53,59,74,71,72\" & return after s\n"
+"  put \"40,55,60,71,72,76\" & return after s\n"
+"  put \"44,52,62,71,76,74\" & return after s\n"
+"  put \"45,52,60,71,72,64\" & return after s\n"
+"  put \"41,48,57,71,72,69\" & return after s\n"
+"  put \"43,52,60,71,72,76\" & return after s\n"
+"  put \"41,53,60,68,72,77\" & return after s\n"
+"  put \"43,55,64,72,76,79\" & return after s\n"
+"  put \"43,53,60,74,71,67\" & return after s\n"
+"  return s\nend song\n\n"
+"on claude\n  global playing, note, quiet, grab, lit\n"
+"  if the ticks < quiet then exit claude\n"
+"  put true into playing\n  put empty into grab\n  put empty into lit\n"
+"  set the hilite of button \"Claude\" to true\n"
+"  send mouseUp to button \"Bell\"\n"
+"  put song() into s\n  put the ticks into t\n"
+"  repeat with bar = 1 to 30\n"
+"    put line bar of s into b\n"
+"    repeat with i = 1 to 6\n"
+"      play stop\n      sing item i of b\n"
+"      add 17 to t\n"
+"      if bar mod 8 = 0 and i > 3 then add 2 * (i - 3) to t -- a breath\n"
+"      if bar > 28 then add 2 * (bar - 28) + i to t -- slowing down\n"
+"      waitUntil t\n      if not playing then exit repeat\n"
+"    end repeat\n    if not playing then exit repeat\n"
+"  end repeat\n"
+"  repeat with i = 1 to 6 -- a wide chord, then H, held, and C\n"
+"    if not playing then exit repeat\n"
+"    play stop\n    sing item i of \"36,48,55,64,71,72\"\n"
+"    add item i of \"14,14,14,40,70,20\" to t\n    waitUntil t\n"
+"  end repeat\n"
+"  play stop\n  if playing then waitUntil t + 150\n"
+"  bachOff\nend claude\n";
+
 static Object *pile(void)
 {
     Object *s = hc_new_stack("MinSynth"), *f = hc_new_background(s, "");
     s->w = 640 + 2 * MARGE; s->h = 510;    /* des touches à la taille d'un doigt, voulu par elle */
     c = hc_new_card(s, f, "Synth");
     hc_set_current_card(c);
-    char *tout = malloc(sizeof SCRIPT + sizeof BACH);
+    char *tout = malloc(sizeof SCRIPT + sizeof BACH + sizeof CLAUDE);
     if (!tout) abort();
     strcpy(tout, SCRIPT);
     strcat(tout, BACH);
+    strcat(tout, CLAUDE);
     hc_set_script(c, tout);
     free(tout);
 
     champ("Title", 6, 28, 20, HC_BOLD, "MinSynth");
-    c->parts[c->nparts - 1]->x = MARGE + 45;       /* la place des quatre formes */
-    bouton("Sound", "roundRect", 540, 6, 80, 28, 1,
+    c->parts[c->nparts - 1]->x = MARGE + 44;       /* entre les quatre formes et les airs */
+    bouton("Sound", "roundRect", 562, 6, 58, 28, 1,
            "on mouseUp\n  set the hilite of me to not the hilite of me\n  sound\nend mouseUp\n");
     /* La forme de l'onde, voulue par elle le 26 décembre. */
     static const struct { const char *nom; int x, w; } F[] = {
@@ -380,7 +448,8 @@ static Object *pile(void)
     for (int i = 0; i < 4; i++)
         bouton(F[i].nom, "roundRect", F[i].x, 6, F[i].w, 28, 1,
                "on mouseUp\n  shape the short name of me\n  draw\nend mouseUp\n")->hilite = i == 0;
-    bouton("Bach", "roundRect", 452, 6, 76, 28, 1, "on mouseUp\n  bach\nend mouseUp\n");
+    bouton("Bach", "roundRect", 428, 6, 56, 28, 1, "on mouseUp\n  bach\nend mouseUp\n");
+    bouton("Claude", "roundRect", 490, 6, 66, 28, 1, "on mouseUp\n  claude\nend mouseUp\n");
     bouton("Screen", "roundRect", 20, 38, 600, 152, 0, NULL);
     bouton("Wave", "polygon", 26, 40, 588, 150, 0, NULL);
     fais("set the backColor of button \"Screen\" to \"20,40,30\"");
@@ -539,6 +608,12 @@ int main(int argc, char **argv)
     fais("send mouseUp to button \"Bach\"");
     printf("\n   %d notes, somme %.0f\n", g_notes, g_somme);
     fais("put the hilite of button \"Bach\" && the hilite of button \"C5\" into card field \"Title\"");
+    puts("== H, C, la pièce de Claude, en entier ==");
+    g_notes = 0; g_somme = 0; g_ligne = 32; g_ticks += 100;
+    printf("  ");
+    fais("send mouseUp to button \"Claude\"");
+    printf("\n   %d notes, somme %.0f\n", g_notes, g_somme);
+    fais("put the hilite of button \"Claude\" && the hilite of button \"C5\" into card field \"Title\"");
     puts("== une flèche pendant qu'il joue le transpose, un clic ailleurs l'arrête ==");
     g_notes = 0; g_somme = 0; g_ligne = 12; g_ticks += 100;
     static const struct { int note; const char *ou; } K[] = { { 4, "660,400" }, { 8, "10,10" }, { 0, NULL } };
