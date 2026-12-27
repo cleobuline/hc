@@ -263,3 +263,15 @@ mouseClick » et « the keysDown ». C'est la mécanique d'Olivier Koechlin pour
 le Musicologue : une interruption à la milliseconde et un tampon circulaire.
 À surveiller : le retard entre le doigt et le son, notre moteur versant
 environ 70 ms d'avance.
+
+LE PREMIER ESSAI, le 27 décembre, par elle : un Galaxy en clavier MIDI, par
+USB, sur son Mac (Monterey), avec l'appli « MIDI Keyboard » de Mobileer.
+- Le téléphone doit être en mode USB « MIDI » (Product ID 0x686c, et non
+  0x6860), écran déverrouillé ; débranché, il repart en transfert.
+- Lu par un petit programme CoreMIDI en C (MIDIPortConnectSource), et par une
+  page Web MIDI dans Chrome, qui joue l'orgue et le clavecin de MinSynth.
+  Dans Chrome, les notes ne sont arrivées qu'après plusieurs essais, la
+  dernière fois avec le programme C à côté : cause NON TROUVÉE. Dans Firefox,
+  le port est vu, et rien n'arrivait : NON REFAIT depuis.
+- Un paquet peut porter PLUSIEURS messages (« 90 37 40 80 35 40 »).
+- La force de frappe est toujours 64 : l'écran ne la sent pas.
