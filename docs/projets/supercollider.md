@@ -270,8 +270,9 @@ USB, sur son Mac (Monterey), avec l'appli « MIDI Keyboard » de Mobileer.
   0x6860), écran déverrouillé ; débranché, il repart en transfert.
 - Lu par un petit programme CoreMIDI en C (MIDIPortConnectSource), et par une
   page Web MIDI dans Chrome, qui joue l'orgue et le clavecin de MinSynth.
-  Dans Chrome, les notes ne sont arrivées qu'après plusieurs essais, la
-  dernière fois avec le programme C à côté : cause NON TROUVÉE. Dans Firefox,
-  le port est vu, et rien n'arrivait : NON REFAIT depuis.
+  Firefox et Chrome, seuls, voyaient le port et ne recevaient rien ; les deux
+  jouent quand le programme C écoute en même temps. Cause NON TROUVÉE : le
+  programme réveille une liaison que les navigateurs laissent dormir. À
+  essayer avec un vrai clavier USB, qui n'a peut-être pas ce caprice.
 - Un paquet peut porter PLUSIEURS messages (« 90 37 40 80 35 40 »).
 - La force de frappe est toujours 64 : l'écran ne la sent pas.
