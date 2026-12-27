@@ -276,3 +276,17 @@ USB, sur son Mac (Monterey), avec l'appli « MIDI Keyboard » de Mobileer.
   essayer avec un vrai clavier USB, qui n'a peut-être pas ce caprice.
 - Un paquet peut porter PLUSIEURS messages (« 90 37 40 80 35 40 »).
 - La force de frappe est toujours 64 : l'écran ne la sent pas.
+
+L'ORDRE, convenu avec elle le 27 décembre (« soyons sage alors, attendons le
+5 janvier ») :
+1. soumettre la 1.1.4 à Apple ;
+2. MinSynth en MIDI, d'abord dans HC-Web, puis dans HC ;
+3. SuperCollider ensuite.
+
+Pour MinSynth en MIDI, il faut : un mot HyperTalk pour lire les notes (À
+DÉCIDER AVEC ELLE : un message à la carte, une fonction qu'une boucle
+interroge, ou les deux) ; plusieurs notes tenues à la fois dans « play wave » ;
+la force de frappe ; et, dans la pile, une touche qui appelle ce qu'appelle le
+piano. Les outils de l'essai sont dans docs/projets/midi/ : midi.c, qui écoute
+dans le Terminal, et essai-midi.html, qui joue Organ et Harpsichord en accords.
+Son oreille, avec Chrome : « ya pas de retard audible ».
