@@ -327,6 +327,9 @@ avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
    - un vrai LFO, dans le temps : tremolo sur le volume, vibrato sur la
      hauteur, et la molette de modulation d'un clavier.
 4. MINSYNTH EN GRAND : la carte plus large, un cadre pour les préréglages, un
-   clavier avec du relief et plus de touches.
+   clavier avec du relief et plus de touches. Redit par elle le 28 : « on
+   agrandira la page pour loger un plus grand clavier, faire varier la
+   fréquence FM et trémolo ». Donc un bouton de vitesse pour le trémolo et un
+   pour la FM, à côté de leur dose.
 5. SUPERCOLLIDER, sur le MacBook sous High Sierra (3.13.0 « legacy »), par le
    réseau de la maison.
