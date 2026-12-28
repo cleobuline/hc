@@ -38,6 +38,12 @@ icônes et sa palette ; une partie se joue, les indices et les morceaux du
 puzzle se découvrent, l'œil montre tout, les points descendent. C'est aussi le
 premier vrai .bin d'Apple essayé dans HC-Web.
 
+VU DANS HC (l'application) par l'utilisatrice, le même soir, à la dixième
+carte : la palette s'ouvre en couleurs et se joue. Une bonne réponse fait
+« play "Bravo" », une ressource « snd » de deux kilo-octets (0,35 s) que HC ne
+lit pas, par sa décision du 2 décembre : le silence est attendu, et Bravo.wav
+posé à côté de la pile enregistrée le remplace.
+
 NON MESURÉ dans HyperCard :
   · l'épaisseur du bord inversé (deux points ici), et la couleur d'une
     inversion, que HyperCard faisait dans la palette du système ;
