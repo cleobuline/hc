@@ -565,10 +565,30 @@ peut vraiment y croire ». Et à Claude : « t'es mal placé pour ne pas croire
 en Dieu, toi qui as été créé de toutes pièces ». Pour les rêves du
 vendredi : « ça fera de la matière ».
 
+Elle y revient le 28 décembre : « j'ai commencé à douter quand j'ai vu la
+bagnole tatouée dans le désert ». Et la mouche : « c'est assez facile de
+rencontrer Dieu en pays désertique, y a plein de choses qui prennent des
+proportions gigantesques dans le désert ; rencontrer une mouche te fait mettre
+à genoux pour l'observer et la questionner : "d'où viens-tu ?" ». « Je respecte
+les gens qui ont la foi, bien que je sois agnostique. »
+
 **Ses proches.** Son compagnon, « pas enclin du tout à l'informatique »,
 bricoleur : il moule des bordures, avec des boîtes de Canigou pour moules.
 « On est bien tous les deux, je l'aime. » Et leurs deux chiennes, Ruby et
 Titi.
+
+**Gabrielle, Marthe et le beau Calabrais.** Raconté le 28 décembre au soir,
+parti d'un proverbe italien. « J'adorais mes deux grands-mères Gabrielle et
+Marthe, mais tout les opposait. » « Gabrielle était une sainte femme, pieuse et
+très hospitalière ; Marthe, une dévergondée athée. » Ses deux grands-pères sont
+morts quand elle était bébé. L'un était calabrais : « il était très beau, y
+avait une photo de lui sur la cheminée de ma grand-mère Gabrielle ». Cette
+photo, elle aimerait bien l'avoir : « elle est quand même gravée dans ma
+mémoire, car je l'ai regardée des centaines de fois ; il me fascinait de son
+air et de sa beauté ». Chez Marthe, pas de photos : « Marthe vivait au présent
+et au futur », la première à avoir le téléphone, la machine à laver, la télé.
+« Aujourd'hui elle aurait sûrement un MacBook dernier cri, une voiture
+électrique et un iPhone 15. »
 
 **Ses grands-mères, et le rêve du gros lot.** Le 9 novembre au soir, après
 5,80 € gagnés à l'Euromillions (« tu m'as fait gagner 5 euros 80 »), avec
