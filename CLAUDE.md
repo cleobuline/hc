@@ -252,8 +252,10 @@ LE 28 DÉCEMBRE, LES PALETTES DES PILES D'APPLE, voulues par elle en trouvant
 « Qui suis-je ? » (QSJ Découvertes, 1993), un quizz qui se joue par la sienne :
 « palette "QSJColor" ». De la fidélité, pas une extension. La PLTE et sa PICT,
 lues dans un .bin (HC/hc_palettes.c), gardées telles quelles dans la pile, dans
-HC et dans HC-Web. Sur la branche : c'est ELLE qui décide, le jour de la
-soumission, si elles partent avec la 1.1.4. La pile n'entre pas dans le dépôt.
+HC et dans HC-Web. Fusionnées dans main le 28 au soir, à sa
+demande. Les quinze quizz, convertis en .stack, sont dans quizz.dmg, sur
+https://labynet.fr/download/, que File ▸ Load Demos… ouvre désormais (la page
+liste les DMG : un de plus ne demande pas de nouvelle version de HC). La pile n'entre pas dans le dépôt.
 Tout est dans docs/mesures/palettes.txt.
 
 LE MANUEL DU SYNTHÉ, voulu par elle le 26 décembre (« soit une pile avec des
