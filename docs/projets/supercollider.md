@@ -322,6 +322,17 @@ UNE CARTE PAR MODULE, dit par elle devant Surge XT et ses cent curseurs :
 « nous on a l'avantage des cartes, on peut diviser l'interface en modules
 clairs et simples à comprendre ». L'onde, le volume dans le temps, le LFO, la
 FM : chacun sa carte, le même son qui passe de l'une à l'autre.
+LA COBAYE EST UNE MAMIE : « je veux qu'une mamie comme moi puisse faire une
+musique originale sans se prendre le chou au milieu d'une centaine de boutons
+microscopiques ». Un bouton dont elle doit demander le rôle est un bouton raté.
+LE FILTRE, noté avec son accord, sur une remarque de Pody (« ça s'apprend, la
+synthèse soustractive, tu devrais commencer par ça ») : un seul gros bouton,
+sourd d'un côté, brillant de l'autre, qu'on tourne pendant que la note sonne.
+MinSynth n'en a pas ; il est à écrire dans le moteur. L'ordre des cartes :
+l'onde, le filtre, le volume dans le temps, le tremblement, la FM, le clavier.
+POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
+(pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
+bouton pour garder sa musique.
 
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
