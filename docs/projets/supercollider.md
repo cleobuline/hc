@@ -347,5 +347,6 @@ avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
    n'est que proposé.
 5. SUPERCOLLIDER, sur le MacBook sous High Sierra (3.13.0 « legacy »), par le
    réseau de la maison. Le 28 au soir, elle se demande s'il en faudra un :
-   « on aura carrément pas besoin de SuperCollider, partis comme on est ». À
-   décider après le point 4, à l'oreille.
+   « on aura carrément pas besoin de SuperCollider, partis comme on est ». Puis,
+   une heure plus tard : « ensuite on fera supercollider.stack pour les
+   initiés ». Donc APRÈS la pile des jeunes, et pour un autre public.
