@@ -318,6 +318,10 @@ beaux sons ». Et « entièrement scriptable, avec un beau manuel interactif »,
 sur tablette, ChromeOS, iOS, Android, Mac, Linux et Windows (NON MESURÉ : le
 son sur iPhone et iPad). Quand deux idées se disputent la place, c'est cette
 phrase qui tranche.
+UNE CARTE PAR MODULE, dit par elle devant Surge XT et ses cent curseurs :
+« nous on a l'avantage des cartes, on peut diviser l'interface en modules
+clairs et simples à comprendre ». L'onde, le volume dans le temps, le LFO, la
+FM : chacun sa carte, le même son qui passe de l'une à l'autre.
 
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
