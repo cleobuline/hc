@@ -2456,7 +2456,7 @@ static NSURL *app_folder(void)
  *
  * Décidé par l'utilisatrice le 30 octobre, entre deux voies : des démos
  * rangées dans l'application, ou un lien. Le lien l'a emporté, et c'est le
- * navigateur qui l'ouvre : il télécharge demo.dmg dans Téléchargements, le
+ * navigateur qui l'ouvre : il télécharge l'image choisie dans Téléchargements, le
  * Finder le monte au double-clic, et l'on glisse les piles dans son dossier
  * de travail.
  *
@@ -2468,20 +2468,23 @@ static NSURL *app_folder(void)
  * ne demande aucun droit, et les démos se mettent à jour sur le site sans
  * nouvelle version de HC.
  *
- * L'adresse : déposée par l'utilisatrice le 30 octobre ; elle répond 200,
- * application/x-apple-diskimage, 5 355 087 octets. */
-static NSString *const HC_URL_DEMOS = @"https://labynet.fr/download/demo.dmg";
+ * L'adresse était celle de demo.dmg, déposé par l'utilisatrice le 30
+ * octobre. Depuis le 28 décembre, voulu par elle, c'est celle du DOSSIER :
+ * sa page liste les images disque, et un DMG de plus (quizz.dmg, « Qui
+ * suis-je ? ») ne demande pas de nouvelle version de HC. demo.dmg garde son
+ * adresse, que les versions déjà distribuées ouvrent toujours. */
+static NSString *const HC_URL_DEMOS = @"https://labynet.fr/download/";
 
 - (void)loadDemos:(id)sender {
     (void)sender;
     if (hcv_menu_trappe("Load Demos…")) return;
     NSAlert *a = [[NSAlert alloc] init];
-    [a setMessageText:@"Download the demo stacks?"];
+    [a setMessageText:@"Get more stacks?"];
     [a setInformativeText:
-        @"Your web browser will download demo.dmg from labynet.fr. "
-        @"Open it, then drag the stacks into your working folder "
+        @"Your web browser will open the download page on labynet.fr. "
+        @"Pick a disk image, open it, then drag the stacks into your working folder "
         @"(File ▸ Choose Working Folder…)."];
-    [a addButtonWithTitle:@"Download"];
+    [a addButtonWithTitle:@"Open Page"];
     [a addButtonWithTitle:@"Cancel"];
     if ([a runModal] != NSAlertFirstButtonReturn) return;
     [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:HC_URL_DEMOS]];
