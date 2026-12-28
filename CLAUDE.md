@@ -248,6 +248,16 @@ attend la 1.1.5. Sur la Home de HC-Web depuis le 26, à sa demande, qui passe à
 sept colonnes ; le Calendrier révolutionnaire, sur son serveur, l'y a rejointe
 le même jour.
 
+LE 28 DÉCEMBRE, LES PALETTES DES PILES D'APPLE, voulues par elle en trouvant
+« Qui suis-je ? » (QSJ Découvertes, 1993), un quizz qui se joue par la sienne :
+« palette "QSJColor" ». De la fidélité, pas une extension. La PLTE et sa PICT,
+lues dans un .bin (HC/hc_palettes.c), gardées telles quelles dans la pile, dans
+HC et dans HC-Web. Fusionnées dans main le 28 au soir, à sa
+demande. Les quinze quizz, convertis en .stack, sont dans quizz.dmg, sur
+https://labynet.fr/download/, que File ▸ Load Demos… ouvre désormais (la page
+liste les DMG : un de plus ne demande pas de nouvelle version de HC). La pile n'entre pas dans le dépôt.
+Tout est dans docs/mesures/palettes.txt.
+
 LE MANUEL DU SYNTHÉ, voulu par elle le 26 décembre (« soit une pile avec des
 samples soit un manuel détaillé ») : SoundLessons.stack, une carte par idée, en
 FR et EN, avec un petit script qu'on change et qu'on écoute. Pour des enfants.

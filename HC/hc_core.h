@@ -540,6 +540,11 @@ struct Object {
      * autre s'ajoute. */
     struct HcModule **modules;
     int      nmodules, capmodules;
+
+    /* pour une PILE : ses palettes, PLTE et PICT d'une pile d'Apple
+     * (hc_palettes.h). Nul partout ailleurs. */
+    struct HcPalette **palettes;
+    int      npalettes;
 };
 
 /* ---- Construction ---- */
@@ -1250,6 +1255,24 @@ typedef struct {
      * novembre : les trois formes y parlent. Sans ce crochet, le noyau le
      * dit et ne fait rien. */
     void (*parle)(const char *texte, const char *voix, const char *genre);
+
+    /* LES PALETTES DES PILES (hc_palettes.h) : « palette "X" ». Le noyau en
+     * tient l'état ; l'hôte montre une fenêtre flottante, sans rien décider.
+     *
+     *   pal_montre     créer la fenêtre `id`, ou la remettre à jour : son nom,
+     *                  avec titre ou non, le coin de son CONTENU en
+     *                  coordonnées de l'écran, la taille de l'image, visible
+     *                  ou cachée. L'image se demande à hc_palette_image ;
+     *   pal_redessine  l'image a changé ;
+     *   pal_ferme      la fermer, sans rien rappeler.
+     *
+     * En retour, l'hôte appelle hc_palette_sous, hc_palette_clic,
+     * hc_palette_bouge et hc_palette_case. Sans pal_montre, « palette » dit
+     * qu'elle n'existe pas. */
+    void (*pal_montre)(int id, const char *nom, int titre, int x, int y,
+                       int l, int h, int visible);
+    void (*pal_redessine)(int id);
+    void (*pal_ferme)(int id);
 } HcHost;
 
 #define HC_PAS_DE_POINT (-32768)
@@ -1266,6 +1289,7 @@ void hc_xw_fermee(int id);
 
 /* Installe l'hôte. Passer NULL rétablit l'hôte console par défaut. */
 void        hc_set_host(const HcHost *h);
+const HcHost *hc_host(void);          /* celui qui est posé, jamais NULL */
 
 /* Épuisement mémoire : prévient l'hôte (dernière chance de sauver, cf. panic)
  * puis s'arrête. Ne revient jamais. */

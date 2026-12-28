@@ -323,7 +323,8 @@ Ce qui est fait :
   1. le **bac à sable** (#176) : le dossier de travail, l'enregistrement par
      NSItemReplacementDirectory, les panneaux hors conteneur ;
   2. les **démos** ne voyagent pas dans l'application : File ▸ Load Demos…
-     ouvre `https://labynet.fr/download/demo.dmg` dans le navigateur.
+     ouvre la page `https://labynet.fr/download/` dans le navigateur (depuis
+     le 28 décembre ; les versions d'avant ouvrent `demo.dmg` tout droit).
      Aucune pile d'Apple n'y est ;
   3. le **numéro de build** est réglable : `CFBundleVersion` vaut
      `$(CURRENT_PROJECT_VERSION)`. Il ne repart JAMAIS à 1, même pour une

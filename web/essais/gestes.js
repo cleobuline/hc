@@ -360,4 +360,33 @@ lance('gestes', [
     await o.p.click('#ap-ok'); await o.lache(); await o.touche('Control+z');
     dit('⌘Z rend l’image d’avant', await o.empreinte() === a && await o.couleurs() === avant);
   }],
+  // Les palettes d'une pile d'Apple, demandées par l'utilisatrice pour « Qui
+  // suis-je ? » (1993). Une PLTE à deux boutons et sa PICT, montées ici.
+  ['Une palette s’ouvre, se presse, se déplace et se ferme', async (o, dit) => {
+    const m16 = (...v) => v.flatMap(x => [x >> 8 & 255, x & 255]);
+    const bouton = (g, s) => { const b = [...m16(0, g, 20, g + 30, 0), s.length, ...Buffer.from(s, 'latin1')]; return b.length & 1 ? [...b, 0] : b; };
+    const plte = [...m16(0, 2052, 0, 0, 9, 0, 0, 0, 0, 0, 0, 2), ...bouton(0, 'put "un" into msg'), ...bouton(32, 'put the hilitedButton of window "Essai" into msg')];
+    const pict = [...m16(0, 0, 0, 20, 62, 0x11, 0x2ff, 0xc00), ...Array(24).fill(0), ...m16(0x90, 8, 0, 0, 20, 62, 0, 0, 20, 62, 0, 0, 20, 62, 0),
+      ...Array(20).fill([255, 255, 255, 252, 63, 255, 255, 252]).flat(), ...m16(0xff)];
+    const hexa = a => '| ' + Buffer.from(a).toString('hex').toUpperCase();
+    const pile = `format 2\n\nstack "Avec"\nsize 400,300\nplteres 9 "Essai"\n${hexa(plte)}\nend plteres\nplteimage\n${hexa(pict)}\nend plteimage\nend stack\n\n` +
+      'background "f"\nid 1\nend background\n\ncard "c" background "f" backgroundid 1\nid 2\nscript\n| on closePalette n\n|   put "fermée" && n into msg\n| end closePalette\nend script\nend card\n\nend hc-file\n';
+    await o.p.setInputFiles('#fichier', { name: 'Avec.stack', mimeType: 'text/plain', buffer: Buffer.from(pile) }); await o.dors(500);
+    await o.fais('palette "Essai", "50,60"');
+    const w = o.p.locator('.pal'), cv = o.p.locator('.pal canvas');
+    dit('elle est là', await w.count() === 1); if (!await w.count()) return;
+    const point = () => cv.evaluate(c => [...c.getContext('2d').getImageData(5, 5, 1, 1).data].join());
+    const r = await cv.boundingBox(), c = (await o.fais('put the topLeft of card window')).split(',').map(Number);
+    dit('à sa place', Math.abs(r.x - c[0] - 50) <= 1 && Math.abs(r.y - c[1] - 60) <= 1, `${r.x},${r.y} pour ${c}`);
+    dit('l’image', await point() === '0,0,0,255', await point());
+    await o.p.mouse.move(r.x + 5, r.y + 5); await o.p.mouse.down(); await o.dors(60); dit('enfoncé, il s’inverse', await point() === '255,255,255,255');
+    await o.p.mouse.move(r.x + 5, r.y + 90); await o.dors(60); dit('dehors, il se relève', await point() === '0,0,0,255');
+    await o.p.fill('#boite', ''); await o.p.mouse.up(); await o.dors(120); dit('lâché dehors, rien', await o.p.inputValue('#boite') === '');
+    await o.p.mouse.click(r.x + 5, r.y + 5); await o.dors(150); dit('le clic joue', await o.p.inputValue('#boite') === 'un', await o.p.inputValue('#boite'));
+    await o.p.mouse.click(r.x + 40, r.y + 5); await o.dors(150); dit('le second reste allumé', await o.p.inputValue('#boite') === '2', await o.p.inputValue('#boite'));
+    const b = await o.p.locator('.pal .titre').boundingBox();
+    await o.p.mouse.move(b.x + 30, b.y + 4); await o.p.mouse.down(); await o.p.mouse.move(b.x + 70, b.y + 54, { steps: 4 }); await o.p.mouse.up(); await o.dors(60);
+    const l = await o.fais('put the loc of window "Essai"'); dit('la barre la déplace', l === `${Math.round(r.x) + 40},${Math.round(r.y) + 50}`, l);
+    await o.p.click('.pal .ferme'); await o.dors(200); dit('sa case la ferme', await w.count() === 0 && await o.p.inputValue('#boite') === 'fermée Essai', await o.p.inputValue('#boite'));
+  }],
 ]);

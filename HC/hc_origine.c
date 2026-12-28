@@ -1771,7 +1771,8 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
         unsigned dref = mb_be16(te + 6);
         if ((size_t)lt + dref + (size_t)nref * 12 > lm)
             REFUSE("a reference list runs outside the map");
-        if (memcmp(te, "ICON", 4) != 0) { r->autres += (int)nref; continue; }
+        int plte = memcmp(te, "PLTE", 4) == 0;
+        if (!plte && memcmp(te, "ICON", 4) != 0) { r->autres += (int)nref; continue; }
 
         for (unsigned k = 0; k < nref; k++) {
             const unsigned char *re = types + dref + k * 12;
@@ -1781,7 +1782,7 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
                                  ((unsigned long)re[6] << 8) | re[7];
             if (dval > ld || ld - dval < 4) { r->anomalies++; continue; }
             unsigned long lval = mb_be32(o + dd + dval);
-            if (lval != 128 || ld - dval - 4 < 128) { r->anomalies++; continue; }
+            if (ld - dval - 4 < lval || (!plte && lval != 128)) { r->anomalies++; continue; }
 
             char *nom = NULL;
             if (dnom != 0xffff && (size_t)ln + dnom < lm) {
@@ -1791,6 +1792,20 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
             }
             if (!nom) nom = hc_origine_utf8((const unsigned char *)"", 0);
             if (!nom) REFUSE("out of memory");
+
+            if (plte) {
+                HcOrigPalette *t = realloc(r->palettes,
+                                           (size_t)(r->npalettes + 1) * sizeof *t);
+                if (!t) { free(nom); REFUSE("out of memory"); }
+                r->palettes = t;
+                t += r->npalettes++;
+                memset(t, 0, sizeof *t);
+                t->id = id;
+                t->nom = nom;
+                t->plte = o + dd + dval + 4;
+                t->nplte = (size_t)lval;
+                continue;
+            }
 
             HcOrigIcone *t = realloc(r->icones,
                                      (size_t)(r->nicones + 1) * sizeof *t);
@@ -1802,6 +1817,42 @@ int hc_origine_ressources(const unsigned char *o, size_t n,
             r->nicones++;
         }
     }
+
+    /* L'image de chaque palette, une fois toutes les PLTE connues. */
+    for (int p = 0; p < r->npalettes; p++) {
+        HcOrigPalette *pal = &r->palettes[p];
+        int voulu = pal->nplte >= 10 ? (int)(short)mb_be16(pal->plte + 8) : pal->id;
+        int rang = 0;                       /* 3 : le numéro voulu ; 2 ; 1 */
+        for (unsigned ti = 0; ti < ntypes; ti++) {
+            const unsigned char *te = types + 2 + ti * 8;
+            if (memcmp(te, "PICT", 4) != 0) continue;
+            unsigned nref = mb_be16(te + 4) + 1, dref = mb_be16(te + 6);
+            for (unsigned k = 0; k < nref; k++) {
+                const unsigned char *re = types + dref + k * 12;
+                int id = (int)(short)mb_be16(re);
+                unsigned dnom = mb_be16(re + 2);
+                unsigned long dval = ((unsigned long)re[5] << 16) |
+                                     ((unsigned long)re[6] << 8) | re[7];
+                if (dval > ld || ld - dval < 4) continue;
+                unsigned long lval = mb_be32(o + dd + dval);
+                if (ld - dval - 4 < lval) continue;
+                int q = id == voulu ? 3 : id == pal->id ? 2 : 0;
+                if (!q && pal->nom[0] && dnom != 0xffff && (size_t)ln + dnom < lm) {
+                    unsigned l = m[ln + dnom];
+                    if ((size_t)ln + dnom + 1 + l <= lm) {
+                        char *nom = hc_origine_utf8(m + ln + dnom + 1, l);
+                        if (nom && !strcmp(nom, pal->nom)) q = 1;
+                        free(nom);
+                    }
+                }
+                if (q > rang) {
+                    rang = q;
+                    pal->pict = o + dd + dval + 4;
+                    pal->npict = (size_t)lval;
+                }
+            }
+        }
+    }
 #undef REFUSE
     return 0;
 }
@@ -1811,5 +1862,7 @@ void hc_origine_ressources_libere(HcOrigRessources *r)
     if (!r) return;
     for (int i = 0; i < r->nicones; i++) free(r->icones[i].nom);
     free(r->icones);
+    for (int i = 0; i < r->npalettes; i++) free(r->palettes[i].nom);
+    free(r->palettes);
     memset(r, 0, sizeof *r);
 }

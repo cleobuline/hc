@@ -40,6 +40,7 @@
 #include "hc_core.h"
 #include "hc_file.h"
 #include "hc_origine.h"
+#include "hc_palettes.h"
 #include "hc_importe.h"
 #include "hct_chunk.h"
 #include <emscripten.h>
@@ -567,6 +568,37 @@ static int bulle(const char *texte, const int r[4])
  * fermer la fenêtre (hc_xw_fermee), comme HCModuleDelegue sur Mac. */
 EMSCRIPTEN_KEEPALIVE
 void hc_web_xw_fermee(int id) { hc_xw_fermee(id); }
+
+/* ---- LES PALETTES DES PILES (hc_palettes.h) ----
+ *
+ * « palette "QSJColor" » : la page montre la fenêtre, le noyau tient tout le
+ * reste. L'image se demande avec le bouton sous le doigt, s'il y en a un. */
+EM_JS(void, web_pal_montre, (int id, const char *nom, int titre, int x, int y, int l, int h, int visible), {
+    if (Module.hcPalMontre) Module.hcPalMontre(id, UTF8ToString(nom), titre, x, y, l, h, visible);
+});
+EM_JS(void, web_pal_redessine, (int id), { if (Module.hcPalRedessine) Module.hcPalRedessine(id); });
+EM_JS(void, web_pal_ferme, (int id), { if (Module.hcPalFerme) Module.hcPalFerme(id); });
+static void pal_montre(int id, const char *nom, int titre, int x, int y, int l, int h, int visible)
+{ web_pal_montre(id, nom ? nom : "", titre, x, y, l, h, visible); }
+static void pal_redessine(int id) { web_pal_redessine(id); }
+static void pal_ferme(int id) { web_pal_ferme(id); }
+
+/* Le tampon est à la page, d'un appel à l'autre : RVB, l × h. */
+EMSCRIPTEN_KEEPALIVE
+unsigned char *hc_web_pal_image(int id, int presse)
+{
+    static unsigned char *rvb;
+    if (!rvb) rvb = malloc((size_t)HC_PALETTE_COTE_MAX * HC_PALETTE_COTE_MAX * 3);
+    return rvb && hc_palette_image(id, presse, rvb) ? rvb : NULL;
+}
+EMSCRIPTEN_KEEPALIVE
+int hc_web_pal_sous(int id, int x, int y) { return hc_palette_sous(id, x, y); }
+EMSCRIPTEN_KEEPALIVE
+void hc_web_pal_clic(int id, int bouton) { hc_palette_clic(id, bouton); }
+EMSCRIPTEN_KEEPALIVE
+void hc_web_pal_bouge(int id, int x, int y) { hc_palette_bouge(id, x, y); }
+EMSCRIPTEN_KEEPALIVE
+void hc_web_pal_case(int id) { hc_palette_case(id); }
 
 /* ---- le dessin d'une couche : PNG ou HCP1 ----
  *
@@ -1244,13 +1276,15 @@ static Object *importe_apple(const char *chemin, const char *fichier, int *refus
         free(tout);
         return NULL;
     }
-    int icones = 0;
+    int icones = 0, palettes = 0;
     char pourquoi_r[200] = "";
     if (ressource) {
         HcOrigRessources res;
         if (hc_origine_ressources(ressource, nressource, &res, pourquoi_r, sizeof pourquoi_r) == 0) {
             if (hc_importe_icones(&res, st) < 0) snprintf(pourquoi_r, sizeof pourquoi_r, "out of memory");
             else icones = res.nicones;
+            palettes = hc_importe_palettes(&res, st);
+            if (palettes < 0) snprintf(pourquoi_r, sizeof pourquoi_r, "out of memory");
         }
         hc_origine_ressources_libere(&res);
     }
@@ -1266,6 +1300,7 @@ static Object *importe_apple(const char *chemin, const char *fichier, int *refus
     else if (!ressource) DIS("Opened without its resources: icons, sounds and XCMDs live there, and a browser sends "
                              "only the data fork. A MacBinary (.bin) of the stack keeps them. ");
     else if (icones) DIS("%d icon%s read from its resources. ", icones, icones == 1 ? "" : "s");
+    if (palettes > 0) DIS("%d palette%s read from its resources. ", palettes, palettes == 1 ? "" : "s");
     #undef DIS
     (void)anomalies;
     return st;
@@ -2913,6 +2948,9 @@ int hc_web_ouvre(const char *fichier)
         h.xw_ferme = xw_ferme;
         h.xw_image = xw_image;
         h.xw_fenetre = xw_fenetre;
+        h.pal_montre = pal_montre;
+        h.pal_redessine = pal_redessine;
+        h.pal_ferme = pal_ferme;
         h.bulles = bulles;
         h.peinture = peinture_couche;
         h.bulle = bulle;

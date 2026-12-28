@@ -426,9 +426,23 @@ typedef struct {
     unsigned char  bits[128];
 } HcOrigIcone;
 
+/* Une PALETTE : sa PLTE, et la PICT qui lui sert d'image. Les octets ne sont
+ * pas lus ici, et POINTENT DANS LA RESSOURCE : hc_palettes.h les garde et les
+ * lit. La PICT se cherche comme HyperCard la cherche (Jeanne DeVoto) : le
+ * numéro que dit la PLTE, sinon celui de la PLTE, sinon le même nom. NULL si
+ * aucune ne convient. */
+typedef struct {
+    int                  id;
+    char                *nom;         /* UTF-8, possédé ; "" si sans nom */
+    const unsigned char *plte, *pict;
+    size_t               nplte, npict;
+} HcOrigPalette;
+
 typedef struct {
     HcOrigIcone *icones;
     int          nicones;
+    HcOrigPalette *palettes;
+    int            npalettes;
     int          autres;              /* ressources d'autres types */
     int          anomalies;           /* ICON de taille fausse, laissées */
 } HcOrigRessources;

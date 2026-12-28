@@ -20,6 +20,7 @@
  *      hc_set_field_text ne sait pas dans quelle carte ranger le texte.
  */
 #include "hc_importe.h"
+#include "hc_palettes.h"
 #include "hc_interne.h"   /* id_adopte : reprendre les identifiants d'origine */
 
 #include <stdlib.h>
@@ -497,6 +498,20 @@ int hc_importe_icones(const HcOrigRessources *r, Object *pile)
         struct StackIcon *ic = hc_icon_add(pile, src->id, src->nom ? src->nom : "");
         if (!ic) return -1;
         memcpy(ic->bits, src->bits, sizeof ic->bits);
+        posees++;
+    }
+    return posees;
+}
+
+int hc_importe_palettes(const HcOrigRessources *r, Object *pile)
+{
+    if (!r || !pile) return 0;
+    int posees = 0;
+    for (int i = 0; i < r->npalettes; i++) {
+        const HcOrigPalette *p = &r->palettes[i];
+        if (!p->nom[0]) continue;           /* sans nom, rien ne l'ouvrirait */
+        if (hc_palette_pose(pile, p->nom, p->id, p->plte, p->nplte, p->pict, p->npict) < 0)
+            return -1;
         posees++;
     }
     return posees;

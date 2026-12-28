@@ -274,6 +274,10 @@ USB, sur son Mac (Monterey), avec l'appli « MIDI Keyboard » de Mobileer.
   jouent quand le programme C écoute en même temps. Cause NON TROUVÉE : le
   programme réveille une liaison que les navigateurs laissent dormir. À
   essayer avec un vrai clavier USB, qui n'a peut-être pas ce caprice.
+  ÉCLAIRCI le 28, par elle : Firefox joue avec ou sans le programme C, à
+  condition d'être OUVERT APRÈS le branchement. Il ne cherche les claviers
+  qu'à son démarrage. La règle : brancher, mettre l'USB sur MIDI, puis ouvrir
+  le navigateur. Chrome n'a pas été refait seul.
 - Un paquet peut porter PLUSIEURS messages (« 90 37 40 80 35 40 »).
 - La force de frappe est toujours 64 : l'écran ne la sent pas.
 

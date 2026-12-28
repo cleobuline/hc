@@ -1358,6 +1358,9 @@ contient.
 LES PALETTES (PLTE) : IGNORÉES, PAR DÉCISION — 2 octobre
 ---------------------------------------------------------
 
+[LEVÉ LE 28 DÉCEMBRE, par elle : HC lit les PLTE et leurs PICT. Voir
+docs/mesures/palettes.txt. Ce qui suit est la décision d'alors.]
+
 « Minkowski Stack 1 » (1992) ouvre une palette, « palette "ClickPoints" ».
 La commande est un XCMD intégré à HyperCard 2.0 ; la palette vit dans deux
 ressources du même nom — une PLTE (style de fenêtre, surbrillance, et pour

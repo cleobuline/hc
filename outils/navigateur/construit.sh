@@ -28,7 +28,7 @@ command -v emcc >/dev/null || { echo "construit : emcc introuvable (Emscripten)"
 # lui-même, et c'est par lui que les XCMD passeront, plus tard. Ses
 # symboles restent donc sans définition (ERROR_ON_UNDEFINED_SYMBOLS=0) :
 # appeler un module échoue, rien d'autre.
-UNITES="hc_core hc_notes hc_script hc_presse_papiers hc_file hc_icons hc_origine hc_importe hc_wasm hct_arbre hct_bloc hct_chunk hct_cmd hct_eval hct_exec hct_expr hct_lex hct_val hct_verif"
+UNITES="hc_core hc_notes hc_script hc_presse_papiers hc_file hc_icons hc_origine hc_importe hc_palettes hc_wasm hct_arbre hct_bloc hct_chunk hct_cmd hct_eval hct_exec hct_expr hct_lex hct_val hct_verif"
 CFLAGS="-std=gnu99 -O2 -I$HC -I$ZLIB_SRC -isystem $HC/tiers/wamr/core/iwasm/include"
 
 mkdir -p "$TRAVAIL/obj" "$TRAVAIL/zlib" "$TRAVAIL/site"
