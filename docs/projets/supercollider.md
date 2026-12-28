@@ -312,6 +312,28 @@ Rien n'est décidé ; à trier avec elle après la soumission de la 1.1.4.
 - Le dessin : une carte plus large, un fond, un cadre « Presets », un logo, un
   clavier avec du relief et plus de touches.
 
+LA BOUSSOLE, dite par elle le 28 décembre au soir : « je veux faire une belle
+pile pour initier les jeunes à la synthèse, simple à utiliser, qui fait des
+beaux sons ». Et « entièrement scriptable, avec un beau manuel interactif »,
+sur tablette, ChromeOS, iOS, Android, Mac, Linux et Windows (NON MESURÉ : le
+son sur iPhone et iPad). Quand deux idées se disputent la place, c'est cette
+phrase qui tranche.
+UNE CARTE PAR MODULE, dit par elle devant Surge XT et ses cent curseurs :
+« nous on a l'avantage des cartes, on peut diviser l'interface en modules
+clairs et simples à comprendre ». L'onde, le volume dans le temps, le LFO, la
+FM : chacun sa carte, le même son qui passe de l'une à l'autre.
+LA COBAYE EST UNE MAMIE : « je veux qu'une mamie comme moi puisse faire une
+musique originale sans se prendre le chou au milieu d'une centaine de boutons
+microscopiques ». Un bouton dont elle doit demander le rôle est un bouton raté.
+LE FILTRE, noté avec son accord, sur une remarque de Pody (« ça s'apprend, la
+synthèse soustractive, tu devrais commencer par ça ») : un seul gros bouton,
+sourd d'un côté, brillant de l'autre, qu'on tourne pendant que la note sonne.
+MinSynth n'en a pas ; il est à écrire dans le moteur. L'ordre des cartes :
+l'onde, le filtre, le volume dans le temps, le tremblement, la FM, le clavier.
+POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
+(pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
+bouton pour garder sa musique.
+
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
 1. La 1.1.4 chez Apple. Rien dans HC avant cela.
@@ -327,6 +349,19 @@ avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
    - un vrai LFO, dans le temps : tremolo sur le volume, vibrato sur la
      hauteur, et la molette de modulation d'un clavier.
 4. MINSYNTH EN GRAND : la carte plus large, un cadre pour les préréglages, un
-   clavier avec du relief et plus de touches.
+   clavier avec du relief et plus de touches. Redit par elle le 28 : « on
+   agrandira la page pour loger un plus grand clavier, faire varier la
+   fréquence FM et trémolo ». Donc un bouton de vitesse pour le trémolo et un
+   pour la FM, à côté de leur dose.
+   Et le même soir : « on va faire un mini DX7 ». Deux opérateurs pour
+   commencer : le rapport entre les deux (juste ou bancal, pour les cloches),
+   la dose, et une enveloppe SUR LA DOSE, le « ding » d'un piano électrique.
+   ATTENTION : « play wave » relit une table à la note, et ne sait donc faire
+   que des rapports justes ; un rapport bancal demande de calculer dans le
+   temps, comme le vrai LFO. À faire dans le même élan. Le nom « MiniDX »
+   n'est que proposé.
 5. SUPERCOLLIDER, sur le MacBook sous High Sierra (3.13.0 « legacy »), par le
-   réseau de la maison.
+   réseau de la maison. Le 28 au soir, elle se demande s'il en faudra un :
+   « on aura carrément pas besoin de SuperCollider, partis comme on est ». Puis,
+   une heure plus tard : « ensuite on fera supercollider.stack pour les
+   initiés ». Donc APRÈS la pile des jeunes, et pour un autre public.

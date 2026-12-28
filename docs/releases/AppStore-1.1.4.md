@@ -4,6 +4,18 @@ Premier jet du 26 décembre, à relire par elle. L'App Store en est à la 1.1.2 
 ce texte couvre donc la 1.1.3 et la 1.1.4. Limite d'Apple : 4000 caractères.
 Rien n'y est promis pour plus tard, et rien n'y parle de SuperCollider.
 
+## Le slogan, voulu par elle le 28 décembre
+
+« HC, c'est l'ergonomie et la puissance. » Pour la description et, si elle le
+garde, le texte promotionnel (170 caractères au plus, modifiable sans nouvelle
+version) :
+
+> Easy on top, powerful underneath. Click a button and it works. Open its script and it's written in plain English: change a word, and it's yours.
+
+En français : « Simple devant, puissant derrière. Cliquez sur un bouton, ça
+marche. Ouvrez son script, c'est écrit en phrases : changez un mot, il est à
+vous. »
+
 ## À coller (anglais)
 
 Sliders and knobs. Two new button styles: a slider, lying down or standing up, and a round knob. They tell your script their value as you drag.
@@ -26,6 +38,7 @@ Closer to HyperCard:
 • Two melodies in a row play one after the other
 • The curve tool stays open unless Filled is on
 • A stack renamed in the Finder takes its new name
+• Color palettes stored in HyperCard stacks open and work (from a .bin file)
 
 And also:
 • All messages are now in English
@@ -61,7 +74,8 @@ les bords lissés, les aplats de 2 à 32 couleurs, le crayon de 1 à 8 pixels.
 Plus près d'HyperCard : l'ordre des messages à l'ouverture et à la fermeture ;
 poser un bord d'un bouton le déplace au lieu de l'étirer ; deux mélodies
 s'enchaînent ; la courbe reste ouverte sans Filled ; une pile renommée dans le
-Finder prend son nouveau nom.
+Finder prend son nouveau nom ; les palettes en couleur des piles HyperCard
+s'ouvrent et marchent (depuis un .bin).
 
 Et aussi : tous les messages en anglais ; les guillemets restent droits ;
 Undo reprend toute la peinture d'un script, et le texte effacé d'un champ ; la
@@ -78,4 +92,6 @@ HyperCard n'avait rien.
   paquet soumis suffit.
 - MinSynth n'est pas cité : ne le faire que s'il est livré avec l'application
   de l'App Store, ou proposé sur le site de HC.
+- Les palettes sont dans main depuis le 28 décembre (PR #381) : la ligne qui les
+  annonce ne vaut que pour une version compilée après.
 - La description passe en anglais dans la même soumission (à écrire).
