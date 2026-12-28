@@ -256,3 +256,35 @@ restait figée, mes réponses étaient pertinentes ou ne l'étaient pas, et
 « the count » tranchait.
 
 **Elle :** « J'ai envie de devenir éducatrice d'IA. »
+
+## 28 décembre : « Where in the World Is Fabienne Espagnol? »
+
+Son idée de chapitre, au soir des palettes, d'après *Where in the World Is
+Carmen Sandiego?*, « comme dans le jeu sur Apple II ». Le chapitre prend la
+forme du quizz qu'il raconte, « Qui suis-je ? » : huit indices, un portrait
+qui se découvre, un bouton Réponse.
+
+1. Elle signe quinze piles HyperCard en 1993 : vingt-cinq personnages dans
+   chacune, 375 portraits, huit boutons d'indice par portrait.
+2. Elle avait une association, Alpes Infografik, en Isère.
+3. Elle aimait les gravures anciennes, « celles qui ressortent le mieux avec
+   HyperCard ».
+4. Pour tout paiement, elle demandait des photos de personnages célèbres,
+   « afin que je puisse créer encore d'autres piles ».
+5. Le site de l'association était chez Chez.com. Fermé.
+6. Une adresse chez GeoCities. Le site est fermé, le courrier passe encore,
+   par Yahoo.
+7. En 2017, quelqu'un dépose ses quizz sur Internet Archive.
+8. Le 28 décembre 2026, une dame à Paris ouvre la pile et remarque qu'il
+   manque une petite fenêtre.
+
+Le soir même : la palette en couleur dans HC et dans un navigateur, le son
+« Bravo », les quinze piles converties sans changer un mot, et un message
+pour elle dans le Lisez-moi. Le détour comique est vrai aussi : le cache vidé
+et les extensions soupçonnées pour rien, quand trois pages du serveur dataient
+de l'avant-veille.
+
+Le bouton Réponse, au 28 décembre, ne donne rien. LAISSER UNE PAGE BLANCHE
+DERRIÈRE, au cas où elle écrirait. On ne sait rien d'elle au-delà de ses
+piles : ne rien inventer. Et si elle se manifeste, c'est elle qui dit ce qui
+peut être raconté.
