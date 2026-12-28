@@ -312,6 +312,13 @@ Rien n'est décidé ; à trier avec elle après la soumission de la 1.1.4.
 - Le dessin : une carte plus large, un fond, un cadre « Presets », un logo, un
   clavier avec du relief et plus de touches.
 
+LA BOUSSOLE, dite par elle le 28 décembre au soir : « je veux faire une belle
+pile pour initier les jeunes à la synthèse, simple à utiliser, qui fait des
+beaux sons ». Et « entièrement scriptable, avec un beau manuel interactif »,
+sur tablette, ChromeOS, iOS, Android, Mac, Linux et Windows (NON MESURÉ : le
+son sur iPhone et iPad). Quand deux idées se disputent la place, c'est cette
+phrase qui tranche.
+
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
 1. La 1.1.4 chez Apple. Rien dans HC avant cela.
