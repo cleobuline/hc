@@ -70,6 +70,7 @@
  */
 #include "hc_file.h"
 #include "hc_wasm.h"   /* les modules d'une pile */
+#include "hc_palettes.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -312,6 +313,36 @@ static void put_module(FILE *f, const char *nom, const unsigned char *o,
         fputc('\n', f);
     }
     fprintf(f, "end module\n");
+}
+
+/* UNE PALETTE : les octets de sa PLTE, puis ceux de sa PICT, tels qu'Apple
+ * les a écrits (hc_palettes.h), en deux blocs qui se suivent :
+ *
+ *     plteres 25932 "QSJColor"
+ *     | 000008040000...
+ *     end plteres
+ *     plteimage
+ *     | 21F800000000...
+ *     end plteimage
+ *
+ * Un HC d'avant les saute, comme un module : la pile s'y ouvre sans elles. */
+static void put_hexa(FILE *f, const unsigned char *o, size_t n)
+{
+    for (size_t i = 0; i < n; i += 64) {
+        fputs("| ", f);
+        for (size_t k = i; k < n && k < i + 64; k++) fprintf(f, "%02X", o[k]);
+        fputc('\n', f);
+    }
+}
+static void put_palette(FILE *f, const HcPalette *p)
+{
+    fprintf(f, "plteres %d ", p->id);
+    put_quoted(f, p->nom);
+    fputc('\n', f);
+    put_hexa(f, p->plte, p->nplte);
+    fprintf(f, "end plteres\nplteimage\n");
+    put_hexa(f, p->pict, p->npict);
+    fprintf(f, "end plteimage\n");
 }
 
 /* UNE ICÔNE EN COULEUR : un bloc À PART, et c'est voulu.
@@ -592,6 +623,8 @@ static void ecrit_contenu(Object *stack, FILE *f)
         const unsigned char *o = hc_module_octets(stack, i, &n);
         put_module(f, hc_module_nom(stack, i), o, n);
     }
+    for (int i = 0; i < hc_palettes_nombre(stack); i++)
+        put_palette(f, hc_palette_de(stack, i));
     fprintf(f, "end stack\n\n");
 
     /* les fonds d'abord : les cartes s'y réfèrent par leur nom */
@@ -1277,6 +1310,12 @@ Object *hc_load(const char *path)
     unsigned char *module_o = NULL;
     size_t module_n = 0, module_cap = 0;
     int module_abime = 0;
+    /* une palette passe par le même tampon : 0 un module, 1 sa PLTE, 2 sa
+     * PICT. La PLTE attend sa PICT, qui la suit toujours. */
+    int module_genre = 0, palette_id = 0, palette_abimee = 0;
+    char palette_nom[256] = "";
+    unsigned char *palette_o = NULL;
+    size_t palette_n = 0;
     int bgtext_id = 0;
     int last_bgtext = -1;   /* index de la dernière entrée bgtext créée : les
                                lignes « bgrun » qui suivent s'y rattachent */
@@ -1317,8 +1356,10 @@ Object *hc_load(const char *path)
                         int hi = p[1] ? hexval((unsigned char)p[0]) : -1;
                         int lo = p[1] ? hexval((unsigned char)p[1]) : -1;
                         if (hi < 0 || lo < 0
-                            || module_n >= HC_MODULE_OCTETS_MAX) {
-                            module_abime = 1;
+                            || module_n >= (module_genre ? HC_PALETTE_OCTETS_MAX
+                                                         : HC_MODULE_OCTETS_MAX)) {
+                            if (module_genre) palette_abimee = 1;
+                            else              module_abime = 1;
                             break;
                         }
                         if (module_n == module_cap) {
@@ -1437,6 +1478,30 @@ Object *hc_load(const char *path)
                                       module_n) < 0)
                     acc.manque = 1;
                 if (!module_n) module_abime = 1;
+                in_module = 0;
+                module_n = 0;
+                continue;
+            }
+            if (in_module && strcmp(s, "end plteres") == 0) {
+                /* Le tampon change de main : la PICT en prendra un neuf. */
+                free(palette_o);
+                palette_o = module_o;
+                palette_n = module_n;
+                if (module_genre != 1 || !module_n) palette_abimee = 1;
+                module_o = NULL;
+                module_n = module_cap = 0;
+                in_module = 0;
+                continue;
+            }
+            if (in_module && strcmp(s, "end plteimage") == 0) {
+                if (module_genre != 2 || !palette_o) palette_abimee = 1;
+                else if (stack && hc_palette_pose(stack, palette_nom, palette_id,
+                                                  palette_o, palette_n,
+                                                  module_o, module_n) < 0)
+                    acc.manque = 1;
+                free(palette_o);
+                palette_o = NULL;
+                palette_n = 0;
                 in_module = 0;
                 module_n = 0;
                 continue;
@@ -1582,6 +1647,22 @@ Object *hc_load(const char *path)
                 || !module_nom[0])
                 module_abime = 1;
             module_n = 0;
+            module_genre = 0;
+            in_module = 1;
+            continue;
+        }
+        if (strncmp(s, "plteres ", 8) == 0 && stack && !owner) {
+            palette_id = (int)strtol(s + 8, NULL, 10);
+            if (!get_quoted(s, 0, palette_nom, sizeof palette_nom) || !palette_nom[0])
+                palette_abimee = 1;
+            module_n = 0;
+            module_genre = 1;
+            in_module = 1;
+            continue;
+        }
+        if (strcmp(s, "plteimage") == 0 && stack && !owner) {
+            module_n = 0;
+            module_genre = 2;
             in_module = 1;
             continue;
         }
@@ -1920,6 +2001,8 @@ Object *hc_load(const char *path)
     int bloc_ouvert = in_script || in_contents || in_paint || in_bgtext ||
                       in_icon || in_cicon || in_module;
     free(module_o);
+    if (palette_o) palette_abimee = 1;             /* une PLTE sans sa PICT */
+    free(palette_o);
 
     /* UN OBJET RESTÉ OUVERT EST UNE TRONCATURE, LUI AUSSI.
      *
@@ -1969,10 +2052,13 @@ Object *hc_load(const char *path)
     else if (module_abime)
         snprintf(g_load_erreur, sizeof g_load_erreur,
                  "A module of this stack is incomplete or damaged.");
+    else if (palette_abimee)
+        snprintf(g_load_erreur, sizeof g_load_erreur,
+                 "A palette of this stack is incomplete or damaged.");
 
     if (acc.manque || lecture == LIGNE_ECHEC || bloc_ouvert ||
         objet_ouvert || signature_manque || format_trop_recent || icon_abimee ||
-        module_abime || pile_double) {
+        module_abime || palette_abimee || pile_double) {
         if (stack) hc_free(stack);
         return NULL;
     }

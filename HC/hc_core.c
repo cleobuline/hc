@@ -18,6 +18,7 @@
 #include "hct_chunk.h"   /* morceaux : étape 1 de la reprise v3 */
 #include "hc_file.h"     /* hc_taille_fichier : « the size » d'une pile */
 #include "hc_wasm.h"     /* les modules : XCMD et XFCN en WebAssembly */
+#include "hc_palettes.h" /* les palettes : PLTE et PICT */
 #include "hct_val.h"     /* valeurs  : étape 2 */
 #include "hct_exec.h"    /* exécuteur : étape 3 */
 #include "hct_eval.h"
@@ -1037,6 +1038,7 @@ static const HcHost g_console_host = {
 static const HcHost *g_host = &g_console_host;
 
 void hc_set_host(const HcHost *h) { g_host = h ? h : &g_console_host; }
+const HcHost *hc_host(void) { return g_host; }
 
 /* Émet une ligne vers l'hôte. Le format ne doit PAS inclure le saut de ligne
    final ni l'indentation : l'hôte s'en charge. */
@@ -2719,6 +2721,7 @@ void hc_free(Object *o)
     hc_icons_free(o);
     /* Les modules aussi : même règle, mêmes piles seulement. */
     hc_modules_libere(o);
+    hc_palettes_libere(o);
     free(o);
 }
 
@@ -9242,6 +9245,7 @@ static int v3_fenetre_nom(HctContexte *ctx, const HctNoeud *o,
  * ouvertes. Leur faute se dit ici, une fois, et la question est close —
  * une valeur lue rend alors le vide, comme un XFCN fautif. Arrêté par
  * Cmd-., rien ne se dit : le script s'arrête à sa prochaine instruction. */
+static int v3_piles_chemin(Object *piles[], int max);
 static int v3_fenetre_hote(const char *nom, const char *quoi, const char *prop,
                            const char *val, char *out, int outlen)
 {
@@ -9254,6 +9258,11 @@ static int v3_fenetre_hote(const char *nom, const char *quoi, const char *prop,
         if (!g_interrompu && !g_abandon) emit(HC_ERR, "   !! %s", faute);
         return 1;
     }
+    if (r != -2) return r;
+    /* Puis les palettes de la pile, et des piles en usage. */
+    Object *piles[1 + HC_MAX_USING];
+    int np = v3_piles_chemin(piles, (int)(sizeof piles / sizeof *piles));
+    r = hc_palette_fenetre(piles, np, nom, quoi, prop, val, out, outlen);
     if (r != -2) return r;
     if (!g_host || !g_host->fenetre) return 0;
     return g_host->fenetre(nom, quoi, prop, val, out, outlen);
@@ -17472,15 +17481,21 @@ static int v3_cmd_go(HctContexte *ctx, const HctNoeud *n)
 static int v3_cmd_palette(HctContexte *ctx, const HctNoeud *n)
 {
     if (n->nfils < 1 || !n->fils[0]) return 0;
-    char nom[256], point[64] = "", id[64];
+    char nom[256], point[64] = "", id[160];
     v3_val_texte(ctx, n->fils[0], nom, sizeof nom);
     if (ctx->erreur) return 1;
     if (n->nfils >= 2 && n->fils[1]) {
         v3_val_texte(ctx, n->fils[1], point, sizeof point);
         if (ctx->erreur) return 1;
     }
-    if (v3_fenetre_hote(nom, "palette", NULL, point[0] ? point : NULL,
-                        id, sizeof id) != 1) {
+    int r = v3_fenetre_hote(nom, "palette", NULL, point[0] ? point : NULL,
+                            id, sizeof id);
+    if (r == -3) {                 /* elle est là, et ne se lit pas */
+        emit(HC_ERR, "   !! the palette \"%s\" cannot be opened: %s", nom, id);
+        set_result("The palette cannot be opened");
+        return 1;
+    }
+    if (r != 1) {
         emit(HC_ERR, "   !! no such palette: %s", nom);
         set_result("No such palette");
         return 1;

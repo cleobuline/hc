@@ -2138,7 +2138,8 @@ void cocoa_stack_changed(Object *stack) {
         HcOrigRessources res;
         if (hc_origine_ressources(ressource, nressource, &res,
                                   pourquoi_r, sizeof pourquoi_r) == 0) {
-            if (hc_importe_icones(&res, st) < 0) {
+            if (hc_importe_icones(&res, st) < 0 ||
+                hc_importe_palettes(&res, st) < 0) {
                 ressource_illisible = YES;
                 snprintf(pourquoi_r, sizeof pourquoi_r, "out of memory");
             }

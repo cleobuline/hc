@@ -24,7 +24,7 @@ SCRIPT=$1
 SORTIE=${2:-${SCRIPT%.*}}
 
 # La liste de tests/lance.sh : un fichier neuf du noyau s'ajoute aux deux.
-UNITES="hc_core hc_notes hc_script hc_presse_papiers hc_file hc_icons hc_origine hc_importe hc_wasm hct_arbre hct_bloc hct_chunk hct_cmd hct_eval hct_exec hct_expr hct_lex hct_val hct_verif"
+UNITES="hc_core hc_notes hc_script hc_presse_papiers hc_file hc_icons hc_origine hc_importe hc_palettes hc_wasm hct_arbre hct_bloc hct_chunk hct_cmd hct_eval hct_exec hct_expr hct_lex hct_val hct_verif"
 
 # Les drapeaux de tests/lance.sh, sans les sanitizers.
 CFLAGS="-std=gnu99 -O1 -I$HC -isystem $HC/tiers/wamr/core/iwasm/include"

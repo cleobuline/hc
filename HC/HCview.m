@@ -7326,6 +7326,7 @@ static void hcv_mw_montre(BOOL oui)
  *   - « the hilitedButton » se dessine inversé, comme un bouton enfoncé ;
  *   - l'identifiant de la fenêtre est le numéro de fenêtre de macOS. */
 #include "hc_navigator.h"
+#include "hc_palettes.h"
 
 /* Le coin du contenu dans le dessin : sous la barre de titre, après le bord. */
 #define NAV_CONTENU_G 1
@@ -7561,6 +7562,188 @@ static int nav_pose(const char *prop, const char *val)
         return 1;
     }
     return -1;
+}
+
+/* ═══ LES PALETTES DES PILES ══════════════════════════════════════════════
+ *
+ * « palette "QSJColor" » : une PLTE et sa PICT, venues avec une pile d'Apple
+ * (hc_palettes.h). Le noyau tient l'état, les boutons et l'image ; ceci n'est
+ * que la fenêtre, dessinée entière comme la Navigator ci-dessus, et pour la
+ * même raison.
+ *
+ * NON MESURÉ, et écrit comme tel : la hauteur de la barre et ses rayures, et
+ * le lettrage du nom quand la palette en porte un. */
+static NSMutableDictionary<NSNumber *, NSPanel *> *gPalettes;
+
+@interface HCPaletteVue : NSView
+@property (nonatomic) int ident, barre;       /* barre : sa hauteur, bord compris */
+@property (nonatomic, copy) NSString *nom;    /* nil : sans titre */
+@end
+
+@implementation HCPaletteVue {
+    int  _presse;        /* le bouton sous le doigt, 0 si aucun */
+    BOOL _surLaCase;
+    id   _guet;
+}
+
+- (BOOL)isFlipped { return YES; }
+- (BOOL)acceptsFirstMouse:(NSEvent *)e { (void)e; return YES; }
+
+/* Le coin du CONTENU, en coordonnées d'écran d'HyperCard : le noyau le rend
+ * à « the loc of window ». */
+- (void)viewDidMoveToWindow {
+    if (_guet) [[NSNotificationCenter defaultCenter] removeObserver:_guet];
+    _guet = nil;
+    NSWindow *w = [self window];
+    if (!w) return;
+    int ident = self.ident, barre = self.barre;
+    _guet = [[NSNotificationCenter defaultCenter]
+        addObserverForName:NSWindowDidMoveNotification object:w queue:nil
+                usingBlock:^(NSNotification *n) {
+        NSRect f = [(NSWindow *)[n object] frame];
+        hc_palette_bouge(ident, (int)lround(NSMinX(f)) + 1,
+                         (int)lround(nav_h0() - NSMaxY(f)) + barre);
+    }];
+}
+
+- (void)dealloc {
+    if (_guet) [[NSNotificationCenter defaultCenter] removeObserver:_guet];
+}
+
+- (NSRect)laCase { return NSMakeRect(6, floor((self.barre - 8) / 2.0), 7, 7); }
+
+- (void)drawRect:(NSRect)sale {
+    (void)sale;
+    CGFloat L = NSWidth([self bounds]) - 1, H = NSHeight([self bounds]) - 1;
+    [[NSColor blackColor] setFill];
+    NSRectFill(NSMakeRect(0, 0, L, H));                  /* le bord */
+    NSRectFill(NSMakeRect(1, 1, L, H));                  /* l'ombre */
+    [[NSColor whiteColor] setFill];
+    NSRectFill(NSMakeRect(1, 1, L - 2, self.barre - 2));
+    [[NSColor blackColor] setFill];
+    for (CGFloat y = 3; y < self.barre - 2; y += 2)
+        NSRectFill(NSMakeRect(2, y, L - 4, 1));
+    NSRect c = [self laCase];
+    [[NSColor whiteColor] setFill];
+    NSRectFill(NSInsetRect(c, -1, 0));
+    [[NSColor blackColor] setFill];
+    NSRectFill(c);
+    if (!_surLaCase) {
+        [[NSColor whiteColor] setFill];
+        NSRectFill(NSInsetRect(c, 1, 1));
+    }
+    if (self.nom) {
+        NSDictionary *a = @{ NSFontAttributeName: [NSFont systemFontOfSize:9],
+                             NSForegroundColorAttributeName: [NSColor blackColor] };
+        NSSize t = [self.nom sizeWithAttributes:a];
+        CGFloat x = floor((L - t.width) / 2);
+        [[NSColor whiteColor] setFill];
+        NSRectFill(NSMakeRect(x - 4, 1, t.width + 8, self.barre - 2));
+        [self.nom drawAtPoint:NSMakePoint(x, floor((self.barre - t.height) / 2))
+               withAttributes:a];
+    }
+
+    int l = (int)L - 2, h = (int)H - self.barre - 1;
+    if (l <= 0 || h <= 0) return;
+    NSMutableData *rvb = [NSMutableData dataWithLength:(NSUInteger)l * (NSUInteger)h * 3];
+    if (!rvb || !hc_palette_image(self.ident, _presse, [rvb mutableBytes])) return;
+    NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
+        initWithBitmapDataPlanes:NULL pixelsWide:l pixelsHigh:h
+                   bitsPerSample:8 samplesPerPixel:3 hasAlpha:NO isPlanar:NO
+                  colorSpaceName:NSDeviceRGBColorSpace bytesPerRow:0 bitsPerPixel:0];
+    unsigned char *px = [rep bitmapData];
+    if (!px) return;
+    for (int y = 0; y < h; y++)
+        memcpy(px + y * [rep bytesPerRow],
+               (const unsigned char *)[rvb bytes] + (size_t)y * (size_t)l * 3, (size_t)l * 3);
+    [[NSGraphicsContext currentContext] setImageInterpolation:NSImageInterpolationNone];
+    [rep drawInRect:NSMakeRect(1, self.barre, l, h) fromRect:NSZeroRect
+          operation:NSCompositingOperationCopy fraction:1.0 respectFlipped:YES hints:nil];
+}
+
+/* Ce qui est sous ce point : 1 à n un bouton, -1 la case, 0 rien. */
+- (int)cible:(NSPoint)p {
+    if (NSPointInRect(p, NSInsetRect([self laCase], -2, -2))) return -1;
+    if (p.y < self.barre) return 0;
+    return hc_palette_sous(self.ident, (int)floor(p.x) - 1, (int)floor(p.y) - self.barre);
+}
+
+- (void)mouseDown:(NSEvent *)e {
+    NSPoint p = [self convertPoint:[e locationInWindow] fromView:nil];
+    int cible = [self cible:p];
+    if (cible == 0) {
+        if (p.y < self.barre) [[self window] performWindowDragWithEvent:e];
+        return;
+    }
+    BOOL dedans = YES;
+    for (;;) {
+        _presse = dedans && cible > 0 ? cible : 0;
+        _surLaCase = dedans && cible < 0;
+        [self display];
+        NSEvent *s = [[self window] nextEventMatchingMask:
+                          NSEventMaskLeftMouseDragged | NSEventMaskLeftMouseUp];
+        dedans = [self cible:[self convertPoint:[s locationInWindow] fromView:nil]] == cible;
+        if ([s type] == NSEventTypeLeftMouseUp) break;
+    }
+    _presse = 0;
+    _surLaCase = NO;
+    [self display];
+    if (!dedans) return;
+    /* Le script peut fermer cette palette : rien de `self` après l'appel. */
+    int ident = self.ident;
+    if (cible < 0) hc_palette_case(ident);
+    else           hc_palette_clic(ident, cible);
+    [gView applyStackSize];
+    [gView updateWindowTitle];
+    [gView setNeedsDisplay:YES];
+}
+
+@end
+
+static void cocoa_pal_montre(int id, const char *nom, int titre, int x, int y,
+                             int l, int h, int visible)
+{
+    if (!gPalettes) gPalettes = [NSMutableDictionary dictionary];
+    NSPanel *w = gPalettes[@(id)];
+    int barre = titre ? 14 : 11;
+    if (!w) {
+        NSRect r = NSMakeRect(0, 0, l + 3, h + barre + 2);
+        w = [[NSPanel alloc] initWithContentRect:r
+                                       styleMask:(NSWindowStyleMaskBorderless |
+                                                  NSWindowStyleMaskNonactivatingPanel)
+                                         backing:NSBackingStoreBuffered defer:NO];
+        [w setFloatingPanel:YES];
+        [w setBecomesKeyOnlyIfNeeded:YES];
+        [w setHidesOnDeactivate:YES];
+        [w setReleasedWhenClosed:NO];
+        [w setHasShadow:NO];
+        [w setExcludedFromWindowsMenu:YES];
+        HCPaletteVue *v = [[HCPaletteVue alloc] initWithFrame:r];
+        v.ident = id;
+        v.barre = barre;
+        v.nom = titre ? hcv_texte(nom ? nom : "") : nil;
+        [w setContentView:v];
+        [w setTitle:hcv_texte(nom ? nom : "")];
+        gPalettes[@(id)] = w;
+    }
+    [w setFrameTopLeftPoint:NSMakePoint((CGFloat)(x - 1), nav_h0() - (CGFloat)(y - barre))];
+    if (visible) [w orderFront:nil];
+    else         [w orderOut:nil];
+    [[w contentView] setNeedsDisplay:YES];
+}
+
+static void cocoa_pal_redessine(int id)
+{
+    [[gPalettes[@(id)] contentView] setNeedsDisplay:YES];
+}
+
+static void cocoa_pal_ferme(int id)
+{
+    NSPanel *w = gPalettes[@(id)];
+    if (!w) return;
+    [w orderOut:nil];
+    [w setTitle:@""];
+    [gPalettes removeObjectForKey:@(id)];
 }
 
 /* LES FENÊTRES D'HYPERCARD LUI-MÊME : « tool window », « pattern window »,
@@ -12946,6 +13129,9 @@ static void hcv_survol(HCView *v, Object *carte)
     host.xw_ferme      = cocoa_xw_ferme;
     host.xw_image      = cocoa_xw_image;
     host.xw_fenetre    = cocoa_xw_fenetre;
+    host.pal_montre    = cocoa_pal_montre;
+    host.pal_redessine = cocoa_pal_redessine;
+    host.pal_ferme     = cocoa_pal_ferme;
     host.peinture      = cocoa_peinture;
     host.bulles        = cocoa_bulles;
     host.bulle         = cocoa_bulle;

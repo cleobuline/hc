@@ -1,0 +1,144 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== noir et blanc, surbrillance persistante et inversée ==
+   posée : 0
+   palette "Absente"
+      [ERR]   !! no such palette: Absente
+   palette outils
+      hôte : « Outils », avec titre en 40,60, 18 × 8
+      openPalette outils true
+      ..................
+      .#######.#######..
+      .#.....#.#.....#..
+      .#.....#.#.....#..
+      .#.....#.#.....#..
+      .#.....#.#.....#..
+      .#######.#######..
+      ..................
+   put the commands of window "Outils"
+      get Réponse(1)
+put it
+go last card
+   put the name of window "Outils" && the buttonCount of window "Outils" && the hilitedButton of window "Outils"
+      Outils 2 0
+   put the rect of window "Outils" && the visible of window "Outils" && the number of cards
+      40,60,58,68 true 2
+   sous 1,1 : 1 ; sous 9,1 : 2 ; sous 0,0 : 0 ; sous 99,3 : 0
+   le doigt sur le premier, puis le clic : deux lignes jouées
+      ..................
+      .........#######..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      .........#######..
+      ..................
+      hôte : redessine
+      réponse 1
+      ..................
+      .........#######..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      ..#####..#.....#..
+      .........#######..
+      ..................
+   put the hilitedButton of window "Outils"
+      1
+   set the hilitedButton of window "Outils" to 0
+      hôte : redessine
+   set the loc of window "Outils" to 200,100
+      hôte : « Outils », avec titre en 200,100, 18 × 8
+   palette "Outils"
+      hôte : « Outils », avec titre en 200,100, 18 × 8
+      openPalette Outils true
+   palette "Outils", "5,6"
+      hôte : « Outils », avec titre en 35,46, 18 × 8
+      openPalette Outils true
+   put the loc of window "Outils"
+      77,88
+   hide window "Outils"
+      hôte : « Outils », avec titre en 77,88, 18 × 8, cachée
+   put the visible of window "Outils" && there is a window "Outils"
+      false true
+   show window "Outils"
+      hôte : « Outils », avec titre en 77,88, 18 × 8
+   close window "Outils"
+      hôte : ferme
+      closePalette Outils true
+   put there is a window "Outils"
+      false
+   palette "Outils"
+      hôte : « Outils », avec titre en 40,60, 18 × 8
+      openPalette Outils true
+   sa case de fermeture
+      hôte : ferme
+      closePalette Outils true
+== surbrillance passagère : toujours -1 ; par le bord ; un script qui la ferme ==
+   posée : 0
+   palette "Actions"
+      hôte : « Actions », avec titre en 40,60, 18 × 8
+      openPalette Actions true
+      ..................
+      .#######..........
+      .#.....#..#####...
+      .#.....#..#...#...
+      .#.....#..#...#...
+      .#.....#..#####...
+      .#######..........
+      ..................
+      hôte : redessine
+      42
+   put the hilitedButton of window "Actions"
+      -1
+      hôte : redessine
+      hôte : ferme
+      closePalette Actions true
+== le deuxième bouton allumé dès l'ouverture ==
+   posée : 0
+   palette "Modes"
+      hôte : « Modes », avec titre en 40,60, 18 × 8
+      openPalette Modes true
+   put the hilitedButton of window "Modes"
+      2
+   close window "Modes"
+      hôte : ferme
+      closePalette Modes true
+== en couleur : 8, 16 et 32 bits ==
+   posée : 0
+   8 bits : 1, gauche 255,0,0, droite 0,0,255
+      hôte : ferme
+   posée : 0
+   16 bits : 1, gauche 255,0,0, droite 0,0,255
+      hôte : ferme
+   posée : 0
+   32 bits : 1, gauche 255,0,0, droite 0,0,255
+   close window "Couleur"
+      hôte : ferme
+      closePalette Couleur true
+== ce qui ne se lit pas, refusé en clair ==
+   posée : 0
+   palette "Sans image"
+      [ERR]   !! the palette "Sans image" cannot be opened: its picture is missing
+   posée : 0
+   palette "Dessin"
+      [ERR]   !! the palette "Dessin" cannot be opened: its picture draws shapes, which HC does not read
+   posée : 0
+   palette "Version"
+      [ERR]   !! the palette "Version" cannot be opened: it is of an unknown version
+   put the result
+      The palette cannot be opened
+== l'aller-retour par le fichier ==
+   enregistrée : 0
+   7 palettes, relues à l'octet près : oui
+   abîmé : A palette of this stack is incomplete or damaged.
+   abîmé : A palette of this stack is incomplete or damaged.
+== chaque troncature, chaque octet changé ==
+   images : 1425 lues, 1359 refusées
+   palettes : 100 ouvertes, 68 refusées
+== libérer la pile ferme ce qui restait ouvert ==
+   palette "Outils"
+      hôte : « Outils », avec titre en 40,60, 18 × 8
+      openPalette Outils true
+      hôte : ferme
+      hôte : ferme
+   sous : 0

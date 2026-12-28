@@ -262,6 +262,10 @@
   .xwin .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   .xwin .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
                  background:var(--paper); cursor:default; padding:0; }
+  .pal.nue .titre { height:10px; padding:0; }
+  .pal.nue .titre span { display:none; }
+  .pal.nue .ferme { top:1px; width:7px; height:7px; }
+  .pal canvas { cursor:pointer; touch-action:none; }
   .xwin .contenu { position:relative; overflow:hidden; background:#000; }
   .xwin canvas { display:block; image-rendering:pixelated; }
   /* LA BULLE D'AIDE, comme HCBulleVue (HCview.m) : un rectangle arrondi
@@ -2616,6 +2620,88 @@
       });
       return 1;
     };
+    // LES PALETTES DES PILES, « palette "QSJColor" » (hc_palettes.h) : la
+    // petite fenêtre d'HyperCard, une image et des boutons invisibles. Le
+    // noyau dit où, et ce qui s'allume ; ici, un bouton du Mac : enfoncé tant
+    // que le doigt est dessus, il n'agit qu'au relâcher DEDANS.
+    const palettesP = new Map();
+    function dessinePal(id, presse) {
+      const f = palettesP.get(id);
+      const o = f && m._hc_web_pal_image(id, presse || 0);
+      if (!o) return;
+      const c = f.cv.getContext('2d'), im = c.createImageData(f.l, f.h), d = im.data, s = m.HEAPU8;
+      for (let i = 0, n = f.l * f.h; i < n; i++) {
+        d[i * 4] = s[o + i * 3]; d[i * 4 + 1] = s[o + i * 3 + 1]; d[i * 4 + 2] = s[o + i * 3 + 2]; d[i * 4 + 3] = 255;
+      }
+      c.putImageData(im, 0, 0);
+    }
+    m.hcPalMontre = (id, nom, titre, x, y, l, h, visible) => {
+      let f = palettesP.get(id);
+      if (!f) {
+        const w = document.createElement('div');
+        w.className = 'fenetre xwin pal' + (titre ? '' : ' nue');
+        w.setAttribute('role', 'toolbar'); w.setAttribute('aria-label', nom);
+        w.innerHTML = '<div class="titre"><button class="ferme" aria-label="Close"></button><span></span></div>' +
+                      '<div class="contenu"><canvas></canvas></div>';
+        w.querySelector('span').textContent = titre ? nom : '';
+        const cv = w.querySelector('canvas');
+        cv.width = l; cv.height = h;
+        w.querySelector('.contenu').style.cssText = `width:${l}px;height:${h}px`;
+        w.style.zIndex = ++dessus;
+        auPremierPlan(w);
+        document.body.appendChild(w);
+        f = { w, cv, l, h };
+        palettesP.set(id, f);
+        w.querySelector('.ferme').addEventListener('click', () => { if (!occupe) lance('hc_web_pal_case', ['number'], [id]); });
+        const barre = w.querySelector('.titre');
+        barre.addEventListener('pointerdown', ev => {
+          if (ev.target.closest('.ferme')) return;
+          const r = w.getBoundingClientRect(), dx = ev.clientX - r.left, dy = ev.clientY - r.top;
+          barre.setPointerCapture(ev.pointerId);
+          const bouge = e => {
+            w.style.left = Math.max(0, Math.min(innerWidth - 40, e.clientX - dx)) + 'px';
+            w.style.top = Math.max(0, Math.min(innerHeight - 20, e.clientY - dy)) + 'px';
+          };
+          barre.addEventListener('pointermove', bouge);
+          barre.addEventListener('pointerup', () => {
+            barre.removeEventListener('pointermove', bouge);
+            const c = cv.getBoundingClientRect();
+            m._hc_web_pal_bouge(id, Math.round(c.left), Math.round(c.top));
+          }, { once: true });
+        });
+        cv.addEventListener('pointerdown', ev => {
+          if (occupe || ev.button) return;
+          ev.preventDefault();
+          const sous = e => { const c = cv.getBoundingClientRect();
+            return m._hc_web_pal_sous(id, Math.floor(e.clientX - c.left), Math.floor(e.clientY - c.top)); };
+          const k = sous(ev);
+          if (!k) return;
+          let dedans = true;
+          cv.setPointerCapture(ev.pointerId);
+          dessinePal(id, k);
+          const suit = e => { const d = sous(e) === k; if (d !== dedans) { dedans = d; dessinePal(id, d ? k : 0); } };
+          const fin = e => {
+            cv.removeEventListener('pointermove', suit);
+            cv.removeEventListener('pointerup', fin); cv.removeEventListener('pointercancel', fin);
+            dessinePal(id, 0);
+            if (e.type === 'pointerup' && dedans && !occupe) lance('hc_web_pal_clic', ['number', 'number'], [id, k]);
+          };
+          cv.addEventListener('pointermove', suit);
+          cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+        });
+      }
+      f.w.hidden = !visible;
+      dessinePal(id, 0);
+      // Le coin donné est celui du CONTENU. Elle reste dans la page.
+      const r = f.w.getBoundingClientRect(), c = f.cv.getBoundingClientRect();
+      if (visible) {
+        f.w.style.left = Math.max(0, Math.min(innerWidth - 60, x - Math.round(c.left - r.left))) + 'px';
+        f.w.style.top = Math.max(0, Math.min(innerHeight - 40, y - Math.round(c.top - r.top))) + 'px';
+      }
+    };
+    m.hcPalRedessine = id => dessinePal(id, 0);
+    m.hcPalFerme = id => { const f = palettesP.get(id); if (f) { f.w.remove(); palettesP.delete(id); } };
+
     m.hcXwFerme = id => { const f = fenetresX.get(id); if (f) { f.w.remove(); fenetresX.delete(id); } };
     m.hcXwImage = (id, px, l, h, pal, e) => {
       const f = fenetresX.get(id);

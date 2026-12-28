@@ -1,0 +1,51 @@
+LES PALETTES D'UNE PILE : PLTE ET PICT
+======================================
+
+28 décembre. L'utilisatrice a trouvé « Qui suis-je ? » (QSJ Découvertes, 1993,
+Fabienne Espagnol), un quizz et un puzzle dont tous les boutons sont dans une
+palette, « palette "QSJColor" ». Elle décide que HC lira les palettes. La
+décision contraire du 2 octobre (docs/mesures/pile_origine.txt) tenait à la
+lecture des PICT, qui se fait maintenant.
+
+UNE PALETTE N'EST PAS UNE CARTE, contre la piste notée en octobre : la pile de
+QSJ a 28 cartes, et un script qui les compte ne doit pas en trouver 29. HC
+garde les octets de la PLTE et de la PICT tels quels, dans le fichier de la
+pile (blocs « plteres » et « plteimage »). Les fabriquer et les modifier dans
+HC : non fait.
+
+LE FORMAT DE LA PLTE. Le sens des champs vient de Jeanne DeVoto, « Innermost
+Secrets of HyperCard Palettes » (jaedworks.com) ; leur place, des 402 octets de
+QSJ, dont les treize boutons se lisent jusqu'au dernier :
+
+     0  version, 0
+     2  WDEF : 2052 sans titre (QSJ), 2054 avec
+     4  type : -1 surbrillance passagère, 0 persistante, n déjà posée
+     6  façon : 0 inversé, 1 le bord seul (QSJ)
+     8  numéro de la PICT
+    10  décalage vertical, 12 horizontal : le coin de la palette dans le repère
+        du Palette Maker. Les rectangles des boutons sont dans ce repère.
+    14  huit octets nuls, sens inconnu
+    22  nombre de boutons
+    24  par bouton : rectangle (haut, gauche, bas, droite), deux octets, chaîne
+        Pascal de HyperTalk, complétée à un nombre pair
+
+LA PICT de QSJ : 222 × 67, 256 couleurs, un seul ordre de copie (0x98). HC lit
+les images en points — un bit, indexées, 16 et 32 bits — et REFUSE EN CLAIR une
+PICT qui dessine des traits ou du texte.
+
+VU DANS HC-WEB (Chromium, ici) : la pile s'ouvre depuis son .bin, avec ses
+icônes et sa palette ; une partie se joue, les indices et les morceaux du
+puzzle se découvrent, l'œil montre tout, les points descendent. C'est aussi le
+premier vrai .bin d'Apple essayé dans HC-Web.
+
+NON MESURÉ dans HyperCard :
+  · l'épaisseur du bord inversé (deux points ici), et la couleur d'une
+    inversion, que HyperCard faisait dans la palette du système ;
+  · « palette "X" » d'une palette déjà ouverte : HyperCard en ouvrait une
+    seconde (DeVoto) ; HC garde la même, et la déplace si un point est donné ;
+  · le dessin exact de la petite fenêtre, et ses autres styles (WDEF) ;
+  · ce que devient une palette quand on quitte sa pile sans la fermer : HC la
+    laisse ouverte, et la ferme avec la pile.
+
+La vraie pile n'entre pas dans le dépôt. tests/harnais/palettes.c monte les
+siennes, et web/essais/gestes.js une de plus.
