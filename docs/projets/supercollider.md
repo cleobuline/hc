@@ -331,5 +331,14 @@ avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
    agrandira la page pour loger un plus grand clavier, faire varier la
    fréquence FM et trémolo ». Donc un bouton de vitesse pour le trémolo et un
    pour la FM, à côté de leur dose.
+   Et le même soir : « on va faire un mini DX7 ». Deux opérateurs pour
+   commencer : le rapport entre les deux (juste ou bancal, pour les cloches),
+   la dose, et une enveloppe SUR LA DOSE, le « ding » d'un piano électrique.
+   ATTENTION : « play wave » relit une table à la note, et ne sait donc faire
+   que des rapports justes ; un rapport bancal demande de calculer dans le
+   temps, comme le vrai LFO. À faire dans le même élan. Le nom « MiniDX »
+   n'est que proposé.
 5. SUPERCOLLIDER, sur le MacBook sous High Sierra (3.13.0 « legacy »), par le
-   réseau de la maison.
+   réseau de la maison. Le 28 au soir, elle se demande s'il en faudra un :
+   « on aura carrément pas besoin de SuperCollider, partis comme on est ». À
+   décider après le point 4, à l'oreille.
