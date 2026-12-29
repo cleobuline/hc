@@ -338,6 +338,15 @@ prendre : ce petit plan, en haut de chaque carte, la boîte où l'on est allumé
 Sa baie de câbles, version mamie : trois boutons qui disent ce que le LFO fait
 trembler, « volume », « hauteur », « brillant ». La vraie baie, avec des fils à
 tirer, irait dans supercollider.stack. Rien de tout cela n'est décidé.
+PLUSIEURS SYNTHÉS DANS LA PILE, décidé par elle le même soir, devant le Minimoog
+(1970), autre photo de Pody : « on pourra faire des cartes différentes avec
+différents modèles plus ou moins basiques, c'est la force de HC ». Du plus simple
+au plus riche, sur le MÊME moteur : MinSynth, puis un petit à la MS-10 (un
+oscillateur, le trajet dessiné), un à la Minimoog (trois oscillateurs, un
+mélangeur, le filtre ; un panneau qui se lit de gauche à droite), un FM à deux
+opérateurs. Le moteur doit donc savoir PLUSIEURS OSCILLATEURS PAR NOTE : à
+prévoir dès la polyphonie. Des noms et des dessins à nous, « à la manière de » :
+ni les marques, ni les logos, ni la façade copiée.
 POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
 (pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
 bouton pour garder sa musique.
