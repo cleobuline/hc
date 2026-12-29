@@ -336,10 +336,18 @@ bouton pour garder sa musique.
 
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
+(LA TRÊVE FINIT LE 3 JANVIER, et non le 5 : avancée par elle le 29 décembre.)
 1. La 1.1.4 chez Apple. Rien dans HC avant cela.
 2. LE MIDI : lire les notes (le mot HyperTalk se décide avec elle), en tenir
    plusieurs à la fois, sentir la force de frappe. midi.c est le point de
    départ.
+   Proposés le 29 décembre, à percoler, RIEN N'EST DÉCIDÉ : les messages
+   « midiNoteOn note, force » et « midiNoteOff note », comme mouseDown ; « the
+   midiKeys », les notes tenues, pour les boucles ; et nommer une voix, « play
+   wave w at hz as note », puis « play stop note ». Sans « as », rien ne change.
+   Le moteur mêle déjà douze voix (les notes lâchées) : il ne sait seulement
+   pas en TENIR plus d'une. La page d'essai y arrive parce que chaque touche y a
+   son oscillateur.
 3. LE SON, dans le même coin du moteur, donc dans le même élan :
    - un ADSR. « play wave » n'a que l'attaque et le relâcher : tenue, une note
      reste à fond, et le clavecin sonne comme un orgue. Il manque Decay et
