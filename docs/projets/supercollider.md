@@ -330,16 +330,32 @@ synthèse soustractive, tu devrais commencer par ça ») : un seul gros bouton,
 sourd d'un côté, brillant de l'autre, qu'on tourne pendant que la note sonne.
 MinSynth n'en a pas ; il est à écrire dans le moteur. L'ordre des cartes :
 l'onde, le filtre, le volume dans le temps, le tremblement, la FM, le clavier.
+LE MODÈLE À REGARDER : le Korg MS-10 (fin des années 70), montré par Pody le 29
+décembre. Un oscillateur, un filtre, un ampli, une enveloppe, un générateur de
+modulation, un clavier : ce sont nos cartes, dans le même ordre. Et sur sa
+façade, le TRAJET DU SON est dessiné, boîte après boîte, avec des flèches. À lui
+prendre : ce petit plan, en haut de chaque carte, la boîte où l'on est allumée.
+Sa baie de câbles, version mamie : trois boutons qui disent ce que le LFO fait
+trembler, « volume », « hauteur », « brillant ». La vraie baie, avec des fils à
+tirer, irait dans supercollider.stack. Rien de tout cela n'est décidé.
 POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
 (pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
 bouton pour garder sa musique.
 
 LA LISTE DE JANVIER, telle qu'arrêtée avec elle le 27 décembre au soir. Pas
 avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
+(LA TRÊVE FINIT LE 3 JANVIER, et non le 5 : avancée par elle le 29 décembre.)
 1. La 1.1.4 chez Apple. Rien dans HC avant cela.
 2. LE MIDI : lire les notes (le mot HyperTalk se décide avec elle), en tenir
    plusieurs à la fois, sentir la force de frappe. midi.c est le point de
    départ.
+   Proposés le 29 décembre, à percoler, RIEN N'EST DÉCIDÉ : les messages
+   « midiNoteOn note, force » et « midiNoteOff note », comme mouseDown ; « the
+   midiKeys », les notes tenues, pour les boucles ; et nommer une voix, « play
+   wave w at hz as note », puis « play stop note ». Sans « as », rien ne change.
+   Le moteur mêle déjà douze voix (les notes lâchées) : il ne sait seulement
+   pas en TENIR plus d'une. La page d'essai y arrive parce que chaque touche y a
+   son oscillateur.
 3. LE SON, dans le même coin du moteur, donc dans le même élan :
    - un ADSR. « play wave » n'a que l'attaque et le relâcher : tenue, une note
      reste à fond, et le clavecin sonne comme un orgue. Il manque Decay et

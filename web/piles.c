@@ -480,6 +480,22 @@ static void icones(Object *st)
             pave(2 + k % 3 * 10, 2 + k / 3 * 11, 9 + k % 3 * 10, 11 + k / 3 * 11, C[k]);
         for (int k = 0; k < 6; k++) pave(2 + k * 5, 25, 4 + k * 5, 29, P[k]);
     }
+    /* Sound Lessons (tests/harnais/lecons.c), ajoutée à la Home le 29
+     * décembre à la demande de l'utilisatrice : le tableau noir de l'école,
+     * une vague à la craie, une croche jaune, et la craie sur le rebord. */
+    nouvelle_icone(st, 3027, "Sound Lessons");
+    if (ic) {
+        static const int Y[] = { 13, 10, 8, 7, 7, 8, 10, 13, 16, 18, 19, 19, 18, 16 };
+        pave(0, 2, 31, 26, 0x9a6232);              /* le cadre de bois */
+        pave(2, 4, 29, 24, 0x1f5340);              /* le tableau */
+        for (int x = 4; x < 18; x++) segment(x, Y[x - 4], x + 1, x < 17 ? Y[x - 3] : 13, 0xffffff);
+        disque(21, 19, 2, 0xffd23c);               /* la croche */
+        pave(23, 8, 23, 19, 0xffd23c);
+        segment(23, 8, 27, 11, 0xffd23c); segment(23, 9, 27, 12, 0xffd23c);
+        pave(0, 27, 31, 28, 0x6e4420);             /* le rebord, et sa craie */
+        pave(5, 26, 10, 26, 0xffffff); pave(13, 26, 16, 26, 0xff8fa0);
+        pave(4, 29, 5, 31, 0x6e4420); pave(26, 29, 27, 31, 0x6e4420);
+    }
     /* Le calendrier révolutionnaire (Calendrier.stack, faite le 25 décembre,
      * sur le serveur de l'utilisatrice, ajoutée à la Home le 26) : un bonnet
      * phrygien et sa cocarde, sur une page tricolore. */
@@ -544,6 +560,8 @@ static Object *home(void)
         /* À la place de Music, voulu par l'utilisatrice le 25 décembre. La
          * pile Music se fait toujours : son adresse directe reste bonne. */
         { "MinSynth",   "MinSynth",  3024 },
+        /* Le manuel du synthé, juste après lui : voulu par elle le 29. */
+        { "Sound Lessons", "SoundLessons", 3027 },
         { "MiniDrum",   "MiniDrum",  3025 },
         { "Calendrier", "Calendrier", 3026 },
     };

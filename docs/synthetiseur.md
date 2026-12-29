@@ -321,9 +321,9 @@ elle-même un son, et l'on obtient des cloches et des robots.
 |---|---|---|---|---|---|---|---|
 | **Whistle** | 1 | 0 | 1 | 0 | 0 | 60 | 150 |
 | **Reed** | 1 | 100 | 1 | 0 | 0 | 30 | 100 |
-| **Bell** | 7 | 0 | 2 | 40 | 22 | 5 | 3000 |
+| **Bell** | 8 | 0 | 2 | 40 | 22 | 5 | 3000 |
 | **Robot** | 4 | 80 | 1 | 100 | 60 | 5 | 60 |
-| **Siren** | 20 | 20 | 3 | 0 | 100 | 800 | 1200 |
+| **Siren** | 16 | 20 | 3 | 0 | 100 | 800 | 1200 |
 | **Harpsichord** | 8 | 82 | 6 | 85 | 71 | 9,63 | 1850 |
 | **Organ** | 1 | 100 | 1 | 0 | 13 | 30 | 100 |
 
@@ -337,6 +337,14 @@ Reed, la FM poussée à 13. Il ne tremble pas et tient tant qu'on tient la touch
 
 Les cinq autres reviennent au sinus, dont ils sont faits, et à la Phase 0,
 comme Organ. On peut cliquer sur une autre forme juste après.
+
+**Harmonic y est toujours 1, 2, 4, 8 ou 16.** Entendu par elle le 29 décembre :
+« entre les différents presets les gammes ne sont pas les mêmes ». Dès que la
+FM ou le LFO s'en mêle, l'oreille ne suit plus la note du bouton mais le tour
+entier de la table, Harmonic fois plus grave. À 8, c'est trois octaves : la même
+note. Bell était à 7 et Siren à 20 : un la y sonnait entre si et do, et fa. Les
+intervalles restaient justes, tout l'air était décalé. Mesuré par le spectre de
+la table ; Robot et Harpsichord sonnent deux octaves plus bas, gardés ainsi.
 
 ### Le clavier
 
