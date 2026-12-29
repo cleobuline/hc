@@ -708,3 +708,14 @@ end mouseUp
 - **Pour la 1.1.5**, après la soumission de la 1.1.4 : le **MIDI**, d'abord en
   sortie, et **SuperCollider**. Voir
   [projets/supercollider.md](projets/supercollider.md).
+
+## Où il a été entendu
+
+| | Qui | Verdict |
+|---|---|---|
+| macOS, Firefox et Chrome | elle | juste |
+| macOS, Safari | elle, dit le 30 décembre | « ça fonctionne » |
+| Android (son Galaxy) | elle | juste, au doigt |
+| Linux | Gentil_Gnou, de l'IRC, le 30 décembre | « ça sonne vintage comme mon ordi », le Bach « joli en Sine » |
+| Windows | personne | NON MESURÉ |
+| iPhone, iPad | personne | NON MESURÉ ; le bouton silencieux coupe souvent le son des pages |

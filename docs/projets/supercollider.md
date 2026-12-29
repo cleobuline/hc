@@ -316,7 +316,7 @@ LA BOUSSOLE, dite par elle le 28 décembre au soir : « je veux faire une belle
 pile pour initier les jeunes à la synthèse, simple à utiliser, qui fait des
 beaux sons ». Et « entièrement scriptable, avec un beau manuel interactif »,
 sur tablette, ChromeOS, iOS, Android, Mac, Linux et Windows (NON MESURÉ : le
-son sur iPhone et iPad). Quand deux idées se disputent la place, c'est cette
+son sur iPhone, iPad et Windows ; entendu ailleurs, docs/synthetiseur.md). Quand deux idées se disputent la place, c'est cette
 phrase qui tranche.
 UNE CARTE PAR MODULE, dit par elle devant Surge XT et ses cent curseurs :
 « nous on a l'avantage des cartes, on peut diviser l'interface en modules
@@ -338,6 +338,23 @@ prendre : ce petit plan, en haut de chaque carte, la boîte où l'on est allumé
 Sa baie de câbles, version mamie : trois boutons qui disent ce que le LFO fait
 trembler, « volume », « hauteur », « brillant ». La vraie baie, avec des fils à
 tirer, irait dans supercollider.stack. Rien de tout cela n'est décidé.
+PLUSIEURS SYNTHÉS DANS LA PILE, décidé par elle le même soir, devant le Minimoog
+(1970), autre photo de Pody : « on pourra faire des cartes différentes avec
+différents modèles plus ou moins basiques, c'est la force de HC ». Du plus simple
+au plus riche, sur le MÊME moteur : MinSynth, puis un petit à la MS-10 (un
+oscillateur, le trajet dessiné), un à la Minimoog (trois oscillateurs, un
+mélangeur, le filtre ; un panneau qui se lit de gauche à droite), un FM à deux
+opérateurs. Le moteur doit donc savoir PLUSIEURS OSCILLATEURS PAR NOTE : à
+prévoir dès la polyphonie. Des noms et des dessins à nous, « à la manière de » :
+ni les marques, ni les logos, ni la façade copiée.
+L'INSPIRATION, trouvée par elle le 29 (« c'est inspirant ça ») : le synthé à la
+Minimoog de Jasper Bernaers, dans le navigateur,
+https://jasperbernaers.com/virtual-minimoog-style-analog-monosynth/ : trois
+oscillateurs, le filtre, deux enveloppes, le MIDI. À lui prendre, en IDÉES
+seulement : une phrase sous chaque préréglage (« a triangle with a little breath
+noise »), la courbe du filtre dessinée et vivante, un « Play demo », un guide en
+cinq gestes. Ce qu'on fait autrement : vingt-cinq boutons sur un écran chez lui,
+six au plus par carte chez nous, et le script à lire derrière.
 POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
 (pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
 bouton pour garder sa musique.
