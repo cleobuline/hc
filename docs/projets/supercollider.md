@@ -316,7 +316,7 @@ LA BOUSSOLE, dite par elle le 28 décembre au soir : « je veux faire une belle
 pile pour initier les jeunes à la synthèse, simple à utiliser, qui fait des
 beaux sons ». Et « entièrement scriptable, avec un beau manuel interactif »,
 sur tablette, ChromeOS, iOS, Android, Mac, Linux et Windows (NON MESURÉ : le
-son sur iPhone et iPad). Quand deux idées se disputent la place, c'est cette
+son sur iPhone, iPad et Windows ; entendu ailleurs, docs/synthetiseur.md). Quand deux idées se disputent la place, c'est cette
 phrase qui tranche.
 UNE CARTE PAR MODULE, dit par elle devant Surge XT et ses cent curseurs :
 « nous on a l'avantage des cartes, on peut diviser l'interface en modules
