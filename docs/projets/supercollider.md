@@ -330,6 +330,14 @@ synthèse soustractive, tu devrais commencer par ça ») : un seul gros bouton,
 sourd d'un côté, brillant de l'autre, qu'on tourne pendant que la note sonne.
 MinSynth n'en a pas ; il est à écrire dans le moteur. L'ordre des cartes :
 l'onde, le filtre, le volume dans le temps, le tremblement, la FM, le clavier.
+LE MODÈLE À REGARDER : le Korg MS-10 (fin des années 70), montré par Pody le 29
+décembre. Un oscillateur, un filtre, un ampli, une enveloppe, un générateur de
+modulation, un clavier : ce sont nos cartes, dans le même ordre. Et sur sa
+façade, le TRAJET DU SON est dessiné, boîte après boîte, avec des flèches. À lui
+prendre : ce petit plan, en haut de chaque carte, la boîte où l'on est allumée.
+Sa baie de câbles, version mamie : trois boutons qui disent ce que le LFO fait
+trembler, « volume », « hauteur », « brillant ». La vraie baie, avec des fils à
+tirer, irait dans supercollider.stack. Rien de tout cela n'est décidé.
 POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
 (pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
 bouton pour garder sa musique.
