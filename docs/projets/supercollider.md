@@ -347,6 +347,14 @@ mélangeur, le filtre ; un panneau qui se lit de gauche à droite), un FM à deu
 opérateurs. Le moteur doit donc savoir PLUSIEURS OSCILLATEURS PAR NOTE : à
 prévoir dès la polyphonie. Des noms et des dessins à nous, « à la manière de » :
 ni les marques, ni les logos, ni la façade copiée.
+L'INSPIRATION, trouvée par elle le 29 (« c'est inspirant ça ») : le synthé à la
+Minimoog de Jasper Bernaers, dans le navigateur,
+https://jasperbernaers.com/virtual-minimoog-style-analog-monosynth/ : trois
+oscillateurs, le filtre, deux enveloppes, le MIDI. À lui prendre, en IDÉES
+seulement : une phrase sous chaque préréglage (« a triangle with a little breath
+noise »), la courbe du filtre dessinée et vivante, un « Play demo », un guide en
+cinq gestes. Ce qu'on fait autrement : vingt-cinq boutons sur un écran chez lui,
+six au plus par carte chez nous, et le script à lire derrière.
 POUR COMPOSER, proposé, à essayer avec elle : un réglage « facile » à cinq notes
 (pentatonique), où rien ne sonne faux ; une boucle sur laquelle on rejoue ; un
 bouton pour garder sa musique.
