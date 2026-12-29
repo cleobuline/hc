@@ -555,8 +555,13 @@ static Object *pile(void)
         { "Whistle", "1, 0, 1, 0, 0, 60, 150" },  { "Reed",  "1, 100, 1, 0, 0, 30, 100" },
         /* L'orgue, trouvé par elle le lendemain : Reed, et FM à 13. */
         { "Organ",   "1, 100, 1, 0, 13, 30, 100, 0, \"Sine\"" },
-        { "Bell",    "7, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
-        { "Siren",   "20, 20, 3, 0, 100, 800, 1200" },
+        /* HARMONIC À UNE PUISSANCE DE DEUX, 1, 2, 4, 8 ou 16. Entendu par elle
+         * le 29 décembre : « entre les différents presets les gammes ne sont
+         * pas les mêmes ». Avec la FM ou le LFO, l'oreille suit le TOUR ENTIER
+         * de la table, Harmonic fois plus grave que la touche : à 8, trois
+         * octaves, la même note ; à 7 (Bell) ou 20 (Siren), une autre note. */
+        { "Bell",    "8, 0, 2, 40, 22, 5, 3000" }, { "Robot", "4, 80, 1, 100, 60, 5, 60" },
+        { "Siren",   "16, 20, 3, 0, 100, 800, 1200" },
         /* Trouvé à l'oreille par l'utilisatrice, le 26 décembre : « j'ai trouvé
          * un clavecin !!! ». Ses réglages, à l'unité près. */
         { "Harpsichord", "8, 82, 6, 85, 71, 9.63, 1850, 150, \"Saw\"" },
