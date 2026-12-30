@@ -297,9 +297,9 @@ when HC starts.
 - **Zero warnings**: gcc at three optimisation levels, *and* clang with
   Xcode's warning families. **Zero** static-analyser warnings. The Cocoa
   application builds on macOS in continuous integration.
-- Stack fuzzing: **no reports on 80,000 damaged stacks** (60,000 in HC's
-  format, 20,000 in Apple's), after the canary check caught its three
-  planted faults.
+- Stack fuzzing: **no reports on 80,000 damaged files** (40,000 stacks in HC's
+  format, 20,000 in Apple's, 20,000 palettes), after the canary check caught its
+  three planted faults.
 - The player was tried by the author in the Mac app and in HC-Web, in
   Firefox, Safari, Chrome and Opera; Smooth Polygon, in both as well. The pocket
   synthesizer was played in the Mac app, in HC-Web and on an Android phone, and

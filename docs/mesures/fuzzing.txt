@@ -238,6 +238,27 @@ calque de peinture (paint_bitmap) prend la taille de la vue ; et une pile
 d'un million de points, la borne du lecteur.
 
 
+LE 30 DÉCEMBRE, AVANT LA 1.1.4 CHEZ APPLE : LA PORTE OUBLIÉE
+-------------------------------------------------------------
+
+Les palettes (PLTE et PICT, HC/hc_palettes.c) sont arrivées le 28, et la campagne
+ne les ouvrait pas : elle lisait les icônes d'un MacBinary et s'arrêtait là.
+Une palette ne se lit qu'à l'ouverture de sa fenêtre ; rien ne passait donc
+jamais dans ses deux lecteurs.
+
+Une troisième porte, « pal », n'abîme que la PLTE et la PICT. Les deux autres
+ouvrent les palettes de la pile qu'elles lisent. Quatre graines (noir et blanc,
+8, 16 et 32 bits), des monteurs du harnais palettes ; le script S'ARRÊTE si
+elles ne s'ouvrent pas. Les boutons ne se cliquent pas : ce serait jouer un
+script abîmé.
+
+    40 000 piles à notre format, 20 000 à celui d'Apple, 20 000 palettes :
+    aucun signalement.
+
+À part, hors du dépôt : 7 500 essais avec, parmi les graines, la vraie palette
+de « Qui suis-je ? » : aucun signalement.
+
+
 POUR LE REFAIRE
 ---------------
 
