@@ -973,12 +973,13 @@ static char curseur[16] = "arrow";
 EM_JS(void, web_curseur, (const char *css), {
     Module.hcCurseur = UTF8ToString(css);       /* relu par reglagesLus (index.html) */
     var c = document.getElementById("carte");
-    if (c && Module.hcCurseur) c.style.cursor = Module.hcCurseur;
+    /* Le dessin du Mac classique, si la page en a un (CURSEURS, index.html). */
+    if (c && Module.hcCurseur) c.style.cursor = (Module.hcCurseurs || {})[Module.hcCurseur] || Module.hcCurseur;
 });
 static void pose_curseur(const char *v)
 {
     static const char *const C[][3] = {
-        { "arrow", "arrow", "default" }, { "busy", "watch", "wait" }, { "watch", "watch", "wait" },
+        { "arrow", "arrow", "default" }, { "busy", "watch", "progress" }, { "watch", "watch", "wait" },
         { "cross", "cross", "crosshair" }, { "hand", "hand", "pointer" }, { "ibeam", "iBeam", "text" },
         { "none", "none", "none" }, { "plus", "plus", "cell" },
     };
