@@ -326,7 +326,8 @@ Ce qui est fait :
      ouvre la page `https://labynet.fr/download/` dans le navigateur (depuis
      le 28 décembre ; les versions d'avant ouvrent `demo.dmg` tout droit).
      Aucune pile d'Apple ne devait y être ; relevé le 28 décembre, demo.dmg en
-     porte (HyperTalk Reference, HyperCard Help…) : à ôter avant de soumettre ;
+     porte (HyperTalk Reference, HyperCard Help…). Apple n'en a rien dit
+     aux revues précédentes ; les ôter reste à la main de l'utilisatrice ;
   3. le **numéro de build** est réglable : `CFBundleVersion` vaut
      `$(CURRENT_PROJECT_VERSION)`. Il ne repart JAMAIS à 1, même pour une
      version neuve : App Store Connect veut, pour une appli Mac, un build

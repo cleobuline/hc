@@ -137,9 +137,9 @@ HyperCard n'avait rien.
 
 Prévu par elle le 1er ou le 2 janvier.
 
-1. **demo.dmg sans les piles d'Apple** (sur https://labynet.fr/download/, où
-   mène Load Demos…) : HyperTalk Reference, HyperCard Help, et, à vérifier par
-   elle, Help Extras, Stack Templates, Readymade Buttons, Readymade Fields.
+1. FACULTATIF, à elle de voir : ôter de demo.dmg les piles d'Apple (HyperTalk
+   Reference, HyperCard Help…). Les revues précédentes n'en ont rien dit, elles
+   sont sur le site et non dans l'application ; au pire, Apple le demandera.
 2. Récupérer `main`, et regarder General : version 1.1.4, build plus grand que
    tous ceux déjà envoyés à Apple (le projet est à 7).
 3. Lancer HC une dernière fois : une pile à elle, un film, MinSynth, un quizz
