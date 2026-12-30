@@ -389,4 +389,16 @@ lance('gestes', [
     const l = await o.fais('put the loc of window "Essai"'); dit('la barre la déplace', l === `${Math.round(r.x) + 40},${Math.round(r.y) + 50}`, l);
     await o.p.click('.pal .ferme'); await o.dors(200); dit('sa case la ferme', await w.count() === 0 && await o.p.inputValue('#boite') === 'fermée Essai', await o.p.inputValue('#boite'));
   }],
+  // Les curseurs du Mac classique, demandés par pof le 30 décembre. L'image ne se
+  // voit pas ici : on lit celle que la page demande, et son point chaud.
+  ['Les curseurs sont ceux du Mac classique', async (o, dit) => {
+    const lit = () => o.p.evaluate(() => { const c = getComputedStyle(document.getElementById('carte')).cursor; return [(c.match(/data:image\/png/g) || []).length, c.replace(/^.*\) /, '')].join(' '); });
+    dit('la main de Browse', await lit() === '2 7 1, pointer', await lit());
+    await o.fais('set the cursor to watch'); dit('la montre', await lit() === '2 8 9, wait', await lit());
+    await o.fais('choose pencil tool'); dit('le crayon', await lit() === '2 1 16, crosshair', await lit());
+    const b = await o.p.locator('#carte').boundingBox(); await o.p.mouse.move(b.x + 40, b.y + 40); await o.p.mouse.move(b.x + 60, b.y + 60); await o.dors(60);
+    dit('il reste après un mouvement', await lit() === '2 1 16, crosshair', await lit());
+    await o.fais('choose button tool'); dit('la flèche', await lit() === '2 2 2, default', await lit());
+    await o.fais('choose browse tool');
+  }],
 ]);

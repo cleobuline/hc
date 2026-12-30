@@ -37,7 +37,12 @@
 </script>
 <style>
   /* La montre pendant qu'une pile arrive du serveur (web_va_chercher). */
-  html.charge, html.charge * { cursor: progress !important; }
+  html.charge, html.charge * { cursor:var(--c-wait, progress) !important; }
+  /* Les curseurs du Mac classique (CURSEURS, plus bas) : partout où le
+     navigateur mettrait sa flèche, sa main ou sa barre. */
+  html, button, select, label, summary, input { cursor:var(--c-default, default); }
+  a, a * { cursor:var(--c-pointer, pointer); }
+  textarea, input:not([type]), input[type=text], input[type=number], input[type=search] { cursor:var(--c-text, text); }
   :root { --ink:#000; --paper:#fff; --desk:#c0c0c0; }
   body { margin:0; background:var(--desk); color:var(--ink);
          font:14px/1.4 Geneva, Verdana, "DejaVu Sans", sans-serif;
@@ -47,7 +52,7 @@
            background:var(--paper); border-bottom:1px solid var(--ink); display:flex;
            font:13px/20px Geneva, Verdana, "DejaVu Sans", sans-serif; user-select:none;
            overflow-x:auto; }
-  #barre .menu { position:relative; padding:0 10px; cursor:default; white-space:nowrap; }
+  #barre .menu { position:relative; padding:0 10px; cursor:var(--c-default, default); white-space:nowrap; }
   #barre .menu.ouvert, #barre .menu:focus-visible { background:var(--ink); color:var(--paper); outline:none; }
   #barre .menu.gris { color:#888; }
   #barre .articles { display:none; position:fixed; background:var(--paper); color:var(--ink);
@@ -63,7 +68,7 @@
   .titre { border-bottom:1px solid var(--ink); text-align:center; font-weight:bold; padding:3px;
            background:repeating-linear-gradient(var(--paper) 0 2px, var(--ink) 2px 3px); }
   .titre span { background:var(--paper); padding:0 8px; }
-  #carte { position:relative; background:var(--paper); overflow:hidden; cursor:default;
+  #carte { position:relative; background:var(--paper); overflow:hidden; cursor:var(--c-default, default);
            font-family:Geneva, Verdana, "DejaVu Sans", sans-serif; }
   #carte .peinture { position:absolute; left:0; top:0; pointer-events:none; }
   /* FATBITS : une loupe, un canevas posé sur la carte (voir appliqueFat). */
@@ -87,7 +92,7 @@
                         border:4px solid transparent; border-top:5px solid currentColor; border-bottom:0; }
   #menu-popup { position:absolute; background:#fff; border:1px solid #000; box-shadow:3px 3px 0 #000;
                 z-index:10; min-width:60px; padding:1px 0; }
-  #menu-popup div { padding:1px 14px 1px 16px; white-space:pre; cursor:default; position:relative; }
+  #menu-popup div { padding:1px 14px 1px 16px; white-space:pre; cursor:var(--c-default, default); position:relative; }
   #menu-popup div:hover, #menu-popup div.actif { background:#000; color:#fff; }
   #menu-popup div.coche::before { content:'✓'; position:absolute; left:3px; }
   #avis { max-width:560px; width:100%; margin:6px 0 6px; font-size:12px; color:#a01010; }
@@ -116,7 +121,7 @@
   #palette[hidden] { display:none; }
   #palette .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   #palette .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
-                    background:var(--paper); cursor:default; padding:0; }
+                    background:var(--paper); cursor:var(--c-default, default); padding:0; }
   #palette .grille { display:grid; gap:0; }
   #palette .outils { grid-template-columns:repeat(3, 1fr); border-bottom:1px solid var(--ink); }
   #palette .outils button { height:30px; border:0; border-right:1px solid #ccc; border-bottom:1px solid #ccc;
@@ -165,7 +170,7 @@
   #carte.flash { filter:invert(1); }
   /* Le champ en saisie : pas de contour de focus du navigateur ; le
      curseur suffit, comme dans HyperCard. */
-  #carte .part.edition { outline:none; cursor:text; z-index:5; }
+  #carte .part.edition { outline:none; cursor:var(--c-text, text); z-index:5; }
   #carte .part.choisi { outline:1px solid #000 !important; }
   #carte .poignee { position:absolute; width:7px; height:7px; background:#000; z-index:6; touch-action:none; }
   #carte .sommet { position:absolute; width:7px; height:7px; box-sizing:border-box; border:1px solid #000;
@@ -204,16 +209,16 @@
   #ic-grille { width:268px; height:300px; overflow-y:auto; border:1px solid var(--ink); background:#fff;
                display:grid; grid-template-columns:repeat(6, 42px); grid-auto-rows:42px; gap:2px; padding:2px;
                align-content:start; }
-  #ic-grille img { width:32px; height:32px; padding:4px; image-rendering:pixelated; cursor:default; }
+  #ic-grille img { width:32px; height:32px; padding:4px; image-rendering:pixelated; cursor:var(--c-default, default); }
   #ic-grille img.choisie { background:var(--ink); filter:invert(1); }
   #ic-droite { position:relative; display:flex; flex-direction:column; gap:6px; width:258px; }
   #ic-teinte { position:absolute; opacity:0; pointer-events:none; border:0; padding:0; width:1px; height:1px; }
   #ic-bits { width:256px; height:256px; border:1px solid var(--ink); image-rendering:pixelated;
-             touch-action:none; cursor:crosshair; }
+             touch-action:none; cursor:var(--c-crosshair, crosshair); }
   #ic-pal { display:grid; grid-template-columns:repeat(11, 22px); gap:1px; }
   #ic-pal[hidden] { display:none; }
   #ic-pal div { width:20px; height:20px; border:1px solid #888; box-sizing:border-box; font-size:14px;
-                line-height:18px; text-align:center; cursor:default; }
+                line-height:18px; text-align:center; cursor:var(--c-default, default); }
   #ic-pal div.choisie { outline:2px solid var(--ink); outline-offset:-1px; border-color:var(--paper); }
   #ic-pal .transparente { background:repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0/8px 8px; }
   #icones .gestes { display:grid; grid-template-columns:repeat(4, 1fr); gap:4px; }
@@ -228,7 +233,7 @@
   #clavier[hidden] { display:none; }
   #clavier .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   #clavier .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
-                    background:var(--paper); cursor:default; padding:0; }
+                    background:var(--paper); cursor:var(--c-default, default); padding:0; }
   #clavier .touches { display:grid; gap:4px; padding:6px; background:#e6e6e6; }
   #clavier .rang { display:flex; gap:4px; }
   #clavier .touches button { flex:1 1 0; min-width:28px; height:38px; padding:0 2px; font:14px Geneva, Verdana, sans-serif;
@@ -246,7 +251,7 @@
   #spray .reglage span:last-child { text-align:right; }
   #spray canvas { display:block; background:#fff; border-top:1px solid #999; }
   #cotes .ferme, #spray .ferme, #brosses .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
-                  background:var(--paper); cursor:default; padding:0; }
+                  background:var(--paper); cursor:var(--c-default, default); padding:0; }
   #cotes .cases { display:flex; gap:3px; padding:6px; background:#e6e6e6; }
   #cotes button { width:46px; height:46px; padding:0; border:1px solid #999; background:#d1d1d1; }
   #cotes button.choisi { background:#fff; outline:2px solid #e00; outline-offset:-3px; }
@@ -261,11 +266,11 @@
   .xwin[hidden] { display:none; }
   .xwin .titre { cursor:move; font-size:11px; padding:1px 3px; position:relative; }
   .xwin .ferme { position:absolute; left:4px; top:2px; width:9px; height:9px; border:1px solid var(--ink);
-                 background:var(--paper); cursor:default; padding:0; }
+                 background:var(--paper); cursor:var(--c-default, default); padding:0; }
   .pal.nue .titre { height:10px; padding:0; }
   .pal.nue .titre span { display:none; }
   .pal.nue .ferme { top:1px; width:7px; height:7px; }
-  .pal canvas { cursor:pointer; touch-action:none; }
+  .pal canvas { cursor:var(--c-pointer, pointer); touch-action:none; }
   .xwin .contenu { position:relative; overflow:hidden; background:#000; }
   .xwin canvas { display:block; image-rendering:pixelated; }
   /* LA BULLE D'AIDE, comme HCBulleVue (HCview.m) : un rectangle arrondi
@@ -1069,6 +1074,71 @@
     return i;
   }
 
+  // LES CURSEURS DU MAC CLASSIQUE, demandés par pof sur l'IRC le 30 décembre :
+  // « make the cursor look like the old mac cursor, and the loading one too ».
+  // Dessinés ici point par point, en 16 × 16 ; « # » est noir, « @ » blanc,
+  // « . » vide, comme les CUR_ de l'appli Mac (HCpalettes.m), d'où viennent la
+  // montre et les cinq outils. Un liseré blanc les cerne, pour qu'ils se voient
+  // sur du noir ; pas la gomme, dont le carré EST ce qu'elle efface. Un
+  // navigateur qui les refuse garde les siens. La clé est le mot de CSS que le
+  // noyau connaît (pose_curseur, web/hote.c), ou l'outil.
+  const CURSEURS = (() => {
+    const D = {
+      default: [1, 1, '.#........ .##....... .###...... .####..... .#####.... .######... .#######.. .########. .######### .######... .##.###... .#...##... .....###.. ......##.. ......##..'],
+      pointer: [6, 0, '.....##......... ....#@@#........ ....#@@#........ ....#@@#........ ....#@@###...... ....#@@#@@###... .##.#@@#@@#@@##. #@@##@@#@@#@@#@# #@@@#@@@@@@@@#@# .#@@@@@@@@@@@@@# ..#@@@@@@@@@@@@# ..#@@@@@@@@@@@#. ...#@@@@@@@@@@#. ....#@@@@@@@@#.. ....#@@@@@@@@#.. ....##########..'],
+      wait: [7, 8, '.....######..... .....#@@@@#..... ...##########... ..#@@@@@@@@@@#.. .#@@@@@@@@@@@@#. .#@@@@@#@@@@@@#. .#@@@@@#@@@@@@#. .#@@@@@#@@@@@@#. .#@@@@@#####@@#. .#@@@@@@@@@@@@#. .#@@@@@@@@@@@@#. ..#@@@@@@@@@@#.. ...##########... .....#@@@@#..... .....######..... ................'],
+      progress: [7, 7, '.....#####..... ...##@@@####... ..#@@@@@#####.. .#@@@@@@######. .#@@@@@@######. #@@@@@@@####### #@@@@@@@####### ############### #######@@@@@@@# #######@@@@@@@# .######@@@@@@#. .######@@@@@@#. ..#####@@@@@#.. ...####@@@##... .....#####.....'],
+      crosshair: [7, 7, '.............. .......#...... .......#...... .......#...... .......#...... .......#...... .......#...... .############# .......#...... .......#...... .......#...... .......#...... .......#...... .......#......'],
+      text: [7, 7, '....###.### .......#... .......#... .......#... .......#... .......#... .......#... .......#... .......#... .......#... .....#####. .......#... .......#... .......#... ....###.###'],
+      cell: [7, 7, '.....#####..... .....#@@@#..... .....#@@@#..... .....#@@@#..... .....#@@@#..... ######@@@###### #@@@@@@@@@@@@@# #@@@@@@@@@@@@@# #@@@@@@@@@@@@@# ######@@@###### .....#@@@#..... .....#@@@#..... .....#@@@#..... .....#@@@#..... .....#####.....'],
+      pencil: [0, 15, '.........#####.. ........#@@@@#.. .......#@@@@@#.. ......#@@@@@#... .....#@@@@@#.... ....#@@@@@#..... ...#@@@@@#...... ..#@@@@@#....... .#@@@@@#........ #@@@@@#......... #@@@@#.......... #@@@#........... #@@#............ #@#............. ##.............. #...............'],
+      eraser: [8, 8, '################ #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# #@@@@@@@@@@@@@@# ################'],
+      bucket: [3, 14, '................ ......###....... .....#@@@##..... ....#@@@@@@##... ...#@@@@@@@@#... ..#@@@@@@@@#.... .#@@@@@@@@#..... #@@@@@@@@#...... .#@@@@@@#....... ..#@@@@#........ ...#@@#......... ..@@##.......... .@@##@@......... .@####@......... .@####@......... .@@##@@.........'],
+      lasso: [0, 15, '....######...... ...#@@@@@@#..... ..#@#....#@#.... .#@#......#@#... .#@#......#@#... .#@#......#@#... ..#@#....#@#.... ...#@@@@@@#..... ....##@@@#...... .....#@@#....... ....#@@#........ ...#@@#......... ..#@@#.......... ..#@#........... .##............. #...............'],
+      spray: [4, 3, '.#...#.......... ...#....#....... .#....#....#.... ....#...#....... .#...#.....#.... ...#...#........ .....#....#..... .........####... ........#@@@@#.. .......#@@@@@@#. .......#@@@@@@#. .......#@@@@@@#. .......#@@@@@@#. .......#@@@@@@#. .......#@@@@@@#. ........######..'],
+    };
+    // Le PNG s'écrit à la main, octet par octet : un canevas rendrait une image
+    // brouillée dans un Firefox réglé contre le pistage. Des palettes de trois
+    // couleurs, une ligne par ligne, et la compression « rien » de zlib.
+    const png = (T, haut, large) => {
+      const crc = o => { let c = -1; for (const v of o) { c ^= v; for (let k = 0; k < 8; k++) c = c >>> 1 ^ (c & 1 ? 0xEDB88320 : 0); } return ~c >>> 0; };
+      const m32 = v => [v >>> 24, v >>> 16 & 255, v >>> 8 & 255, v & 255];
+      const bloc = (nom, o) => { const d = [...nom].map(c => c.charCodeAt(0)).concat(o); return [...m32(o.length), ...d, ...m32(crc(d))]; };
+      const brut = []; for (let y = 0; y < haut; y++) brut.push(0, ...T.slice(y * large, y * large + large));
+      let s1 = 1, s2 = 0; for (const v of brut) { s1 = (s1 + v) % 65521; s2 = (s2 + s1) % 65521; }
+      const n = brut.length, z = [0x78, 1, 1, n & 255, n >> 8, ~n & 255, ~n >> 8 & 255, ...brut, ...m32((s2 << 16 | s1) >>> 0)];
+      return 'data:image/png;base64,' + btoa(String.fromCharCode(137, 80, 78, 71, 13, 10, 26, 10,
+        ...bloc('IHDR', [...m32(large), ...m32(haut), 8, 3, 0, 0, 0]), ...bloc('PLTE', [0, 0, 0, 0, 0, 0, 255, 255, 255]),
+        ...bloc('tRNS', [0]), ...bloc('IDAT', z), ...bloc('IEND', [])));
+    };
+    const image = (L, e, nu) => {
+      const c = 18 * e, T = new Array(c * c).fill(0);    // 0 vide, 1 noir, 2 blanc
+      const peins = (g, h, v) => { for (let k = 0; k < e * e; k++) T[(h * e + (k / e | 0)) * c + g * e + k % e] = v; };
+      const chaque = f => L.forEach((l, h) => [...l].forEach((p, g) => { if (p !== '.') f(p, g, h); }));
+      if (!nu) chaque((p, g, h) => { for (let k = 0; k < 9; k++) peins(g + k % 3, h + (k / 3 | 0), 2); });
+      chaque((p, g, h) => peins(g + 1, h + 1, p === '#' ? 1 : 2));
+      return `url(${png(T, c, c)})`;
+    };
+    const R = {}, sait = v => window.CSS && CSS.supports && CSS.supports('cursor', v);
+    // Deux tailles : sur un écran Retina, un point agrandi serait flou.
+    const fais = (L, cx, cy, secours, nu) => {
+      const un = image(L, 1, nu), suite = `${cx + 1} ${cy + 1}, ${secours}`, jeu = `image-set(${un} 1x, ${image(L, 2, nu)} 2x) ${suite}`;
+      return [jeu, '-webkit-' + jeu, `${un} ${suite}`].find(sait) || secours;
+    };
+    for (const [mot, [cx, cy, t]] of Object.entries(D)) {
+      const secours = sait(mot) ? mot : 'crosshair';
+      R[mot] = fais(t.split(' '), cx, cy, secours, mot === 'eraser');
+      if (secours === mot) document.documentElement.style.setProperty('--c-' + mot, R[mot]);
+    }
+    // La brosse prend la forme qu'elle va poser (BROSSES), le point chaud au milieu.
+    const faites = new Map();
+    R.brosse = (n, forme) => {
+      if (!faites.has(n)) faites.set(n, fais(forme, 8, 8, 'crosshair'));
+      return faites.get(n);
+    };
+    return R;
+  })();
+
   // LA VERSION, posée par construit.sh à chaque construction : le noyau
   // (hc.js, hc.wasm) et la page vont toujours ensemble. Sans elle, un
   // navigateur gardait l'ancien hc.wasm avec la nouvelle page, et ce qui
@@ -1088,6 +1158,7 @@
       releve();
       setInterval(releve, 60000);
     }
+    m.hcCurseurs = CURSEURS;
     const etat = m.hcEtat = { tenues: new Set(), bouton: false, x: 0, y: 0,
                               clic: null, stop: false, maj: false, option: false, cmd: false };
 
@@ -2517,6 +2588,20 @@
       fat.on = !fat.on;
       if (fat.on) fatCentre(fat.dernier);
       appliqueFat();
+      carte.style.cursor = curseurOutil();
+    }
+    // Celui de l'outil, comme hcv_curseur_outil (HCpalettes.m) : la main de
+    // Browse, la flèche des objets, le dessin des outils qui en ont un, la croix
+    // pour ce qui se vise. En FatBits, la brosse garde la croix : sa forme n'y
+    // serait pas à l'échelle.
+    function curseurOutil() {
+      const t = reglages.tool, C = CURSEURS;
+      if (m.hcCurseur) return C[m.hcCurseur] || m.hcCurseur;
+      if (t === 'browse') return C.pointer;
+      if (OUTILS_OBJET[t]) return C.default;
+      const forme = t === 'brush' && !fat.on && BROSSES[reglages.brush - 1];
+      if (forme) return C.brosse(reglages.brush, forme.map(v => v.toString(2).padStart(16, '0').replace(/0/g, '.').replace(/1/g, '#')));
+      return t === 'eraser' && fat.on ? C.crosshair : C[t] || C.crosshair;
     }
     function reglagesLus() {
       try { reglages = JSON.parse(reglagesJson()); } catch (e) { return; }
@@ -2525,7 +2610,7 @@
       carte.classList.toggle('edite-field', reglages.tool === 'field');
       // Le curseur posé par un script (« set the cursor », hote.c) l'emporte
       // sur celui de l'outil, jusqu'au prochain changement d'outil.
-      carte.style.cursor = m.hcCurseur || (reglages.tool === 'browse' || OUTILS_OBJET[reglages.tool] ? 'default' : reglages.tool === 'text' ? 'text' : 'crosshair');
+      carte.style.cursor = curseurOutil();
       carte.style.touchAction = reglages.tool === 'browse' ? '' : 'none';
       for (const b of palette.querySelectorAll('.outils button')) b.classList.toggle('choisi', b.dataset.outil === reglages.tool);
       for (const b of palette.querySelectorAll('.traits button')) b.classList.toggle('choisi', +b.dataset.trait === reglages.lineSize);
@@ -5565,7 +5650,7 @@
       if (!trace) {
         // Le curseur dit qu'une poignée s'étire.
         const k = outil === 'select' || outil === 'lasso' ? poigneeTouchee(x, y) : 0;
-        carte.style.cursor = k ? (k % 2 ? 'nwse-resize' : 'nesw-resize') : '';
+        carte.style.cursor = k ? (k % 2 ? 'nwse-resize' : 'nesw-resize') : curseurOutil();
       }
       if (!trace) {
         // Le polygone commencé suit la souris jusqu'au prochain sommet.

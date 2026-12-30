@@ -1,0 +1,29 @@
+LA VITESSE : LE TORE À FACETTES
+===============================
+
+La même pile partout : « 3D parametric equations » d'Alexander Thomas, version à
+facettes (hors du dépôt), surface 1, le tore, transparence comprise telle
+qu'elle s'ouvre. Le script trie, ombre et peint un bon millier de quadrilatères,
+et rend le temps en ticks, 60 par seconde, dans la boîte à messages.
+
+POUR LE REFAIRE : ouvrir la pile, rester sur la surface 1, tenir OPTION et
+cliquer « Draw facets », trois fois ; garder la troisième. Sans Option, le
+chronomètre compte aussi le temps qu'on met à répondre à la question de la pile.
+« Draw graph », à côté, est le fil de fer : un autre dessin, d'autres nombres.
+
+DANS HC-Web, le 30 décembre 2026 :
+
+    MacBook M4, Firefox (pof, de l'IRC)            24 à 25 ticks      0,4 s
+    MacBook i7, milieu 2012 (l'utilisatrice)       123 ticks          2 s
+    Chromium sans écran, dans le conteneur         103, puis 72 à 82
+
+Le premier dessin est le plus lent : le navigateur chauffe. Le navigateur de
+l'utilisatrice, et si son 123 était un premier tour : non relevés. Le conteneur
+ne paie pas l'affichage, son nombre ne se compare pas aux deux autres.
+
+DANS HC (l'application), sur le même MacBook de 2012 : 3 660 ticks, une minute,
+le 12 décembre, AVANT « une seule copie d'annulation par script » (#298) et les
+autres gains de la 1.1.4. Pas remesuré depuis.
+
+HyperCard ne sait pas dessiner cette version (couleurs, opacité) : rien à
+comparer de ce côté.
