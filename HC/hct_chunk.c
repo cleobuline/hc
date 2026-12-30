@@ -231,6 +231,20 @@ static HctBornes borne_simple(const char *s, HctSorteChunk sorte, int n,
     return b;
 }
 
+/* Le morceau qui commence en `i`, sans repartir du début : pour les parcourir
+ * TOUS. Demander le premier, puis le deuxième, puis le millième à
+ * hct_chunk_bornes relit la chaîne mille fois ; trier 8 000 lignes y passait
+ * une seconde (relevé le 30 décembre). Items et lignes seulement. */
+int hct_chunk_suivant(const char *s, int len, HctSorteChunk sorte,
+                      const char *delim, int i, int *fin)
+{
+    const char *sep = (sorte == HCT_CH_ITEM) ? sep_ou_virgule(delim) : "\n";
+    int lsep = (int)strlen(sep);
+    while (i < len && !sep_ici(s, i, len, sep, lsep)) i++;
+    *fin = i;
+    return i < len ? i + lsep : len;
+}
+
 int hct_chunk_fin(HctSorteChunk sorte, int n2)
 {
     return (sorte == HCT_CH_CHAR && n2 < 1) ? HCT_FIN_VIDE : n2;

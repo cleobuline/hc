@@ -11708,7 +11708,13 @@ static void v3_reste(const HctNoeud *n, char *out, int outlen)
 static void eval_checked(const char *s, char *out, int outlen);   /* défini plus bas */
 
 typedef enum { SORT_TEXT, SORT_NUM, SORT_DATE } SortStyle;
-typedef struct { char *cle; int rang; Object *card; } SortItem;
+typedef struct {
+    char   *cle;
+    int     rang;
+    Object *card;
+    double  val;                 /* la clé, lue une fois (sort_lis_cles) */
+    int     lue;                 /* 0 : ni un nombre, ni une date */
+} SortItem;
 
 static int       g_sort_desc  = 0;
 static SortStyle g_sort_style = SORT_TEXT;
@@ -11727,19 +11733,26 @@ static int cle_date(const char *s, double *d)
     return 1;
 }
 
+/* LES CLÉS SE LISENT UNE FOIS, avant le tri. sort_cmp les relisait dans leur
+ * texte à chaque comparaison, soit une trentaine de fois chacune sur 8 000
+ * lignes : autant de temps que tout le reste du tri (relevé le 30 décembre). */
+static void sort_lis_cles(SortItem *t, int n)
+{
+    for (int i = 0; i < n; i++) {
+        t[i].val = 0;
+        t[i].lue = g_sort_style == SORT_DATE ? cle_date(t[i].cle, &t[i].val)
+                 : g_sort_style == SORT_NUM  ? as_num(t[i].cle, &t[i].val) : 0;
+    }
+}
+
 static int sort_cmp(const void *pa, const void *pb)
 {
     const SortItem *a = pa, *b = pb;
     int r = 0;
 
     if (g_sort_style == SORT_NUM || g_sort_style == SORT_DATE) {
-        double x = 0, y = 0;
-        int nx, ny;
-        if (g_sort_style == SORT_DATE) {
-            nx = cle_date(a->cle, &x); ny = cle_date(b->cle, &y);
-        } else {
-            nx = as_num(a->cle, &x);   ny = as_num(b->cle, &y);
-        }
+        double x = a->val, y = b->val;
+        int nx = a->lue, ny = b->lue;
         /* Ce qui n'est pas un nombre passe après, plutôt que de valoir zéro et
          * de venir se mêler aux valeurs légitimes. */
         if (nx && ny) r = (x < y) ? -1 : (x > y) ? 1 : 0;
@@ -12508,6 +12521,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
         }
 
         g_sort_desc = desc; g_sort_style = style;
+        sort_lis_cles(tab, n2);
         qsort(tab, (size_t)n2, sizeof *tab, sort_cmp);
 
         /* Réécrire les cartes dans leur nouvel ordre, en laissant les
@@ -12608,9 +12622,12 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
                                        free(src_dyn);
                                        ARENA_FREE; g_atop = sauve; return 1; }
 
-        for (int i = 0; i < n2; i++) {
-            int b = 0, e = 0;
-            chunk_span1(src, morceau, i + 1, &b, &e);
+        /* TOUS les morceaux d'abord, en un seul passage, et avant la première
+         * clé : elle peut appeler une fonction qui change the itemDelimiter. */
+        int lsrc = (int)strlen(src);
+        for (int i = 0, b = 0; i < n2; i++) {
+            int e = 0, apres = hct_chunk_suivant(src, lsrc, vers_sorte_v3(morceau),
+                                                 item_delim(), b, &e);
             elems[i] = malloc((size_t)(e - b) + 1);
             /* Ce malloc n'était pas testé, et le memcpy qui suit écrivait donc
              * dans NULL sous pression mémoire — en contournant justement le
@@ -12618,7 +12635,10 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
             if (!elems[i]) hc_memoire_epuisee("elements of a sort");
             memcpy(elems[i], src + b, (size_t)(e - b));
             elems[i][e - b] = '\0';
+            b = apres;
+        }
 
+        for (int i = 0; i < n2; i++) {
             /* `each` : la variable que la clé interroge. Sans clé, on trie
              * directement sur l'élément. */
             if (ncle || cle) {
@@ -12648,6 +12668,7 @@ static int v3_cmd_sort(HctContexte *ctx, const HctNoeud *n)
         }
 
         g_sort_desc = desc; g_sort_style = style;
+        sort_lis_cles(tab, n2);
         qsort(tab, (size_t)n2, sizeof *tab, sort_cmp);
 
         /* LE RÉSULTAT NON PLUS. Le « break » quand le tampon était plein
