@@ -56,6 +56,8 @@ rendues à l'octet près par l'ancien noyau et par le nouveau.
 SUR LE TORE À FACETTES (plus haut), un bon millier de lignes à trier par « word 1
 of each » : de 70 à 60 ticks environ, dans Chromium sans écran. Le reste du
 temps est ailleurs, dans le calcul et la peinture.
+Sur le MacBook de 2012, DANS HC-Web, par l'utilisatrice le même soir : 97 ticks au
+lieu de 123.
 
 RESTE : « repeat with i = 1 to n », puis « line i of x », repart toujours de la
 première ligne. Même cause, non touché ; « repeat for each » n'existe pas dans
