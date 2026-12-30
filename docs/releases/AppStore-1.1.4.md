@@ -135,7 +135,8 @@ HyperCard n'avait rien.
 
 ## Le jour J, dans l'ordre
 
-Prévu par elle le 1er ou le 2 janvier.
+Après les fêtes, à la date qu'elle choisira (d'abord le 1er ou le 2 janvier,
+repoussé par elle le 30 décembre).
 
 1. FACULTATIF, à elle de voir : ôter de demo.dmg les piles d'Apple (HyperTalk
    Reference, HyperCard Help…). Les revues précédentes n'en ont rien dit, elles
