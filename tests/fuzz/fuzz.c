@@ -6,8 +6,8 @@
  *
  *   fuzz hc     <graines> <n> <sortie> <germe>   notre format, le texte
  *   fuzz orig   <graines> <n> <sortie> <germe>   celui d'Apple, nu ou MacBinary
- *   fuzz temoin hc|orig <graines> <sortie>       chaque graine telle quelle
- *   fuzz un     hc|orig <fichier>                rejoue UN fichier, sans fork
+ *   fuzz temoin hc|orig|pal <graines> <sortie>       chaque graine telle quelle
+ *   fuzz un     hc|orig|pal <fichier>                rejoue UN fichier, sans fork
  *
  * CHAQUE ESSAI SE FAIT DANS UN FILS, qui fait ce que fait l'application à
  * l'ouverture — lire, convertir s'il le faut, poser les icônes de la
@@ -30,6 +30,7 @@
 #include "hc_file.h"
 #include "hc_origine.h"
 #include "hc_importe.h"
+#include "hc_palettes.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -295,6 +296,55 @@ static void aller_retour(Object *st, const char *chemin)
     unlink(deux);
 }
 
+/* LES PALETTES S'OUVRENT, comme « palette "X" » le demande : la PLTE et la
+ * PICT ne se lisent qu'à ce moment-là. Oubliées ici jusqu'au 30 décembre. Les
+ * boutons ne se cliquent pas : ce serait jouer un script abîmé. */
+static int g_pal, g_pal_l, g_pal_h;
+static void pal_montre(int id, const char *n, int t, int x, int y, int l, int h, int v)
+{ (void)n; (void)t; (void)x; (void)y; (void)v; g_pal = id; g_pal_l = l; g_pal_h = h; }
+
+static void ouvre_palettes(Object *st)
+{
+    Object *piles[1] = { st };
+    for (int i = 0; i < hc_palettes_nombre(st); i++) {
+        const char *nom = hc_palette_de(st, i)->nom;
+        char mot[200], prop[2000];
+        g_pal = 0;
+        if (hc_palette_fenetre(piles, 1, nom, "palette", NULL, "10,20", mot, sizeof mot) != 1 || !g_pal) continue;
+        /* Un tampon à la taille EXACTE : un octet de trop se voit. */
+        unsigned char *rvb = malloc((size_t)g_pal_l * (size_t)g_pal_h * 3);
+        if (!rvb) exit(2);
+        int n = hc_palette_de(st, i)->nboutons;
+        for (int k = 0; k <= n && k <= 8; k++) hc_palette_image(g_pal, k, rvb);
+        hc_palette_image(g_pal, n, rvb);
+        free(rvb);
+        for (int k = -1; k < 9; k++) hc_palette_sous(g_pal, k * g_pal_l / 8, k * g_pal_h / 8);
+        hc_palette_fenetre(piles, 1, nom, "lit", "commands", NULL, prop, sizeof prop);
+        hc_palette_fenetre(piles, 1, nom, "lit", "rect", NULL, prop, sizeof prop);
+        note("P");
+    }
+}
+
+static void tourne_pal(const unsigned char *o, size_t n)
+{
+    if (n < 2) { note("R"); return; }
+    size_t p = (size_t)o[0] << 8 | o[1];
+    if (p > n - 2) p = n - 2;
+    Object *st = hc_new_stack("Pile");
+    hc_set_current_card(hc_new_card(st, hc_new_background(st, ""), "Une"));
+    /* Recopiées au plus juste, pour qu'ASan voie une lecture d'un octet. */
+    unsigned char *a = malloc(p ? p : 1), *b = malloc(n - 2 - p ? n - 2 - p : 1);
+    if (!a || !b) exit(2);
+    memcpy(a, o + 2, p);
+    memcpy(b, o + 2 + p, n - 2 - p);
+    hc_palette_pose(st, "X", 7, a, p, b, n - 2 - p);
+    free(a);
+    free(b);
+    note("L");
+    ouvre_palettes(st);
+    hc_free(st);
+}
+
 #ifdef CANARI
 /* LES TROIS PIÈGES DU TÉMOIN, déclenchés par la première ligne de la graine.
  * Ils ne servent qu'à prouver que l'instrument entend : jamais compilés dans
@@ -319,6 +369,7 @@ static void tourne_hc(const char *chemin)
     note(st ? "L" : "R");
     if (!st) return;
     aller_retour(st, chemin);
+    ouvre_palettes(st);
     hc_free(st);
 }
 
@@ -351,10 +402,11 @@ static void tourne_orig(const unsigned char *octets, size_t n, const char *chemi
     if (ress) {
         HcOrigRessources r;
         if (hc_origine_ressources(ress, nress, &r, pourquoi, sizeof pourquoi) == 0)
-            hc_importe_icones(&r, st);
+            if (hc_importe_icones(&r, st) >= 0) hc_importe_palettes(&r, st);
         hc_origine_ressources_libere(&r);
     }
     aller_retour(st, chemin);
+    ouvre_palettes(st);
     hc_free(st);
 }
 
@@ -365,11 +417,17 @@ static void monte_hote(void)
     static HcHost h;
     memset(&h, 0, sizeof h);
     h.line = ligne_muette;
+    h.pal_montre = pal_montre;
     hc_set_host(&h);
 }
 
+/* Les trois portes : notre format, celui d'Apple, une palette seule. */
+enum { HC, ORIG, PAL };
+static int mode_de(const char *s)
+{ return !strcmp(s, "orig") ? ORIG : !strcmp(s, "pal") ? PAL : HC; }
+
 /* Un essai. Rend 1 si le fils est mort autrement que par une sortie propre. */
-static int essai(int mode_orig, const Buf *b, const char *sortie, const char *nom)
+static int essai(int mode, const Buf *b, const char *sortie, const char *nom)
 {
     char chemin[512], journal[512];
     snprintf(chemin, sizeof chemin, "/tmp/hcfuzz_%d_%s.stack", (int)getpid(), nom);
@@ -390,7 +448,9 @@ static int essai(int mode_orig, const Buf *b, const char *sortie, const char *no
         if (nul >= 0) dup2(nul, 1);
         alarm(alarme);
         monte_hote();
-        if (mode_orig) tourne_orig(b->o, b->n, chemin); else tourne_hc(chemin);
+        if (mode == ORIG) tourne_orig(b->o, b->n, chemin);
+        else if (mode == PAL) tourne_pal(b->o, b->n);
+        else tourne_hc(chemin);
         /* exit et PAS _exit : LeakSanitizer fait son contrôle à la sortie. Le
          * fichier reste : c'est le PÈRE qui l'efface ou le garde. */
         exit(0);
@@ -419,14 +479,15 @@ int main(int argc, char **argv)
         monte_hote();
         Buf b;
         if (!lit_fichier(argv[3], &b)) return 2;
-        if (!strcmp(argv[2], "orig")) tourne_orig(b.o, b.n, "/tmp/hcfuzz_un");
+        if (mode_de(argv[2]) == ORIG) tourne_orig(b.o, b.n, "/tmp/hcfuzz_un");
+        else if (mode_de(argv[2]) == PAL) tourne_pal(b.o, b.n);
         else tourne_hc(argv[3]);
         free(b.o);
         return 0;
     }
 
     if (argc == 5 && !strcmp(argv[1], "temoin")) {
-        int mode_orig = !strcmp(argv[2], "orig");
+        int mode = mode_de(argv[2]);
         DIR *d = opendir(argv[3]);
         struct dirent *e;
         if (!d) { perror(argv[3]); return 2; }
@@ -437,7 +498,7 @@ int main(int argc, char **argv)
             Buf b;
             if (!lit_fichier(p, &b)) continue;
             printf("%-28s %s\n", e->d_name,
-                   essai(mode_orig, &b, argv[4], e->d_name) ? "SIGNALÉ" : "propre");
+                   essai(mode, &b, argv[4], e->d_name) ? "SIGNALÉ" : "propre");
             free(b.o);
         }
         closedir(d);
@@ -445,12 +506,12 @@ int main(int argc, char **argv)
     }
 
     if (argc != 6) {
-        fprintf(stderr, "fuzz hc|orig <graines> <n> <sortie> <germe>\n"
-                        "fuzz temoin hc|orig <graines> <sortie>\n"
-                        "fuzz un hc|orig <fichier>\n");
+        fprintf(stderr, "fuzz hc|orig|pal <graines> <n> <sortie> <germe>\n"
+                        "fuzz temoin hc|orig|pal <graines> <sortie>\n"
+                        "fuzz un hc|orig|pal <fichier>\n");
         return 2;
     }
-    int mode_orig = !strcmp(argv[1], "orig");
+    int mode = mode_de(argv[1]);
     charge_graines(argv[2]);
     long n = atol(argv[3]);
     const char *sortie = argv[4];
@@ -463,10 +524,10 @@ int main(int argc, char **argv)
         Buf b = { malloc(g->n + 1), g->n };
         if (!b.o) return 2;
         memcpy(b.o, g->o, g->n);
-        if (mode_orig) mute_binaire(&b); else mute_texte(&b);
+        if (mode == HC) mute_texte(&b); else mute_binaire(&b);
         char nom[32];
         snprintf(nom, sizeof nom, "%ld", i);
-        mauvais += essai(mode_orig, &b, sortie, nom);
+        mauvais += essai(mode, &b, sortie, nom);
         free(b.o);
         if ((i + 1) % 5000 == 0)
             fprintf(stderr, "[%s %s] %ld essais, %ld signalés\n", argv[1], argv[5], i + 1, mauvais);

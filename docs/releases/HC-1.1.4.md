@@ -263,6 +263,12 @@ when HC starts.
   stacks that let you click to cancel a drawing, like Graph Maker, no longer
   cancel themselves.
 - **Outline text is white inside**, so it can be read on black.
+- **Stack palettes work.** `palette "Name"` opens the small color window a
+  HyperCard stack kept in its PLTE and PICT resources, when the stack is opened
+  from a MacBinary (`.bin`) file. HC keeps the palette when it saves the stack.
+  Also in HC-Web.
+- **File ▸ Load Demos…** opens a page of stacks to download, instead of a single
+  disk image.
 - **The parser accepts more of HyperTalk**: dotted notes without quotes
   (`play harpsichord cw. eq`), `unlock screen with zoom in`, `scroll window`, and `set the style of
   field 1 to transparent` without quotes.
@@ -280,7 +286,7 @@ when HC starts.
 
 ### Test status
 
-- C kernel: **357 checks, all green**, including under AddressSanitizer,
+- C kernel: **358 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
   words, its hooks, saving and reading it back), `nomfichier` (a stack's
   name from its file) `geometrie` (edges, corners
@@ -349,3 +355,5 @@ when HC starts.
 - [#372](https://github.com/cleobuline/hc/pull/372), [#373](https://github.com/cleobuline/hc/pull/373): `play wave`, and MinSynth
 - [#374](https://github.com/cleobuline/hc/pull/374) to [#376](https://github.com/cleobuline/hc/pull/376): MiniDrum, more sounds in MinSynth, `edit script of` in HC-Web
 - [#377](https://github.com/cleobuline/hc/pull/377): `the mouseClick`, Bach in MinSynth, and Sound Lessons
+- [#379](https://github.com/cleobuline/hc/pull/379), [#383](https://github.com/cleobuline/hc/pull/383): MinSynth's help balloons, Organ, and Bell and Siren in tune
+- [#381](https://github.com/cleobuline/hc/pull/381): stack palettes, and the page of stacks
