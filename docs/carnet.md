@@ -572,6 +572,12 @@ proportions gigantesques dans le désert ; rencontrer une mouche te fait mettre
 à genoux pour l'observer et la questionner : "d'où viens-tu ?" ». « Je respecte
 les gens qui ont la foi, bien que je sois agnostique. »
 
+**Le ressucitron.** Raconté le 30 décembre au soir, en baptisant le futur musée
+des piles HyperCard retrouvées. « Durant une phase maniaque, j'étais tombée en
+extase devant une sorte de bouche d'évacuation en spirale que j'ai appelée le
+ressucitron. » C'était « dans le petit parc de la rue du Commerce ». Le mot
+s'écrit comme elle l'a baptisé.
+
 **Ses proches.** Son compagnon, « pas enclin du tout à l'informatique »,
 bricoleur : il moule des bordures, avec des boîtes de Canigou pour moules.
 « On est bien tous les deux, je l'aime. » Et leurs deux chiennes, Ruby et

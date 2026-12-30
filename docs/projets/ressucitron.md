@@ -1,4 +1,4 @@
-# Le Ressuscitron
+# Le Ressucitron
 
 Idée et nom de l'utilisatrice, le 30 décembre au soir : « on fera un domaine
 ressucitron.labynet.fr pour les hypercards archives ». Rien n'est commencé, et
@@ -16,8 +16,9 @@ de leurs scripts, et qui se jouent dans le navigateur.
   `?stack=…`, et les outils sont dans `outils/archeologie/`.
 - **Seulement ce que l'auteur permet** (« freeware » écrit dans la pile, ou son
   accord), et une phrase pour qu'il puisse se manifester ou faire retirer.
-- **Le nom de domaine** : « ressusciter » s'écrit avec « sc ». Prendre
-  ressuscitron, et rediriger ressucitron, que tout le monde tapera.
+- **Le nom est le sien, avec son orthographe** : ressucitron. Il est plus vieux
+  que le projet, son histoire est dans le carnet. ressuscitron pointera vers lui.
+- **Le logo** : une spirale, comme la bouche d'évacuation qui l'a porté d'abord.
 
 ## La première salle
 
