@@ -614,7 +614,8 @@ et de l'appli Mac où elle était.
   de l'utilisatrice : trois ondes sans boucle, « doom ». Dans un « repeat », HC
   pouvait redessiner entre deux ondes d'un même tambour ; l'image attend
   maintenant que la frappe soit partie. Entendu par elle : « ca fait plus dadoom
-  ca fait doom ». Le retard y reste de 70 ms au plus, et une frappe ne part
+  ca fait doom ». Et le soir, une fois les deux corrections
+  essayées : « minidrum marche beaucoup mieux depuis les corrections ! ». Le retard y reste de 70 ms au plus, et une frappe ne part
   qu'au début d'une tranche : jusqu'à 23 ms d'irrégularité.
 - **MiniDrum dans HC-Web** avait les deux mêmes défauts, en plus discret :
   mesuré dans Chromium le 31 décembre, un Kick s'étalait jusqu'à 29 ms, et un
