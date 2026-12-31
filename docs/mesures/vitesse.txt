@@ -27,3 +27,38 @@ autres gains de la 1.1.4. Pas remesuré depuis.
 
 HyperCard ne sait pas dessiner cette version (couleurs, opacité) : rien à
 comparer de ce côté.
+
+
+LE TRI : « sort lines of »
+==========================
+
+Relevé le 30 décembre, en comparant avec le FullSort de Frédéric Rinaldi,
+réécrit d'après sa source. Des nombres au hasard, un par ligne, sous Linux,
+chronométrés autour de hc_do (« the ticks » n'avance que de seconde en seconde
+dans un harnais sans hôte : un premier relevé, faux, s'y était laissé prendre).
+
+                     1 000     2 000     4 000     8 000 lignes
+    avant, numeric    15,7      60,4     313,8    1 751,6 ms
+    après, numeric     0,3       0,6       3,5        4,4 ms
+    avant, by word 1  16,0      59,9     396,5    1 928,5 ms
+    après, by word 1   0,7       2,4       8,8       12,6 ms
+
+DEUX CAUSES. Pour prendre la ligne i, le tri repartait de la première
+(hct_chunk_bornes) : le temps quadruplait quand la liste doublait. Et sort_cmp
+relisait les deux clés dans leur texte à chaque comparaison. Les morceaux se
+coupent maintenant en un seul passage (hct_chunk_suivant), et les clés se lisent
+une fois (sort_lis_cles).
+
+L'ORDRE N'A PAS CHANGÉ : 4 000 listes au hasard (lignes et items, quatre
+séparateurs, neuf jeux d'options, six clés, des vides, des dates, des accents),
+rendues à l'octet près par l'ancien noyau et par le nouveau.
+
+SUR LE TORE À FACETTES (plus haut), un bon millier de lignes à trier par « word 1
+of each » : de 70 à 60 ticks environ, dans Chromium sans écran. Le reste du
+temps est ailleurs, dans le calcul et la peinture.
+Sur le MacBook de 2012, DANS HC-Web, par l'utilisatrice le même soir : 97 ticks au
+lieu de 123.
+
+RESTE : « repeat with i = 1 to n », puis « line i of x », repart toujours de la
+première ligne. Même cause, non touché ; « repeat for each » n'existe pas dans
+HyperCard.

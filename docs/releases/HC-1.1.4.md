@@ -263,6 +263,9 @@ when HC starts.
   stacks that let you click to cancel a drawing, like Graph Maker, no longer
   cancel themselves.
 - **Outline text is white inside**, so it can be read on black.
+- **Sorting long lists is much faster.** `sort lines of` took about two seconds
+  on 8,000 lines, and four times longer each time the list doubled; it now takes
+  a few hundredths of a second. The order is the same.
 - **Stack palettes work.** `palette "Name"` opens the small color window a
   HyperCard stack kept in its PLTE and PICT resources, when the stack is opened
   from a MacBinary (`.bin`) file. HC keeps the palette when it saves the stack.

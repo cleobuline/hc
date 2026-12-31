@@ -103,6 +103,11 @@ HctBornes hct_chunk_bornes(const char *s, HctSorteChunk sorte,
 #define HCT_FIN_VIDE INT_MIN
 int hct_chunk_fin(HctSorteChunk sorte, int n2);
 
+/* Le morceau (item ou ligne) qui commence en `i` finit en *fin ; rend le début
+ * du suivant, ou `len`. Pour les parcourir tous en un seul passage. */
+int hct_chunk_suivant(const char *s, int len, HctSorteChunk sorte,
+                      const char *delim, int i, int *fin);
+
 /* Combien de morceaux de cette sorte dans la chaîne ? */
 int hct_chunk_compte(const char *s, HctSorteChunk sorte, const char *delim);
 
