@@ -616,6 +616,12 @@ et de l'appli Mac où elle était.
   maintenant que la frappe soit partie. Entendu par elle : « ca fait plus dadoom
   ca fait doom ». Le retard y reste de 70 ms au plus, et une frappe ne part
   qu'au début d'une tranche : jusqu'à 23 ms d'irrégularité.
+- **MiniDrum dans HC-Web** avait les deux mêmes défauts, en plus discret :
+  mesuré dans Chromium le 31 décembre, un Kick s'étalait jusqu'à 29 ms, et un
+  Rock jusqu'à 81 sur un processeur quatre fois ralenti. L'image y attend aussi
+  la fin d'une frappe, et les ondes s'y retiennent : 0 ms en médiane, sauf à la
+  première frappe de chaque son. Pas encore réentendu ; Firefox et Safari non
+  mesurés.
 - **Le triangle, le carré et la dent de scie** : mesurés en chiffres, pas encore jugés à
   l'oreille.
 - **Pendant qu'un son résonne, sur Mac**, deux ondes d'une même frappe peuvent
