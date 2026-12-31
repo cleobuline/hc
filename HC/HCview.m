@@ -5844,9 +5844,27 @@ static BOOL hcv_onde_perimee(unsigned long v, unsigned long arrets)
     return oui;
 }
 
+/* UNE FRAPPE NE SE COUPE PAS EN DEUX POUR UN DESSIN. Un tambour de MiniDrum
+ * lance trois ou quatre ondes dans un « repeat », et une boucle laisse HC
+ * redessiner : trois occasions entre la première et la dernière onde du Kick,
+ * comptées dans le conteneur. Que l'image tombe là, et les autres ondes
+ * partaient après elle : « dadoom et pas doom », rapporté par l'utilisatrice
+ * DANS HC le 31 décembre. Les trois mêmes ondes sans boucle, sur une carte où
+ * rien ne bouge, faisaient « doom » (son banc, le même soir).
+ *
+ * Une onde demande donc à l'image d'attendre HCV_ONDE_CALME, le temps que ses
+ * sœurs partent, et jamais plus de HCV_ONDE_CALME_MAX en tout : un script qui
+ * joue sans arrêt doit encore se voir. cocoa_idle_corps le lit. */
+#define HCV_ONDE_CALME      0.003
+#define HCV_ONDE_CALME_MAX  0.030
+static CFTimeInterval gCalmeDebut = 0, gCalmeFin = 0;      /* fil principal */
+
 static void cocoa_play_wave(const float *table, int n, double hz,
                             double attaque, double chute)
 {
+    CFTimeInterval t = CACurrentMediaTime();
+    if (t >= gCalmeFin) gCalmeDebut = t;                   /* une frappe neuve */
+    gCalmeFin = t + HCV_ONDE_CALME;
     Object *c = hc_current_card();
     gOndePile = c ? c->owner : NULL;
     if (!gFileSons)
@@ -5890,13 +5908,12 @@ static void cocoa_stop_sound(void) {
     os_unfair_lock_unlock(&gSonVerrou);
     if (!gFileSons) return;               /* aucun son n'a jamais été demandé */
     dispatch_async(gFileSons, ^{
-        /* LES VOIX NE S'ARRÊTENT QUE SI ELLES SONNENT. Un tambour de MiniDrum
-         * est fait de trois ou quatre ondes, chacune suivie d'un « play stop »
-         * qui arrêtait les huit voix de chaque format, muettes, une par une,
-         * sur la file qui pose aussi les ondes : la suivante attendait. « ca
-         * fait badoum et pas doum », rapporté par l'utilisatrice DANS HC le 31
-         * décembre — le jour où « beep », en passant par ici, a fait naître
-         * ces voix chez elle. NON MESURÉ : ce que coûte un arrêt.
+        /* LES VOIX NE S'ARRÊTENT QUE SI ELLES SONNENT. Chaque onde d'un
+         * tambour est suivie d'un « play stop », qui arrêtait une par une les
+         * huit voix de chaque format, muettes, sur la file qui pose aussi les
+         * ondes. Du travail pour rien, vu dans le code le 31 décembre en
+         * cherchant le « dadoom » de MiniDrum ; ce n'en était PAS la cause,
+         * et ce que coûte un arrêt n'est pas mesuré.
          * La marge couvre la latence de la sortie. */
         if (CACurrentMediaTime() < gVoixFin + 0.25) {
             for (NSArray<AVAudioPlayerNode *> *l in [gVoix allValues])
@@ -6177,6 +6194,8 @@ static void cocoa_idle_corps(void) {
     static CFTimeInterval prochaine = 0;
     CFTimeInterval maintenant = CACurrentMediaTime();
     if (maintenant < prochaine) return;
+    /* Une frappe est en train de partir : l'image attend (cocoa_play_wave). */
+    if (maintenant < gCalmeFin && maintenant < gCalmeDebut + HCV_ONDE_CALME_MAX) return;
     /* On avance d'un pas fixe, sans dériver ; si on a pris du retard, on
      * repart de maintenant plutôt que de rattraper en rafale. */
     prochaine += 1.0 / 60.0;
