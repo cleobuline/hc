@@ -609,8 +609,11 @@ et de l'appli Mac où elle était.
 - **MiniDrum dans l'application Mac** : « a plutot le hoquet », rapporté le 31
   décembre. Chaque frappe recalculait son onde, 39 ms pour une caisse claire et
   un charleston, sur la file qui alimente la sortie, laquelle n'a que 70 ms
-  d'avance. Les tables se retiennent maintenant (`hco_table`) : 0,1 ms. Pas
-  encore réentendue. Le retard y reste de 70 ms au plus, et une frappe ne part
+  d'avance. Les tables se retiennent maintenant (`hco_table`) : 0,1 ms. Réentendue
+  le même soir : « les sons sont dédoublés […] badoum et pas doum ». « play stop »
+  arrêtait aussi, une par une, les voix des sons ordinaires, muettes, entre deux
+  ondes d'un même tambour ; il les laisse maintenant si rien n'y sonne. À
+  réentendre. Le retard y reste de 70 ms au plus, et une frappe ne part
   qu'au début d'une tranche : jusqu'à 23 ms d'irrégularité.
 - **Le triangle, le carré et la dent de scie** : mesurés en chiffres, pas encore jugés à
   l'oreille.

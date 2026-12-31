@@ -5291,6 +5291,10 @@ static void hcv_veille_dans(double secondes)
     });
 }
 
+/* Jusqu'à quand sonne le dernier son posé sur une voix : voir
+ * cocoa_stop_sound. */
+static CFTimeInterval gVoixFin = 0;
+
 /* Sur gFileSons : un tampon posé sur une voix, qui le joue aussitôt. Rend
  * sa durée. */
 static double hcv_pose_tampon(AVAudioPCMBuffer *b)
@@ -5302,6 +5306,7 @@ static double hcv_pose_tampon(AVAudioPCMBuffer *b)
     if (![v isPlaying]) [v play];
     double duree = (double)[b frameLength] / [[b format] sampleRate];
     double fin = CACurrentMediaTime() + duree;
+    if (fin > gVoixFin) gVoixFin = fin;
     if (fin > gSilenceDes) gSilenceDes = fin;
     hcv_veille_dans(gSilenceDes + HCV_SILENCE - CACurrentMediaTime());
     return duree;
@@ -5333,6 +5338,7 @@ static double hcv_joue_son(NSString *chemin)
     double duree = (double)[f length] / [[f processingFormat] sampleRate];
 
     double fin = CACurrentMediaTime() + duree;
+    if (fin > gVoixFin) gVoixFin = fin;
     if (fin > gSilenceDes) gSilenceDes = fin;
     hcv_veille_dans(gSilenceDes + HCV_SILENCE - CACurrentMediaTime());
     return duree;
@@ -5884,8 +5890,19 @@ static void cocoa_stop_sound(void) {
     os_unfair_lock_unlock(&gSonVerrou);
     if (!gFileSons) return;               /* aucun son n'a jamais été demandé */
     dispatch_async(gFileSons, ^{
-        for (NSArray<AVAudioPlayerNode *> *l in [gVoix allValues])
-            for (AVAudioPlayerNode *v in l) [v stop];
+        /* LES VOIX NE S'ARRÊTENT QUE SI ELLES SONNENT. Un tambour de MiniDrum
+         * est fait de trois ou quatre ondes, chacune suivie d'un « play stop »
+         * qui arrêtait les huit voix de chaque format, muettes, une par une,
+         * sur la file qui pose aussi les ondes : la suivante attendait. « ca
+         * fait badoum et pas doum », rapporté par l'utilisatrice DANS HC le 31
+         * décembre — le jour où « beep », en passant par ici, a fait naître
+         * ces voix chez elle. NON MESURÉ : ce que coûte un arrêt.
+         * La marge couvre la latence de la sortie. */
+        if (CACurrentMediaTime() < gVoixFin + 0.25) {
+            for (NSArray<AVAudioPlayerNode *> *l in [gVoix allValues])
+                for (AVAudioPlayerNode *v in l) [v stop];
+            gVoixFin = 0;
+        }
         gFinNotes = 0;                    /* la file des mélodies se vide */
         gGenerationNotes++;               /* et ses départs prévus se taisent */
         gSilenceDes = CACurrentMediaTime();
