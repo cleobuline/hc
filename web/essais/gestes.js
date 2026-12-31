@@ -310,6 +310,16 @@ lance('gestes', [
     await o.fais('play wave "0,50,0,-50" at 440'); await o.lache(); await o.touche('Control+.'); v = await pic(); dit('⌘-.', v === 0, v);
     await o.fais('play wave "0,50,0,-50" at 440'); await o.fais('go home'); v = await pic(); dit('la pile quittée', v === 0, v);
   }],
+  // « Dadoom et pas doom », le 31 décembre : un dessin se glissait entre deux
+  // ondes d'un même tambour. L'image doit pourtant passer si l'on joue sans fin.
+  ['les ondes d’une frappe partent ensemble', async (o, dit) => {
+    await o.p.evaluate(() => { window.L = []; const d = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { L.push(this.context.currentTime * 1000); return d.apply(this, a); }; });
+    await o.fais('doMenu "New Button"');
+    await o.fais('set the script of last card button to "on mouseUp" & return & "repeat with k = 1 to 6" & return & "wait 6 ticks" & return & "repeat 4" & return & "set the hilite of me to not the hilite of me" & return & "play wave " & quote & "0,50,0,-50" & quote & " at 100 attack 2 decay 30" & return & "play stop" & return & "end repeat" & return & "end repeat" & return & "end mouseUp"');
+    await o.fais('send mouseUp to last card button'); for (let i = 0; i < 40 && await o.p.evaluate(() => L.length) < 24; i++) await o.dors(50);
+    const l = await o.p.evaluate(() => L), e = []; for (let i = 0; i + 3 < l.length; i += 4) e.push(l[i + 3] - l[i]);
+    dit('vingt-quatre ondes', l.length === 24, l.length); dit('six frappes nettes', Math.max(...e) < 1, e.map(x => x.toFixed(1)).join(' '));
+  }],
   // Reproché à HC le 31 décembre : « beep » était compris, et muet. On écoute
   // au bout de la chaîne : le plus fort de ce qui passe, tous les 10 ms.
   ['beep sonne, et compte', async (o, dit) => {

@@ -233,15 +233,32 @@ EM_JS(void, web_onde, (const float *p, int n, double hz, double attaque, double 
         var C = window.AudioContext || window.webkitAudioContext;
         var a = Module.hcAudio = Module.hcAudio || new C();
         var x = HEAPF32.slice(p >> 2, (p >> 2) + n);
-        var h = Math.min(n >> 1, 1024), re = new Float32Array(h + 1), im = new Float32Array(h + 1);
-        var co = new Float64Array(n), si = new Float64Array(n);
-        for (var i = 0; i < n; i++) { co[i] = Math.cos(2 * Math.PI * i / n); si[i] = Math.sin(2 * Math.PI * i / n); }
-        for (var k = 1; k <= h; k++) {
-            var r = 0, s = 0, j = 0, g = (2 * k === n ? 1 : 2) / n;
-            for (i = 0; i < n; i++) { r += x[i] * co[j]; s += x[i] * si[j]; j += k; if (j >= n) j -= n; }
-            re[k] = r * g; im[k] = s * g;
+        /* LES ONDES SE RETIENNENT, vingt-quatre au plus, reconnues à leurs
+         * points : une boîte à rythmes rejoue toujours les mêmes, et recalculer
+         * les harmoniques d'un bruit étalait un tambour de 9 ms, 20 sur un
+         * processeur quatre fois ralenti (mesuré dans Chromium). Le jumeau de
+         * hco_table (hc_onde.h). */
+        var tables = Module.hcOndeTables = Module.hcOndeTables || [];
+        var rang = tables.findIndex(function (m) {
+            if (m.x.length !== n) return false;
+            for (var i = 0; i < n; i++) if (m.x[i] !== x[i]) return false;
+            return true;
+        });
+        var onde;
+        if (rang >= 0) { var connue = tables.splice(rang, 1)[0]; tables.push(connue); onde = connue.onde; }
+        else {
+            var h = Math.min(n >> 1, 1024), re = new Float32Array(h + 1), im = new Float32Array(h + 1);
+            var co = new Float64Array(n), si = new Float64Array(n);
+            for (var i = 0; i < n; i++) { co[i] = Math.cos(2 * Math.PI * i / n); si[i] = Math.sin(2 * Math.PI * i / n); }
+            for (var k = 1; k <= h; k++) {
+                var r = 0, s = 0, j = 0, g = (2 * k === n ? 1 : 2) / n;
+                for (i = 0; i < n; i++) { r += x[i] * co[j]; s += x[i] * si[j]; j += k; if (j >= n) j -= n; }
+                re[k] = r * g; im[k] = s * g;
+            }
+            onde = a.createPeriodicWave(re, im, { disableNormalization: true });
+            tables.push({ x: x, onde: onde });
+            if (tables.length > 24) tables.shift();
         }
-        var onde = a.createPeriodicWave(re, im, { disableNormalization: true });
         var o = Module.hcOnde, t = a.currentTime, V = .6;
         /* Au bout, le son se tasse au-dessus de 0,7 au lieu de s'écrêter
          * (hco_doux, hc_onde.h). La courbe couvre de -4 à 4. */
@@ -302,10 +319,24 @@ EM_JS(void, web_onde_stop, (void), {
 /* Une onde ne s'arrête jamais d'elle-même : elle se tait quand on quitte sa
  * pile, et à ⌘-. */
 static Object *pile_de_l_onde;
+/* UNE FRAPPE NE SE COUPE PAS EN DEUX POUR UN DESSIN. Un tambour de MiniDrum
+ * lance trois ou quatre ondes dans un « repeat », et la boucle laisse la page
+ * se redessiner entre deux : « dadoom et pas doom », rapporté dans l'appli Mac
+ * par l'utilisatrice le 31 décembre (cocoa_play_wave, HCview.m). MESURÉ ICI,
+ * dans Chromium : un Kick s'étalait jusqu'à 29 ms, et 81 pour un rythme sur
+ * un processeur quatre fois ralenti. L'image attend donc CALME ms après une
+ * onde, et CALME_MAX en tout, pour qu'un script qui joue sans arrêt se voie
+ * encore. souffle le lit. */
+#define CALME      4.0
+#define CALME_MAX 60.0
+static double calme_debut, calme_fin;
 static void joue_onde(const float *p, int n, double hz, double attaque, double chute)
 {
     pile_de_l_onde = hc_current_card() ? hc_current_card()->owner : NULL;
+    double t = emscripten_get_now();
+    if (t >= calme_fin) calme_debut = t;             /* une frappe neuve */
     web_onde(p, n, hz, attaque, chute);
+    calme_fin = emscripten_get_now() + CALME;
 }
 /* « play stop » : tout ce qui joue se tait — une onde, en sa chute. */
 EM_JS(void, web_son_stop, (void), {
@@ -1861,6 +1892,7 @@ static void souffle(void)
 
     double t = emscripten_get_now();
     if (t < prochaine) return;
+    if (t < calme_fin && t < calme_debut + CALME_MAX) return;   /* une frappe part */
     prochaine += 1000.0 / 60.0;
     if (prochaine < t) prochaine = t + 1000.0 / 60.0;
 
