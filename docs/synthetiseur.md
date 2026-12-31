@@ -613,7 +613,8 @@ et de l'appli Mac où elle était.
   le même soir : « les sons sont dédoublés […] badoum et pas doum ». Le banc
   de l'utilisatrice : trois ondes sans boucle, « doom ». Dans un « repeat », HC
   pouvait redessiner entre deux ondes d'un même tambour ; l'image attend
-  maintenant que la frappe soit partie. À réentendre. Le retard y reste de 70 ms au plus, et une frappe ne part
+  maintenant que la frappe soit partie. Entendu par elle : « ca fait plus dadoom
+  ca fait doom ». Le retard y reste de 70 ms au plus, et une frappe ne part
   qu'au début d'une tranche : jusqu'à 23 ms d'irrégularité.
 - **Le triangle, le carré et la dent de scie** : mesurés en chiffres, pas encore jugés à
   l'oreille.
