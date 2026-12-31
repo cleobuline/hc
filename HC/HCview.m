@@ -9,6 +9,7 @@
 #import <QuartzCore/QuartzCore.h>  // CATransaction, pour pousser les pixels a l ecran
 #include "hc_onde.h"                    // la table d'onde, « play wave »
 #import <AVFoundation/AVFoundation.h>  // AVAudioEngine, pour « play » (cocoa_play)
+#import <AudioToolbox/AudioToolbox.h>  // le son d'alerte, pour « beep » (cocoa_beep)
 #import <AVKit/AVKit.h>                // AVPlayerView, pour les players (hcv_lecteurs_synchronise)
 #include <os/lock.h>       // os_unfair_lock, pour « the sound » (gSonVerrou)
 #import "icons.h"
@@ -5934,23 +5935,44 @@ static void cocoa_flash_screen(int inverse)
  *
  * LE SCRIPT N'ATTEND PAS, mesuré dans HyperCard par l'utilisatrice le 31
  * décembre (v3_cmd_beep, hc_core.c). Les bips se rangent donc ici, et partent
- * un par un, à HC_BIP_ECART secondes : NSBeep rend la main aussitôt, et trois
- * appels d'affilée n'en feraient qu'un à l'oreille. Le premier part tout de
- * suite. Tout est sur le fil principal, que cocoa_idle fait tourner pendant
- * un script. Cmd-. vide la file.
+ * un par un. Tout est sur le fil principal, que cocoa_idle fait tourner
+ * pendant un script. Cmd-. vide la file.
  *
- * NON MESURÉ : un son d'alerte plus long que l'écart. */
+ * LE SUIVANT PART QUAND LE MAC DIT QUE LE PRÉCÉDENT EST FINI, et pas avant
+ * HC_BIP_ECART. La première version appelait NSBeep tous les tiers de seconde,
+ * à l'aveugle : MESURÉ DANS HC (l'application) par l'utilisatrice le même
+ * jour, « beep 3 » en sonnait deux, et « beep 4 » trois. Un bip se perdait
+ * dans un autre ; lequel, et pourquoi, n'est pas mesuré.
+ *
+ * Et si le Mac ne le dit jamais, on repart au bout de BIP_PATIENCE : une file
+ * qui attendrait toujours rendrait HC muet jusqu'à sa fermeture. */
+#define BIP_PATIENCE 5.0
 static int  gBips = 0;                   /* ceux qui restent à sonner */
-static BOOL gBipTourne = NO;             /* un départ est déjà prévu */
+static BOOL gBipTourne = NO;             /* un bip sonne, ou son suivant est prévu */
+static unsigned long gBipNo = 0;         /* le bip en cours : un seul réveil par bip */
+static void hcv_bip_suivant(void);
+static void hcv_bip_fini(unsigned long no, CFTimeInterval depart)
+{
+    if (no != gBipNo) return;            /* déjà servi, par la fin ou la patience */
+    gBipNo++;
+    double reste = HC_BIP_ECART - (CACurrentMediaTime() - depart);
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 (int64_t)((reste > 0 ? reste : 0) * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ hcv_bip_suivant(); });
+}
 static void hcv_bip_suivant(void)
 {
     if (gBips <= 0) { gBipTourne = NO; return; }
     gBips--;
     gBipTourne = YES;
-    NSBeep();
+    unsigned long no = gBipNo;
+    CFTimeInterval depart = CACurrentMediaTime();
+    AudioServicesPlayAlertSoundWithCompletion(kSystemSoundID_UserPreferredAlert, ^{
+        dispatch_async(dispatch_get_main_queue(), ^{ hcv_bip_fini(no, depart); });
+    });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
-                                 (int64_t)(HC_BIP_ECART * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{ hcv_bip_suivant(); });
+                                 (int64_t)(BIP_PATIENCE * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ hcv_bip_fini(no, depart); });
 }
 static void hcv_bips_tais(void) { gBips = 0; }
 static void cocoa_beep(int n)

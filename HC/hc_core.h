@@ -1018,7 +1018,7 @@ typedef struct {
     void (*flash_screen)(int inverse);
     /* beep : n bips, SANS ATTENDRE (mesuré dans HyperCard, v3_cmd_beep).
      * L'hôte les met en file derrière ceux qui restent à sonner, à
-     * HC_BIP_ECART secondes l'un de l'autre ; il n'en garde pas plus de
+     * HC_BIP_ECART secondes au moins l'un de l'autre ; il n'en garde pas plus de
      * HC_BIPS_MAX, sans quoi une boucle sonnerait encore une heure après le
      * script. Cmd-. vide la file. Sans ce crochet, rien ne sonne. */
 #define HC_BIP_ECART (1.0 / 3.0)

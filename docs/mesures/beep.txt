@@ -31,8 +31,9 @@ CE QUE HC EN FAIT
                      main. L'hôte met les bips en file, à HC_BIP_ECART (un
                      tiers de seconde) l'un de l'autre, vingt au plus en
                      attente (HC_BIPS_MAX). Cmd-. vide la file.
-  Cocoa (HCview.m)   cocoa_beep : NSBeep, l'alerte choisie dans les Réglages
-                     Système.
+  Cocoa (HCview.m)   cocoa_beep : l'alerte choisie dans les Réglages Système.
+                     Le suivant part quand le Mac dit que le précédent est
+                     fini (AudioServicesPlayAlertSoundWithCompletion).
   HC-Web (hote.c)    web_beep : un bip à nous, un huitième de seconde. Un
                      navigateur n'a pas de son d'alerte, et ceux de System 7
                      sont à Apple.
@@ -50,5 +51,18 @@ NON MESURÉ
   · DANS HYPERCARD : l'écart entre deux bips ; combien il en garde en file ;
     un nombre nul ou négatif (HC se tait), décimal (HC prend la partie
     entière), ou qui n'en est pas un (HC refuse).
-  · DANS HC (l'application) : le son lui-même, et un son d'alerte plus long
-    que l'écart. Le côté Cocoa n'est vérifié que par la compilation.
+  · DANS HC (l'application) : la correction ci-dessous.
+
+
+MESURÉ DANS HC (l'application), par l'utilisatrice, le 31 décembre
+------------------------------------------------------------------
+
+La première version appelait NSBeep tous les tiers de seconde, à l'aveugle :
+
+    beep 3      deux bips entendus
+    beep 4      trois
+
+Un bip se perdait dans un autre. Lequel, et pourquoi : NON MESURÉ. Corrigé en
+attendant la fin de chaque bip ; à réentendre.
+
+DANS HC-WEB, le même jour : « ca beepe ».
