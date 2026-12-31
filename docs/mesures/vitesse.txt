@@ -21,9 +21,14 @@ Le premier dessin est le plus lent : le navigateur chauffe. Le navigateur de
 l'utilisatrice, et si son 123 était un premier tour : non relevés. Le conteneur
 ne paie pas l'affichage, son nombre ne se compare pas aux deux autres.
 
-DANS HC (l'application), sur le même MacBook de 2012 : 3 660 ticks, une minute,
-le 12 décembre, AVANT « une seule copie d'annulation par script » (#298) et les
-autres gains de la 1.1.4. Pas remesuré depuis.
+DANS HC (l'application), sur le même MacBook de 2012, par l'utilisatrice :
+
+    le 12 décembre                                 3 660 ticks        1 min
+    le 31 décembre, main compilé avec le tri rapide  113 ticks        1,9 s
+
+Trente-deux fois plus vite. Entre les deux : une seule copie d'annulation par
+script, et non une par facette (#298), les autres gains de la 1.1.4, et le tri
+(#389). La part de chacun n'est pas mesurée. HC-Web, le même soir : 97.
 
 HyperCard ne sait pas dessiner cette version (couleurs, opacité) : rien à
 comparer de ce côté.
