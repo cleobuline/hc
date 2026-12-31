@@ -6,11 +6,10 @@ This release is signed and notarised, like 1.1.3. Open the DMG, drag `HC.app`
 into Applications, and open it. The latest DMG is always at
 <https://github.com/cleobuline/hc/releases/latest/download/HC.dmg>.
 
-*Updated on 27 December. The DMG is still build 7: if you downloaded 1.1.4
-before that day, download it again to get the pocket synthesizer and its
-lessons, the drum machine, the sliders, the card sizes, the Scroll palette, the
-smooth curves, the paint tools and the fixes below. `SoundLessons.stack` in the
-DMG tells you that you have the right one.*
+*Updated on 31 December. The DMG is still build 7: if you downloaded 1.1.4
+before that day, download it again to get stack palettes, a `beep` that beeps,
+and a much faster `sort`. Not sure which one you have? Type `beep` in the
+message box: the right one beeps.*
 
 ---
 
