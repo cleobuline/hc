@@ -36,6 +36,8 @@
 #define HCO_HARMO     1024
 #define HCO_FONDU     256         /* échantillons, d'une table à l'autre */
 #define HCO_VOLUME    0.6         /* 100 = les trois cinquièmes du plein, comme HC-Web */
+#define HCO_TABLES    24          /* tables retenues : MiniDrum en demande une douzaine */
+#define HCO_RETENUS   1024        /* points ; une table plus longue se recalcule */
 #define HCO_VOIX      12
 #define HCO_VITE      0.02        /* secondes : rien ne coupe plus sec */
 #define HCO_SEC       0.002       /* ni ne monte plus sec : un coup de baguette */
@@ -60,18 +62,11 @@ static inline double hco_lit(const float *t, double phase)
     return t[i] + (p - i) * (double)(t[i + 1] - t[i]);
 }
 
-/* Une table neuve (`n` points, de -1 à 1), relue `hz` fois par seconde sur
- * une sortie à `freq` échantillons. */
-static inline void hco_pose(HcOnde *o, const float *pts, int n, double hz, double freq)
+/* Les `n` points recomposés sur un tour lisse, avec `h` harmoniques. C'est
+ * LONG : une dizaine de millisecondes pour un bruit de 512 points. */
+static inline void hco_calcule(float *table, const float *pts, int n, int h)
 {
-    if (n < 2 || !(hz > 0) || !(freq > 0)) return;
-    double m = (double)o->fondu / HCO_FONDU;
-    for (int i = 0; i <= HCO_CYCLE; i++)         /* où en est le fondu en cours */
-        o->vieille[i] = (float)(o->table[i] + m * (double)(o->vieille[i] - o->table[i]));
-    memset(o->table, 0, sizeof o->table);
-
-    int h = n / 2 < HCO_HARMO ? n / 2 : HCO_HARMO;
-    if (h > freq / 2 / hz) h = (int)(freq / 2 / hz);
+    memset(table, 0, sizeof *table * (HCO_CYCLE + 1));
     for (int k = 1; k <= h; k++) {
         /* Une rotation plutôt qu'un sinus par point. */
         double a = 2 * M_PI * k / n, ca = cos(a), sa = sin(a), c = 1, s = 0, re = 0, im = 0;
@@ -84,12 +79,65 @@ static inline void hco_pose(HcOnde *o, const float *pts, int n, double hz, doubl
         if (fabs(re) + fabs(im) < 1e-6) continue;
         a = 2 * M_PI * k / HCO_CYCLE; ca = cos(a); sa = sin(a); c = 1; s = 0;
         for (int i = 0; i < HCO_CYCLE; i++) {
-            o->table[i] += (float)(re * c + im * s);
+            table[i] += (float)(re * c + im * s);
             double t = c * ca - s * sa; s = s * ca + c * sa; c = t;
         }
     }
-    o->table[HCO_CYCLE] = o->table[0];
+    table[HCO_CYCLE] = table[0];
+}
 
+/* LES TABLES SE RETIENNENT. Chaque frappe recalculait la sienne, sur la file
+ * même qui alimente la sortie, et une caisse claire avec un charleston y
+ * passait 39 millisecondes (mesuré dans le conteneur ; 69 sans optimisation),
+ * quand l'application Mac n'a que 70 millisecondes d'avance : « sur hc desktop
+ * miniDrum a plutot le hoquet », rapporté par l'utilisatrice le 31 décembre.
+ * Or une boîte à rythmes rejoue toujours les mêmes ondes.
+ *
+ * Reconnues aux points EUX-MÊMES, comparés un à un, et au nombre
+ * d'harmoniques. La plus anciennement servie laisse sa place. */
+typedef struct {
+    int           n, h;           /* n = 0 : place libre */
+    unsigned long servie;
+    float         pts[HCO_RETENUS];
+    float         table[HCO_CYCLE + 1];
+} HcOndeTable;
+typedef struct {
+    HcOndeTable   t[HCO_TABLES];
+    unsigned long temps, calculs;
+} HcOndeMemoire;
+
+static inline void hco_table(HcOndeMemoire *m, float *table, const float *pts, int n, int h)
+{
+    if (!m || n > HCO_RETENUS) { hco_calcule(table, pts, n, h); return; }
+    HcOndeTable *t = NULL;
+    for (int i = 0; i < HCO_TABLES && !t; i++)
+        if (m->t[i].n == n && m->t[i].h == h
+            && !memcmp(m->t[i].pts, pts, sizeof *pts * (size_t)n)) t = &m->t[i];
+    if (!t) {
+        t = &m->t[0];
+        for (int i = 1; i < HCO_TABLES; i++) if (m->t[i].servie < t->servie) t = &m->t[i];
+        t->n = n; t->h = h;
+        memcpy(t->pts, pts, sizeof *pts * (size_t)n);
+        hco_calcule(t->table, pts, n, h);
+        m->calculs++;
+    }
+    t->servie = ++m->temps;
+    memcpy(table, t->table, sizeof t->table);
+}
+
+/* Une table neuve (`n` points, de -1 à 1), relue `hz` fois par seconde sur
+ * une sortie à `freq` échantillons. `m` retient les tables ; il peut manquer. */
+static inline void hco_pose(HcOnde *o, HcOndeMemoire *m, const float *pts, int n,
+                            double hz, double freq)
+{
+    if (n < 2 || !(hz > 0) || !(freq > 0)) return;
+    double part = (double)o->fondu / HCO_FONDU;
+    for (int i = 0; i <= HCO_CYCLE; i++)         /* où en est le fondu en cours */
+        o->vieille[i] = (float)(o->table[i] + part * (double)(o->vieille[i] - o->table[i]));
+
+    int h = n / 2 < HCO_HARMO ? n / 2 : HCO_HARMO;
+    if (h > freq / 2 / hz) h = (int)(freq / 2 / hz);
+    hco_table(m, o->table, pts, n, h);
     if (o->gain == 0 && !o->tenue && !o->frappe) {   /* elle dormait : tout de suite */
         o->hz = hz;
         o->phase = 0;
@@ -128,7 +176,7 @@ static inline void hco_rend(HcOnde *o, float *sortie, int n, double freq)
 
 /* ─── les voix ─── */
 
-typedef struct { HcOnde v[HCO_VOIX]; int cour; } HcOndes;
+typedef struct { HcOnde v[HCO_VOIX]; int cour; HcOndeMemoire memoire; } HcOndes;
 
 static inline double hco_presence(const HcOnde *v) { return v->gain + v->frappe; }
 
@@ -149,7 +197,7 @@ static inline void hco_joue(HcOndes *o, const float *pts, int n, double hz, doub
     }
     v->attaque = attaque;
     v->chute = chute;
-    hco_pose(v, pts, n, hz, freq);
+    hco_pose(v, &o->memoire, pts, n, hz, freq);
 }
 
 /* « play stop » : la note tenue s'éteint, à sa façon. `net` : toutes, vite. */

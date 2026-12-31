@@ -606,8 +606,12 @@ et de l'appli Mac où elle était.
 
 ## 13. Non mesuré, et limites connues
 
-- **MiniDrum dans l'application Mac** : pas encore essayée. Le retard y peut
-  atteindre 70 ms, ce qu'un batteur sentirait.
+- **MiniDrum dans l'application Mac** : « a plutot le hoquet », rapporté le 31
+  décembre. Chaque frappe recalculait son onde, 39 ms pour une caisse claire et
+  un charleston, sur la file qui alimente la sortie, laquelle n'a que 70 ms
+  d'avance. Les tables se retiennent maintenant (`hco_table`) : 0,1 ms. Pas
+  encore réentendue. Le retard y reste de 70 ms au plus, et une frappe ne part
+  qu'au début d'une tranche : jusqu'à 23 ms d'irrégularité.
 - **Le triangle, le carré et la dent de scie** : mesurés en chiffres, pas encore jugés à
   l'oreille.
 - **Pendant qu'un son résonne, sur Mac**, deux ondes d'une même frappe peuvent

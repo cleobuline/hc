@@ -23,3 +23,9 @@
 == un tambour de trois ondes : un coup, ou deux si l'on verse trop tôt ==
    toutes ensemble : le plus fort à 0 ms
    versé trop tôt  : le plus fort à 80 ms
+
+== les tables se retiennent ==
+   200 frappes de deux bruits : 2 calculs
+   la table retenue est la bonne : oui
+   un seul point change : 3 calculs
+   cent ondes neuves : 103 calculs, 24 places
