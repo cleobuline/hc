@@ -363,3 +363,4 @@ when HC starts.
 - [#377](https://github.com/cleobuline/hc/pull/377): `the mouseClick`, Bach in MinSynth, and Sound Lessons
 - [#379](https://github.com/cleobuline/hc/pull/379), [#383](https://github.com/cleobuline/hc/pull/383): MinSynth's help balloons, Organ, and Bell and Siren in tune
 - [#381](https://github.com/cleobuline/hc/pull/381): stack palettes, and the page of stacks
+- [#391](https://github.com/cleobuline/hc/pull/391): `beep`
