@@ -8,8 +8,9 @@ into Applications, and open it. The latest DMG is always at
 
 *Updated on 31 December. The DMG is still build 7: if you downloaded 1.1.4
 before that day, download it again to get stack palettes, a `beep` that beeps,
-and a much faster `sort`. Not sure which one you have? Type `beep` in the
-message box: the right one beeps.*
+a much faster `sort`, and drums that keep time in MiniDrum. Not sure which one
+you have? Tap the Kick in `MiniDrum.stack`: the right one says "doom", not
+"da-doom".*
 
 ---
 
@@ -255,6 +256,9 @@ when HC starts.
 - **`beep` beeps.** It was understood, but silent. It now plays the Mac's alert
   sound, and `beep 3` plays it three times; the script does not wait, as
   measured in HyperCard. HC-Web has a small beep of its own.
+- **Computed drums sound as one.** In MiniDrum, HC could redraw the window
+  between two waves of the same drum, and worked every wave out again at each
+  stroke: beats came doubled, or late. HC-Web had the same trouble, less often.
 - **Two melodies in a row play one after the other**, as in HyperCard; HC
   played them on top of each other.
 - **⌘Z brings back text deleted in a field**, and **Select All** switches to
@@ -363,3 +367,4 @@ when HC starts.
 - [#379](https://github.com/cleobuline/hc/pull/379), [#383](https://github.com/cleobuline/hc/pull/383): MinSynth's help balloons, Organ, and Bell and Siren in tune
 - [#381](https://github.com/cleobuline/hc/pull/381): stack palettes, and the page of stacks
 - [#391](https://github.com/cleobuline/hc/pull/391): `beep`
+- [#393](https://github.com/cleobuline/hc/pull/393) to [#395](https://github.com/cleobuline/hc/pull/395): MiniDrum keeps time, in the Mac app and in HC-Web
