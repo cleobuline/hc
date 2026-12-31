@@ -102,5 +102,34 @@ int main(void)
         }
         printf("   %s : le plus fort à %d ms\n", tot ? "versé trop tôt " : "toutes ensemble", 10 * fort);
     }
+    /* Le hoquet de MiniDrum, rapporté DANS HC le 31 décembre : chaque frappe
+     * recalculait sa table, plus longtemps que l'avance de la sortie. */
+    puts("\n== les tables se retiennent ==");
+    {
+        static HcOndes m;
+        static float pts[2][512], direct[HCO_CYCLE + 1], tr[1024];
+        unsigned g = 1;
+        for (int k = 0; k < 2; k++) for (int i = 0; i < 512; i++) {
+            g = g * 1103515245u + 12345u;
+            pts[k][i] = (float)((double)(g >> 16 & 1023) / 512.0 - 1.0);
+        }
+        for (int r = 0; r < 200; r++) {
+            hco_joue(&m, pts[r % 2], 512, r % 3 ? 40 : 17, 44100, 0.002, 0.1);
+            hco_tais(&m, 0);
+            hco_melange(&m, tr, 1024, 44100);
+        }
+        printf("   200 frappes de deux bruits : %lu calculs\n", m.memoire.calculs);
+        hco_calcule(direct, pts[1], 512, 256);
+        printf("   la table retenue est la bonne : %s\n",
+               memcmp(direct, m.v[m.cour].table, sizeof direct) ? "NON" : "oui");
+        pts[1][511] = -pts[1][511];
+        hco_joue(&m, pts[1], 512, 40, 44100, 0.002, 0.1);
+        printf("   un seul point change : %lu calculs\n", m.memoire.calculs);
+        for (int r = 0; r < 100; r++) {
+            pts[0][0] = (float)(r / 100.0);
+            hco_joue(&m, pts[0], 512, 40, 44100, 0.002, 0.1);
+        }
+        printf("   cent ondes neuves : %lu calculs, %d places\n", m.memoire.calculs, HCO_TABLES);
+    }
     return 0;
 }
