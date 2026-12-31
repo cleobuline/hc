@@ -1016,6 +1016,14 @@ typedef struct {
     /* flash : la carte inversée (1), puis remise (0). Le noyau tient chaque
      * état quelques ticks ; sans ce crochet, rien ne clignote. */
     void (*flash_screen)(int inverse);
+    /* beep : n bips, SANS ATTENDRE (mesuré dans HyperCard, v3_cmd_beep).
+     * L'hôte les met en file derrière ceux qui restent à sonner, à
+     * HC_BIP_ECART secondes l'un de l'autre ; il n'en garde pas plus de
+     * HC_BIPS_MAX, sans quoi une boucle sonnerait encore une heure après le
+     * script. Cmd-. vide la file. Sans ce crochet, rien ne sonne. */
+#define HC_BIP_ECART (1.0 / 3.0)
+#define HC_BIPS_MAX  20
+    void (*beep)(int n);
 
     /* ---- outils et gestes simulés ----
      * Le noyau ne connaît ni la palette ni la souris : il analyse la commande

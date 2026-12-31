@@ -1,0 +1,54 @@
+« BEEP » — 31 décembre
+======================
+
+    beep 3
+
+Reproché à HC, et rapporté par l'utilisatrice. La commande était comprise et
+MUETTE, dans l'application comme dans HC-Web : le noyau n'écrivait que sa
+trace (« ♪ beep »), aucun crochet n'allait à l'hôte, et le nombre n'était pas
+lu.
+
+
+MESURÉ DANS HYPERCARD (Basilisk II), par l'utilisatrice, le 31 décembre
+------------------------------------------------------------------------
+
+    on mouseUp
+      put the ticks into t
+      beep 3
+      put the ticks - t
+    end mouseUp
+
+    0
+
+LE SCRIPT N'ATTEND PAS SES BIPS. Une première version, écrite avant la mesure
+et jamais livrée, le faisait attendre entre deux.
+
+
+CE QUE HC EN FAIT
+-----------------
+
+  noyau (hc_core.c)  v3_cmd_beep lit le nombre, le confie à l'hôte et rend la
+                     main. L'hôte met les bips en file, à HC_BIP_ECART (un
+                     tiers de seconde) l'un de l'autre, vingt au plus en
+                     attente (HC_BIPS_MAX). Cmd-. vide la file.
+  Cocoa (HCview.m)   cocoa_beep : NSBeep, l'alerte choisie dans les Réglages
+                     Système.
+  HC-Web (hote.c)    web_beep : un bip à nous, un huitième de seconde. Un
+                     navigateur n'a pas de son d'alerte, et ceux de System 7
+                     sont à Apple.
+
+Les modules en profitent : le mot BEEP du FORTH de MAC•CAM envoie « beep » à
+HC (xcmd/maccam/forth.c), et restait muet pour la même raison.
+
+Harnais beep ; essai « beep sonne, et compte » de HC-Web, qui écoute le son au
+bout de la chaîne.
+
+
+NON MESURÉ
+----------
+
+  · DANS HYPERCARD : l'écart entre deux bips ; combien il en garde en file ;
+    un nombre nul ou négatif (HC se tait), décimal (HC prend la partie
+    entière), ou qui n'en est pas un (HC refuse).
+  · DANS HC (l'application) : le son lui-même, et un son d'alerte plus long
+    que l'écart. Le côté Cocoa n'est vérifié que par la compilation.

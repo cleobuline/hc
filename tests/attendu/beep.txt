@@ -1,0 +1,29 @@
+[v3] HC_V3=absent (défaut 1) -> exécuteur v3 ACTIF
+== 1. il sonne et rend la main (mesuré dans HyperCard) ==
+   beep                   1 bip(s)
+      le script n'attend pas : oui
+   beep 3                 3 bip(s)
+      ni pour trois : oui
+
+== 2. un nombre, une expression, une variable ==
+   beep 1 + 1             2 bip(s)
+   put 2 into n           0 bip(s)
+   beep n                 2 bip(s)
+
+== 3. dans une boucle, après then et else ==
+   tinte                  3 bip(s)
+   choix true             1 bip(s)
+   choix false            2 bip(s)
+
+== 4. les bornes (NON MESURÉ) ==
+   beep 0                 0 bip(s)
+   beep -2                0 bip(s)
+   beep 2.7               2 bip(s)
+      [ERR]    !! beep: a number is expected (line 1)
+   beep "zut"             0 bip(s)
+
+== 5. mille : la file est bornée (HC_BIPS_MAX) ==
+   beep 1000              20 bip(s)
+
+== 6. sans hôte qui sonne : pas d'erreur ==
+   beep 3                 0 bip(s)

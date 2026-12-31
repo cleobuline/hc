@@ -5930,6 +5930,36 @@ static void cocoa_flash_screen(int inverse)
     [vue setNeedsDisplay:YES];
 }
 
+/* « beep 3 » : le son d'alerte choisi dans les Réglages Système, trois fois.
+ *
+ * LE SCRIPT N'ATTEND PAS, mesuré dans HyperCard par l'utilisatrice le 31
+ * décembre (v3_cmd_beep, hc_core.c). Les bips se rangent donc ici, et partent
+ * un par un, à HC_BIP_ECART secondes : NSBeep rend la main aussitôt, et trois
+ * appels d'affilée n'en feraient qu'un à l'oreille. Le premier part tout de
+ * suite. Tout est sur le fil principal, que cocoa_idle fait tourner pendant
+ * un script. Cmd-. vide la file.
+ *
+ * NON MESURÉ : un son d'alerte plus long que l'écart. */
+static int  gBips = 0;                   /* ceux qui restent à sonner */
+static BOOL gBipTourne = NO;             /* un départ est déjà prévu */
+static void hcv_bip_suivant(void)
+{
+    if (gBips <= 0) { gBipTourne = NO; return; }
+    gBips--;
+    gBipTourne = YES;
+    NSBeep();
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 (int64_t)(HC_BIP_ECART * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{ hcv_bip_suivant(); });
+}
+static void hcv_bips_tais(void) { gBips = 0; }
+static void cocoa_beep(int n)
+{
+    gBips += n;
+    if (gBips > HC_BIPS_MAX) gBips = HC_BIPS_MAX;
+    if (!gBipTourne) hcv_bip_suivant();
+}
+
 /* ═══ Cmd-. ═════════════════════════════════════════════════════════════
  *
  * Pendant un script, la boucle d'événements tourne (cocoa_idle ci-dessous),
@@ -6048,7 +6078,7 @@ static void hcv_guette_cmd_point(void)
     /* À l'envers, chacune EN TÊTE : l'ordre d'origine est rétabli. */
     for (NSEvent *g in [gardees reverseObjectEnumerator])
         [NSApp postEvent:g atStart:YES];
-    if (vu) { hc_interrompre(); hcv_onde_tais(YES); }
+    if (vu) { hc_interrompre(); hcv_onde_tais(YES); hcv_bips_tais(); }
 }
 
 /* UNE RÉSERVE D'OBJETS TEMPORAIRES PAR IMAGE.
@@ -11244,6 +11274,7 @@ static BOOL      gSansMessageChamp = NO;
      * suit son chemin, comme avant. */
     if (hcv_est_cmd_point(event)) {
         hc_interrompre();
+        hcv_bips_tais();
         hcv_onde_tais(YES);                 /* une onde se tait aussi au repos */
         if (hc_interrompu()) return YES;
     }
@@ -13146,6 +13177,7 @@ static void hcv_survol(HCView *v, Object *carte)
     host.play_wave     = cocoa_play_wave;
     host.player        = cocoa_player;
     host.flash_screen  = cocoa_flash_screen;
+    host.beep          = cocoa_beep;
     host.choose_tool   = cocoa_choose_tool;
     host.drag          = cocoa_drag;
     host.click_at      = cocoa_click_at;

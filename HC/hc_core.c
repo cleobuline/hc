@@ -15450,14 +15450,38 @@ static int v3_cmd_demande_fichier(HctContexte *ctx, const HctNoeud *n)
     return 1;
 }
 
-/* beep : l'ancien exécuteur ignore le nombre de bips et se contente de la
- * ligne. On garde ce comportement tel quel — la migration ne doit rien
- * changer d'observable, sinon on ne saura plus si une régression vient du
- * portage ou d'une correction glissée dedans. */
+/* beep [n] : LE BIP, n fois, SANS ATTENDRE.
+ *
+ * La commande était comprise et MUETTE : elle n'écrivait que sa trace, sans
+ * crochet pour l'hôte, et ne lisait pas son nombre. Le nombre avait été laissé
+ * de côté exprès, au portage, pour ne rien changer d'observable — et personne
+ * n'y était revenu. Reproché à HC, et rapporté par l'utilisatrice le 31
+ * décembre.
+ *
+ * MESURÉ DANS HYPERCARD (Basilisk II) par l'utilisatrice le même jour :
+ * « beep 3 » prend 0 tick. Le script n'attend pas ; c'est l'hôte qui met les
+ * bips en file et les espace (HC_BIP_ECART, hc_core.h).
+ *
+ * NON MESURÉ : l'écart, et ce que fait un nombre qui n'en est pas un (HC
+ * refuse, comme « flash »), nul ou négatif (HC se tait).
+ * docs/mesures/beep.txt. */
 static int v3_cmd_beep(HctContexte *ctx, const HctNoeud *n)
 {
-    (void)ctx; (void)n;
-    emit(HC_INFO, "   ♪ beep");
+    int fois = 1;
+    if (n->nfils >= 1) {
+        char v[64];
+        v3_val_texte(ctx, n->fils[0], v, sizeof v);
+        if (ctx->erreur) return 1;
+        if (!hct_est_nombre(v)) {
+            hct_ctx_faute(ctx, n, "beep: a number is expected");
+            return 1;
+        }
+        double d = hct_vers_nombre(v);
+        fois = (d <= 0) ? 0 : (d >= HC_BIPS_MAX) ? HC_BIPS_MAX : (int)d;
+    }
+    if (fois > 0 && g_host && g_host->beep) g_host->beep(fois);
+    if (fois == 1) emit(HC_INFO, "   ♪ beep");
+    else           emit(HC_INFO, "   ♪ beep %d", fois);
     return 1;
 }
 
