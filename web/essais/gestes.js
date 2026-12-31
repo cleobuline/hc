@@ -310,6 +310,20 @@ lance('gestes', [
     await o.fais('play wave "0,50,0,-50" at 440'); await o.lache(); await o.touche('Control+.'); v = await pic(); dit('⌘-.', v === 0, v);
     await o.fais('play wave "0,50,0,-50" at 440'); await o.fais('go home'); v = await pic(); dit('la pile quittée', v === 0, v);
   }],
+  // Reproché à HC le 31 décembre : « beep » était compris, et muet. On écoute
+  // au bout de la chaîne : le plus fort de ce qui passe, tous les 10 ms.
+  ['beep sonne, et compte', async (o, dit) => {
+    await o.p.evaluate(() => { const c = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (d, ...r) { if (d instanceof AudioDestinationNode && this !== window.ab) { if (!window.ab) { window.ab = this.context.createAnalyser(); ab.fftSize = 1024; c.call(ab, d); } return c.call(this, ab); } return c.call(this, d, ...r); };
+      window.coups = 0; let haut = false;
+      setInterval(() => { if (!window.ab) return; const f = new Float32Array(1024); ab.getFloatTimeDomainData(f); const h = f.some(x => Math.abs(x) > .05); if (h && !haut) coups++; haut = h; }, 10); });
+    const joue = async s => { await o.p.evaluate(() => { coups = 0; }); await o.fais(s); await o.dors(1100); return o.p.evaluate(() => coups); };
+    let v = await joue('beep'); dit('un coup', v === 1, v);
+    v = await joue('beep 3'); dit('beep 3 : trois coups', v === 3, v);
+    // Mesuré dans HyperCard par l'utilisatrice : « beep 3 » prend 0 tick.
+    await o.fais('put the ticks into t'); await o.fais('beep 20'); v = +await o.fais('put the ticks - t'); dit('le script n’attend pas', v < 30, v);
+    await o.p.evaluate(() => { coups = 0; }); await o.lache(); await o.touche('Control+.'); await o.dors(700); v = await o.p.evaluate(() => coups); dit('⌘-. le fait taire', v <= 1, v);
+  }],
   // Rapporté par l'utilisatrice le 25 décembre, sur son Galaxy : les touches
   // de MinSynth restaient muettes tant qu'on les tenait.
   ['Au doigt, mouseDown part dès le toucher', async (o, dit) => {

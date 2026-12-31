@@ -253,6 +253,9 @@ when HC starts.
 - **Setting an edge or a corner moves the object**, and setting its width or
   height keeps its centre, as measured in HyperCard. HC used to stretch it.
   Apple's HyperTalk Reference and HyperCard Help rely on this.
+- **`beep` beeps.** It was understood, but silent. It now plays the Mac's alert
+  sound, and `beep 3` plays it three times; the script does not wait, as
+  measured in HyperCard. HC-Web has a small beep of its own.
 - **Two melodies in a row play one after the other**, as in HyperCard; HC
   played them on top of each other.
 - **⌘Z brings back text deleted in a field**, and **Select All** switches to
@@ -289,10 +292,10 @@ when HC starts.
 
 ### Test status
 
-- C kernel: **358 checks, all green**, including under AddressSanitizer,
+- C kernel: **361 checks, all green**, including under AddressSanitizer,
   UndefinedBehaviorSanitizer and LeakSanitizer. New: `player` (the player's
   words, its hooks, saving and reading it back), `nomfichier` (a stack's
-  name from its file) `geometrie` (edges, corners
+  name from its file), `beep`, `geometrie` (edges, corners
   and sizes), `slider` (sliders and rotators), `onde` and `ondeson` (the words
   of `play wave`, and the sound itself: pitch, clicks, envelope).
 - HC-Web now has its own tests, real clicks and keys in a browser, run before
@@ -360,3 +363,4 @@ when HC starts.
 - [#377](https://github.com/cleobuline/hc/pull/377): `the mouseClick`, Bach in MinSynth, and Sound Lessons
 - [#379](https://github.com/cleobuline/hc/pull/379), [#383](https://github.com/cleobuline/hc/pull/383): MinSynth's help balloons, Organ, and Bell and Siren in tune
 - [#381](https://github.com/cleobuline/hc/pull/381): stack palettes, and the page of stacks
+- [#391](https://github.com/cleobuline/hc/pull/391): `beep`

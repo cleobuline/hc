@@ -473,6 +473,37 @@ EM_JS(void, web_flash, (int inverse), {
     if (c) c.classList.toggle('flash', !!inverse);
 });
 static void flash(int inverse) { web_flash(inverse); }
+
+/* « beep » : un navigateur n'a pas de son d'alerte, en voici un à nous — une
+ * note carrée, adoucie, d'un huitième de seconde. Les sons de System 7 sont à
+ * Apple. Les bips se posent d'avance, l'un derrière l'autre, dans l'horloge du
+ * lecteur : le script n'attend pas. Ils ne comptent pas dans « the sound ». */
+EM_JS(void, web_beep, (int n, double ecart, int max), {
+    try {
+        var C = window.AudioContext || window.webkitAudioContext;
+        var a = Module.hcAudio = Module.hcAudio || new C();
+        if (a.state === "suspended") a.resume();
+        var file = Module.hcBips = Module.hcBips || [], D = .13;
+        for (; n > 0 && file.length < max; n--) {
+            var t = Math.max(a.currentTime, Module.hcFinBip || 0);
+            let o = a.createOscillator(), f = a.createBiquadFilter(), v = a.createGain();
+            o.type = "square"; o.frequency.value = 880;
+            f.type = "lowpass"; f.frequency.value = 3000;
+            v.gain.setValueAtTime(0, t);
+            v.gain.linearRampToValueAtTime(.22, t + .004);
+            v.gain.setValueAtTime(.22, t + D - .04);
+            v.gain.linearRampToValueAtTime(0, t + D);
+            o.connect(f); f.connect(v); v.connect(a.destination);
+            o.onended = function () { var i = file.indexOf(o); if (i >= 0) file.splice(i, 1); };
+            o.start(t); o.stop(t + D + .01);
+            file.push(o);
+            Module.hcFinBip = t + ecart;
+        }
+        /* ⌘-. : la page l'appelle, comme hcOndeStop. */
+        Module.hcBipsStop = function () { Module.hcFinBip = 0; file.splice(0).forEach(function (o) { try { o.stop(); } catch (e) {} }); };
+    } catch (e) {}
+});
+static void bip(int n) { web_beep(n, HC_BIP_ECART, HC_BIPS_MAX); }
 static void parle(const char *t, const char *voix, const char *genre)
 {
     (void)genre;
@@ -2920,6 +2951,7 @@ int hc_web_ouvre(const char *fichier)
         h.edite_script = edite;
         h.player = player;
         h.flash_screen = flash;
+        h.beep = bip;
         h.visual_effect = visuel;
         h.fenetre = fenetre;
         hc_set_icon_resolver(icone_par_texte);

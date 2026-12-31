@@ -5930,6 +5930,85 @@ static void cocoa_flash_screen(int inverse)
     [vue setNeedsDisplay:YES];
 }
 
+/* « beep 3 » : le son d'alerte choisi dans les Réglages Système, trois fois.
+ *
+ * LE SCRIPT N'ATTEND PAS, mesuré dans HyperCard par l'utilisatrice le 31
+ * décembre (v3_cmd_beep, hc_core.c). Les bips se rangent donc sur gFileSons,
+ * et partent un par un, à HC_BIP_ECART secondes. Cmd-. vide la file.
+ *
+ * PAR LE MOTEUR DE « play », ET NON PAR CELUI DU MAC. Deux essais, MESURÉS
+ * DANS HC (l'application) par l'utilisatrice le même jour :
+ *   · NSBeep tous les tiers de seconde : « beep 3 » en sonnait deux, « beep
+ *     4 » trois. Un bip se perdait dans un autre ;
+ *   · le suivant à la fin annoncée du précédent : trois, mais trop espacés
+ *     (« beep...beep....beep ») — la fin compte toute la queue du son.
+ * Notre moteur superpose les sons : un bip part pendant que l'autre s'éteint.
+ * L'écart se compte APRÈS la pose, une fois le moteur réveillé.
+ *
+ * NON MESURÉ : le réglage du volume des alertes, repris tel quel comme gain ;
+ * et le son d'office quand rien n'est choisi, Tink, de mémoire. Un son qu'on
+ * ne peut pas lire (le bac à sable, un son effacé) ou trop long pour un
+ * tampon revient à NSBeep. */
+static int  gBips = 0;                   /* ceux qui restent à sonner */
+static BOOL gBipTourne = NO;             /* un départ est déjà prévu */
+
+/* Sur gFileSons : le son d'alerte, à son volume. nil : à NSBeep de jouer. */
+static AVAudioPCMBuffer *hcv_bip_tampon(void)
+{
+    NSUserDefaults *r = [NSUserDefaults standardUserDefaults];
+    NSString *chemin = [r stringForKey:@"com.apple.sound.beep.sound"];
+    if (![chemin length]) chemin = @"/System/Library/Sounds/Tink.aiff";
+    id son = hcv_son([chemin stringByExpandingTildeInPath]);
+    if (![son isKindOfClass:[AVAudioPCMBuffer class]]) return nil;
+    AVAudioPCMBuffer *b = son;
+
+    id reglage = [r objectForKey:@"com.apple.sound.beep.volume"];
+    float gain = [reglage respondsToSelector:@selector(floatValue)] ? [reglage floatValue] : 1.0f;
+    if (!(gain < 1.0f)) return b;
+    if (gain < 0.0f) gain = 0.0f;
+    AVAudioPCMBuffer *m = [[AVAudioPCMBuffer alloc] initWithPCMFormat:[b format]
+                                                        frameCapacity:[b frameLength]];
+    if (!m || ![m floatChannelData] || ![b floatChannelData]) return b;
+    [m setFrameLength:[b frameLength]];
+    /* Entrelacé, un seul canal porte tout, au pas de « stride ». */
+    for (AVAudioChannelCount c = 0; c < [[b format] channelCount]; c++)
+        for (AVAudioFrameCount i = 0; i < [b frameLength]; i++)
+            [m floatChannelData][c][i * [m stride]] =
+                [b floatChannelData][c][i * [b stride]] * gain;
+    return m;
+}
+
+static void hcv_bip_suivant(void)
+{
+    if (gBips <= 0) { gBipTourne = NO; return; }
+    gBips--;
+    gBipTourne = YES;
+    @autoreleasepool {
+        AVAudioPCMBuffer *b = hcv_bip_tampon();
+        if (b) (void)hcv_pose_tampon(b);
+        else   dispatch_async(dispatch_get_main_queue(), ^{ NSBeep(); });
+    }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
+                                 (int64_t)(HC_BIP_ECART * NSEC_PER_SEC)),
+                   gFileSons, ^{ hcv_bip_suivant(); });
+}
+
+static void hcv_bips_tais(void)
+{
+    if (gFileSons) dispatch_async(gFileSons, ^{ gBips = 0; });
+}
+
+static void cocoa_beep(int n)
+{
+    if (!gFileSons)
+        gFileSons = dispatch_queue_create("fr.labynet.hc.sons", DISPATCH_QUEUE_SERIAL);
+    dispatch_async(gFileSons, ^{
+        gBips += n;
+        if (gBips > HC_BIPS_MAX) gBips = HC_BIPS_MAX;
+        if (!gBipTourne) hcv_bip_suivant();
+    });
+}
+
 /* ═══ Cmd-. ═════════════════════════════════════════════════════════════
  *
  * Pendant un script, la boucle d'événements tourne (cocoa_idle ci-dessous),
@@ -6048,7 +6127,7 @@ static void hcv_guette_cmd_point(void)
     /* À l'envers, chacune EN TÊTE : l'ordre d'origine est rétabli. */
     for (NSEvent *g in [gardees reverseObjectEnumerator])
         [NSApp postEvent:g atStart:YES];
-    if (vu) { hc_interrompre(); hcv_onde_tais(YES); }
+    if (vu) { hc_interrompre(); hcv_onde_tais(YES); hcv_bips_tais(); }
 }
 
 /* UNE RÉSERVE D'OBJETS TEMPORAIRES PAR IMAGE.
@@ -11244,6 +11323,7 @@ static BOOL      gSansMessageChamp = NO;
      * suit son chemin, comme avant. */
     if (hcv_est_cmd_point(event)) {
         hc_interrompre();
+        hcv_bips_tais();
         hcv_onde_tais(YES);                 /* une onde se tait aussi au repos */
         if (hc_interrompu()) return YES;
     }
@@ -13146,6 +13226,7 @@ static void hcv_survol(HCView *v, Object *carte)
     host.play_wave     = cocoa_play_wave;
     host.player        = cocoa_player;
     host.flash_screen  = cocoa_flash_screen;
+    host.beep          = cocoa_beep;
     host.choose_tool   = cocoa_choose_tool;
     host.drag          = cocoa_drag;
     host.click_at      = cocoa_click_at;
