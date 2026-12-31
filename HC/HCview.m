@@ -9,7 +9,6 @@
 #import <QuartzCore/QuartzCore.h>  // CATransaction, pour pousser les pixels a l ecran
 #include "hc_onde.h"                    // la table d'onde, « play wave »
 #import <AVFoundation/AVFoundation.h>  // AVAudioEngine, pour « play » (cocoa_play)
-#import <AudioToolbox/AudioToolbox.h>  // le son d'alerte, pour « beep » (cocoa_beep)
 #import <AVKit/AVKit.h>                // AVPlayerView, pour les players (hcv_lecteurs_synchronise)
 #include <os/lock.h>       // os_unfair_lock, pour « the sound » (gSonVerrou)
 #import "icons.h"
@@ -5934,52 +5933,80 @@ static void cocoa_flash_screen(int inverse)
 /* « beep 3 » : le son d'alerte choisi dans les Réglages Système, trois fois.
  *
  * LE SCRIPT N'ATTEND PAS, mesuré dans HyperCard par l'utilisatrice le 31
- * décembre (v3_cmd_beep, hc_core.c). Les bips se rangent donc ici, et partent
- * un par un. Tout est sur le fil principal, que cocoa_idle fait tourner
- * pendant un script. Cmd-. vide la file.
+ * décembre (v3_cmd_beep, hc_core.c). Les bips se rangent donc sur gFileSons,
+ * et partent un par un, à HC_BIP_ECART secondes. Cmd-. vide la file.
  *
- * LE SUIVANT PART QUAND LE MAC DIT QUE LE PRÉCÉDENT EST FINI, et pas avant
- * HC_BIP_ECART. La première version appelait NSBeep tous les tiers de seconde,
- * à l'aveugle : MESURÉ DANS HC (l'application) par l'utilisatrice le même
- * jour, « beep 3 » en sonnait deux, et « beep 4 » trois. Un bip se perdait
- * dans un autre ; lequel, et pourquoi, n'est pas mesuré.
+ * PAR LE MOTEUR DE « play », ET NON PAR CELUI DU MAC. Deux essais, MESURÉS
+ * DANS HC (l'application) par l'utilisatrice le même jour :
+ *   · NSBeep tous les tiers de seconde : « beep 3 » en sonnait deux, « beep
+ *     4 » trois. Un bip se perdait dans un autre ;
+ *   · le suivant à la fin annoncée du précédent : trois, mais trop espacés
+ *     (« beep...beep....beep ») — la fin compte toute la queue du son.
+ * Notre moteur superpose les sons : un bip part pendant que l'autre s'éteint.
+ * L'écart se compte APRÈS la pose, une fois le moteur réveillé.
  *
- * Et si le Mac ne le dit jamais, on repart au bout de BIP_PATIENCE : une file
- * qui attendrait toujours rendrait HC muet jusqu'à sa fermeture. */
-#define BIP_PATIENCE 5.0
+ * NON MESURÉ : le réglage du volume des alertes, repris tel quel comme gain ;
+ * et le son d'office quand rien n'est choisi, Tink, de mémoire. Un son qu'on
+ * ne peut pas lire (le bac à sable, un son effacé) ou trop long pour un
+ * tampon revient à NSBeep. */
 static int  gBips = 0;                   /* ceux qui restent à sonner */
-static BOOL gBipTourne = NO;             /* un bip sonne, ou son suivant est prévu */
-static unsigned long gBipNo = 0;         /* le bip en cours : un seul réveil par bip */
-static void hcv_bip_suivant(void);
-static void hcv_bip_fini(unsigned long no, CFTimeInterval depart)
+static BOOL gBipTourne = NO;             /* un départ est déjà prévu */
+
+/* Sur gFileSons : le son d'alerte, à son volume. nil : à NSBeep de jouer. */
+static AVAudioPCMBuffer *hcv_bip_tampon(void)
 {
-    if (no != gBipNo) return;            /* déjà servi, par la fin ou la patience */
-    gBipNo++;
-    double reste = HC_BIP_ECART - (CACurrentMediaTime() - depart);
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
-                                 (int64_t)((reste > 0 ? reste : 0) * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{ hcv_bip_suivant(); });
+    NSUserDefaults *r = [NSUserDefaults standardUserDefaults];
+    NSString *chemin = [r stringForKey:@"com.apple.sound.beep.sound"];
+    if (![chemin length]) chemin = @"/System/Library/Sounds/Tink.aiff";
+    id son = hcv_son([chemin stringByExpandingTildeInPath]);
+    if (![son isKindOfClass:[AVAudioPCMBuffer class]]) return nil;
+    AVAudioPCMBuffer *b = son;
+
+    id reglage = [r objectForKey:@"com.apple.sound.beep.volume"];
+    float gain = [reglage respondsToSelector:@selector(floatValue)] ? [reglage floatValue] : 1.0f;
+    if (!(gain < 1.0f)) return b;
+    if (gain < 0.0f) gain = 0.0f;
+    AVAudioPCMBuffer *m = [[AVAudioPCMBuffer alloc] initWithPCMFormat:[b format]
+                                                        frameCapacity:[b frameLength]];
+    if (!m || ![m floatChannelData] || ![b floatChannelData]) return b;
+    [m setFrameLength:[b frameLength]];
+    /* Entrelacé, un seul canal porte tout, au pas de « stride ». */
+    for (AVAudioChannelCount c = 0; c < [[b format] channelCount]; c++)
+        for (AVAudioFrameCount i = 0; i < [b frameLength]; i++)
+            [m floatChannelData][c][i * [m stride]] =
+                [b floatChannelData][c][i * [b stride]] * gain;
+    return m;
 }
+
 static void hcv_bip_suivant(void)
 {
     if (gBips <= 0) { gBipTourne = NO; return; }
     gBips--;
     gBipTourne = YES;
-    unsigned long no = gBipNo;
-    CFTimeInterval depart = CACurrentMediaTime();
-    AudioServicesPlayAlertSoundWithCompletion(kSystemSoundID_UserPreferredAlert, ^{
-        dispatch_async(dispatch_get_main_queue(), ^{ hcv_bip_fini(no, depart); });
-    });
+    @autoreleasepool {
+        AVAudioPCMBuffer *b = hcv_bip_tampon();
+        if (b) (void)hcv_pose_tampon(b);
+        else   dispatch_async(dispatch_get_main_queue(), ^{ NSBeep(); });
+    }
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
-                                 (int64_t)(BIP_PATIENCE * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{ hcv_bip_fini(no, depart); });
+                                 (int64_t)(HC_BIP_ECART * NSEC_PER_SEC)),
+                   gFileSons, ^{ hcv_bip_suivant(); });
 }
-static void hcv_bips_tais(void) { gBips = 0; }
+
+static void hcv_bips_tais(void)
+{
+    if (gFileSons) dispatch_async(gFileSons, ^{ gBips = 0; });
+}
+
 static void cocoa_beep(int n)
 {
-    gBips += n;
-    if (gBips > HC_BIPS_MAX) gBips = HC_BIPS_MAX;
-    if (!gBipTourne) hcv_bip_suivant();
+    if (!gFileSons)
+        gFileSons = dispatch_queue_create("fr.labynet.hc.sons", DISPATCH_QUEUE_SERIAL);
+    dispatch_async(gFileSons, ^{
+        gBips += n;
+        if (gBips > HC_BIPS_MAX) gBips = HC_BIPS_MAX;
+        if (!gBipTourne) hcv_bip_suivant();
+    });
 }
 
 /* ═══ Cmd-. ═════════════════════════════════════════════════════════════

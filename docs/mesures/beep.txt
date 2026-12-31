@@ -31,9 +31,9 @@ CE QUE HC EN FAIT
                      main. L'hôte met les bips en file, à HC_BIP_ECART (un
                      tiers de seconde) l'un de l'autre, vingt au plus en
                      attente (HC_BIPS_MAX). Cmd-. vide la file.
-  Cocoa (HCview.m)   cocoa_beep : l'alerte choisie dans les Réglages Système.
-                     Le suivant part quand le Mac dit que le précédent est
-                     fini (AudioServicesPlayAlertSoundWithCompletion).
+  Cocoa (HCview.m)   cocoa_beep : l'alerte choisie dans les Réglages Système,
+                     jouée par le moteur de « play », qui superpose les sons.
+                     NSBeep en repli, si le son ne se lit pas.
   HC-Web (hote.c)    web_beep : un bip à nous, un huitième de seconde. Un
                      navigateur n'a pas de son d'alerte, et ceux de System 7
                      sont à Apple.
@@ -51,7 +51,8 @@ NON MESURÉ
   · DANS HYPERCARD : l'écart entre deux bips ; combien il en garde en file ;
     un nombre nul ou négatif (HC se tait), décimal (HC prend la partie
     entière), ou qui n'en est pas un (HC refuse).
-  · DANS HC (l'application) : la correction ci-dessous.
+  · DANS HC (l'application) : la correction ci-dessous ; le volume des
+    alertes ; le son d'office quand rien n'est choisi (Tink, de mémoire).
 
 
 MESURÉ DANS HC (l'application), par l'utilisatrice, le 31 décembre
@@ -62,7 +63,13 @@ La première version appelait NSBeep tous les tiers de seconde, à l'aveugle :
     beep 3      deux bips entendus
     beep 4      trois
 
-Un bip se perdait dans un autre. Lequel, et pourquoi : NON MESURÉ. Corrigé en
-attendant la fin de chaque bip ; à réentendre.
+Un bip se perdait dans un autre. Lequel, et pourquoi : NON MESURÉ.
+
+La deuxième attendait la fin annoncée de chaque bip : « beep 3 » en donnait
+bien trois, mais trop espacés, « beep...beep....beep » au lieu de « beep beep
+beep ». La fin compte toute la queue du son.
+
+La troisième passe par le moteur de « play » : un bip part pendant que le
+précédent s'éteint. À réentendre.
 
 DANS HC-WEB, le même jour : « ca beepe ».
