@@ -82,6 +82,8 @@ And also:
 • Text you delete in a field comes back with Undo
 • Unsaved painting is kept when another stack closes
 • Scripts that paint are much faster to watch
+• Sorting a long list is much faster
+• beep plays your Mac's alert sound
 
 Your existing stacks keep working: the new words exist only where HyperCard had nothing.
 
