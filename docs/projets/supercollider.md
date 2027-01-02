@@ -409,3 +409,12 @@ Proposé, pas décidé : pour la FM, compter la fréquence en RAPPORT de la note
 (1, 2, 3…) et non en hertz, pour que le son reste le même d'un bout à l'autre
 du clavier (la leçon de Bell et Siren) ; pour le trémolo, en hertz, de 0,1 à
 20 environ, le même à toutes les notes.
+
+## MINSYNTH NE CHANGE PAS (2 janvier 2027)
+
+Décidé par elle : « je tient a ce qu'on garde minsynth inchangé , on fera une
+autre pile plus grande pour loger l'ADSR et les boutons ». L'ADSR, le filtre,
+la FM et le trémolo vont donc dans une NOUVELLE pile, plus grande, dont le nom
+reste à trouver par elle. Ni la pile MinSynth ni sa recette
+(tests/harnais/minsynth.c) ne bougent, et ce qu'on ajoute au moteur ne doit
+pas changer son son : ses essais le diront.
