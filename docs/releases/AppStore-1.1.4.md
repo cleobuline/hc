@@ -156,3 +156,15 @@ repoussé par elle le 30 décembre).
    démos sont maintenant sur la page /download/.
 6. Ajouter pour vérification, puis SOUMETTRE : ce sont deux boutons.
 7. Le même build sur GitHub : le DMG refait depuis `main`, les notes de version.
+
+## SOUMISE LE 2 JANVIER 2027
+
+La 1.1.4, build 7, archivée par Xcode 14.2 sous Monterey, envoyée puis
+soumise par l'utilisatrice l'après-midi du 2 janvier. App Store Connect a
+répondu : « 1 élément envoyé. Le processus de vérification peut prendre
+jusqu'à 48 heures. » Verdict : non encore reçu.
+
+Rencontré en route : la page TestFlight d'abord blanche, et la bibliothèque de
+ressources des captures en erreur, côté Apple. Dans une fenêtre étroite, la
+colonne des versions est repliée : le « + » est sous la flèche, à côté de
+« App macOS Version … ».
