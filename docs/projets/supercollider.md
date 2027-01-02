@@ -414,7 +414,7 @@ du clavier (la leçon de Bell et Siren) ; pour le trémolo, en hertz, de 0,1 à
 
 Décidé par elle : « je tient a ce qu'on garde minsynth inchangé , on fera une
 autre pile plus grande pour loger l'ADSR et les boutons ». L'ADSR, le filtre,
-la FM et le trémolo vont donc dans une NOUVELLE pile, plus grande, dont le nom
-reste à trouver par elle. Ni la pile MinSynth ni sa recette
+la FM et le trémolo vont donc dans une NOUVELLE pile, plus grande, qu'elle a
+nommée le même jour : LABYSYNTH (« va pour LabySynth »). Ni la pile MinSynth ni sa recette
 (tests/harnais/minsynth.c) ne bougent, et ce qu'on ajoute au moteur ne doit
 pas changer son son : ses essais le diront.
