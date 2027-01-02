@@ -31,3 +31,9 @@ un bilan du vol. La leçon du jeu : dans le doute, on remonte.
 
 Les chiffres sont vraisemblables, de mémoire : ce n'est pas un simulateur, et
 ils ne sont pas vérifiés.
+
+## Relevé sur le terrain
+
+Par l'utilisatrice, à l'œil nu, le 2 janvier 2027 : au-dessus de
+Boissy-Saint-Léger, les avions qui descendent vers Orly ont déjà les roues
+sorties. Vu deux fois. La troisième carte tombe donc juste.

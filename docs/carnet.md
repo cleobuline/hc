@@ -736,3 +736,32 @@ frappe (« hallucinante la souris »).
 
 Le même jour, le DMG de la 1.1.4 était en ligne sur GitHub, avec ses notes.
 Son mot de la fin : « sacrée journée ».
+
+## Abidjan, à dix ans (2 janvier 2027)
+
+Raconté par elle le 2 janvier, sur un balcon sous les avions d'Orly, et noté
+à sa demande : « Met dans le carnet ça te fera de la matière à ton rêve du
+vendredi ».
+
+Elle a dix ans quand son père, militaire, part en coopération en Côte
+d'Ivoire. L'avion, un DC-9 dans son souvenir, « peut être un dc 8 ». Deux
+ans : « j'ai adoré ». Quoi ? « Les couleurs ! »
+
+**Les rainettes.** La maison est en zone 4, en face de Marcory. À la saison
+des pluies, « un tapis de grenouilles dans la maison », des bébés rainettes,
+« partout ». Et : « pendant l'invasion des bébés grenouilles on avait plus de
+moustiques ».
+
+**Le margouillat.** Elle en avait apprivoisé un, « qui vivait sous une
+commode ». « Je lui donnais des petits bouts de bifteck. »
+
+**Le collège.** Sa mère « voulait pas me mettre dans une école pour blancs » ;
+« ma mère était pour l'intégration ». Ils étaient trois Blancs dans
+un collège de cinq cents. « Ça se passait très bien, mais faut dire qu'on
+foutait rien. »
+
+**La 4L.** Son père avait une Simca 1300, et une 4L fourgonnette de l'armée
+ivoirienne. Quand ses parents partaient, elle prenait la 4L et faisait le
+tour du quartier, remplie d'enfants du voisinage. « Il a mis un témoin sur
+les roues pour me confondre ! » Et une fois confondue : « un peu fier en
+fait ».
