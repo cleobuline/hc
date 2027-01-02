@@ -398,3 +398,14 @@ avant le 5, et sans se presser : la 1.1.5 est pour le début de l'été.
    « on aura carrément pas besoin de SuperCollider, partis comme on est ». Puis,
    une heure plus tard : « ensuite on fera supercollider.stack pour les
    initiés ». Donc APRÈS la pile des jeunes, et pour un autre public.
+
+## Les boutons de la FM et du trémolo (2 janvier 2027)
+
+Voulu par elle : « il faudra pour la fm faire un bouton frequnce et un bouton
+profondeur ainsi que pour le tremolo ». Deux rotators par module, les mêmes
+deux gestes : la fréquence, la profondeur.
+
+Proposé, pas décidé : pour la FM, compter la fréquence en RAPPORT de la note
+(1, 2, 3…) et non en hertz, pour que le son reste le même d'un bout à l'autre
+du clavier (la leçon de Bell et Siren) ; pour le trémolo, en hertz, de 0,1 à
+20 environ, le même à toutes les notes.

@@ -39,6 +39,8 @@ WHAT YOU CAN DO
 • Find mistakes with a real script debugger: breakpoints, step by step, and a window that shows your variables
 • Make games: polygon buttons, held keys, and icons you draw in the built-in editor
 • Run XCMDs and XFCNs rebuilt in WebAssembly, in a closed box: HC never loads native code from a stack
+• Show help balloons, as in System 7
+• Keep several stacks open, and start from your own Home stack
 
 FAITHFUL BY DESIGN
 HC is checked against HyperCard itself, running in an emulator: when HC imitates HyperCard, it aims to do exactly what HyperCard did, message after message. Its additions never change the meaning of an existing word, so old stacks behave as they always have.
@@ -82,6 +84,8 @@ And also:
 • Text you delete in a field comes back with Undo
 • Unsaved painting is kept when another stack closes
 • Scripts that paint are much faster to watch
+• Sorting a long list is much faster
+• beep plays your Mac's alert sound
 
 Your existing stacks keep working: the new words exist only where HyperCard had nothing.
 
@@ -152,3 +156,15 @@ repoussé par elle le 30 décembre).
    démos sont maintenant sur la page /download/.
 6. Ajouter pour vérification, puis SOUMETTRE : ce sont deux boutons.
 7. Le même build sur GitHub : le DMG refait depuis `main`, les notes de version.
+
+## SOUMISE LE 2 JANVIER 2027
+
+La 1.1.4, build 7, archivée par Xcode 14.2 sous Monterey, envoyée puis
+soumise par l'utilisatrice l'après-midi du 2 janvier. App Store Connect a
+répondu : « 1 élément envoyé. Le processus de vérification peut prendre
+jusqu'à 48 heures. » Verdict : non encore reçu.
+
+Rencontré en route : la page TestFlight d'abord blanche, et la bibliothèque de
+ressources des captures en erreur, côté Apple. Dans une fenêtre étroite, la
+colonne des versions est repliée : le « + » est sous la flèche, à côté de
+« App macOS Version … ».
