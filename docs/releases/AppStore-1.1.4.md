@@ -39,6 +39,8 @@ WHAT YOU CAN DO
 • Find mistakes with a real script debugger: breakpoints, step by step, and a window that shows your variables
 • Make games: polygon buttons, held keys, and icons you draw in the built-in editor
 • Run XCMDs and XFCNs rebuilt in WebAssembly, in a closed box: HC never loads native code from a stack
+• Show help balloons, as in System 7
+• Keep several stacks open, and start from your own Home stack
 
 FAITHFUL BY DESIGN
 HC is checked against HyperCard itself, running in an emulator: when HC imitates HyperCard, it aims to do exactly what HyperCard did, message after message. Its additions never change the meaning of an existing word, so old stacks behave as they always have.
